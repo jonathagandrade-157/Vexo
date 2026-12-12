@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pickConfiguredKey } from "@/lib/env-keys";
 
 /**
  * Typed, validated access to environment variables (architecture §23).
@@ -241,10 +242,12 @@ export function getPublicEnv(): PublicEnv {
   const source = {
     ...process.env,
     // Prefer the modern opaque key while preserving the legacy output
-    // property so existing callers can migrate without a flag day.
-    NEXT_PUBLIC_SUPABASE_ANON_KEY:
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    // property so existing callers can migrate without a flag day. An
+    // empty or whitespace-only modern variable counts as absent.
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: pickConfiguredKey(
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    ),
     NEXT_PUBLIC_SITE_URL:
       process.env.NEXT_PUBLIC_SITE_URL ??
       (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined),
@@ -275,9 +278,11 @@ export function getServerEnv(): ServerEnv {
       // Same zero-downtime normalization as the public key. The modern
       // secret is authoritative once configured; the legacy JWT remains
       // a temporary rollback path until it is disabled at Supabase.
-      SUPABASE_SERVICE_ROLE_KEY:
-        process.env.SUPABASE_SECRET_KEY ??
+      // Empty or whitespace-only values count as absent.
+      SUPABASE_SERVICE_ROLE_KEY: pickConfiguredKey(
+        process.env.SUPABASE_SECRET_KEY,
         process.env.SUPABASE_SERVICE_ROLE_KEY,
+      ),
       // Linha vazia copiada de .env.example equivale a "não configurado".
       ORDER_ACCESS_SECRET: process.env.ORDER_ACCESS_SECRET || undefined,
     },

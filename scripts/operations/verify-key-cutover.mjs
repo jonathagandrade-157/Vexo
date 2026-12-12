@@ -3,6 +3,15 @@ import { fileURLToPath } from "node:url";
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
+function jwtClaims(token) {
+  try {
+    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
+    return claims && typeof claims === "object" ? claims : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function verifyKeyCutover({ apiUrl, projectRef, mode, publishableKey, secretKey, legacyAnonKey, legacyServiceKey, synthetic = false }, fetcher = fetch) {
   const url = new URL(apiUrl);
   if (!(synthetic && projectRef === "local" && LOOPBACK.has(url.hostname)) && url.origin !== `https://${projectRef}.supabase.co`) {
@@ -12,6 +21,15 @@ export async function verifyKeyCutover({ apiUrl, projectRef, mode, publishableKe
   if (!publishableKey?.startsWith("sb_publishable_") || !secretKey?.startsWith("sb_secret_") ||
       !legacyAnonKey?.startsWith("eyJ") || !legacyServiceKey?.startsWith("eyJ")) {
     throw new Error("Modern opaque keys and the original legacy JWT keys are required; values are never logged.");
+  }
+  // A legacy JWT from another project is rejected with 401 by signature,
+  // which would look exactly like a successful revocation. Only the claims
+  // are decoded; the signature and values are never logged.
+  const anonClaims = jwtClaims(legacyAnonKey);
+  const serviceClaims = jwtClaims(legacyServiceKey);
+  if (anonClaims.role !== "anon" || serviceClaims.role !== "service_role" ||
+      (!synthetic && (anonClaims.ref !== projectRef || serviceClaims.ref !== projectRef))) {
+    throw new Error("Legacy keys must be the original anon and service_role JWTs of the approved project; values are never logged.");
   }
   const cases = [
     ["modern-public-catalog", publishableKey, "products", 200],
@@ -45,13 +63,15 @@ async function main() {
       phases: ["--before-revoke", "--after-revoke"], expectedRevocationEvidence: "Both original legacy keys receive HTTP 401 while modern access and public cart denial remain correct." }));
     return;
   }
-  if (requiredNames.some((name) => !env[name]) || env.KEY_PROBE_APPROVED_PROJECT_REF !== env.KEY_PROBE_PROJECT_REF) {
+  // Values pasted into a vault often carry a trailing newline; blank counts as absent.
+  const read = (name) => env[name]?.trim() || undefined;
+  if (requiredNames.some((name) => !read(name)) || read("KEY_PROBE_APPROVED_PROJECT_REF") !== read("KEY_PROBE_PROJECT_REF")) {
     throw new Error("Exact project approval and secure runtime key configuration required.");
   }
   const mode = process.argv.includes("--after-revoke") ? "after-revoke" : process.argv.includes("--before-revoke") ? "before-revoke" : undefined;
-  const result = await verifyKeyCutover({ apiUrl: env.KEY_PROBE_API_URL, projectRef: env.KEY_PROBE_PROJECT_REF, mode,
-    publishableKey: env.KEY_PROBE_PUBLISHABLE_KEY, secretKey: env.KEY_PROBE_SECRET_KEY,
-    legacyAnonKey: env.KEY_PROBE_LEGACY_ANON_KEY, legacyServiceKey: env.KEY_PROBE_LEGACY_SERVICE_KEY });
+  const result = await verifyKeyCutover({ apiUrl: read("KEY_PROBE_API_URL"), projectRef: read("KEY_PROBE_PROJECT_REF"), mode,
+    publishableKey: read("KEY_PROBE_PUBLISHABLE_KEY"), secretKey: read("KEY_PROBE_SECRET_KEY"),
+    legacyAnonKey: read("KEY_PROBE_LEGACY_ANON_KEY"), legacyServiceKey: read("KEY_PROBE_LEGACY_SERVICE_KEY") });
   console.log(JSON.stringify(result));
   if (!result.verified) process.exitCode = 1;
 }
