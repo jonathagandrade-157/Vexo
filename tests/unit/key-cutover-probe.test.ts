@@ -3,8 +3,17 @@ import { expect, it } from "vitest";
 // @ts-expect-error Operational Node entrypoint deliberately uses .mjs.
 import { verifyKeyCutover } from "../../scripts/operations/verify-key-cutover.mjs";
 
+function fixtureJwt(claims: Record<string, string>): string {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ iss: "supabase", ...claims })}.fixture-signature`;
+}
+
 const config = { apiUrl: "http://127.0.0.1:54321", projectRef: "local", synthetic: true, mode: "after-revoke",
-  publishableKey: "sb_publishable_fixture", secretKey: "sb_secret_fixture", legacyAnonKey: "eyJ.fixture.anon", legacyServiceKey: "eyJ.fixture.service" };
+  publishableKey: "sb_publishable_fixture", secretKey: "sb_secret_fixture",
+  legacyAnonKey: fixtureJwt({ role: "anon" }), legacyServiceKey: fixtureJwt({ role: "service_role" }) };
+const hosted = { ...config, synthetic: false, apiUrl: "https://abcdefghijklmnopqrst.supabase.co", projectRef: "abcdefghijklmnopqrst",
+  legacyAnonKey: fixtureJwt({ role: "anon", ref: "abcdefghijklmnopqrst" }),
+  legacyServiceKey: fixtureJwt({ role: "service_role", ref: "abcdefghijklmnopqrst" }) };
 
 it("does not claim revocation when the old privileged key still works", async () => {
   const result = await verifyKeyCutover(config, async (url: string, init: RequestInit) => {
@@ -13,7 +22,7 @@ it("does not claim revocation when the old privileged key still works", async ()
   });
   expect(result.verified).toBe(false);
   expect(result.checks.find((check: { name: string }) => check.name === "legacy-privileged")).toMatchObject({ status: 200, expected: 401, passed: false });
-  expect(JSON.stringify(result)).not.toContain("eyJ.fixture");
+  expect(JSON.stringify(result)).not.toContain("fixture-signature");
   expect(JSON.stringify(result)).not.toContain("sb_secret_fixture");
 });
 
@@ -40,4 +49,28 @@ it("accepts anonymous permission denial only while the same modern key reads the
   };
   expect((await verifyKeyCutover(config, response)).verified).toBe(true);
   expect((await verifyKeyCutover(config, async () => new Response(null, { status: 401 }))).verified).toBe(false);
+});
+
+it("refuses legacy keys from another project, which would fake a revocation with 401", async () => {
+  const fetcher = async () => new Response(null, { status: 401 });
+  const otherProject = { ...hosted, legacyServiceKey: fixtureJwt({ role: "service_role", ref: "zzzzzzzzzzzzzzzzzzzz" }) };
+  let requests = 0;
+  await expect(verifyKeyCutover(otherProject, async () => { requests += 1; return fetcher(); })).rejects.toThrow(/approved project/);
+  expect(requests).toBe(0);
+});
+
+it("refuses swapped or malformed legacy keys before any request", async () => {
+  const swapped = { ...hosted, legacyAnonKey: hosted.legacyServiceKey, legacyServiceKey: hosted.legacyAnonKey };
+  await expect(verifyKeyCutover(swapped, async () => new Response(null, { status: 200 }))).rejects.toThrow(/anon and service_role/);
+  await expect(verifyKeyCutover({ ...hosted, legacyAnonKey: "eyJ.not-json.x" }, async () => new Response(null, { status: 200 }))).rejects.toThrow(/approved project/);
+});
+
+it("verifies a hosted revocation only with the approved project's original legacy keys", async () => {
+  const result = await verifyKeyCutover(hosted, async (url: string, init: RequestInit) => {
+    const key = (init.headers as Record<string, string>).apikey ?? "";
+    expect(url.startsWith("https://abcdefghijklmnopqrst.supabase.co/rest/v1/")).toBe(true);
+    return new Response(null, { status: key.startsWith("eyJ") ? 401 : key === hosted.publishableKey && url.includes("/carts") ? 401 : 200 });
+  });
+  expect(result.verified).toBe(true);
+  expect(JSON.stringify(result)).not.toContain("fixture-signature");
 });
