@@ -9,7 +9,7 @@ import pg from "pg";
 
 import { capture, decryptStream, encryptStream, hashFile, LOOPBACK } from "../../scripts/backup/core.mjs";
 import { createEncryptedExport, exportConfiguration } from "../../scripts/backup/export.mjs";
-import { readEncryptedJson, restoreSyntheticDatabase } from "../../scripts/backup/restore-lab.mjs";
+import { readEncryptedJson, restoreStorageObjects, restoreSyntheticDatabase, verifyRestoredDatabase } from "../../scripts/backup/restore-lab.mjs";
 import { sealRootKey, verifyEscrowCopy } from "../../scripts/backup/vault-escrow.mjs";
 
 // This laboratory tests the native dump/encryption/restore machinery.
@@ -126,6 +126,21 @@ try {
     new Writable({ write(chunk, _encoding, next) { objectBytes.push(chunk); next(); } }));
   assert.deepEqual(Buffer.concat(objectBytes), storageBinary);
   assert.deepEqual(bundle.manifest.migrations, ["20261026210716"]);
+  // Verifiable inventory from the export snapshot, sealed in the manifest.
+  assert.deepEqual(Object.keys(bundle.manifest.tableInventory), ["auth.users", "public.orders", "public.tenants", "storage.buckets", "storage.objects", "supabase_migrations.schema_migrations", "vault.secrets"]);
+  assert.equal(bundle.manifest.tableInventory["public.orders"].rows, 1);
+  assert.match(bundle.manifest.tableInventory["auth.users"].digest, /^[a-f0-9]{32}$/);
+  assert.equal(bundle.manifest.operator, "synthetic-lab");
+  assert.match(bundle.manifest.toolCommit, /^[a-f0-9]{40}$/);
+  // The receipt stays outside the encrypted bundle: aggregates and hashes only.
+  const receiptText = await readFile(join(bundle.directory, "receipt.json"), "utf8");
+  for (const forbidden of ["synthetic@example.test", "catalog/test.bin", "fixture-bucket", "public.orders", "synthetic-provider-token"]) {
+    assert(!receiptText.includes(forbidden), "receipt must not carry row data, names or paths");
+  }
+  const writtenReceipt = JSON.parse(receiptText);
+  assert.equal(writtenReceipt.manifestCiphertextSha256, bundle.sealedManifest.ciphertextSha256);
+  assert.deepEqual(writtenReceipt.tables, { count: 7, rows: 7, inventorySha256: writtenReceipt.tables.inventorySha256 });
+  assert.deepEqual(writtenReceipt.storage, { objects: 1, plaintextBytes: storageBinary.length });
   for (const entry of bundle.manifest.components) {
     const encrypted = await readFile(join(bundle.directory, entry.filename));
     assert(!encrypted.includes(Buffer.from("synthetic-provider-token")));
@@ -139,6 +154,24 @@ try {
   const restored = await restoreSyntheticDatabase(options);
   assert.equal(restored.syntheticDatabaseRestored, true);
   assert.equal(restored.productionRecoveryValidated, false);
+  // Restored content equals the sealed inventory, table by table.
+  const verifyOptions = { directory: bundle.directory, identity, expectedManifestHash: bundle.sealedManifest.ciphertextSha256, targetDatabaseUrl: targetUrl.toString() };
+  const verification = await verifyRestoredDatabase(verifyOptions);
+  assert.equal(verification.verified, true, JSON.stringify(verification.mismatches));
+  assert.equal(verification.tablesCompared, 7);
+  assert.equal(verification.migrationsMatch, true);
+  assert.equal(verification.expectedInventorySha256, writtenReceipt.tables.inventorySha256);
+  // A silent change in the restored copy is detected without exposing rows.
+  await target.query("update public.orders set total = 181.00");
+  const drift = await verifyRestoredDatabase(verifyOptions);
+  assert.equal(drift.verified, false);
+  assert.deepEqual(drift.mismatches, [{ table: "public.orders", reason: "content" }]);
+  await target.query("update public.orders set total = 180.00");
+  assert.equal((await verifyRestoredDatabase(verifyOptions)).verified, true);
+  await assert.rejects(() => verifyRestoredDatabase({ ...verifyOptions, targetDatabaseUrl: "postgresql://postgres:x@db.abcdefghijklmnopqrst.supabase.co:5432/postgres" }), /loopback/);
+  const objectCheck = await restoreStorageObjects({ ...verifyOptions, upload: false });
+  assert.deepEqual(objectCheck, { runId: bundle.manifest.runId, objects: 1, verified: 1, uploaded: 0, plaintextBytes: storageBinary.length, verifiedAll: true });
+  await assert.rejects(() => restoreStorageObjects({ ...verifyOptions, apiUrl: "https://abcdefghijklmnopqrst.supabase.co", secretKey: "sb_secret_fixture" }), /loopback/);
   assert.equal((await target.query("select count(*)::int as count from public.orders")).rows[0].count, 1);
   assert.equal((await target.query("select name from storage.objects")).rows[0].name, "catalog/test.bin");
   assert.equal((await target.query("select encrypted_password = extensions.crypt('Fixture-password-A9!',encrypted_password) as password_matches from auth.users")).rows[0].password_matches, true);
@@ -181,7 +214,7 @@ try {
   await assert.rejects(() => createEncryptedExport(exportConfiguration(withoutEscrow), withoutEscrow), /Storage changed/);
   console.log(JSON.stringify({ laboratory: "native PostgreSQL + real age", sourceDataSynthetic: true, DockerDesktopRequired: false,
     encryptedDatabaseRestored: true, passwordHashPreserved: true, rlsIsolationVerified: true,
-    binaryPackagingVerified: true, storageSdkLoopbackFixtureVerified: true, concurrentStorageChangeRejected: true, wrongKeyAndCorruptionRejected: true, conditionalRootEscrowVerified: true, elapsedMs: Date.now() - started,
+    binaryPackagingVerified: true, restoredInventoryVerified: true, inventoryDriftDetected: true, receiptHasNoRowData: true, storageSdkLoopbackFixtureVerified: true, concurrentStorageChangeRejected: true, wrongKeyAndCorruptionRejected: true, conditionalRootEscrowVerified: true, elapsedMs: Date.now() - started,
     productionRecoveryValidated: false, providerAuthAndVaultRecoveryValidated: false, externalStorageTested: false }));
 } finally {
   storageServer.closeAllConnections();
