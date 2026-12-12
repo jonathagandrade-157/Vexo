@@ -23,14 +23,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
 
-import { decryptStream, hashFile } from "../../scripts/backup/core.mjs";
-import { readEncryptedJson } from "../../scripts/backup/restore-lab.mjs";
+import { hashFile } from "../../scripts/backup/core.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 for (const filename of [".env", ".env.local", ".env.production", ".env.production.local"]) {
@@ -250,26 +248,39 @@ function restoreDatabase() {
   }
   const summary = JSON.parse(result.stdout.trim().split("\n").at(-1));
   console.log(`Database restored into an empty isolated stack (syntheticDatabaseRestored=${summary.syntheticDatabaseRestored}).`);
+  // Same CLI phase an operator runs after restoring a real bundle: compare
+  // with the inventory sealed at export, before objects rewrite storage rows.
+  const verification = spawnSync(process.execPath, [join(root, "scripts/backup/restore-lab.mjs"), "--execute", "--verify"], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      PATH: process.env.PATH, HOME: process.env.HOME,
+      BACKUP_BUNDLE_DIR: receipt.bundle, BACKUP_AGE_IDENTITY_FILE: receipt.identity, BACKUP_EXPECTED_MANIFEST_SHA256: receipt.manifestHash,
+      BACKUP_TARGET_DATABASE_URL: target.dbUrl,
+    },
+  });
+  const verified = verification.status === 0 ? JSON.parse(verification.stdout.trim().split("\n").at(-1)) : null;
+  if (!verified?.verified) throw new Error(`Restored inventory differs from the sealed export inventory: ${JSON.stringify(verified?.mismatches ?? "verification failed")}`);
+  console.log(`Restored inventory matches the sealed export: ${verified.tablesCompared} tables, ${verified.rowsCompared} rows, ${verified.migrations} migrations.`);
   return withDb(target.dbUrl, (db) => db.query("notify pgrst, 'reload schema'"));
 }
 
 async function restoreObjects() {
   const target = stack();
   const receipt = JSON.parse(readFileSync(join(temp, "recovery-receipt.json"), "utf8"));
-  const manifest = await readEncryptedJson(join(receipt.bundle, "manifest.json.age"), receipt.identity, receipt.manifestHash);
-  const storage = createClient(target.apiUrl, target.secret, { auth: { persistSession: false, autoRefreshToken: false } });
-  let restored = 0;
-  for (const object of manifest.objects) {
-    const component = manifest.components.find((entry) => entry.filename === object.filename);
-    if (!component || await hashFile(join(receipt.bundle, object.filename)) !== component.ciphertextSha256) throw new Error("Encrypted object does not match the manifest.");
-    const chunks = [];
-    const verified = await decryptStream(join(receipt.bundle, object.filename), receipt.identity, new Writable({ write(chunk, _e, cb) { chunks.push(chunk); cb(); } }));
-    if (verified.plaintextSha256 !== component.plaintextSha256) throw new Error("Decrypted object differs from the manifest.");
-    const { error } = await storage.storage.from(object.bucket).upload(object.path, Buffer.concat(chunks), { contentType: object.metadata?.mimetype, upsert: true });
-    if (error) throw new Error("Restored object upload failed; path withheld.");
-    restored += 1;
-  }
-  console.log(`Restored ${restored}/${manifest.objects.length} Storage objects from the encrypted bundle.`);
+  // The operator's CLI phase (restore-lab.mjs --objects), not a test copy.
+  const result = spawnSync(process.execPath, [join(root, "scripts/backup/restore-lab.mjs"), "--execute", "--objects"], {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      PATH: process.env.PATH, HOME: process.env.HOME,
+      BACKUP_BUNDLE_DIR: receipt.bundle, BACKUP_AGE_IDENTITY_FILE: receipt.identity, BACKUP_EXPECTED_MANIFEST_SHA256: receipt.manifestHash,
+      BACKUP_TARGET_API_URL: target.apiUrl, BACKUP_TARGET_SECRET_KEY: target.secret,
+    },
+  });
+  const summary = result.status === 0 ? JSON.parse(result.stdout.trim().split("\n").at(-1)) : null;
+  if (!summary?.verifiedAll) throw new Error("Storage object restore failed; paths and provider diagnostics withheld.");
+  console.log(`Restored ${summary.uploaded}/${summary.objects} Storage objects from the encrypted bundle.`);
 }
 
 const failures = [];
