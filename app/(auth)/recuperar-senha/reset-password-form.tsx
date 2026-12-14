@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { resetPasswordRequestAction } from "@/features/auth/actions";
 import { initialResetPasswordRequestState } from "@/features/auth/schema";
 
@@ -42,6 +43,8 @@ export function ResetPasswordForm() {
           {state.message}
         </p>
       ) : null}
+
+      <TurnstileWidget action="password_reset" resetSignal={state} />
 
       <div className="pt-4">
         <SubmitButton pendingLabel="Enviando…">Enviar link de recuperação</SubmitButton>

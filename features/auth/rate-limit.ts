@@ -29,7 +29,8 @@ import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
  *
  * O acesso direto à API do Supabase Auth com a chave pública não passa por
  * aqui; ali valem os limites por IP do próprio Supabase (IP real do
- * chamador) e, se habilitado, CAPTCHA no provedor — ver relatório.
+ * chamador) e, se habilitado, o CAPTCHA Turnstile verificado pelo próprio
+ * Supabase (docs/runbooks/auth-captcha.md).
  */
 export type AuthRateLimitedOperation = "sign_in" | "sign_up" | "resend_confirmation" | "password_reset";
 

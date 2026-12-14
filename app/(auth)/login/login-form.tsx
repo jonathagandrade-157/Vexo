@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { signInAction } from "@/features/auth/actions";
 import { initialSignInState } from "@/features/auth/schema";
 
@@ -99,6 +100,8 @@ export function LoginForm() {
           {state.message}
         </p>
       ) : null}
+
+      <TurnstileWidget action="sign_in" resetSignal={state} />
 
       <div className="relative">
         <SubmitButton pendingLabel="Entrando…">Entrar no VEXO</SubmitButton>

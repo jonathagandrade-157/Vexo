@@ -48,8 +48,11 @@ em [homologation-configuration.md](runbooks/homologation-configuration.md).
 
 ### Decisões pendentes do proprietário
 
-1. **CAPTCHA** (cadastro/login no Supabase Auth, que cobre a API direta, e
-   checkout): adotar? Turnstile é gratuito mas exige conta Cloudflare.
+1. **CAPTCHA**: adotado o Turnstile em login, cadastro, recuperação e
+   reenvio, verificado pelo Supabase Auth (cobre a API direta). Ativação em
+   [auth-captcha.md](runbooks/auth-captcha.md); depende do widget na
+   Cloudflare, da site key na Vercel e da chave secreta no Supabase. O
+   checkout segue sem CAPTCHA (decisão separada).
 2. **Expiração das reservas de estoque de pedidos WhatsApp não pagos**:
    prazo e quem cancela (hoje só o lojista devolve o estoque).
 3. GO do release (backup da janela, 5 migrations, chaves modernas, merge).

@@ -10,6 +10,7 @@ import { completeEnrollment } from "./enrollment";
 import type { EnrollmentInput } from "./pending-signup";
 import { pendingSignupForUser, rememberPendingSignup } from "./pending-signup-cookie";
 import { AUTH_RATE_LIMIT_MESSAGE, isAuthAttemptLimited } from "./rate-limit";
+import { CAPTCHA_REQUIRED_MESSAGE, isCaptchaFailure, readCaptchaToken } from "@/lib/security/turnstile";
 import {
   completeSignupSchema,
   resetPasswordRequestSchema,
@@ -76,6 +77,8 @@ export async function signUpAction(
   }
 
   const { storeName, fullName, email, phone, document, password } = parsed.data;
+  const captcha = readCaptchaToken(formData);
+  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
   if (await isAuthAttemptLimited("sign_up", email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
   const documentHash = hashDocument(document, getServerEnv().TRIAL_HASH_SECRET);
 
@@ -84,10 +87,14 @@ export async function signUpAction(
   const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${getPublicEnv().NEXT_PUBLIC_SITE_URL}/auth/confirm?purpose=signup` },
+    options: {
+      emailRedirectTo: `${getPublicEnv().NEXT_PUBLIC_SITE_URL}/auth/confirm?purpose=signup`,
+      ...(captcha.captchaToken ? { captchaToken: captcha.captchaToken } : {}),
+    },
   });
 
   if (signUpError || !signUpData.user) {
+    if (isCaptchaFailure(signUpError)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
     if (signUpError?.code === "user_already_exists") {
       return {
         status: "error",
@@ -133,10 +140,17 @@ export async function finishPendingSignupAction(_prevState: SignUpActionState, _
 export async function resendConfirmationAction(_prevState: ResetPasswordRequestState, formData: FormData): Promise<ResetPasswordRequestState> {
   const parsed = resetPasswordRequestSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { status: "error", message: "Informe um e-mail válido." };
+  const captcha = readCaptchaToken(formData);
+  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
   if (await isAuthAttemptLimited("resend_confirmation", parsed.data.email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.resend({ type: "signup", email: parsed.data.email,
-    options: { emailRedirectTo: `${getPublicEnv().NEXT_PUBLIC_SITE_URL}/auth/confirm?purpose=signup` } });
+  const { error } = await supabase.auth.resend({ type: "signup", email: parsed.data.email,
+    options: {
+      emailRedirectTo: `${getPublicEnv().NEXT_PUBLIC_SITE_URL}/auth/confirm?purpose=signup`,
+      ...(captcha.captchaToken ? { captchaToken: captcha.captchaToken } : {}),
+    } });
+  // A recusa do CAPTCHA não depende da conta, então avisar não revela se o e-mail existe.
+  if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
   return { status: "success", message: "Se houver uma confirmação pendente para este e-mail, você receberá um novo link." };
 }
 
@@ -158,12 +172,18 @@ export async function signInAction(
     return { status: "error", fieldErrors };
   }
 
+  const captcha = readCaptchaToken(formData);
+  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
   if (await isAuthAttemptLimited("sign_in", parsed.data.email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { error } = await supabase.auth.signInWithPassword({
+    ...parsed.data,
+    ...(captcha.captchaToken ? { options: { captchaToken: captcha.captchaToken } } : {}),
+  });
 
   if (error) {
+    if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
     // Deliberately generic — never confirm/deny whether the email exists.
     return { status: "error", message: "E-mail ou senha inválidos." };
   }
@@ -192,14 +212,19 @@ export async function resetPasswordRequestAction(
     return { status: "error", message: "Informe um e-mail válido." };
   }
 
+  const captcha = readCaptchaToken(formData);
+  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
   if (await isAuthAttemptLimited("password_reset", parsed.data.email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
 
   const supabase = await createSupabaseServerClient();
   const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
   // Exchange the email code server-side before rendering the form.
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${NEXT_PUBLIC_SITE_URL}/auth/confirm?purpose=recovery`,
+    ...(captcha.captchaToken ? { captchaToken: captcha.captchaToken } : {}),
   });
+  // A recusa do CAPTCHA não depende da conta, então avisar não revela se o e-mail existe.
+  if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
 
   return {
     status: "success",
