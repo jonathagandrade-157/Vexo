@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve, join, relative } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
 
-import { assertExecutionApproval, capture, encryptStream, hashFile, LOOPBACK, nativeDumpPlan, pgEnvironment, silentProcess, toolEnvironment } from "./core.mjs";
+import { assertExecutionApproval, capture, encryptStream, hashFile, inventoryDigest, LOOPBACK, nativeDumpPlan, pgEnvironment, silentProcess, tableInventory, toolEnvironment } from "./core.mjs";
 
 export const REQUIRED_EXPORT_ENV = [
   "BACKUP_SOURCE_PROJECT_REF", "BACKUP_SOURCE_DATABASE_URL", "BACKUP_SOURCE_API_URL", "BACKUP_SOURCE_SECRET_KEY",
@@ -24,14 +24,42 @@ export function exportConfiguration(env) {
     apiUrl: env.BACKUP_SOURCE_API_URL, destination: env.BACKUP_DESTINATION,
     output: resolve(env.BACKUP_OUTPUT_DIR), recipient: env.BACKUP_AGE_RECIPIENT,
     releaseCommit: env.BACKUP_RELEASE_COMMIT, rootCertificate: env.BACKUP_PGSSLROOTCERT_FILE,
+    operator: env.BACKUP_OPERATOR?.trim() || (env.BACKUP_SOURCE_PROJECT_REF === "local" ? "synthetic-lab" : undefined),
+    approvalReference: env.BACKUP_APPROVAL_REFERENCE?.trim() || null,
   };
   assertExecutionApproval(config, env);
   if (config.projectRef !== "local") {
+    // Who ran it is part of the recovery record; never an e-mail or secret.
+    if (!config.operator || !/^[\p{L}\p{N} ._-]{2,64}$/u.test(config.operator)) throw new Error("Record BACKUP_OPERATOR as a short name or role (2-64 letters, digits, spaces, . _ -).");
     if (!/^s3:\/\/[a-z0-9][a-z0-9.-]+\/[a-zA-Z0-9/_-]+$/.test(config.destination)) throw new Error("Use an approved private bucket and prefix.");
     const inRepo = relative(resolve("."), config.output);
     if (!inRepo.startsWith("..") || /[\\/]onedrive[\\/]/i.test(config.output)) throw new Error("Real encrypted exports must be staged outside Git and synchronized workspaces.");
   }
   return config;
+}
+
+/**
+ * Record to keep in the protected operations channel, separate from the
+ * bundle. Aggregates and hashes only: no table, customer, object path or
+ * key. `manifestCiphertextSha256` is the trusted value a restore demands.
+ */
+export function exportReceipt(manifest, sealedManifest) {
+  const inventory = manifest.tableInventory ?? {};
+  const objects = manifest.components.filter((entry) => entry.kind === "storage-object");
+  return {
+    formatVersion: manifest.formatVersion, runId: manifest.runId, projectRef: manifest.projectRef,
+    releaseCommit: manifest.releaseCommit, toolCommit: manifest.toolCommit, nodeVersion: manifest.nodeVersion,
+    operator: manifest.operator, approvalReference: manifest.approvalReference, destination: manifest.destination,
+    startedAt: manifest.startedAt, finishedAt: manifest.finishedAt,
+    databaseVersion: manifest.databaseVersion, nativeClient: manifest.nativeClient,
+    migrations: { count: manifest.migrations.length, last: manifest.migrations.at(-1) ?? null },
+    tables: { count: Object.keys(inventory).length, rows: Object.values(inventory).reduce((total, entry) => total + entry.rows, 0), inventorySha256: inventoryDigest(inventory) },
+    storage: { objects: objects.length, plaintextBytes: objects.reduce((total, entry) => total + entry.plaintextBytes, 0) },
+    vaultSecrets: manifest.vaultSecrets, vaultEscrowRequired: manifest.vaultEscrow !== null,
+    components: manifest.components.map(({ kind, ciphertextBytes, ciphertextSha256 }) => ({ kind, ciphertextBytes, ciphertextSha256 })),
+    manifestCiphertextSha256: sealedManifest.ciphertextSha256,
+    exportComplete: manifest.exportComplete, remoteCiphertextVerified: false, restoreValidated: false,
+  };
 }
 
 async function inventory(database) {
@@ -56,7 +84,11 @@ export async function createEncryptedExport(config, env = process.env) {
   const runId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID()}`;
   const directory = join(config.output, runId);
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  const manifest = { formatVersion: 1, runId, projectRef: config.projectRef, releaseCommit: config.releaseCommit,
+  const cwd = fileURLToPath(new URL("../../", import.meta.url));
+  const manifest = { formatVersion: 2, runId, projectRef: config.projectRef, releaseCommit: config.releaseCommit,
+    operator: config.operator, approvalReference: config.approvalReference,
+    toolCommit: (await capture("git", ["rev-parse", "HEAD"], { cwd }).catch(() => "unavailable")).trim(),
+    nodeVersion: process.version,
     startedAt: new Date().toISOString(), destination: config.destination, vaultEscrow: null,
     components: [], objects: [], exportComplete: false, restoreValidated: false,
     externalRecoveryRequired: ["Supabase Auth/SMTP/provider configuration", "JWT/session recovery strategy", "Vercel secrets in a separate vault", "DNS and approved integrations"],
@@ -78,6 +110,9 @@ export async function createEncryptedExport(config, env = process.env) {
     manifest.nativeClient = pgVersion.trim();
     manifest.storageInventory = await inventory(database);
     manifest.migrations = (await database.query("select version from supabase_migrations.schema_migrations order by version")).rows.map((row) => row.version);
+    // Same snapshot as every dump below: counts and digests describe exactly
+    // the rows that were exported. Kept only inside the encrypted manifest.
+    manifest.tableInventory = await tableInventory(database);
     manifest.vaultSecrets = Number((await database.query("select count(*) as count from vault.secrets")).rows[0].count);
     manifest.encryptedColumnLabels = Number((await database.query("select count(*) as count from pg_seclabel where provider = 'pgsodium' and label ilike '%encrypt%'")).rows[0].count);
     if (manifest.vaultSecrets > 0 || manifest.encryptedColumnLabels > 0) {
@@ -92,7 +127,6 @@ export async function createEncryptedExport(config, env = process.env) {
       manifest.vaultEscrow = receipt;
     }
     const nativeEnv = { ...pgEnv, VEXO_PG_SNAPSHOT: snapshot.id, PGOPTIONS: "-c default_transaction_read_only=on" };
-    const cwd = fileURLToPath(new URL("../../", import.meta.url));
     for (const kind of ["roles", "schema", "data", "history-schema", "history-data"]) {
       const plan = await nativeDumpPlan(kind, cwd);
       const dump = silentProcess("bash", ["-c", plan], { cwd, env: nativeEnv });
@@ -128,7 +162,9 @@ export async function createEncryptedExport(config, env = process.env) {
     manifest.finishedAt = new Date().toISOString();
     // Manifest includes sensitive object names: it is encrypted as well.
     const sealedManifest = await encryptStream(Readable.from([JSON.stringify(manifest)]), join(directory, "manifest.json.age"), config.recipient);
-    return { directory, manifest, sealedManifest };
+    const receipt = exportReceipt(manifest, sealedManifest);
+    await writeFile(join(directory, "receipt.json"), `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 });
+    return { directory, manifest, sealedManifest, receipt };
   } finally {
     await database.query("rollback").catch(() => {});
     await database.end();
@@ -173,6 +209,8 @@ export async function uploadAndVerifyExport(bundle, config, env = process.env) {
 async function main() {
   if (!process.argv.includes("--execute")) {
     console.log(JSON.stringify({ mode: "plan-only", noExport: true, requiredNames: REQUIRED_EXPORT_ENV,
+      hostedRequiredNames: ["BACKUP_OPERATOR", "BACKUP_APPROVED_PROJECT_REF", "BACKUP_APPROVED_DESTINATION", "BACKUP_APPROVAL_REFERENCE", "BACKUP_PGSSLROOTCERT_FILE",
+        "BACKUP_S3_ENDPOINT", "BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY", "BACKUP_S3_REGION"],
       approvalRequired: ["exact source project", "private destination and cost", "separate root-key escrow if Vault/TCE contains encrypted data", "isolated restore target"],
       nativeDependencies: ["Supabase CLI 2.115.0 (dry-run only)", "PostgreSQL client >= source major", "bash", "age", "AWS CLI for approved upload"] }));
     return;
@@ -181,7 +219,8 @@ async function main() {
   const config = exportConfiguration(process.env);
   const bundle = await createEncryptedExport(config);
   const result = config.projectRef === "local" ? { runId: bundle.manifest.runId, synthetic: true, uploaded: false } : await uploadAndVerifyExport(bundle, config);
-  console.log(JSON.stringify(result));
+  // Only aggregates and hashes are printed; keep this line in the protected record.
+  console.log(JSON.stringify({ ...bundle.receipt, remoteCiphertextVerified: result.remoteCiphertextVerified === true, upload: result }));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

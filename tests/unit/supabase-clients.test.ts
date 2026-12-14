@@ -60,6 +60,44 @@ describe("lib/supabase clients", () => {
     expect(typeof createSupabaseServiceRoleClient().from).toBe("function");
   });
 
+  it.each([
+    ["modern key wins", "sb_publishable_modern", "sb_publishable_modern"],
+    ["blank modern key falls back", "   ", VALID_ENV.NEXT_PUBLIC_SUPABASE_ANON_KEY],
+    ["empty modern key falls back", "", VALID_ENV.NEXT_PUBLIC_SUPABASE_ANON_KEY],
+    ["absent modern key falls back", undefined, VALID_ENV.NEXT_PUBLIC_SUPABASE_ANON_KEY],
+  ])("browser client key selection: %s", async (_label, modern, expected) => {
+    if (modern === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = modern;
+    const createBrowserClient = vi.fn(() => ({}));
+    vi.doMock("@supabase/ssr", () => ({ createBrowserClient }));
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      createSupabaseBrowserClient();
+      expect(createBrowserClient).toHaveBeenCalledWith(VALID_ENV.NEXT_PUBLIC_SUPABASE_URL, expected);
+    } finally {
+      vi.doUnmock("@supabase/ssr");
+    }
+  });
+
+  it("browser client fails closed when both public keys are blank", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = " ";
+    const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+    expect(() => createSupabaseBrowserClient()).toThrow("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ausente");
+  });
+
+  it("sends the legacy service-role key when the modern secret is blank", async () => {
+    process.env.SUPABASE_SECRET_KEY = " ";
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response("[]", { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { createSupabaseServiceRoleClient } = await import("@/lib/supabase/server");
+    await createSupabaseServiceRoleClient().from("carts").select("id").limit(1);
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(new Headers(init?.headers).get("apikey")).toBe(VALID_ENV.SUPABASE_SERVICE_ROLE_KEY);
+  });
+
   it("sends the modern server secret as the API key from a server-only base client", async () => {
     process.env.SUPABASE_SECRET_KEY = "sb_secret_modern";
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;

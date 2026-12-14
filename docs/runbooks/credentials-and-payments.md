@@ -72,7 +72,8 @@ Ver também [mercado-pago-sandbox.md](mercado-pago-sandbox.md). Necessário:
 
 ## Troca e revogação das chaves Supabase legadas
 
-Procedimento completo e probes em [supabase-key-rotation.md](supabase-key-rotation.md);
+Procedimento completo, com critérios de sucesso e rollback por etapa (A a H,
+incluindo o Passo A acima), em [supabase-key-rotation.md](supabase-key-rotation.md);
 ordem dentro do release em [controlled-release.md](controlled-release.md).
 Pré-requisito: Passo A concluído (senão Previews continuam usando a legada).
 
