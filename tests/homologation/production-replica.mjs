@@ -84,6 +84,8 @@ async function privileges() {
       has_column_privilege('authenticated', 'public.tenant_members', 'role_id', 'UPDATE') as auth_role_update,
       has_column_privilege('authenticated', 'public.tenant_members', 'status', 'UPDATE') as auth_status_update,
       has_table_privilege('authenticated', 'public.tenant_members', 'DELETE') as auth_member_delete,
+      (select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects'
+         and cmd = 'SELECT' and 'anon' = any(roles)) as anon_storage_select_policies,
       (select max(version) from supabase_migrations.schema_migrations) as last_migration,
       (select count(*)::int from supabase_migrations.schema_migrations) as migration_count`)).rows[0]);
 }
@@ -195,13 +197,15 @@ async function assertBefore() {
   check("reproduz: chave pública lê PIX e dono da loja", pix.status === 200 && pix.json?.[0]?.pix_key === "homolog-pix@example.test", `HTTP ${pix.status}`);
   check("reproduz: servidor sem privilégio para convite", p.svc_roles === false && p.svc_member_insert === false);
   check("reproduz: sessão sem UPDATE/DELETE em tenant_members", p.auth_role_update === false && p.auth_member_delete === false);
+  check("reproduz: chave pública lista arquivos de mídia de todas as lojas", p.anon_storage_select_policies > 0, `${p.anon_storage_select_policies} policies`);
 }
 
 async function assertAfter() {
   const state = loadState();
   const p = await privileges();
   console.log(`Replica migration state: ${p.migration_count} applied, last ${p.last_migration}.`);
-  check("todas as migrations pendentes aplicadas", p.migration_count === 128 && p.last_migration === "20261107123000");
+  check("todas as migrations pendentes aplicadas", p.migration_count === 129 && p.last_migration === "20261214120000");
+  check("mídia: chave pública não lista storage.objects", p.anon_storage_select_policies === 0, `${p.anon_storage_select_policies} policies`);
 
   check("carrinho: servidor lê products", p.svc_products === true);
   const cart = await rest(cartEmbed(state), { key: secretKey });

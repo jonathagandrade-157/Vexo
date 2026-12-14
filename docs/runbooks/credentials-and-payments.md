@@ -84,7 +84,7 @@ Pré-requisito: Passo A concluído (senão Previews continuam usando a legada).
 | CI + homologação de rollout verdes no SHA | Obrigatório | Obrigatório | Obrigatório |
 | Backup da janela com readback | Obrigatório | Obrigatório | Obrigatório |
 | Piloto de restore aceito (B2) | Recomendado | **Obrigatório** | Obrigatório |
-| 5 migrations do release | Obrigatório | Obrigatório | Obrigatório |
+| 6 migrations do release | Obrigatório | Obrigatório | Obrigatório |
 | Preview separado (Passo A) | Obrigatório | Obrigatório | Obrigatório |
 | Chaves modernas + revogação das legadas | Configurar no release; revogar logo após | **Revogação comprovada** | Revogação comprovada |
 | Mercado Pago | Não (checkout WhatsApp funciona sem MP) | Credenciais de produção + sandbox aceito | — |

@@ -16,7 +16,7 @@ marcadas 🔒 e aguardando aprovação específica.
 | Código candidato | `c23c660f503ac6970e983fbee5c7915e2bfa13aa` na branch `codex/vexo-launch-blockers` (PR #3); PR #4 incorporada por fast-forward, sem conflito; `main` inalterada em `da1ab1d` |
 | CI do candidato | [42489555296](https://github.com/jonathagandrade-157/Vexo/actions/runs/42489555296): 1.402 unitários, 748 PostgreSQL, 17 HTTP reais, **108/108 navegador**, audit 0, smoke público, recovery-lab — todos verdes |
 | Homologação de rollout | [42489555372](https://github.com/jonathagandrade-157/Vexo/actions/runs/42489555372): réplica no estado exato da produção (123 migrations) com loja, pedido e carrinho sintéticos → 8 defeitos de produção reproduzidos → 5 migrations aplicadas na ordem → 23 verificações aprovadas (carrinho lê produtos; chave pública negada na RPC do pedido, em PIX/titular/endereço/dono, no hash de domínio, em pedidos/itens/clientes/carrinhos/pagamentos, e sem escrita de estoque; vitrine lê; equipe com privilégio mínimo; dados sintéticos idênticos) → HTTP 17/17 e **navegador 108/108** sobre a réplica migrada |
-| Migrations | 5, na ordem: `20261027150000`, `20261107120000`, `20261107121000`, `20261107122000`, `20261107123000` — só privilégios; compensação de cada uma no runbook |
+| Migrations | 6, na ordem: `20261027150000`, `20261107120000`, `20261107121000`, `20261107122000`, `20261107123000`, `20261214120000` (listagem de mídia só pela equipe, teste de segurança de 14/12) — só privilégios e policies; compensação de cada uma no runbook |
 | Correções desde a auditoria | retorno do Mercado Pago com `?` duplo; Preview apontado para o banco de produção recusa segredos de servidor; diálogo de banners volta a ser modal após reordenação (falha mobile recorrente); anon sem SELECT ocioso em 5 relações |
 
 ### Homologação hospedada: dependência
@@ -55,7 +55,7 @@ em [homologation-configuration.md](runbooks/homologation-configuration.md).
    checkout segue sem CAPTCHA (decisão separada).
 2. **Expiração das reservas de estoque de pedidos WhatsApp não pagos**:
    prazo e quem cancela (hoje só o lojista devolve o estoque).
-3. GO do release (backup da janela, 5 migrations, chaves modernas, merge).
+3. GO do release (backup da janela, 6 migrations, chaves modernas, merge).
 4. Separação do Preview (Passo A) e projeto de homologação hospedada.
 5. Credenciais Mercado Pago (sandbox, depois produção) — hoje vazias.
 6. Piloto B2: custodiante/cofre, conta, executor, custo e aprovação.

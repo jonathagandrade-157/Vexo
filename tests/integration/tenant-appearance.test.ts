@@ -187,7 +187,9 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Aparência da loja — tena
     expect(deleteResult.rowCount).toBe(0);
   });
 
-  it("leitura de tenant-media é pública por design (bucket público) — anon e qualquer autenticado leem", async () => {
+  // 20261214120000: o bucket segue público para servir as imagens pela URL
+  // pública, mas listar/consultar storage.objects é só da equipe da loja.
+  it("storage.objects de tenant-media: anon e quem é de fora não listam; equipe com settings.update lê", async () => {
     const objName = logoObjectName(fx.tenantA, "public-read-check.png");
     await withSuperuser((c) =>
       c.query("insert into storage.objects (bucket_id, name) values ($1, $2) on conflict do nothing", [
@@ -199,11 +201,16 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Aparência da loja — tena
     const asAnon = await asActor({ role: "anon" }, (c) =>
       c.query("select 1 from storage.objects where bucket_id = 'tenant-media' and name = $1", [objName]),
     );
-    expect(asAnon.rows).toHaveLength(1);
+    expect(asAnon.rows).toHaveLength(0);
 
     const asOutsider = await asActor({ role: "authenticated", userId: fx.userOutsider }, (c) =>
       c.query("select 1 from storage.objects where bucket_id = 'tenant-media' and name = $1", [objName]),
     );
-    expect(asOutsider.rows).toHaveLength(1);
+    expect(asOutsider.rows).toHaveLength(0);
+
+    const asOwner = await asActor({ role: "authenticated", userId: fx.userAOwner }, (c) =>
+      c.query("select 1 from storage.objects where bucket_id = 'tenant-media' and name = $1", [objName]),
+    );
+    expect(asOwner.rows).toHaveLength(1);
   });
 });

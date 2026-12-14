@@ -29,6 +29,7 @@ esta sequência sobre uma réplica no estado da produção, com dados.
 | 3 | `20261107121000_anon_minimal_column_privileges` | anon só lê colunas da vitrine; sem DML anônimo | `grant select on public.tenants, public.tenant_domains to anon;` (reabre PIX/endereço) |
 | 4 | `20261107122000_team_invite_service_role_grants` | convite de equipe funciona | `revoke insert, select on public.tenant_members from service_role; revoke select on public.roles from service_role;` |
 | 5 | `20261107123000_team_management_authenticated_grants` | troca de função (só `role_id`) e remoção funcionam | `revoke update (role_id), delete on public.tenant_members from authenticated;` |
+| 6 | `20261214120000_storage_media_select_staff_only` | anon e usuários de outra loja deixam de listar `storage.objects` de `product-media`/`tenant-media`; imagens seguem públicas pela URL; equipe continua apagando e substituindo | recriar as policies `anyone can view product-media objects` e `anyone can view tenant-media objects` (`for select to anon, authenticated using (bucket_id = '…')`) e remover as duas `… can view …` novas (reabre a listagem) |
 
 Compatibilidade de ordem: o código candidato funciona **antes e depois** de
 cada migration (confirmação cai para o contrato antigo só em `42501`; PIX e
@@ -60,7 +61,7 @@ que a janela de exposição termine junto com o deploy.
    deployment atual (`dpl_AJnRSLMhKw959n5DtwtemJ52ZkJ1`) como rollback.
 2. 🔒 Backup da janela (gate 2). Sem bundle íntegro, **parar**.
 3. 🔒 Conferir migrations remotas (gate 3).
-4. 🔒 Aplicar as 5 migrations **somente** pelo mecanismo com histórico
+4. 🔒 Aplicar as 6 migrations **somente** pelo mecanismo com histórico
    (`supabase db push` vinculado ao projeto, após `--dry-run` mostrar
    exatamente as 5, nesta ordem). Nunca `reset`, seed ou SQL avulso.
 5. Verificar privilégios (SQL somente leitura do checklist "pós-migration"
@@ -97,7 +98,7 @@ Probes de exposição (chave pública, sem sessão):
 
 Interromper e não seguir para o próximo passo se ocorrer qualquer um:
 - migration remota diferente do esperado, ou `db push --dry-run` com algo
-  além das 5 migrations;
+  além das 6 migrations;
 - backup da janela incompleto ou readback divergente;
 - deployment promovido com SHA diferente do candidato;
 - carrinho vazio após adicionar, divergência de total/estoque, pedido

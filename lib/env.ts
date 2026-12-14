@@ -292,6 +292,23 @@ export function getServerEnv(): ServerEnv {
 }
 
 /**
+ * Integração opcional sem variáveis neste ambiente. Classe própria para que
+ * pontos de entrada públicos (webhooks) respondam "não configurado" (503)
+ * sem tratar como falha do servidor, em vez de devolver 500 com stack a
+ * qualquer requisição anônima. Continua falhando fechado: nada é
+ * processado. A mensagem nunca inclui valores, só os nomes das variáveis.
+ */
+export class IntegrationNotConfiguredError extends Error {
+  readonly integration: "mercadopago" | "billing" | "melhorenvio";
+
+  constructor(integration: IntegrationNotConfiguredError["integration"], message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "IntegrationNotConfiguredError";
+    this.integration = integration;
+  }
+}
+
+/**
  * Mercado Pago-only secrets — call this ONLY from code that is actually
  * about to use the Mercado Pago integration (gateway instantiation in
  * `lib/payments/registry.ts`, the OAuth connect Server Action, the OAuth
@@ -316,7 +333,8 @@ export function getMercadoPagoEnv(): MercadoPagoServerEnv {
     try {
       cachedMercadoPagoEnv = readSchema(mercadoPagoServerSchema, process.env, "Mercado Pago");
     } catch (cause) {
-      throw new Error(
+      throw new IntegrationNotConfiguredError(
+        "mercadopago",
         "A integração com o Mercado Pago não está configurada neste ambiente " +
           "(MERCADO_PAGO_CLIENT_ID/MERCADO_PAGO_CLIENT_SECRET/MERCADO_PAGO_WEBHOOK_SECRET/OAUTH_STATE_SECRET). " +
           "Configure essas variáveis antes de conectar ou processar pagamentos.",
@@ -344,7 +362,8 @@ export function getBillingEnv(): BillingServerEnv {
     try {
       cachedBillingEnv = readSchema(billingServerSchema, process.env, "Billing");
     } catch (cause) {
-      throw new Error(
+      throw new IntegrationNotConfiguredError(
+        "billing",
         "O Billing da VEXO não está configurado neste ambiente (ASAAS_API_KEY/ASAAS_API_URL). " +
           "Configure essas variáveis antes de acionar qualquer operação de billing.",
         { cause },
@@ -378,7 +397,8 @@ export function getMelhorEnvioEnv(): MelhorEnvioServerEnv {
         OAUTH_STATE_SECRET: raw.OAUTH_STATE_SECRET,
       };
     } catch (cause) {
-      throw new Error(
+      throw new IntegrationNotConfiguredError(
+        "melhorenvio",
         "A integração com o Melhor Envio não está configurada neste ambiente " +
           "(MELHOR_ENVIO_CLIENT_ID/MELHOR_ENVIO_CLIENT_SECRET/OAUTH_STATE_SECRET). " +
           "Configure essas variáveis antes de conectar uma conta do Melhor Envio.",
