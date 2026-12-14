@@ -3,6 +3,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { finishPendingSignupAction, resendConfirmationAction } from "@/features/auth/actions";
 import { initialResetPasswordRequestState, initialSignUpState } from "@/features/auth/schema";
 
@@ -19,6 +20,7 @@ export function ConfirmationForm({ confirmed, invalidLink }: { confirmed: boolea
     </form> : null}
     <form action={resendAction} className="space-y-4" noValidate>
       <TextField id="confirmation-email" name="email" label="E-mail" icon="mail" type="email" autoComplete="email" />
+      <TurnstileWidget action="resend_confirmation" resetSignal={resend} />
       <SubmitButton pendingLabel="Solicitando…">Reenviar confirmação</SubmitButton>
       {resend.message ? <p role={resend.status === "error" ? "alert" : "status"}>{resend.message}</p> : null}
     </form>

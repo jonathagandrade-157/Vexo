@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { TextField } from "@/components/ui/text-field";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { completeSignupAction, signUpAction } from "@/features/auth/actions";
 import { initialSignUpState } from "@/features/auth/schema";
 
@@ -163,6 +164,8 @@ export function SignUpForm({ resume = false }: { resume?: boolean }) {
           {state.message}
         </p>
       ) : null}
+
+      {resume ? null : <TurnstileWidget action="sign_up" resetSignal={state} />}
 
       <div className="pt-4">
         <SubmitButton pendingLabel={resume ? "Concluindo cadastro…" : "Criando sua conta…"}>

@@ -89,7 +89,7 @@ Pré-requisito: Passo A concluído (senão Previews continuam usando a legada).
 | Mercado Pago | Não (checkout WhatsApp funciona sem MP) | Credenciais de produção + sandbox aceito | — |
 | E-mail transacional (Resend domínio verificado, `EMAIL_FROM`) | Não | Obrigatório | Obrigatório |
 | Supabase Auth: SMTP próprio, confirmação de e-mail, senhas vazadas | Não | Obrigatório | Obrigatório |
-| CAPTCHA (decisão pendente) | Não | Decidir antes | Decidir antes |
+| CAPTCHA Turnstile no Auth ([auth-captcha.md](auth-captcha.md)) | Recomendado | Obrigatório | Obrigatório |
 | Expiração de reservas WhatsApp (decisão pendente) | Não | Decidir antes | — |
 | Asaas: `ASAAS_API_KEY`, `ASAAS_API_URL`, `ASAAS_WEBHOOK_TOKEN` (sandbox, depois produção) | Não | Não | Obrigatório + homologação da matriz Asaas |
 | RPCs de billing só no servidor (P2 da auditoria) | Não | Não | Obrigatório |
