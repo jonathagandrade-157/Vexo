@@ -193,9 +193,19 @@ jobs:
         run: google-chrome --version
 
       - name: Inspect installed Next.js media and action documentation
+        # Busca pelo caminho lógico (app router), não pelos prefixos
+        # numéricos das pastas, que mudaram entre versões do Next.js
+        # (ex.: 01-app/03-api-reference/... virou app/api-reference/...).
         run: |
-          cat node_modules/next/dist/docs/01-app/03-api-reference/02-components/image.md
-          cat node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/serverActions.md
+          for pattern in '*app/*api-reference/*components/image.md' '*app/*next-config-js/serverActions.md'; do
+            file=$(find node_modules/next/dist/docs -type f -path "$pattern" | sort | head -n 1)
+            if [ -z "$file" ]; then
+              echo "::error::Next.js doc not found for $pattern in node_modules/next/dist/docs"
+              exit 1
+            fi
+            echo "== $file"
+            cat "$file"
+          done
 
       - name: Browser to database commerce tests (desktop, Pixel 7, 360 px)
         run: npm run test:e2e:supabase

@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { z } from "zod";
 
 import { scrubSentryEvent, scrubSentryTransaction } from "@/lib/sentry/scrub-event";
 
@@ -15,6 +16,14 @@ import { scrubSentryEvent, scrubSentryTransaction } from "@/lib/sentry/scrub-eve
  * app — mesmo princípio de toda integração opcional deste projeto
  * (lib/env.ts: nenhum fluxo essencial pode depender disso).
  */
+// O Zod 4 testa `new Function("")` na primeira validação para decidir se
+// compila os validadores. A falha é capturada, mas a CSP sem 'unsafe-eval'
+// registra uma violação em toda página. No navegador as validações são
+// pequenas (formulários), então o modo sem compilação não pesa. O servidor
+// continua com o padrão. Roda antes da hidratação, ou seja, antes de qualquer
+// validação dos componentes.
+z.config({ jitless: true });
+
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1,
