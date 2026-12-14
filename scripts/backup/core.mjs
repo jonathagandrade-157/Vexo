@@ -66,14 +66,20 @@ export function assertSafeArtifactName(name) {
   return name;
 }
 
-export function assertEmptyRestoreTarget(source, target, counts, env) {
+export function assertEmptyRestoreTarget(source, target, counts, env, { realBundle = false } = {}) {
   const identity = (value) => {
     const url = new URL(value);
     return `${LOOPBACK.has(url.hostname) ? "loopback" : url.hostname}:${url.port || "5432"}/${decodeURIComponent(url.pathname.slice(1))}`;
   };
   if (identity(source) === identity(target)) throw new Error("Restore must never target the source database.");
   if (!LOOPBACK.has(new URL(target).hostname)) throw new Error("Automated restore is limited to an isolated loopback database; hosted restore requires its own reviewed operation.");
-  if (env.BACKUP_SYNTHETIC_ONLY !== "1" || env.BACKUP_RESTORE_ISOLATED !== "1") throw new Error("Isolated synthetic restore markers required.");
+  if (realBundle) {
+    // A real bundle is restored only into a disposable loopback stack, with
+    // an approval tied to that exact run (checked by the caller as well).
+    if (env.BACKUP_RESTORE_ISOLATED !== "1" || env.BACKUP_RESTORE_REAL_BUNDLE !== "1" || env.BACKUP_SYNTHETIC_ONLY === "1") {
+      throw new Error("Isolated real-bundle restore markers required.");
+    }
+  } else if (env.BACKUP_SYNTHETIC_ONLY !== "1" || env.BACKUP_RESTORE_ISOLATED !== "1") throw new Error("Isolated synthetic restore markers required.");
   if (Object.values(counts).some((value) => Number(value) !== 0)) throw new Error("Restore target contains business or Auth data.");
 }
 
@@ -186,4 +192,68 @@ export async function decryptStream(source, identityPath, destination, { end = t
     throw error;
   }
   return { plaintextBytes: bytes, plaintextSha256: hash.digest("hex") };
+}
+
+// Inventory compared after an isolated restore. Application schemas are
+// listed in full; managed schemas only contribute the tables whose rows a
+// recovery must carry. Service-internal tables (GoTrue/Storage migrations,
+// sessions, refresh tokens) are recreated by a fresh stack and skipped.
+export const INVENTORY_APP_SCHEMAS = ["public", "private"];
+export const INVENTORY_MANAGED_TABLES = [
+  "auth.users", "auth.identities", "storage.buckets", "storage.objects",
+  "supabase_migrations.schema_migrations", "vault.secrets",
+];
+
+function quoteIdentifier(value) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+/**
+ * Row count and an order-independent digest per table, read inside the
+ * caller's transaction (the export snapshot, or a read-only transaction on
+ * the restored target). Rows never leave the database: only md5 digests of
+ * each row's text form are aggregated. Session settings that change the
+ * text form (time zone, date/float/interval/bytea styles) are pinned so a
+ * restored copy produces identical digests.
+ */
+export async function tableInventory(database) {
+  await database.query(`select set_config('TimeZone', 'UTC', true), set_config('DateStyle', 'ISO, MDY', true),
+    set_config('IntervalStyle', 'postgres', true), set_config('extra_float_digits', '1', true), set_config('bytea_output', 'hex', true)`);
+  const tables = (await database.query(`select n.nspname as schema, c.relname as name
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind in ('r', 'p') and not c.relispartition
+       and (n.nspname = any($1::text[]) or n.nspname || '.' || c.relname = any($2::text[]))
+     order by 1, 2`, [INVENTORY_APP_SCHEMAS, INVENTORY_MANAGED_TABLES])).rows;
+  const inventory = {};
+  for (const { schema, name } of tables) {
+    const relation = `${quoteIdentifier(schema)}.${quoteIdentifier(name)}`;
+    const row = (await database.query(`select count(*)::bigint as count,
+        coalesce(md5(string_agg(h, '' order by h)), '') as digest
+        from (select md5(t::text) as h from ${relation} t) rows`)).rows[0];
+    inventory[`${schema}.${name}`] = { rows: Number(row.count), digest: row.digest };
+  }
+  return inventory;
+}
+
+/** Non-identifying fingerprint of a whole inventory, safe for a receipt. */
+export function inventoryDigest(inventory) {
+  const canonical = Object.keys(inventory).sort().map((table) => [table, inventory[table].rows, inventory[table].digest]);
+  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+/** Compares two inventories; reports table names and counts only. */
+export function compareInventories(expected, actual) {
+  const mismatches = [];
+  for (const table of Object.keys(expected).sort()) {
+    const restored = actual[table];
+    if (!restored) mismatches.push({ table, reason: "missing" });
+    else if (restored.rows !== expected[table].rows) mismatches.push({ table, reason: "rows", expected: expected[table].rows, actual: restored.rows });
+    else if (restored.digest !== expected[table].digest) mismatches.push({ table, reason: "content" });
+  }
+  return {
+    tablesCompared: Object.keys(expected).length,
+    rowsCompared: Object.values(expected).reduce((total, entry) => total + entry.rows, 0),
+    matches: mismatches.length === 0,
+    mismatches,
+  };
 }

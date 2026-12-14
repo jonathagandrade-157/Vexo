@@ -98,7 +98,10 @@ chamadas cobradas ou egress Supabase. O teto total precisa ser aprovado.
 4. Baixar com chave somente leitura. O custodiante libera a identidade privada
    apenas no restaurador. Seguir a ordem de restore oficial, conferir schema,
    grants, extensões, migrations, triggers e roles antes das jornadas.
-   `restore-lab.mjs` é **somente sintético** e não será usado para esse restore.
+   Comandos e critérios exatos: seção "Procedimento exato do primeiro backup
+   e da restauração descartável" de [backup-recovery.md](backup-recovery.md).
+   `restore-lab.mjs` só aceita o bundle real em destino loopback vazio, com a
+   aprovação amarrada ao `runId`.
 5. Recriar Auth/Storage isolados, restaurar os arquivos e comparar hashes e
    contagens. Conferir que e-mail externo e integrações continuam bloqueados.
 6. Validar com identidades e lojas sintéticas aprovadas: login com hash

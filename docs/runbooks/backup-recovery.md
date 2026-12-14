@@ -96,6 +96,7 @@ API keys, signing keys do Auth e chave raiz Vault são credenciais diferentes.
 | BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY | Chave restrita do executor |
 | BACKUP_APPROVED_PROJECT_REF, BACKUP_APPROVED_DESTINATION, BACKUP_APPROVAL_REFERENCE | Correspondência exata com autorização registrada |
 | BACKUP_VAULT_ESCROW_RECEIPT | Recibo verificado se Vault/TCE contiver dados cifrados |
+| BACKUP_OPERATOR | Nome curto ou papel de quem executa (sem e-mail); vai para manifesto e recibo |
 
 Flags de aprovação são guardas contra erro, não substituem autorização
 humana. Não solicitar valores secretos por chat. Não usar env de produção
@@ -136,9 +137,84 @@ manual. Agendamento não foi ativado e depende do piloto completo.
    Simular falha e confirmar recebimento. Registrar restore mensal.
    Limpeza após retenção é tarefa separada do custodiante, nunca sync --delete.
 
-restore-lab.mjs aceita exclusivamente origem sintética local e destino
-loopback vazio; **não é executor de restore de produção**. A recuperação real
-exige procedimento específico acima, revisado para o destino aprovado.
+Desde 12/12/2026, `restore-lab.mjs` também restaura um bundle **real**, mas
+só num destino loopback vazio e só com a aprovação amarrada àquela execução
+(`BACKUP_RESTORE_REAL_BUNDLE=1`, `BACKUP_RESTORE_APPROVED_RUN_ID` igual ao
+`runId`, `BACKUP_RESTORE_APPROVED_SOURCE_REF` igual à origem,
+`BACKUP_APPROVAL_REFERENCE`). Recusa bundle com segredos Vault (exige o
+procedimento de chave raiz) e bundle sem inventário verificável. Não é
+restauração do serviço em produção: o destino é sempre descartável.
+
+## Procedimento exato do primeiro backup e da restauração descartável
+
+Preparado em 12/12/2026. **Nada executado.** Cada passo 🔒 exige a
+aprovação descrita em [backup-pilot-b2.md](backup-pilot-b2.md) (destino,
+cofre, custodiante, executor, janela e teto de custo).
+
+### O que o export registra
+
+- Manifesto cifrado (`manifest.json.age`): componentes com SHA-256 e bytes
+  em claro e cifrados, lista de migrations, inventário por tabela (contagem
+  e digest das linhas, lidos **no mesmo snapshot** dos dumps), objetos do
+  Storage com metadados, executor, referência da aprovação, commit
+  implantado, commit da ferramenta, versão do Node, do PostgreSQL e do
+  `pg_dump`, horários de início e fim.
+- Recibo (`receipt.json`, fora do bundle, também impresso no fim): só
+  agregados e hashes (quantidade de tabelas e linhas, digest do inventário,
+  objetos e bytes, hashes dos ciphertexts e **hash do manifesto cifrado**).
+  Não contém nomes de tabelas, paths, e-mails nem linhas. Guardar no canal
+  protegido; o hash do manifesto é a âncora de confiança da restauração.
+
+### Primeiro backup 🔒 (executor aprovado, nunca CI de PR)
+
+1. Conferências sem dados: `node scripts/backup/export.mjs --plan`,
+   `supabase --version` = 2.115.0, `pg_dump --version` ≥ 17, `age --version`,
+   `aws --version`. Staging fora de Git/sincronização, `umask 077`.
+2. Injetar pelo cofre os nomes da tabela acima, com
+   `BACKUP_RELEASE_COMMIT` = SHA completo do deployment de produção na
+   janela e `BACKUP_OPERATOR` preenchido. Nunca em argv, chat ou log.
+3. Executar: `node scripts/backup/export.mjs --execute`.
+4. Aceite do backup: saída com `"exportComplete":true` e
+   `"remoteCiphertextVerified":true`; `vaultSecrets` igual a 0 (senão o
+   export já teria parado pedindo escrow); `migrations.count` igual ao da
+   produção na janela. Guardar a linha JSON do recibo no canal protegido.
+
+### Restauração descartável 🔒 (nunca aponta para produção)
+
+Destino: stack Supabase local **nova e vazia** (`supabase start` num
+diretório sem `supabase link`, PostgreSQL 17), na VM isolada ou na máquina
+aprovada pelo proprietário, sem portas públicas e com e-mail, pagamentos,
+OAuth, cron e webhooks sem saída. As guardas recusam destino que não seja
+loopback, destino igual à origem e destino com dados.
+
+1. Baixar os ciphertexts com a chave **somente leitura** do bucket. O
+   custodiante libera a identidade age apenas nesse executor.
+2. Configurar `BACKUP_BUNDLE_DIR`, `BACKUP_AGE_IDENTITY_FILE`,
+   `BACKUP_EXPECTED_MANIFEST_SHA256` (do recibo guardado, não do bucket),
+   `BACKUP_SOURCE_DATABASE_URL` (só para a guarda de identidade; não há
+   conexão com a origem), `BACKUP_TARGET_DATABASE_URL` (loopback da stack
+   nova), `BACKUP_RESTORE_ISOLATED=1`, `BACKUP_RESTORE_REAL_BUNDLE=1`,
+   `BACKUP_RESTORE_APPROVED_RUN_ID`, `BACKUP_RESTORE_APPROVED_SOURCE_REF`
+   e `BACKUP_APPROVAL_REFERENCE`.
+3. Banco: `node scripts/backup/restore-lab.mjs --execute`.
+4. Conferência, **antes** dos objetos:
+   `node scripts/backup/restore-lab.mjs --execute --verify`. Aceite:
+   `"verified":true`, `tablesCompared` e `rowsCompared` iguais ao recibo,
+   `expectedInventorySha256` igual a `tables.inventorySha256` do recibo e
+   `"migrationsMatch":true`. Divergência lista só tabela e motivo.
+5. Objetos: com `BACKUP_TARGET_API_URL` e `BACKUP_TARGET_SECRET_KEY` da
+   stack local, `node scripts/backup/restore-lab.mjs --execute --objects`.
+   Aceite: `"verifiedAll":true`, `objects` e `plaintextBytes` iguais ao recibo.
+   Sem stack de Storage, `--objects --check-only` só decifra e confere.
+6. Jornadas com identidades e lojas sintéticas aprovadas (login com hash
+   preservado, RLS entre lojas, anônimo sem carrinhos), sem usar senha ou
+   sessão de cliente real e sem chamar provedores.
+7. Registrar início e fim (RTO), idade da cópia (RPO) e resultado. Destruir
+   a stack e o staging decifrado; revogar acessos temporários.
+
+O mesmo caminho de comandos (`--execute`, `--verify`, `--objects`) roda em
+todo PR no job `rehearsal`, com serviços Supabase reais e dados sintéticos,
+e no job `recovery-lab`, com PostgreSQL e age reais.
 
 ## Critérios verificáveis de aceite
 
@@ -151,7 +227,7 @@ impressão. Referência somente leitura da produção em **08/11/2026**
 | Migrations | 123, última `20261026210716` (128 após o release) | lista idêntica, mesma ordem |
 | Banco | PostgreSQL 17.6, 16 MB | versão major igual; restore sem erro |
 | Usuários Auth | 6 | contagem igual; login de identidade sintética aprovada com hash preservado |
-| Lojas / produtos / pedidos / clientes | 5 / 11 / 10 / 1 | contagens iguais por tabela; checksum `md5(string_agg(id::text, ',' order by id))` igual por tabela |
+| Lojas / produtos / pedidos / clientes | 5 / 11 / 10 / 1 (12/12: 6 lojas, 10 pedidos) | `restore-lab.mjs --verify`: contagem e digest de **todas** as linhas iguais em cada tabela de `public`/`private` e nas tabelas Auth/Storage/migrations do inventário |
 | Auditoria | 183 linhas | contagem igual; última linha com mesmo `created_at` |
 | Storage | 9 objetos, 1.471.843 bytes (tenant-media 4, product-media 5) | mesma quantidade, mesmos bytes, SHA-256 de cada objeto igual ao manifesto |
 | Vault | 0 segredos | 0; se >0, exige escrow aprovado antes do export |
