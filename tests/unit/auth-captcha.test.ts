@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,6 +34,7 @@ import {
   readCaptchaToken,
 } from "@/lib/security/turnstile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { buildCspReportOnly } from "@/lib/security/csp";
 
 const SITE_KEY = "1x00000000000000000000AA"; // chave pública de teste da Cloudflare
 const TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
@@ -214,7 +212,7 @@ describe("TurnstileWidget", () => {
 
 describe("CSP report-only", () => {
   it("libera o script e o iframe do Turnstile, sem abrir connect-src", () => {
-    const template = readFileSync(join(process.cwd(), "next.config.ts"), "utf8").match(/const csp = `([\s\S]*?)`;/)?.[1] ?? "";
+    const template = buildCspReportOnly({ NODE_ENV: "production", NEXT_PUBLIC_SENTRY_DSN: "https://k@o1.ingest.us.sentry.io/2" });
     const directive = (name: string) => template.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? "";
     expect(directive("script-src")).toContain("https://challenges.cloudflare.com");
     expect(directive("frame-src")).toContain("https://challenges.cloudflare.com");
