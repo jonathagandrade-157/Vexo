@@ -66,6 +66,31 @@ describe("lib/env", () => {
     expect(getPublicEnv().NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe("sb_publishable_modern");
   });
 
+  it("falls back to the legacy anon key when the modern publishable key is empty or blank", async () => {
+    for (const blank of ["", "   ", "\n"]) {
+      vi.resetModules();
+      Object.assign(process.env, VALID_ENV, { NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: blank });
+      const { getPublicEnv } = await import("@/lib/env");
+      expect(getPublicEnv().NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe(VALID_ENV.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+    }
+  });
+
+  it("uses the legacy anon key when the modern publishable key is absent", async () => {
+    Object.assign(process.env, VALID_ENV);
+    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const { getPublicEnv } = await import("@/lib/env");
+    expect(getPublicEnv().NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe(VALID_ENV.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  });
+
+  it("fails closed when both public keys are blank", async () => {
+    Object.assign(process.env, VALID_ENV, {
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: " ",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+    });
+    const { getPublicEnv } = await import("@/lib/env");
+    expect(() => getPublicEnv()).toThrow(/NEXT_PUBLIC_SUPABASE_ANON_KEY/);
+  });
+
   it("throws with a readable message when a public var is missing", async () => {
     Object.assign(process.env, VALID_ENV);
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -144,6 +169,28 @@ describe("lib/env", () => {
     const { getServerEnv } = await import("@/lib/env");
 
     expect(getServerEnv().SUPABASE_SERVICE_ROLE_KEY).toBe("sb_secret_modern");
+  });
+
+  it("falls back to the legacy service-role key when the modern secret is empty or blank", async () => {
+    for (const blank of ["", "   ", "\t\n"]) {
+      vi.resetModules();
+      Object.assign(process.env, VALID_ENV, { SUPABASE_SECRET_KEY: blank });
+      const { getServerEnv } = await import("@/lib/env");
+      expect(getServerEnv().SUPABASE_SERVICE_ROLE_KEY).toBe(VALID_ENV.SUPABASE_SERVICE_ROLE_KEY);
+    }
+  });
+
+  it("uses the legacy service-role key when the modern secret is absent", async () => {
+    Object.assign(process.env, VALID_ENV);
+    delete process.env.SUPABASE_SECRET_KEY;
+    const { getServerEnv } = await import("@/lib/env");
+    expect(getServerEnv().SUPABASE_SERVICE_ROLE_KEY).toBe(VALID_ENV.SUPABASE_SERVICE_ROLE_KEY);
+  });
+
+  it("fails closed without echoing values when both server keys are blank", async () => {
+    Object.assign(process.env, VALID_ENV, { SUPABASE_SECRET_KEY: "  ", SUPABASE_SERVICE_ROLE_KEY: "" });
+    const { getServerEnv } = await import("@/lib/env");
+    expect(() => getServerEnv()).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
   });
 
   it("getServerEnv() succeeds even when every Mercado Pago var is missing (production incident regression — auth/signup must never depend on payment credentials)", async () => {

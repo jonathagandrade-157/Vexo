@@ -1,6 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
+import { pickConfiguredKey } from "@/lib/env-keys";
 
 /**
  * Browser Supabase client. Uses only the publishable key (public, safe to ship —
@@ -21,10 +22,12 @@ import { createBrowserClient } from "@supabase/ssr";
 export function createSupabaseBrowserClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   // Both accesses must remain literal so Next.js can inline them. Prefer
-  // the modern opaque key; keep the legacy key only during migration.
-  const publishableKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // the modern opaque key; keep the legacy key only during migration. An
+  // empty or whitespace-only modern variable counts as absent.
+  const publishableKey = pickConfiguredKey(
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
   if (!url) throw new Error("NEXT_PUBLIC_SUPABASE_URL ausente");
   if (!publishableKey) {
     throw new Error("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ausente");

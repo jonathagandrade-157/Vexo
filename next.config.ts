@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { assertNoPrivilegedKeyInPublicEnv } from "./lib/env-keys";
+
+// Valores NEXT_PUBLIC_* vão para o JavaScript do navegador. Uma chave
+// secreta colocada num desses nomes durante a rotação falha o build aqui,
+// antes de qualquer deployment (docs/runbooks/supabase-key-rotation.md).
+assertNoPrivilegedKeyInPublicEnv();
 
 // Rewrites por host e domínios customizados vivem em proxy.ts; este
 // arquivo concentra apenas configuração global de build e headers.
