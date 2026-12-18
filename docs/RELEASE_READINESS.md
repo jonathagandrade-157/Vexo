@@ -1,5 +1,39 @@
 # VEXO — relatório de prontidão comercial
 
+## Estado verificado em 10/12/2026
+
+O hotfix foi publicado. A `main` e o deployment de produção
+[`dpl_4gAcVPFW8P21dd7rNaxDAWeZcp6g`](https://vexoecommerce.vercel.app)
+apontam para o commit [`c03cca3`](https://github.com/jonathagandrade-157/Vexo/commit/c03cca3700f36ae542f4e957edff4d9af1f74eac).
+A [PR #3](https://github.com/jonathagandrade-157/Vexo/pull/3) incorporou o
+hotfix. A [PR #5](https://github.com/jonathagandrade-157/Vexo/pull/5) incorporou
+o ensaio de recuperação com dados sintéticos. O
+[CI do commit publicado](https://github.com/jonathagandrade-157/Vexo/actions/runs/43556197489)
+registrou sucesso na execução vinculada ao push. A auditoria de 09/12
+registrou a aplicação das cinco migrations de rollout em produção e pendências
+de dependências em uma execução posterior.
+
+| Cenário | Decisão | Próxima evidência |
+| --- | --- | --- |
+| Beta fechado com convidados e checkout via WhatsApp | Condicionado | Corte de credenciais verificado, restauração isolada do primeiro backup real e jornada piloto aceita. |
+| Produção aberta | NO-GO | Beta acompanhado, backup recorrente, recuperação testada, comunicação com usuários e proteção das reservas de estoque. |
+| Operação paga com autosserviço | NO-GO | Assinatura, checkout online e eventos de pagamento validados ponta a ponta em sandbox, seguidos do aceite em produção. |
+
+### Critérios para liberar o beta fechado
+
+| Etapa | Evidência de conclusão |
+| --- | --- |
+| Isolar Preview e concluir a rotação | Ambiente de teste separado, consumidores migrados, credenciais antigas rejeitadas e smoke aprovado. Seguir o [roteiro de rotação](runbooks/supabase-key-rotation.md). |
+| Comprovar recuperação | Exportação cifrada, leitura de verificação e restauração isolada com banco, Auth e arquivos conferidos. Registrar responsável pelo cofre, destino, executor e orçamento do [piloto B2](runbooks/backup-pilot-b2.md). |
+| Preparar as lojas convidadas | Acesso ao painel e criação de produto validados, período de teste disponível, recuperação de acesso testada ou assistida, comunicação alinhada ao checkout via WhatsApp e responsável pelo suporte definido. |
+| Validar um pedido sintético em produção | Registrar criação, confirmação no painel, cancelamento e devolução do estoque, em uma loja de teste sob controle do operador. |
+
+### Histórico
+
+Os registros abaixo descrevem cada rodada no momento em que ela ocorreu.
+O estado de publicação acima substitui a decisão histórica de aguardar o
+deploy do hotfix.
+
 Atualizado em 2026-11-08. **Sem liberação de produção, beta com dados reais
 ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
