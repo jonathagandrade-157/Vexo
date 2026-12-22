@@ -44,6 +44,8 @@ executado nas rodadas abaixo.
   leitura (`sales_channel_upsert_order`/`_listings`) e pela fila de envio
   (claim/finish), sem rede. Navegador (Supabase local descartável, build de
   produção): JON-177, PDV, checkout, pedidos, carrinho e vitrine (21/21).
+- JON-181 — homologação real por canal **pendente de acesso externo**; matriz,
+  roteiro e ações manuais em [channel-homologation.md](runbooks/channel-homologation.md).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
