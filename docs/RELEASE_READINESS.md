@@ -72,6 +72,14 @@ executado nas rodadas abaixo.
   `tests/integration/inventory-control.test.ts` (5, inclui contagem
   concorrente com venda), `tests/unit/inventory-schema.test.ts` e
   `tests/e2e/merchant-inventory.spec.ts` (3 tamanhos de tela).
+- JON-188 — pós-venda (migration `20261222280000_after_sales.sql`, 141 no
+  total; branch `claude/erp-after-sales`): atendimento com protocolo a partir
+  da venda do balcão, troca com diferença, vale ou reembolso único,
+  recebimento físico e inspeção separados (só aptas voltam, no depósito
+  escolhido), gaveta do caixa e histórico. Runbook
+  [after-sales.md](runbooks/after-sales.md). Testes:
+  `tests/integration/after-sales.test.ts` (4), `tests/unit/after-sales-schema.test.ts`
+  e `tests/e2e/merchant-after-sales.spec.ts` (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PrintButton } from "@/components/painel/pdv/print-button";
+import { listAfterSalesCases } from "@/features/after-sales/after-sales-data";
+import { CASE_KIND_LABELS, CASE_STATUS_LABELS } from "@/features/after-sales/after-sales-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getPosSale } from "@/features/pos/data";
 import { formatCents, POS_PAYMENT_LABELS } from "@/features/pos/schema";
@@ -32,6 +34,8 @@ export default async function PdvReceiptPage({ params }: PageProps) {
 
   const sale = await getPosSale(supabase, tenant.id, id);
   if (!sale) notFound();
+  const { data: canAfterSales } = await supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "after_sales.operate" });
+  const cases = canAfterSales ? await listAfterSalesCases(tenant.id, sale.id) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -121,6 +125,40 @@ export default async function PdvReceiptPage({ params }: PageProps) {
           Este comprovante não tem valor fiscal.
         </footer>
       </article>
+
+      {canAfterSales ? (
+        <section className="flex flex-col gap-3 print:hidden" data-testid="sale-after-sales">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-headline text-title-lg text-on-surface">Trocas e devoluções desta venda</h2>
+            <Link
+              className="rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary"
+              data-testid="sale-open-case"
+              href={`/painel/pdv/atendimento/novo?venda=${encodeURIComponent(sale.saleNumber)}`}
+            >
+              Abrir troca ou devolução
+            </Link>
+          </div>
+          {cases.length === 0 ? (
+            <p className="font-body text-body-sm text-on-surface-variant">Nenhum atendimento para esta venda.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-surface-container-highest rounded-lg border border-surface-container-highest">
+              {cases.map((c) => (
+                <li key={c.id}>
+                  <Link className="flex justify-between gap-2 p-3 font-body text-body-sm hover:bg-surface-container-low" href={`/painel/pdv/atendimento/${c.id}`}>
+                    <span className="font-label text-label-md">
+                      {c.protocol} · {CASE_KIND_LABELS[c.kind]}
+                    </span>
+                    <span className="text-on-surface-variant">
+                      {CASE_STATUS_LABELS[c.status]}
+                      {c.openedByName ? ` · ${c.openedByName}` : ""}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -33,12 +33,21 @@ export default async function PdvPage() {
         </p>
       </div>
       {canOperate ? (
-        <Link
-          className="w-fit rounded-lg border border-outline-variant/50 px-5 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
-          href="/painel/pdv/vendas"
-        >
-          Histórico de vendas e caixas
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            className="w-fit rounded-lg border border-outline-variant/50 px-5 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+            data-testid="pdv-after-sales"
+            href="/painel/pdv/atendimento"
+          >
+            Trocas e devoluções
+          </Link>
+          <Link
+            className="w-fit rounded-lg border border-outline-variant/50 px-5 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+            href="/painel/pdv/vendas"
+          >
+            Histórico de vendas e caixas
+          </Link>
+        </div>
       ) : null}
     </div>
   );
