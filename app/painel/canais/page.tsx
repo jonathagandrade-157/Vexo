@@ -6,7 +6,7 @@ import { StockSyncPanel } from "@/components/painel/channel-stock/stock-sync-pan
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { SalesChannelCard, type SalesChannelCardProps } from "@/components/painel/sales-channel-card";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
-import { countStockAttention, getStockPublishView, listStockActivations } from "@/features/sales-channels/stock-data";
+import { countStockAttention, getStockPublishView, listStockActivations, listStockDivergences } from "@/features/sales-channels/stock-data";
 import { countChannelListings, listSalesChannelConnections, type SalesChannelConnectionView } from "@/features/sales-channels/data";
 import { describeSalesChannelError, salesChannelSchema } from "@/features/sales-channels/schema";
 import { maskAccountId } from "@/features/shipping-connections/mask";
@@ -66,12 +66,13 @@ export default async function CanaisPage({ searchParams }: PageProps) {
   const activeConnections = [ml, shopee, tiktok].filter((c): c is SalesChannelConnectionView => c !== null && c.status !== "disconnected");
   const stockPanels = await Promise.all(
     activeConnections.map(async (c) => {
-      const [activations, attention, publish] = await Promise.all([
+      const [activations, attention, publish, divergences] = await Promise.all([
         listStockActivations(c.id),
         countStockAttention(tenant.id, c.id),
         getStockPublishView(tenant.id, c.id),
+        listStockDivergences(tenant.id, c.id),
       ]);
-      return { connection: c, activations, attention, publish };
+      return { connection: c, activations, attention, publish, divergences };
     }),
   );
   const shopeeListings = shopee && shopee.status !== "disconnected" ? await countChannelListings(shopee.id) : 0;
@@ -146,7 +147,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
         />
       </div>
 
-      {stockPanels.map(({ connection, activations, attention, publish }) => (
+      {stockPanels.map(({ connection, activations, attention, publish, divergences }) => (
         <StockSyncPanel
           activations={activations}
           attention={attention}
@@ -155,6 +156,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
           connected={connection.status === "connected"}
           connectionId={connection.id}
           key={connection.id}
+          divergences={divergences}
           publish={publish}
           publishAvailable={isStockPublishEnabled()}
         />

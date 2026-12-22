@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { setStockPublishAction, setStockSyncAction } from "@/features/sales-channels/stock-actions";
-import type { StockPublishView } from "@/features/sales-channels/stock-data";
+import type { StockDivergenceView, StockPublishView } from "@/features/sales-channels/stock-data";
+import { StockDivergences } from "./stock-divergences";
 import type { SalesChannel } from "@/lib/sales-channels/types";
 
 export interface StockSyncPanelProps {
@@ -20,6 +21,8 @@ export interface StockSyncPanelProps {
   publish?: StockPublishView | null;
   /** O servidor tem a variável que libera os envios. */
   publishAvailable?: boolean;
+  /** Conferência de saldo: anúncios divergentes. */
+  divergences?: StockDivergenceView[] | null;
 }
 
 function formatDateTime(value: string | null): string {
@@ -32,7 +35,7 @@ function formatDateTime(value: string | null): string {
  * vendas do canal. Sem retroatividade: só vendas confirmadas no canal a
  * partir da ativação movimentam o saldo.
  */
-export function StockSyncPanel({ channel, connectionId, connected, canManage, activations, attention, publish, publishAvailable = false }: StockSyncPanelProps) {
+export function StockSyncPanel({ channel, connectionId, connected, canManage, activations, attention, publish, publishAvailable = false, divergences = null }: StockSyncPanelProps) {
   const router = useRouter();
   const label = CHANNEL_LABELS[channel];
   const titleId = `estoque-canal-titulo-${channel}`;
@@ -143,6 +146,13 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
               }
             />
           ) : null}
+        </div>
+      ) : null}
+
+      {divergences ? (
+        <div className="flex flex-col gap-2 border-t border-surface-container-highest pt-4">
+          <h3 className="font-label text-label-lg text-on-surface">Conferência de saldo</h3>
+          <StockDivergences canManage={canManage} channel={channel} connectionId={connectionId} items={divergences} />
         </div>
       ) : null}
 

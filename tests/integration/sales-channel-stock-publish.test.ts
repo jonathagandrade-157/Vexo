@@ -491,4 +491,141 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
     await withSuperuser((c) => c.query("update public.sales_channel_connections set status = 'needs_reconnection' where id = $1", [store.connectionId]));
     await expectCode(asOwner("select public.sales_channel_set_stock_publish($1, $2, true)", [store.tenantId, store.connectionId]), "P0001");
   });
+  // ---------------------------------------------------------------- JON-179
+
+  async function snapshot(store: Store, item: string, variation: string, channelStock: number) {
+    await service("select public.sales_channel_upsert_listings($1, $2::jsonb)", [
+      store.connectionId,
+      JSON.stringify([{ external_item_id: item, external_variation_id: variation, title: "Bolsa", channel_stock: channelStock }]),
+    ]);
+  }
+
+  async function reconciliation(store: Store, onlyDivergent = false) {
+    const { rows } = await asActor({ role: "authenticated", userId: store.ownerId }, (c) =>
+      c.query<{ external_item_id: string; vexo_quantity: number; channel_quantity: number | null; divergent: boolean; publish_status: string | null }>(
+        "select * from public.sales_channel_stock_reconciliation($1, $2, $3)",
+        [store.tenantId, store.connectionId, onlyDivergent],
+      ),
+    );
+    return rows;
+  }
+
+  const resolve = (store: Store, item: string, variation: string, decision: string, seenVexo: number, seenChannel: number | null) =>
+    asActor(
+      { role: "authenticated", userId: store.ownerId },
+      (c) =>
+        c.query<{ r: { vexoQuantity: number; queued: number } }>("select public.sales_channel_resolve_stock_divergence($1, $2, $3, $4, $5, $6, $7) as r", [
+          store.tenantId,
+          store.connectionId,
+          item,
+          variation,
+          decision,
+          seenVexo,
+          seenChannel,
+        ]),
+      { commit: true },
+    ).then((r) => r.rows[0]!.r);
+
+  /** Uma loja VEXO com a mesma bolsa azul em três canais, envio ligado. */
+  async function threeChannels(label: string, stock: number) {
+    const base = await newStore(label, "mercadolivre");
+    const bag = await createBag(base.tenantId, stock, 0);
+    const stores: Store[] = [base];
+    for (const channel of ["shopee", "tiktokshop"]) {
+      const account = `${channel}-${randomUUID().slice(0, 8)}`;
+      const { rows } = await service<{ id: string }>(
+        "select public.sales_channel_connect($1, $2, $3, 'Loja', 'BR', 'a', 'r', now() + interval '4 hours', now() + interval '30 days') as id",
+        [base.tenantId, channel, account],
+      );
+      stores.push({ ...base, channel, connectionId: rows[0]!.id, account });
+    }
+    for (const [i, store] of stores.entries()) {
+      await seedLink(store, `IT${i}`, "1", bag.productId, bag.blue);
+      await setPublish(store, true);
+      for (const job of await claimMine(store)) await finish(job, job.desired_quantity, "confirmed");
+    }
+    return { stores, bag };
+  }
+
+  it("três anúncios com 10 continuam 10 na VEXO; retrato do canal nunca altera o saldo central", async () => {
+    const { stores, bag } = await threeChannels("three", 10);
+    for (const [i, store] of stores.entries()) await snapshot(store, `IT${i}`, "1", 10);
+    expect(await stockOf(bag.productId, bag.blue)).toBe(10);
+    for (const store of stores) expect(await reconciliation(store, true)).toHaveLength(0);
+
+    // Retrato divergente (antigo ou ajuste no canal): aparece, mas não mexe no saldo.
+    await snapshot(stores[1]!, "IT1", "1", 7);
+    expect(await stockOf(bag.productId, bag.blue)).toBe(10);
+    expect((await reconciliation(stores[1]!, true)).map((r) => [r.vexo_quantity, r.channel_quantity, r.divergent])).toEqual([[10, 7, true]]);
+  });
+
+  it("ajuste para 12 adotado do canal converge em todos os canais uma única vez", async () => {
+    const { stores, bag } = await threeChannels("adjust", 10);
+    await snapshot(stores[0]!, "IT0", "1", 12);
+    // Decisão sobre retrato velho é recusada.
+    await expectCode(resolve(stores[0]!, "IT0", "0", "use_channel", 10, 12), "P0002");
+    await expectCode(resolve(stores[0]!, "IT0", "1", "use_channel", 9, 12), "40001");
+    await expectCode(resolve(stores[0]!, "IT0", "1", "use_channel", 10, 11), "40001");
+    expect((await resolve(stores[0]!, "IT0", "1", "use_channel", 10, 12)).vexoQuantity).toBe(12);
+    expect(await stockOf(bag.productId, bag.blue)).toBe(12);
+    for (const store of stores) {
+      const jobs = await claimMine(store);
+      expect(jobs.map((j) => j.desired_quantity)).toEqual([12]);
+      await finish(jobs[0]!, 12, "confirmed");
+      expect(await claimMine(store)).toHaveLength(0);
+    }
+    const { rows } = await withSuperuser((c) =>
+      c.query<{ decision: string; vexo_quantity_before: number; vexo_quantity_after: number }>(
+        "select decision, vexo_quantity_before, vexo_quantity_after from public.sales_channel_stock_decisions where tenant_id = $1",
+        [stores[0]!.tenantId],
+      ),
+    );
+    expect(rows).toEqual([{ decision: "use_channel", vexo_quantity_before: 10, vexo_quantity_after: 12 }]);
+  });
+
+  it("venda seguida do retrato do canal não baixa duas vezes; reprocessar reenvia o saldo da VEXO", async () => {
+    const { stores, bag } = await threeChannels("echo", 10);
+    const ml = stores[0]!;
+    const paidAt = await activate(ml);
+    const order = {
+      external_order_id: String(Date.now()),
+      external_pack_id: null,
+      external_status: "paid",
+      external_status_detail: null,
+      vexo_status: null,
+      currency: "BRL",
+      total_amount: 50,
+      paid_amount: 50,
+      ordered_at: paidAt,
+      external_updated_at: paidAt,
+      external_closed_at: paidAt,
+      shipping_id: null,
+      shipment_known: false,
+      shipment_status: null,
+      shipment_shipped_at: null,
+      items: [{ external_item_id: "IT0", external_variation_id: "1", seller_sku: null, title: "Bolsa", variation_label: null, quantity: 1, unit_price: 50, currency: "BRL" }],
+    };
+    await service("select public.sales_channel_upsert_order($1, $2::jsonb)", [ml.connectionId, JSON.stringify(order)]);
+    expect(await stockOf(bag.productId, bag.blue)).toBe(9);
+    // O canal também baixou o próprio estoque e o catálogo lido mostra 9.
+    await snapshot(ml, "IT0", "1", 9);
+    expect(await stockOf(bag.productId, bag.blue)).toBe(9);
+    expect(await reconciliation(ml, true)).toHaveLength(0);
+
+    // Anúncio bloqueado: reprocessar coloca de novo na fila.
+    const [job] = await claimMine(stores[1]!);
+    await finish(job!, 9, "blocked", "model_rejected");
+    expect((await reconciliation(stores[1]!, true))[0]).toMatchObject({ publish_status: "blocked", divergent: true });
+    expect((await resolve(stores[1]!, "IT1", "1", "use_vexo", 9, null)).queued).toBe(1);
+    expect((await claimMine(stores[1]!)).map((j) => j.desired_quantity)).toEqual([9]);
+
+    // Só quem gerencia decide.
+    const other = await newStore("echo-other", "shopee");
+    await expectCode(
+      asActor({ role: "authenticated", userId: other.ownerId }, (c) =>
+        c.query("select public.sales_channel_resolve_stock_divergence($1, $2, 'IT1', '1', 'use_vexo', 9, null)", [ml.tenantId, stores[1]!.connectionId]),
+      ),
+      "42501",
+    );
+  });
 });

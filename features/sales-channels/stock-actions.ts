@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
@@ -209,5 +210,46 @@ export async function setStockPublishAction(input: { connectionId: string; enabl
     ok: true,
     data: { enabled: parsed.data.enabled },
     message: parsed.data.enabled ? "Envio de estoque ao canal ligado." : "Envio de estoque ao canal desligado.",
+  };
+}
+
+const divergenceSchema = z.object({
+  connectionId: z.string().uuid(),
+  externalItemId: z.string().min(1).max(64),
+  externalVariationId: z.string().max(64),
+  decision: z.enum(["use_vexo", "use_channel"]),
+  seenVexoQuantity: z.number().int(),
+  seenChannelQuantity: z.number().int().nullable(),
+});
+
+/**
+ * Decide uma divergência de saldo: reenviar o saldo da VEXO ao anúncio ou
+ * adotar o número do canal como novo saldo (distribuído a todos os canais).
+ * Recusa se os números mudaram desde que foram exibidos.
+ */
+export async function resolveStockDivergenceAction(input: z.infer<typeof divergenceSchema>): Promise<ChannelStockActionResult<{ vexoQuantity: number }>> {
+  const parsed = divergenceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Dados inválidos." };
+  const ctx = await resolveContext({ requireBillingWrite: true });
+  if ("error" in ctx) return { ok: false, error: ctx.error };
+  const { data, error } = await ctx.supabase.rpc("sales_channel_resolve_stock_divergence", {
+    p_tenant_id: ctx.tenantId,
+    p_connection_id: parsed.data.connectionId,
+    p_external_item_id: parsed.data.externalItemId,
+    p_external_variation_id: parsed.data.externalVariationId,
+    p_decision: parsed.data.decision,
+    p_seen_vexo_quantity: parsed.data.seenVexoQuantity,
+    p_seen_channel_quantity: parsed.data.seenChannelQuantity,
+  });
+  if (error) {
+    if (error.code === "40001") return { ok: false, error: "Os números mudaram desde que a tela foi aberta. Recarregue e confira de novo." };
+    return { ok: false, error: describeChannelStockError(error.message) };
+  }
+  revalidatePath("/painel/canais");
+  const vexoQuantity = Number((data as { vexoQuantity?: number } | null)?.vexoQuantity ?? 0);
+  return {
+    ok: true,
+    data: { vexoQuantity },
+    message: parsed.data.decision === "use_channel" ? `Saldo da VEXO atualizado para ${vexoQuantity}.` : "Saldo da VEXO reenviado ao anúncio.",
   };
 }

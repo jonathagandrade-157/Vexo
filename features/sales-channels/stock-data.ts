@@ -272,3 +272,43 @@ export async function getStockPublishView(tenantId: string, connectionId: string
       : null,
   };
 }
+
+export interface StockDivergenceView {
+  externalItemId: string;
+  externalVariationId: string;
+  title: string | null;
+  variationLabel: string | null;
+  productName: string;
+  vexoQuantity: number;
+  channelQuantity: number | null;
+  channelReadAt: string | null;
+  publishStatus: string | null;
+  confirmedQuantity: number | null;
+  confirmedAt: string | null;
+  lastErrorCode: string | null;
+}
+
+/** Anúncios vinculados cujo número no canal difere do saldo VEXO, ou com envio falho/bloqueado. */
+export async function listStockDivergences(tenantId: string, connectionId: string): Promise<StockDivergenceView[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("sales_channel_stock_reconciliation", {
+    p_tenant_id: tenantId,
+    p_connection_id: connectionId,
+    p_only_divergent: true,
+  });
+  if (error) return [];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    externalItemId: String(r.external_item_id),
+    externalVariationId: String(r.external_variation_id ?? ""),
+    title: (r.title as string | null) ?? null,
+    variationLabel: (r.variation_label as string | null) ?? null,
+    productName: String(r.product_name ?? ""),
+    vexoQuantity: Number(r.vexo_quantity),
+    channelQuantity: r.channel_quantity === null || r.channel_quantity === undefined ? null : Number(r.channel_quantity),
+    channelReadAt: (r.channel_read_at as string | null) ?? null,
+    publishStatus: (r.publish_status as string | null) ?? null,
+    confirmedQuantity: r.confirmed_quantity === null || r.confirmed_quantity === undefined ? null : Number(r.confirmed_quantity),
+    confirmedAt: (r.confirmed_at as string | null) ?? null,
+    lastErrorCode: (r.last_error_code as string | null) ?? null,
+  }));
+}

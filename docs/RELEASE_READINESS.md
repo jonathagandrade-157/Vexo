@@ -20,6 +20,12 @@ executado nas rodadas abaixo.
   unitários, 815 de integração).
 - **Limite conhecido:** a API do TikTok Shop não aceita quantidade 0; o zero
   fica bloqueado e visível no painel até uma decisão (desativar SKU).
+- Reforço: envio de reserva antiga nunca deixa valor velho no canal
+  (10→9→8 fora de ordem termina em 8); prévia antes de ligar.
+- JON-179 (migration 136, `20261222230000`): conferência de saldo por
+  anúncio; o retrato do canal nunca muda o saldo central; o gestor decide
+  (reenviar saldo VEXO ou adotar o número do canal), com auditoria e
+  recusa de decisão sobre retrato velho.
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

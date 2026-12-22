@@ -523,6 +523,26 @@ Escrita por canal (documentação oficial lida em 22/12/2026):
 | Shopee | `POST /api/v2/product/update_stock` | Um item por chamada; `model_id` 0 sem variação; só `seller_stock`, sem `location_id` (lojas com vários armazéns: recusa vira bloqueio). Falha por modelo em `failure_list`. Precisa da permissão de produto no app. |
 | TikTok Shop | `POST /product/202309/products/{id}/inventory/update` | Quantidade de **1 a 99.999**: **zerar não é aceito** pela API; o saldo zero fica bloqueado (`zero_not_supported`) e precisa de ação do lojista no canal (desativar o SKU). Vários armazéns: bloqueado (`warehouse_required`). Erros por SKU em `data.errors`. |
 
+### Conferência de saldo (JON-179)
+
+Migration `20261222230000_channel_stock_reconcile.sql`. O saldo da VEXO é a
+única fonte; o número lido do canal (catálogo) é só um retrato e **nunca**
+altera o saldo central sozinho, porque não se distingue ajuste no canal,
+venda ainda não importada ou atraso. Três anúncios mostrando 10 continuam
+sendo 10 na VEXO. No painel de cada canal, "Conferência de saldo" lista os
+anúncios com número diferente ou envio falho/bloqueado (saldo VEXO, número do
+canal e horário da leitura, último confirmado e situação do envio). O gestor
+decide, com auditoria (`sales_channel_stock_decisions` e `audit_logs`):
+
+- **Reenviar saldo da VEXO** (reprocessar): volta para a fila do envio;
+- **Usar o número do canal**: o saldo da VEXO passa a ser esse número e é
+  distribuído a todos os canais ligados, uma vez (serve para iniciar um
+  produto novo a partir do canal ou aceitar uma contagem feita lá).
+
+A decisão é recusada se o saldo da VEXO ou o número do canal mudou desde que
+a tela foi aberta. Venda seguida do retrato do canal não baixa duas vezes: a
+baixa vem só do pedido.
+
 Pendente antes de ligar em produção: permissões de escrita nos apps
 (Shopee: produto; TikTok: `seller.product.basic` com escrita de estoque;
 Mercado Livre: escrita de anúncios), teste com loja/anúncio de teste em cada
