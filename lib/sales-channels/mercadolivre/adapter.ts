@@ -1,8 +1,9 @@
 import "server-only";
 
 import type { ChannelSyncAdapter } from "../sync";
-import { getMercadoLivreOrder, MERCADO_LIVRE_PAGE_SIZE, searchMercadoLivreOrders } from "./api";
-import { MERCADO_LIVRE_FINAL_STATUSES, mapMercadoLivreOrder } from "./mapper";
+import type { NormalizedChannelOrder } from "../types";
+import { getMercadoLivreOrder, getMercadoLivreShipment, MERCADO_LIVRE_PAGE_SIZE, searchMercadoLivreOrders } from "./api";
+import { MERCADO_LIVRE_FINAL_STATUSES, mapMercadoLivreOrder, mapMercadoLivreShipment } from "./mapper";
 
 /**
  * A busca oficial guarda só até 12 meses e os filtros de data descartam
@@ -11,6 +12,22 @@ import { MERCADO_LIVRE_FINAL_STATUSES, mapMercadoLivreOrder } from "./mapper";
  * de 1 hora entre execuções e a idempotência do upsert cobrem esse caso).
  */
 const SLICE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Só o cancelamento integral consulta o envio: é o único caso em que o
+ * estorno automático depende de a mercadoria não ter saído. Falha de
+ * leitura deixa o envio como desconhecido (revisão do lojista).
+ */
+async function withShipment(order: NormalizedChannelOrder, accessToken: string): Promise<NormalizedChannelOrder> {
+  if (order.externalStatus !== "cancelled" || !order.shippingId) return order;
+  const raw = await getMercadoLivreShipment(accessToken, order.shippingId);
+  if (!raw) return order;
+  try {
+    return { ...order, shipment: mapMercadoLivreShipment(raw) };
+  } catch {
+    return order;
+  }
+}
 
 export function createMercadoLivreAdapter(params: {
   sellerId: string;
@@ -30,7 +47,8 @@ export function createMercadoLivreAdapter(params: {
         offset: Number.isFinite(offset) && offset >= 0 ? offset : 0,
         limit: MERCADO_LIVRE_PAGE_SIZE,
       });
-      const orders = result.results.map((raw) => mapMercadoLivreOrder(raw));
+      const orders: NormalizedChannelOrder[] = [];
+      for (const raw of result.results) orders.push(await withShipment(mapMercadoLivreOrder(raw), accessToken));
       const nextOffset = result.offset + result.limit;
       const hasMore = result.results.length > 0 && nextOffset < result.total;
       return { orders, nextPage: hasMore ? String(nextOffset) : null };
@@ -38,7 +56,7 @@ export function createMercadoLivreAdapter(params: {
     async fetchOrder(externalOrderId) {
       const accessToken = await params.getAccessToken();
       const raw = await getMercadoLivreOrder(accessToken, externalOrderId);
-      return raw ? mapMercadoLivreOrder(raw) : null;
+      return raw ? withShipment(mapMercadoLivreOrder(raw), accessToken) : null;
     },
   };
 }

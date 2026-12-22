@@ -39,7 +39,26 @@ export interface NormalizedChannelOrder {
   orderedAt: string;
   /** ISO 8601 da última alteração no marketplace, quando informada. */
   externalUpdatedAt: string | null;
+  /**
+   * ISO 8601 da confirmação do pedido no canal (Mercado Livre:
+   * `date_closed`). Define a elegibilidade para baixa de estoque.
+   */
+  closedAt?: string | null;
+  /** ID do envio no canal, quando houver. */
+  shippingId?: string | null;
+  /**
+   * Situação do envio, só quando consultada nesta importação. `undefined`
+   * ou `null` = não consultado (o valor já gravado é mantido).
+   */
+  shipment?: ChannelShipmentInfo | null;
   items: NormalizedChannelOrderItem[];
+}
+
+export interface ChannelShipmentInfo {
+  /** Status original do envio (Mercado Livre: pending, handling, ready_to_ship, shipped, delivered, ...). */
+  status: string | null;
+  /** ISO 8601 de quando o envio saiu, se saiu. */
+  shippedAt: string | null;
 }
 
 /** Payload aceito por `public.sales_channel_upsert_order` (snake_case, sem loja/canal/conta). */
@@ -55,6 +74,11 @@ export function toUpsertPayload(order: NormalizedChannelOrder): Record<string, u
     paid_amount: order.paidAmount,
     ordered_at: order.orderedAt,
     external_updated_at: order.externalUpdatedAt,
+    external_closed_at: order.closedAt ?? null,
+    shipping_id: order.shippingId ?? null,
+    shipment_known: Boolean(order.shipment),
+    shipment_status: order.shipment?.status ?? null,
+    shipment_shipped_at: order.shipment?.shippedAt ?? null,
     items: order.items.map((item) => ({
       external_item_id: item.externalItemId,
       external_variation_id: item.externalVariationId,

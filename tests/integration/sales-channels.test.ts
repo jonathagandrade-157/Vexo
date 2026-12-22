@@ -68,12 +68,24 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Canais de venda (marketplac
     return rows[0]!.r;
   }
 
+  /**
+   * Limpa só as contas deste arquivo (IDs numéricos fixos). Outros arquivos
+   * de integração usam contas próprias no mesmo banco e rodam em paralelo.
+   */
   async function reset() {
     await withSuperuser(async (c) => {
-      await c.query("delete from public.sales_channel_orders");
-      await c.query("delete from public.sales_channel_sync_runs");
-      await c.query("select private.sales_channel_drop_credentials(id) from public.sales_channel_connections");
-      await c.query("delete from public.sales_channel_connections");
+      const mine = "external_account_id ~ '^[0-9]+$'";
+      const myOrders = `select id from public.sales_channel_orders where ${mine}`;
+      // Movimentos, linhas e eventos de estoque (migration 20261222180000) referenciam os pedidos.
+      await c.query(`delete from public.sales_channel_stock_movements where order_id in (${myOrders})`);
+      await c.query(`delete from public.sales_channel_stock_events where order_id in (${myOrders})`);
+      await c.query(`delete from public.sales_channel_stock_lines where order_id in (${myOrders})`);
+      await c.query(`delete from public.sales_channel_orders where ${mine}`);
+      const myConnections = `select id from public.sales_channel_connections where ${mine}`;
+      await c.query(`delete from public.sales_channel_sync_runs where connection_id in (${myConnections})`);
+      await c.query(`delete from public.sales_channel_stock_activations where connection_id in (${myConnections})`);
+      await c.query(`select private.sales_channel_drop_credentials(id) from public.sales_channel_connections where ${mine}`);
+      await c.query(`delete from public.sales_channel_connections where ${mine}`);
     });
   }
 

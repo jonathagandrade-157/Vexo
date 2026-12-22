@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { NormalizedChannelOrder, NormalizedChannelOrderItem, VexoOrderStatus } from "../types";
+import type { ChannelShipmentInfo, NormalizedChannelOrder, NormalizedChannelOrderItem, VexoOrderStatus } from "../types";
 
 /**
  * Conversão do recurso `order` do Mercado Livre para o formato unificado.
@@ -79,7 +79,9 @@ export const mercadoLivreOrderSchema = z.object({
   status: z.string().min(1),
   status_detail: statusDetailSchema,
   date_created: z.string().min(1),
+  date_closed: z.string().nullish(),
   last_updated: z.string().nullish(),
+  shipping: z.object({ id: optionalId }).nullish(),
   pack_id: optionalId,
   total_amount: z.number().nullish(),
   paid_amount: z.number().nullish(),
@@ -137,6 +139,33 @@ export function mapMercadoLivreOrder(raw: unknown): NormalizedChannelOrder {
     // Sempre `last_updated` (presente em GET /orders/{id} e em
     // /orders/search) para que a comparação de versões seja coerente.
     externalUpdatedAt: order.last_updated ? toIso(order.last_updated) : null,
+    // "date_closed: data de confirmação da ordem. Quando uma ordem muda pela
+    // primeira vez de status é definida como: confirmed / paid e descontada
+    // do estoque do item." (Gerenciar orders, 21/09/2026)
+    closedAt: order.date_closed ? toIso(order.date_closed) : null,
+    shippingId: order.shipping?.id ?? null,
     items,
+  };
+}
+
+/** Status de envio que comprovam que a mercadoria ainda não saiu. */
+export const MERCADO_LIVRE_PRE_SHIPMENT_STATUSES = ["pending", "handling", "ready_to_ship", "cancelled"] as const;
+
+const shipmentSchema = z.object({
+  status: z.string().nullish(),
+  status_history: z.object({ date_shipped: z.string().nullish() }).nullish(),
+});
+
+/**
+ * Recurso de envio: status (pending, handling, ready_to_ship, shipped,
+ * delivered, not_delivered, not_verified, cancelled) e
+ * status_history.date_shipped. Fonte: Gerenciar orders → Consultar envios.
+ */
+export function mapMercadoLivreShipment(raw: unknown): ChannelShipmentInfo {
+  const shipment = shipmentSchema.parse(raw);
+  const shipped = shipment.status_history?.date_shipped;
+  return {
+    status: shipment.status?.trim() || null,
+    shippedAt: shipped ? toIso(shipped) : null,
   };
 }

@@ -100,3 +100,23 @@ export async function getMercadoLivreOrder(accessToken: string, orderId: string)
     throw err;
   }
 }
+
+/**
+ * GET /shipments/{id}: só para pedidos cancelados, para saber se a
+ * mercadoria saiu. Devolve null quando o envio não existe ou não pode ser
+ * lido pela conta (o pedido fica em revisão, sem estorno automático).
+ */
+export async function getMercadoLivreShipment(accessToken: string, shipmentId: string): Promise<unknown | null> {
+  try {
+    const { data } = await channelFetchJson({
+      channel: "mercadolivre",
+      operation: "get shipment",
+      url: `${MERCADO_LIVRE_API_BASE}/shipments/${encodeURIComponent(shipmentId)}`,
+      headers: authHeaders(accessToken),
+    });
+    return data;
+  } catch (err) {
+    if (err instanceof ChannelApiError && (err.code === "NOT_FOUND" || err.code === "FORBIDDEN")) return null;
+    throw err;
+  }
+}

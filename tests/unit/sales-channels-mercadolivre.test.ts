@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { channelFetchJson } from "@/lib/sales-channels/http";
-import { formatMercadoLivreDate, getMercadoLivreOrder, searchMercadoLivreOrders } from "@/lib/sales-channels/mercadolivre/api";
-import { mapMercadoLivreOrder, mapMercadoLivreStatus } from "@/lib/sales-channels/mercadolivre/mapper";
+import { formatMercadoLivreDate, getMercadoLivreOrder, getMercadoLivreShipment, searchMercadoLivreOrders } from "@/lib/sales-channels/mercadolivre/api";
+import { mapMercadoLivreOrder, mapMercadoLivreShipment, mapMercadoLivreStatus } from "@/lib/sales-channels/mercadolivre/mapper";
 import { buildMercadoLivreAuthorizeUrl, classifyMercadoLivreOAuthError, exchangeMercadoLivreCode, refreshMercadoLivreToken } from "@/lib/sales-channels/mercadolivre/oauth";
-import { ChannelApiError } from "@/lib/sales-channels/types";
+import { ChannelApiError, toUpsertPayload } from "@/lib/sales-channels/types";
 
 /**
  * Formatos usados aqui reproduzem os exemplos oficiais de
@@ -171,6 +171,38 @@ describe("Mercado Livre — pedidos", () => {
     expect(mapMercadoLivreStatus("invalid")).toBe("CANCELLED");
     expect(mapMercadoLivreStatus("partially_refunded")).toBeNull();
     expect(mapMercadoLivreStatus("status_novo")).toBeNull();
+  });
+
+  it("guarda date_closed (elegibilidade da baixa) e o ID do envio, sem consultar o envio", () => {
+    const mapped = mapMercadoLivreOrder({ ...ORDER_FIXTURE, shipping: { id: 41297142475 } });
+    expect(mapped.closedAt).toBe("2026-12-20T13:16:00.000Z");
+    expect(mapped.shippingId).toBe("41297142475");
+    expect(mapped.shipment).toBeUndefined();
+    const payload = toUpsertPayload(mapped);
+    expect(payload).toMatchObject({ external_closed_at: "2026-12-20T13:16:00.000Z", shipping_id: "41297142475", shipment_known: false, shipment_status: null });
+    expect(mapMercadoLivreOrder({ ...ORDER_FIXTURE, date_closed: null }).closedAt).toBeNull();
+  });
+
+  it("envio: status e data de saída; envio consultado vai no payload", () => {
+    expect(mapMercadoLivreShipment({ status: "ready_to_ship", status_history: { date_shipped: null } })).toEqual({ status: "ready_to_ship", shippedAt: null });
+    expect(mapMercadoLivreShipment({ status: "shipped", status_history: { date_shipped: "2026-12-21T09:00:00.000-03:00" } })).toEqual({
+      status: "shipped",
+      shippedAt: "2026-12-21T12:00:00.000Z",
+    });
+    const payload = toUpsertPayload({ ...mapMercadoLivreOrder(ORDER_FIXTURE), shipment: { status: "shipped", shippedAt: "2026-12-21T12:00:00.000Z" } });
+    expect(payload).toMatchObject({ shipment_known: true, shipment_status: "shipped", shipment_shipped_at: "2026-12-21T12:00:00.000Z" });
+  });
+
+  it("GET /shipments/{id}: 404 e 403 viram envio desconhecido (revisão), outros erros sobem", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(404, {})));
+    await expect(getMercadoLivreShipment("t", "1")).resolves.toBeNull();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(403, {})));
+    await expect(getMercadoLivreShipment("t", "1")).resolves.toBeNull();
+    const ok = vi.fn().mockResolvedValue(jsonResponse(200, { status: "delivered" }));
+    vi.stubGlobal("fetch", ok);
+    await expect(getMercadoLivreShipment("t", "41297142475")).resolves.toEqual({ status: "delivered" });
+    expect(String(ok.mock.calls[0]![0])).toBe("https://api.mercadolibre.com/shipments/41297142475");
+    expect((ok.mock.calls[0]![1] as RequestInit).method ?? "GET").toBe("GET");
   });
 
   it("pedido cancelado mantém o motivo original em status_detail", () => {
