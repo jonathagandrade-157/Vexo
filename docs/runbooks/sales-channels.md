@@ -360,6 +360,20 @@ Mercado Livre continua em leitura.
 - Pedido com o mesmo anúncio em quantidade maior que 1 e carrinho com
   vários anúncios.
 
+### Painel de vendas e tempo real
+
+- `public.sales_summary(tenant, 'today'|'7d'|'month')` soma o que foi pago
+  por canal (loja online `PAID..DELIVERED`, PDV `completed`, marketplaces
+  com estado de estoque `paid`), em reais e no fuso de São Paulo. Pedido
+  em revisão e moeda diferente de BRL aparecem à parte e não somam.
+- Cada venda ou mudança de saldo grava uma linha em `public.live_signals`
+  (topic `sales` ou `stock`). O componente `LiveRefresh` assina os INSERTs
+  da loja pelo Realtime e chama `router.refresh()`; sem Realtime, consulta
+  a cada 30 s. Se o painel mostrar "Atualiza a cada 30 s" em vez de
+  "Ao vivo", verificar Realtime habilitado e a publicação:
+  `select * from pg_publication_tables where tablename = 'live_signals';`
+- `prune_live_signals()` roda no cron de reconciliação (15 min).
+
 ### Próxima etapa: distribuir o estoque aos canais
 
 Publicar saldo nos anúncios (JON-178) continua fora desta entrega. Ver o

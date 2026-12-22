@@ -11,6 +11,7 @@ import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
+import { LiveRefresh } from "@/components/painel/live-refresh";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Produtos — VEXO" };
@@ -131,6 +132,9 @@ export default async function ProdutosPage() {
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
             Gerencie seu catálogo e mantenha sua loja sempre atualizada.
           </p>
+          <div className="mt-2">
+            <LiveRefresh tenantId={tenant.id} topics={["stock"]} />
+          </div>
         </div>
         {canCreate ? (
           <Link

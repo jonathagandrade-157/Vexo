@@ -5,6 +5,34 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## Painel: vendas de todos os canais em tempo real — 22/12 (branch `claude/sales-dashboard`, sem PR nem merge)
+
+- Criada a partir de `claude/shopee-channel` (PR #30). Nova migration
+  `20261222200000_sales_summary` (133ª; 134ª se o PR #27 entrar antes):
+  função `sales_summary(tenant, período)` (reports.view), tabela
+  `live_signals` (só loja, tópico e instante; sem valores nem dados de
+  cliente), triggers em `sales_channel_orders`, `orders`, `pos_sales` e
+  `product_inventory`, função `prune_live_signals` (service_role) e índice
+  em `sales_channel_orders`. Publica `live_signals` no `supabase_realtime`.
+  Aguarda GO específico.
+- Card "Vendas — todos os canais" no topo do painel: total pago de loja
+  online, PDV, Mercado Livre, Shopee e TikTok Shop (hoje, 7 dias, mês, fuso
+  de São Paulo). Cancelado sai; revisão e moeda estrangeira à parte.
+- Tempo real: o painel, a lista de produtos e a de pedidos dos canais
+  assinam `live_signals` (Realtime, com RLS e token do usuário) e
+  recarregam em menos de 1 s depois da gravação. Reserva de 30 s se o
+  Realtime cair. O sinal é só inserção, para não criar trava única por loja
+  no checkout concorrente; o cron de 15 min apaga sinais com mais de 15 min.
+- Limite: o "instante" depende de a venda chegar na VEXO. Shopee chega por
+  notificação; Mercado Livre ainda só pelo cron de 30 min até o webhook de
+  notificações (próxima etapa).
+- Validado: integração 800/800 (Postgres real), unitários 1607/1607, tsc,
+  eslint, navegador (Realtime ligado no Supabase local; venda aparece em
+  menos de 10 s sem recarregar; cancelada sai; com WebSocket derrubado,
+  aparece em 30 s) em desktop, celular e 360 px.
+- Em produção, conferir antes do GO: Realtime habilitado no projeto e a
+  tabela na publicação (a migration faz isso se a publicação existir).
+
 ## Shopee — 22/12 (branch `claude/shopee-channel`, sem PR nem merge)
 
 - Criada a partir de `claude/marketplace-stock-links` (PR #29). Nova

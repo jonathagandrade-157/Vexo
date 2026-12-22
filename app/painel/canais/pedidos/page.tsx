@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { StockBadge } from "@/components/painel/channel-stock/stock-badge";
+import { LiveRefresh } from "@/components/painel/live-refresh";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { formatPrice } from "@/features/products/format-price";
@@ -171,6 +172,9 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Pedidos dos canais</h1>
+          <div className="mt-1">
+            <LiveRefresh tenantId={tenant.id} topics={["sales", "stock"]} />
+          </div>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
             {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança nem e-mail na VEXO. O estoque local só muda quando a atualização de estoque está ativa no canal.
           </p>
