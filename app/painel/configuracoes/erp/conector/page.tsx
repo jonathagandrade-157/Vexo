@@ -32,7 +32,7 @@ export default async function ErpConnectorPage({ searchParams }: { searchParams:
   const { filtro } = await searchParams;
   const filter = filtro === "todos" ? "all" : "attention";
   const [connection, settings] = await Promise.all([getErpConnection(tenant.id), getErpSettings(tenant.id)]);
-  const [{ records, counts }, reconciliation] = connection ? await Promise.all([listErpRecords(tenant.id, filter), getErpReconciliation(tenant.id)]) : [{ records: [], counts: {} }, []];
+  const [{ records, counts }, reconciliation] = connection ? await Promise.all([listErpRecords(tenant.id, filter), getErpReconciliation(tenant.id)]) : [{ records: [], counts: {} as Record<string, number> }, []];
   const callbackBase = `${getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/api/webhooks/erp`;
   const when = (v: string | null) => (v ? new Date(v).toLocaleString("pt-BR") : "nunca");
 
