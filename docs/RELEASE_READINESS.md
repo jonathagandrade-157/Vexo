@@ -33,6 +33,17 @@ executado nas rodadas abaixo.
   `SALES_CHANNEL_LISTING_IMPORT=enabled`, desligado por padrão). Navegador:
   publicar, cliente escolhe M e põe no carrinho certo, TikTok vincula à mesma
   página, isolamento (3 tamanhos de tela).
+- JON-180 — jornada multicanal integrada (`tests/integration/multichannel-journey.test.ts`):
+  camiseta 10 M / 4 G; uma venda M por Mercado Livre, Shopee, TikTok Shop,
+  site (checkout seguro) e PDV: 10→9→8→7→6→5; todos os anúncios M
+  confirmados em 5 e G em 4; conferência sem divergência; página pública
+  única. Também: venda antes da ativação, evento repetido, retrato fora de
+  ordem, cancelamento antes do envio, devolução física por revisão, ajuste
+  manual, canal indisponível (retry com espera), última unidade em dois
+  canais e isolamento. APIs dos canais simuladas pelos pontos de entrada da
+  leitura (`sales_channel_upsert_order`/`_listings`) e pela fila de envio
+  (claim/finish), sem rede. Navegador (Supabase local descartável, build de
+  produção): JON-177, PDV, checkout, pedidos, carrinho e vitrine (21/21).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
