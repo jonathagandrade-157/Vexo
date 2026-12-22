@@ -177,6 +177,18 @@ executado nas rodadas abaixo.
   `tests/unit/tenant-plan.test.ts`. Também: `tests/integration/pdv-balcao.test.ts`
   fechava os caixas de **todas** as lojas do banco de teste (corrida com outros
   arquivos); agora só os das lojas dele.
+- JON-195 — ensaio local dos dois pilotos (branch `claude/erp-pilots`, sem
+  migration nova): `tests/integration/pilot-rehearsal.test.ts` roda a jornada
+  inteira em duas lojas sintéticas — A com a VEXO como ERP (livro e garrafa
+  por capacidade) e B com ERP externo simulado (cabo e secador por voltagem):
+  compra parcial, inventário, publicação, venda no PDV/site/canal, troca,
+  expedição, fechamento, repasse, margem, isolamento e permissões. Saldo sem
+  divergência nos dois perfis; ERP com 0 pendências. Lacunas registradas:
+  repasse de marketplace sempre pede resolução manual da linha (título pelo
+  bruto) e catálogo do ERP sem custo médio. GO/NO-GO em
+  [pilot-rehearsal.md](runbooks/pilot-rehearsal.md): A **GO** para piloto
+  acompanhado após release e JON-150; B **NO-GO** com ERP real até haver conta
+  de teste e adaptador homologado.
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
