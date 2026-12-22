@@ -5,11 +5,28 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## PDV de balcão — 22/12 (branch `claude/pdv-balcao`, sem merge)
+
+- Criada a partir de `claude/sales-channels`, cujos commits preserva. Nova
+  migration `20261222150000_pdv_balcao` (130ª): permissão `pos.operate`,
+  código de barras opcional em produtos/variantes, caixa, vendas, itens,
+  pagamento e movimentos de caixa. É aditiva: não altera `orders`, o
+  checkout online nem as funções existentes. Aguarda GO específico; a
+  réplica de homologação passa a esperar 130 migrations. Se o PR #27
+  (`20261214120000`) entrar antes, a contagem vira 131 na PR que mesclar por
+  último.
+- Validado com Postgres real (abertura, troco, esperado na gaveta,
+  idempotência, última unidade concorrente, isolamento entre lojas, caixa
+  fechado) e no navegador contra Supabase local descartável. **Não validado
+  em produção nem com dados reais.** Sangria/suprimento, estorno de venda,
+  pagamento dividido e documento fiscal não fazem parte desta entrega.
+  Detalhes em [runbooks/pdv-balcao.md](runbooks/pdv-balcao.md).
+
 ## Canais de venda — 22/12 (branch `claude/sales-channels`, sem merge)
 
 - Nova migration `20261222120000_sales_channels` (129ª). Ela cria tabelas e
   funções novas, sem alterar as existentes, e aguarda GO específico como as
-  demais. A réplica de homologação passa a esperar 129 migrations. Se o
+  demais. (Com o PDV de balcão, a réplica passa a esperar 130.) Se o
   PR #27 (`20261214120000`) entrar antes, a contagem e a última versão
   devem ser ajustadas na PR que mesclar por último.
 - Mercado Livre implementado e testado com mocks e Postgres real.

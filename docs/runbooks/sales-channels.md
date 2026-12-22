@@ -181,6 +181,21 @@ Vincular cada variação externa a um SKU VEXO numa tabela
 O vínculo é sugerido por `seller_sku` (já importado em cada item) e
 confirmado pelo lojista. Nunca é automático sem conferência.
 
+**O que o PDV de balcão já deixa pronto** (migration `20261222150000`):
+
+- O `seller_sku` pode ser comparado a `product_variants.sku` (ou
+  `products.sku`/`barcode`) da própria loja para sugerir o vínculo.
+- A baixa por venda externa pode repetir o padrão de `pos_finalize_sale`:
+  - uma chave idempotente única por (loja, canal, conta, pedido, item),
+    sob advisory lock;
+  - o mesmo `UPDATE … WHERE stock_quantity >= qtd`, na ordem canônica de
+    travamento;
+  - tudo na mesma transação de `sales_channel_upsert_order`, só quando o
+    pedido estiver pago e o item vinculado.
+
+O estorno no cancelamento usa uma segunda chave (`…:reversal`), então
+acontece uma única vez. Ver [pdv-balcao.md](pdv-balcao.md).
+
 ### Exemplo: camiseta preta M nos três canais
 
 A camiseta preta M é a variante VEXO `CAM-PRETA-M`, com estoque 3. Ela está
