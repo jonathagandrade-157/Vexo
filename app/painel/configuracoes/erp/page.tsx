@@ -40,6 +40,20 @@ export default async function ErpSettingsPage() {
 
       {settings ? (
         <>
+          <Link
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant/30 bg-surface-container-low p-4 hover:border-primary/50"
+            data-testid="erp-connector-link"
+            href="/painel/configuracoes/erp/conector"
+          >
+            <span className="flex min-w-0 flex-col">
+              <span className="font-label text-label-lg text-on-surface">Conector e sincronização</span>
+              <span className="font-body text-body-sm text-on-surface-variant">Catálogo, vendas, saldo oficial, falhas por registro e reprocessamento.</span>
+            </span>
+            <span className="material-symbols-outlined text-primary" aria-hidden>
+              chevron_right
+            </span>
+          </Link>
+
           <section className="flex flex-col gap-3">
             <h2 className="font-headline text-title-lg text-on-surface">Quem controla cada dado</h2>
             <ErpAuthorityTable settings={settings} />

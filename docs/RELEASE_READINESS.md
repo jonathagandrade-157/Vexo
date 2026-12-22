@@ -118,6 +118,26 @@ executado nas rodadas abaixo.
   Testes: `tests/integration/fulfillment.test.ts` (6),
   `tests/unit/fulfillment-schema.test.ts` e
   `tests/e2e/merchant-fulfillment.spec.ts` (3 tamanhos de tela).
+- JON-192 — conector de ERP: API, callbacks e primeiro conector (migration
+  `20261222320000_erp_connector.sql`, 145 no total; branch `claude/erp-connector`):
+  contrato único de provedor (catálogo com variações, envio de venda, saldo
+  oficial, movimento de estoque) com **ERP simulado** enquanto o ERP do piloto
+  não é escolhido. Fila por registro com chave de idempotência, lease
+  (`skip locked`), nova tentativa com espera crescente (1/5/15/60/240 min,
+  parada após 6), falha e motivo visíveis por registro e botão Reprocessar.
+  Importação vincula o produto existente por SKU (sem duplicar); item que a
+  loja não tem vai para revisão no modo VEXO principal e é criado quando o
+  catálogo é do ERP. Com catálogo/preço controlados pelo ERP, o banco recusa
+  edição local desses campos. Vendas do PDV e do site vão com `moves_stock:false`
+  (o estoque chega ao ERP só pelos movimentos: sem baixa dupla). Callback por
+  conexão com HMAC-SHA256 (janela de 5 min, segredo exibido uma vez, guardado
+  fora do alcance do painel) e deduplicação pelo id do evento. Cron
+  `/api/cron/sync-erp` criado, **não agendado** em `vercel.json` (agendar é
+  decisão de deploy). Nenhum ERP real declarado compatível: falta conta de
+  teste. Doc [erp-connector.md](architecture/erp-connector.md), runbook
+  [erp-connector.md](runbooks/erp-connector.md). Testes:
+  `tests/integration/erp-connector.test.ts` (8), `tests/unit/erp-connector.test.ts`
+  (7) e `tests/e2e/merchant-erp-connector.spec.ts` (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

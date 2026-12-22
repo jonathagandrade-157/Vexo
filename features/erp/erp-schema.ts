@@ -83,3 +83,14 @@ export function describeErpError(message: string): string {
   if (message.includes("tenant_erp_settings_connected_has_erp")) return "No modo conectado, informe o ERP e ao menos um dado controlado por ele.";
   return "Não foi possível concluir. Tente de novo.";
 }
+
+/**
+ * JON-192: com catálogo ou preço controlado pelo ERP, o banco recusa a edição
+ * local (`catalog_controlled_by_erp` / `price_controlled_by_erp`).
+ */
+export function erpAuthorityMessage(message: string | null | undefined): string | null {
+  if (!message) return null;
+  if (message.includes("price_controlled_by_erp")) return "O preço deste produto é controlado pelo ERP conectado. Altere no ERP; a VEXO atualiza na próxima sincronização.";
+  if (message.includes("catalog_controlled_by_erp")) return "O catálogo é controlado pelo ERP conectado. Cadastre ou altere o produto no ERP e importe o catálogo.";
+  return null;
+}

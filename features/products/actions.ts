@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
+import { erpAuthorityMessage } from "@/features/erp/erp-schema";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils/slugify";
@@ -130,6 +131,8 @@ export async function createProductAction(
     .single();
 
   if (error) {
+    const erpBlocked = erpAuthorityMessage(error.message);
+    if (erpBlocked) return { status: "error", message: erpBlocked };
     // Etapa 16 §7/§9: VX011/VX010 vêm do trigger de enforcement de limite
     // (migration 20260817220065) — verificado no servidor, atômico sob
     // concorrência, nunca confiado só na UI.
@@ -219,6 +222,8 @@ export async function updateProductAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
+    const erpBlocked = erpAuthorityMessage(error.message);
+    if (erpBlocked) return { status: "error", message: erpBlocked };
     if (error.code === "23505" && error.message?.includes("products_tenant_barcode_unique")) {
       return {
         status: "error",
@@ -288,7 +293,7 @@ export async function toggleProductStatusAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
-    return { status: "error", message: "Não foi possível atualizar o status. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível atualizar o status. Tente novamente." };
   }
   if (!count) {
     return { status: "error", message: "Produto não encontrado." };
