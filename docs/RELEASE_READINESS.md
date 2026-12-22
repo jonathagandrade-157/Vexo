@@ -26,6 +26,13 @@ executado nas rodadas abaixo.
   anúncio; o retrato do canal nunca muda o saldo central; o gestor decide
   (reenviar saldo VEXO ou adotar o número do canal), com auditoria e
   recusa de decisão sobre retrato velho.
+- JON-177 (migration 137, `20261222240000`): publicar anúncio da Shopee/TikTok
+  na loja com prévia; sem duplicar página entre canais; ambíguo vai para
+  revisão; pausar no canal respeita outro anúncio ativo e a decisão do
+  lojista; adesão aos anúncios novos por loja e canal (cron atrás de
+  `SALES_CHANNEL_LISTING_IMPORT=enabled`, desligado por padrão). Navegador:
+  publicar, cliente escolhe M e põe no carrinho certo, TikTok vincula à mesma
+  página, isolamento (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

@@ -523,6 +523,39 @@ Escrita por canal (documentação oficial lida em 22/12/2026):
 | Shopee | `POST /api/v2/product/update_stock` | Um item por chamada; `model_id` 0 sem variação; só `seller_stock`, sem `location_id` (lojas com vários armazéns: recusa vira bloqueio). Falha por modelo em `failure_list`. Precisa da permissão de produto no app. |
 | TikTok Shop | `POST /product/202309/products/{id}/inventory/update` | Quantidade de **1 a 99.999**: **zerar não é aceito** pela API; o saldo zero fica bloqueado (`zero_not_supported`) e precisa de ação do lojista no canal (desativar o SKU). Vários armazéns: bloqueado (`warehouse_required`). Erros por SKU em `data.errors`. |
 
+### Anúncios dos canais na loja VEXO (JON-177)
+
+Migration `20261222240000_channel_listing_import.sql`. Em **Canais de venda →
+Anúncios** (Shopee e TikTok Shop), "Publicar na minha loja" lê o anúncio
+completo na API do canal (Shopee: `get_item_base_info` + `get_model_list`;
+TikTok: Get Product 202309) e mostra a prévia antes de gravar:
+
+- **Cria um produto novo**: título, descrição (HTML vira texto), variações
+  (opções do canal), preço de tabela sem promoção como preço inicial e o
+  estoque lido do canal como saldo inicial, uma única vez. Imagens são
+  copiadas para o Storage da loja (só CDNs oficiais, HTTPS, até 8 imagens de
+  5 MB; tipo conferido pelos bytes).
+- **Vincula ao produto existente** quando o anúncio (ou o mesmo SKU em outro
+  canal) já está na loja: uma página só, preço, descrição e saldo da loja
+  ficam como estão.
+- **Precisa de revisão** sem criar nada: SKU em mais de um produto,
+  variações que não batem, mesmo nome sem SKU, preço ou opções faltando.
+
+Repetir a publicação não cria outra página. Situação e "Ver na minha loja"
+ficam em "Na sua loja". Se todos os anúncios vinculados pausarem nos canais,
+o produto sai da vitrine; volta quando algum reativar. "Manter na loja mesmo
+se o anúncio pausar no canal" desliga isso; desativação feita pelo lojista
+nunca é desfeita pela VEXO.
+
+Adesão aos anúncios novos: por loja e canal ("Publicar na minha loja os
+anúncios novos…"), vale para anúncios lidos depois de ligar. O cron só
+importa com `SALES_CHANNEL_LISTING_IMPORT=enabled` (desligado por padrão),
+até 10 anúncios por execução; casos com dúvida vão para revisão.
+
+Requisitos externos: escopo de leitura de produto já usado no catálogo
+(Shopee: produto; TikTok: `seller.product.basic`). Nada é escrito nos
+anúncios.
+
 ### Conferência de saldo (JON-179)
 
 Migration `20261222230000_channel_stock_reconcile.sql`. O saldo da VEXO é a

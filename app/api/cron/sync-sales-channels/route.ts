@@ -7,6 +7,7 @@ import { recoverMercadoLivreMissedFeeds } from "@/lib/sales-channels/mercadolivr
 import { listConnectionsToSync, type ConnectionRow } from "@/lib/sales-channels/repository";
 import { SYNCABLE_CHANNELS, syncSalesChannelConnection } from "@/lib/sales-channels/service";
 import { recoverShopeeLostPushes } from "@/lib/sales-channels/shopee/push";
+import { isListingAutoImportEnabled, runListingAutoImport } from "@/lib/sales-channels/listing-import";
 import { isStockPublishEnabled, runStockPublish } from "@/lib/sales-channels/stock-publish";
 
 export const maxDuration = 60;
@@ -99,5 +100,16 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.json(stockPublish ? { ...summary, stockPublish } : summary);
+  // Anúncios novos para a loja (desligado por padrão): só com
+  // SALES_CHANNEL_LISTING_IMPORT=enabled e lojas com a adesão ligada.
+  let listingImport: Awaited<ReturnType<typeof runListingAutoImport>> | null = null;
+  if (isListingAutoImportEnabled() && Date.now() < runDeadline - 10_000) {
+    try {
+      listingImport = await runListingAutoImport(runDeadline);
+    } catch {
+      // Os candidatos continuam pendentes; a próxima execução tenta de novo.
+    }
+  }
+
+  return NextResponse.json({ ...summary, ...(stockPublish ? { stockPublish } : {}), ...(listingImport ? { listingImport } : {}) });
 }

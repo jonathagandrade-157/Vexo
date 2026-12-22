@@ -3,10 +3,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { LineLinker } from "@/components/painel/channel-stock/line-linker";
+import { ImportFollowToggle, ListingImport, PublishNewListingsToggle } from "@/components/painel/channel-stock/listing-import";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listSalesChannelConnections } from "@/features/sales-channels/data";
-import { LISTING_FILTERS, LISTING_PAGE_SIZE, listChannelListings, type ListingFilter } from "@/features/sales-channels/listing-data";
+import { describeImportReason } from "@/features/sales-channels/import-schema";
+import {
+  getPublishNewListings,
+  LISTING_FILTERS,
+  LISTING_PAGE_SIZE,
+  listChannelListings,
+  listListingImports,
+  type ListingFilter,
+} from "@/features/sales-channels/listing-data";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -14,7 +23,7 @@ export const metadata: Metadata = { title: "Anúncios dos canais — VEXO" };
 
 const BASE_PATH = "/painel/canais/anuncios";
 /** Canais com leitura de catálogo implementada. */
-const CATALOG_CHANNELS = ["shopee"] as const;
+const CATALOG_CHANNELS = ["shopee", "tiktokshop"] as const;
 type CatalogChannel = (typeof CATALOG_CHANNELS)[number];
 
 const FILTER_LABELS: Record<ListingFilter, string> = {
@@ -32,7 +41,17 @@ const ITEM_STATUS_LABELS: Record<string, string> = {
   SHOPEE_DELETE: "Excluído pela Shopee",
   MODEL_NORMAL: "Variação ativa",
   MODEL_UNAVAILABLE: "Variação indisponível",
+  ACTIVATE: "Ativo",
+  DRAFT: "Rascunho",
+  PENDING: "Em análise",
+  FAILED: "Reprovado",
+  SELLER_DEACTIVATED: "Desativado pelo vendedor",
+  PLATFORM_DEACTIVATED: "Desativado pelo TikTok",
+  FREEZE: "Congelado",
+  DELETED: "Excluído",
 };
+
+const IMPORT_STATUS_LABELS = { imported: "Publicado na loja", linked: "Vinculado a produto da loja", review: "Precisa de revisão" } as const;
 
 interface PageProps {
   searchParams: Promise<{ channel?: string; filter?: string; q?: string; page?: string }>;
@@ -81,6 +100,10 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
     listChannelListings({ tenantId: tenant.id, channel, filter, query: q, page }),
   ]);
   const connection = connections.find((c) => c.channel === channel && c.status !== "disconnected") ?? null;
+  const [imports, publishNew] = connection
+    ? await Promise.all([listListingImports(tenant.id, connection.id), getPublishNewListings(connection.id)])
+    : [[], false];
+  const seenItems = new Set<string>();
   const pageCount = Math.max(1, Math.ceil(total / LISTING_PAGE_SIZE));
   const label = CHANNEL_LABELS[channel];
 
@@ -90,8 +113,8 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Anúncios — {label}</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Vincule cada anúncio ou variação ao produto do VEXO antes mesmo da primeira venda. O estoque mostrado é o do {label}, só para conferência: a
-            VEXO não altera anúncios, preços nem estoque no canal.
+            Publique o anúncio na sua loja VEXO ou vincule cada variação a um produto que já existe, antes mesmo da primeira venda. O estoque mostrado é
+            o do {label}, só para conferência. A VEXO não altera título, descrição nem preço do anúncio no canal.
           </p>
         </div>
         <Link
@@ -101,6 +124,59 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
           Gerenciar canais
         </Link>
       </div>
+
+      <nav aria-label="Canal" className="flex gap-2">
+        {CATALOG_CHANNELS.map((c) => (
+          <Link
+            aria-current={c === channel ? "page" : undefined}
+            className={`rounded-full border px-4 py-1.5 font-label text-label-sm ${
+              c === channel ? "border-primary bg-primary/10 text-on-surface" : "border-outline-variant/50 text-on-surface-variant hover:border-primary/50"
+            }`}
+            href={buildHref({ channel: c, filter: "all", q: "", page: 1 })}
+            key={c}
+          >
+            {CHANNEL_LABELS[c]}
+          </Link>
+        ))}
+      </nav>
+
+      {connection && canManage ? (
+        <section className="flex flex-col gap-3 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4" data-testid="store-publication">
+          <h2 className="font-label text-label-lg text-on-surface">Na sua loja</h2>
+          <PublishNewListingsToggle channelLabel={label} connectionId={connection.id} enabled={publishNew} />
+          {imports.length > 0 ? (
+            <ul className="flex flex-col divide-y divide-surface-container-highest">
+              {imports.map((imp) => (
+                <li className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between" data-testid="listing-import-row" key={imp.id}>
+                  <div className="min-w-0">
+                    <p className="truncate font-label text-label-md text-on-surface">{imp.productName ?? imp.title ?? `Anúncio ${imp.externalItemId}`}</p>
+                    <p className={`font-body text-body-sm ${imp.status === "review" ? "text-amber-300" : "text-on-surface-variant"}`}>
+                      {IMPORT_STATUS_LABELS[imp.status]}
+                      {imp.source === "auto" ? " · automático" : imp.byName ? ` · por ${imp.byName}` : ""}
+                      {imp.productStatus === "inactive" ? (imp.pausedByChannel ? " · fora da loja: anúncio pausado no canal" : " · produto inativo") : ""}
+                      {imp.status === "review" ? ` — ${describeImportReason(imp.reason)}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-1 sm:items-end">
+                    {imp.productSlug && imp.status !== "review" ? (
+                      <Link
+                        className="font-label text-label-sm text-primary underline-offset-4 hover:underline"
+                        href={`/loja/${tenant.slug}/produto/${imp.productSlug}`}
+                        target="_blank"
+                      >
+                        Ver na minha loja ↗
+                      </Link>
+                    ) : null}
+                    {imp.status !== "review" ? <ImportFollowToggle follow={imp.followChannelStatus} importId={imp.id} /> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="font-body text-body-sm text-on-surface-variant">Nenhum anúncio do {label} publicado na loja ainda.</p>
+          )}
+        </section>
+      ) : null}
 
       <form className="flex flex-col gap-3 sm:flex-row sm:items-end" method="GET">
         <input name="channel" type="hidden" value={channel} />
@@ -162,6 +238,8 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
         <ul className="flex flex-col gap-3">
           {listings.map((listing) => {
             const sku = listing.variationSku ?? listing.itemSku;
+            const firstOfItem = !seenItems.has(listing.externalItemId);
+            seenItems.add(listing.externalItemId);
             const status = listing.variationStatus ?? listing.itemStatus;
             return (
               <li
@@ -195,6 +273,9 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
                       }`
                     : "Sem vínculo com o catálogo do VEXO."}
                 </p>
+                {canManage && connection && firstOfItem && !listing.link ? (
+                  <ListingImport channelLabel={label} connectionId={connection.id} itemId={listing.externalItemId} storeSlug={tenant.slug} />
+                ) : null}
                 {canManage ? (
                   <LineLinker hasLink={listing.link !== null} lineTitle={listing.title} listingId={listing.id} sellerSku={sku} />
                 ) : null}

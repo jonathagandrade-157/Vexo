@@ -75,3 +75,47 @@ export async function listChannelListings(params: {
     })),
   };
 }
+
+export interface ListingImportView {
+  id: string;
+  externalItemId: string;
+  title: string | null;
+  status: "imported" | "linked" | "review";
+  reason: string | null;
+  source: "manual" | "auto";
+  followChannelStatus: boolean;
+  pausedByChannel: boolean;
+  productName: string | null;
+  productSlug: string | null;
+  productStatus: string | null;
+  byName: string | null;
+  updatedAt: string;
+}
+
+/** Anúncios publicados na loja, vinculados ou em revisão (JON-177). */
+export async function listListingImports(tenantId: string, connectionId: string): Promise<ListingImportView[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("sales_channel_list_listing_imports", { p_tenant_id: tenantId, p_connection_id: connectionId });
+  if (error) return [];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    id: String(r.id),
+    externalItemId: String(r.external_item_id),
+    title: (r.title as string | null) ?? null,
+    status: r.status as ListingImportView["status"],
+    reason: (r.reason as string | null) ?? null,
+    source: r.source as ListingImportView["source"],
+    followChannelStatus: Boolean(r.follow_channel_status),
+    pausedByChannel: Boolean(r.paused_by_channel),
+    productName: (r.product_name as string | null) ?? null,
+    productSlug: (r.product_slug as string | null) ?? null,
+    productStatus: (r.product_status as string | null) ?? null,
+    byName: (r.created_by_name as string | null) ?? null,
+    updatedAt: String(r.updated_at),
+  }));
+}
+
+export async function getPublishNewListings(connectionId: string): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("sales_channel_connections").select("publish_new_listings").eq("id", connectionId).maybeSingle();
+  return Boolean((data as { publish_new_listings?: boolean } | null)?.publish_new_listings);
+}
