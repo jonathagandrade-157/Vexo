@@ -55,9 +55,14 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
             Contas a pagar e a receber da loja, nascidas das compras, vendas no balcão, site, marketplaces e trocas. A assinatura do VEXO não entra aqui.
           </p>
         </div>
-        <Link className="w-fit rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface" data-testid="finance-reconcile-link" href="/painel/financeiro/conciliacao">
-          Conciliação
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link className="w-fit rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface" data-testid="finance-margin-link" href="/painel/financeiro/margem">
+            Margem
+          </Link>
+          <Link className="w-fit rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface" data-testid="finance-reconcile-link" href="/painel/financeiro/conciliacao">
+            Conciliação
+          </Link>
+        </div>
       </div>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="finance-summary">

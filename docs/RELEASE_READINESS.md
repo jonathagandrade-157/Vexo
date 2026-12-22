@@ -138,6 +138,20 @@ executado nas rodadas abaixo.
   [erp-connector.md](runbooks/erp-connector.md). Testes:
   `tests/integration/erp-connector.test.ts` (8), `tests/unit/erp-connector.test.ts`
   (7) e `tests/e2e/merchant-erp-connector.spec.ts` (3 tamanhos de tela).
+- JON-193 — margem e rentabilidade (migration `20261222330000_profitability.sql`,
+  146 no total; branch `claude/erp-margin`): margem de contribuição antes de
+  impostos e despesas fixas, com custo médio e taxas **vigentes na venda**
+  (fotografados no fim da transação que confirma a venda; mudar depois não
+  reescreve). Regras de taxa por canal versionadas (comissão, taxa fixa, frete
+  assumido, retido no repasse, estorno de comissão na devolução). Visão por
+  canal, produto (taxas e frete rateados) e pedido, com filtro de período e
+  canal; repasse previsto × recebido × diferença sem contar a mesma taxa duas
+  vezes. Custo ausente explícito e informável uma vez; devolução parcial do
+  pós-venda reduz receita, recupera o custo do apto e registra a perda do
+  avariado. Aceite: R$ 100 − 45 − 14 − 6 = R$ 35; previsto R$ 80, recebido
+  R$ 77. Runbook [margin.md](runbooks/margin.md). Testes:
+  `tests/integration/profitability.test.ts` (8), `tests/unit/margin-schema.test.ts`
+  (5) e `tests/e2e/merchant-margin.spec.ts` (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
