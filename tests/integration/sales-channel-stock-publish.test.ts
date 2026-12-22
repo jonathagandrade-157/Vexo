@@ -269,7 +269,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
 
   /** Reserva só as linhas desta loja (outras lojas de teste podem ter fila). */
   async function claimMine(store: Store) {
-    const { rows } = await service<{ id: string; connection_id: string; desired_quantity: number }>(
+    const { rows } = await service<{ id: string; claim_token: string; connection_id: string; desired_quantity: number }>(
       "select * from public.sales_channel_claim_stock_publications(100)",
       [],
     );
@@ -281,8 +281,10 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
     return mine;
   }
 
-  const finish = (id: string, sent: number, outcome: string, code: string | null = null) =>
-    service<{ r: string }>("select public.sales_channel_finish_stock_publication($1, $2, $3, $4) as r", [id, sent, outcome, code]).then((r) => r.rows[0]!.r);
+  const finish = (job: { id: string; claim_token: string }, sent: number, outcome: string, code: string | null = null) =>
+    service<{ r: string }>("select public.sales_channel_finish_stock_publication($1, $2, $3, $4, $5) as r", [job.id, job.claim_token, sent, outcome, code]).then(
+      (r) => r.rows[0]!.r,
+    );
 
   it("desligada por padrão: mudança de estoque não enfileira nada", async () => {
     const store = await newStore("off", "shopee");
@@ -299,6 +301,10 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
     const bag = await createBag(store.tenantId, 10, 5);
     await seedLink(store, "800", "11", bag.productId, bag.blue);
     await seedLink(store, "800", "12", bag.productId, bag.black);
+    const { rows: preview } = await asActor({ role: "authenticated", userId: store.ownerId }, (c) =>
+      c.query<{ linked: string; to_zero: string; untracked: string }>("select * from public.sales_channel_stock_publish_preview($1, $2)", [store.tenantId, store.connectionId]),
+    );
+    expect(preview[0]).toMatchObject({ linked: "2", to_zero: "0", untracked: "0" });
     expect((await setPublish(store, true)).queued).toBe(2);
     expect((await pubs(store)).map((p) => [p.external_variation_id, p.desired_quantity, p.status])).toEqual([
       ["11", 10, "pending"],
@@ -307,7 +313,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
 
     const claimed = await claimMine(store);
     expect(claimed).toHaveLength(2);
-    for (const job of claimed) expect(await finish(job.id, job.desired_quantity, "confirmed")).toBe("confirmed");
+    for (const job of claimed) expect(await finish(job, job.desired_quantity, "confirmed")).toBe("confirmed");
 
     await setStock(bag.productId, bag.blue, 6);
     await setStock(bag.productId, bag.blue, 4);
@@ -337,7 +343,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
     const shopee: Store = { ...ml, channel: "shopee", connectionId: rows[0]!.id, account: acc[0]!.external_account_id };
     await seedLink(shopee, "555", "12", bag.productId, bag.blue);
     await setPublish(shopee, true);
-    await finish((await claimMine(shopee))[0]!.id, 10, "confirmed");
+    await finish((await claimMine(shopee))[0]!, 10, "confirmed");
 
     // Pedido pago do Mercado Livre (mesmo formato do upsert real).
     const order = {
@@ -378,16 +384,16 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
     // Estoque muda enquanto o envio de 10 está em andamento.
     await setStock(bag.productId, bag.blue, 9);
     const blueJob = first.find((j) => j.desired_quantity === 10)!;
-    expect(await finish(blueJob.id, 10, "confirmed")).toBe("pending");
+    expect(await finish(blueJob, 10, "confirmed")).toBe("pending");
     const zeroJob = first.find((j) => j.desired_quantity === 0)!;
-    expect(await finish(zeroJob.id, 0, "retry", "server_error")).toBe("failed");
+    expect(await finish(zeroJob, 0, "retry", "server_error")).toBe("failed");
     const failed = (await pubs(store)).find((p) => p.external_variation_id === "12")!;
     expect(failed.attempts).toBe(1);
     expect(failed.next_attempt_at.getTime()).toBeGreaterThan(Date.now() + 30_000);
     // Em espera: não é reservada de novo agora.
     const again = await claimMine(store);
     expect(again.map((j) => j.desired_quantity)).toEqual([9]);
-    expect(await finish(again[0]!.id, 9, "blocked", "model_rejected")).toBe("blocked");
+    expect(await finish(again[0]!, 9, "blocked", "model_rejected")).toBe("blocked");
     expect(await claimMine(store)).toHaveLength(0);
     await setStock(bag.productId, bag.blue, 8);
     expect((await pubs(store)).find((p) => p.external_variation_id === "11")).toMatchObject({ status: "pending", desired_quantity: 8, last_error_code: "model_rejected" });
@@ -397,11 +403,79 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
     expect(await claimMine(store)).toHaveLength(0);
   });
 
+  it("10→9→8 com envio velho concluindo por último termina em 8 no canal", async () => {
+    const store = await newStore("stale", "shopee");
+    const bag = await createBag(store.tenantId, 10, 5);
+    await seedLink(store, "800", "11", bag.productId, bag.blue);
+    await setPublish(store, true);
+    const [first] = await claimMine(store); // envia 10
+    await finish(first!, 10, "confirmed");
+
+    await setStock(bag.productId, bag.blue, 9);
+    const [stale] = await claimMine(store); // worker A envia 9 e trava
+    // Reserva presa há mais de 10 minutos: outro worker assume.
+    await withSuperuser((c) => c.query("update public.sales_channel_stock_publications set claimed_at = now() - interval '11 minutes' where id = $1", [stale!.id]));
+    await setStock(bag.productId, bag.blue, 8);
+    const [fresh] = await claimMine(store); // worker B envia 8
+    expect(fresh!.desired_quantity).toBe(8);
+    expect(await finish(fresh!, 8, "confirmed")).toBe("confirmed");
+    // A conclui depois (o canal pode ter ficado com 9): volta para a fila.
+    expect(await finish(stale!, 9, "confirmed")).toBe("pending");
+    const [resend] = await claimMine(store);
+    expect(resend!.desired_quantity).toBe(8);
+    expect(await finish(resend!, 8, "confirmed")).toBe("confirmed");
+    expect((await pubs(store))[0]).toMatchObject({ status: "confirmed", confirmed_quantity: 8, last_error_code: null });
+
+    // Envio velho que termina enquanto o novo ainda está em andamento:
+    // o novo, ao concluir, reenfileira para garantir o valor vigente.
+    await setStock(bag.productId, bag.blue, 7);
+    const [old] = await claimMine(store);
+    await withSuperuser((c) => c.query("update public.sales_channel_stock_publications set claimed_at = now() - interval '11 minutes' where id = $1", [old!.id]));
+    const [current] = await claimMine(store);
+    expect(await finish(old!, 7, "confirmed")).toBe("stale");
+    expect(await finish(current!, 7, "confirmed")).toBe("pending");
+  });
+
+  it("última unidade vendida em dois canais: o segundo pedido fica preservado e visível, o saldo não fica negativo", async () => {
+    const ml = await newStore("last-unit", "mercadolivre");
+    const bag = await createBag(ml.tenantId, 1, 0);
+    await seedLink(ml, "MLB1", "1", bag.productId, bag.blue);
+    await seedLink(ml, "MLB2", "1", bag.productId, bag.blue);
+    const paidAt = await activate(ml);
+    const sale = (id: string, item: string) => ({
+      external_order_id: id,
+      external_pack_id: null,
+      external_status: "paid",
+      external_status_detail: null,
+      vexo_status: null,
+      currency: "BRL",
+      total_amount: 50,
+      paid_amount: 50,
+      ordered_at: paidAt,
+      external_updated_at: paidAt,
+      external_closed_at: paidAt,
+      shipping_id: null,
+      shipment_known: false,
+      shipment_status: null,
+      shipment_shipped_at: null,
+      items: [{ external_item_id: item, external_variation_id: "1", seller_sku: null, title: "Bolsa", variation_label: null, quantity: 1, unit_price: 50, currency: "BRL" }],
+    });
+    const upsert = (o: unknown) =>
+      asActor({ role: "service_role" }, (c) => c.query("select public.sales_channel_upsert_order($1, $2::jsonb)", [ml.connectionId, JSON.stringify(o)]), { commit: true });
+    const a = String(Date.now());
+    const b = String(Date.now() + 1);
+    await upsert(sale(a, "MLB1"));
+    await upsert(sale(b, "MLB2"));
+    expect(await stockOf(bag.productId, bag.blue)).toBe(0);
+    expect(await orderState(ml, a)).toMatchObject({ stock_status: "applied" });
+    expect(await orderState(ml, b)).toMatchObject({ stock_status: "pending", stock_reason: "insufficient_stock" });
+  });
+
   it("só o servidor reserva e conclui; o painel só lê; ligar exige conexão ativa e permissão", async () => {
     const store = await newStore("acl", "shopee");
     const asOwner = (sql: string, params: unknown[]) => asActor({ role: "authenticated", userId: store.ownerId }, (c) => c.query(sql, params));
     await expectCode(asOwner("select public.sales_channel_claim_stock_publications(10)", []), "42501");
-    await expectCode(asOwner("select public.sales_channel_finish_stock_publication($1, 1, 'confirmed', null)", [randomUUID()]), "42501");
+    await expectCode(asOwner("select public.sales_channel_finish_stock_publication($1, $1, 1, 'confirmed', null)", [randomUUID()]), "42501");
     await expectCode(asOwner("update public.sales_channel_stock_publications set desired_quantity = 1", []), "42501");
     await expectCode(asOwner("update public.sales_channel_connections set stock_publish_enabled = true where id = $1", [store.connectionId]), "42501");
 

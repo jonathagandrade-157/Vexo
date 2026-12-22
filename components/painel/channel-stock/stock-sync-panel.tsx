@@ -110,6 +110,15 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
               desatualizado no {label}.
             </p>
           ) : null}
+          {!publish.enabled && publish.preview ? (
+            <p className="font-body text-body-sm text-on-surface-variant" data-testid="stock-publish-preview">
+              Prévia: {publish.preview.linked} anúncio(s) vinculado(s) · {publish.preview.willChange} mudam de quantidade · {publish.preview.toZero} vão a zero
+              {publish.preview.untracked > 0 ? ` · ${publish.preview.untracked} sem controle de estoque na VEXO (ficam de fora)` : ""}
+              {publish.preview.unknownChannelStock > 0 ? ` · ${publish.preview.unknownChannelStock} sem leitura recente do canal` : ""}.
+              {channel === "tiktokshop" && publish.preview.toZero > 0 ? " O TikTok Shop não aceita quantidade zero pela API: desative esses SKUs no canal." : ""}
+              {channel === "mercadolivre" ? " Anúncios no Full têm o estoque gerido pelo Mercado Livre e não são alterados." : ""}
+            </p>
+          ) : null}
           {canManage ? (
             <ConfirmDialog
               confirmLabel={publish.enabled ? "Desligar" : "Ligar"}

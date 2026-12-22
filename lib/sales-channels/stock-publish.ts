@@ -138,7 +138,7 @@ export async function runStockPublish(
           classified = classifyPublishOutcome(err);
         }
       }
-      await finish(job.id, job.desired_quantity, classified.outcome, classified.errorCode);
+      await finish(job.id, job.claim_token, job.desired_quantity, classified.outcome, classified.errorCode);
       summary[classified.outcome]++;
     }
   }

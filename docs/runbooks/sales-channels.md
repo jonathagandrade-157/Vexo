@@ -504,6 +504,16 @@ Funcionamento:
   1 h; recusas definitivas ficam "bloqueadas" até a próxima mudança;
 - ligar a opção publica o saldo atual de todos os anúncios vinculados; novo
   vínculo publica o saldo daquele item.
+- cada reserva recebe um `claim_token`; um envio de reserva antiga (worker
+  travado, linha reassumida após 10 min) nunca deixa o valor velho no canal:
+  a linha volta para a fila e o saldo vigente é reenviado por último
+  (teste 10→9→8 fora de ordem termina em 8);
+- antes de ligar, o painel mostra a prévia: anúncios vinculados, quantos
+  mudam de quantidade, quantos vão a zero e quantos ficam de fora;
+- não há "eco": a VEXO não consome avisos de estoque dos canais, só de
+  pedidos, e enviar quantidade não cria pedido. A última unidade vendida em
+  dois canais baixa uma vez; o segundo pedido fica preservado como
+  "precisa de ação" (`insufficient_stock`), sem saldo negativo.
 
 Escrita por canal (documentação oficial lida em 22/12/2026):
 

@@ -225,14 +225,16 @@ export interface StockPublishView {
   blocked: number;
   failed: number;
   lastConfirmedAt: string | null;
+  /** Prévia para ligar: anúncios vinculados e o efeito do envio. */
+  preview: { linked: number; willChange: number; toZero: number; untracked: number; unknownChannelStock: number } | null;
 }
 
 /** Estado da distribuição de estoque para o canal (contagens da fila, sem ids). */
-export async function getStockPublishView(connectionId: string): Promise<StockPublishView> {
+export async function getStockPublishView(tenantId: string, connectionId: string): Promise<StockPublishView> {
   const supabase = await createSupabaseServerClient();
   const count = (statuses: string[]) =>
     supabase.from("sales_channel_stock_publications").select("id", { count: "exact", head: true }).eq("connection_id", connectionId).in("status", statuses);
-  const [conn, pending, confirmed, blocked, failed, last] = await Promise.all([
+  const [conn, pending, confirmed, blocked, failed, last, preview] = await Promise.all([
     supabase.from("sales_channel_connections").select("stock_publish_enabled").eq("id", connectionId).maybeSingle(),
     count(["pending", "sending"]),
     count(["confirmed"]),
@@ -246,7 +248,12 @@ export async function getStockPublishView(connectionId: string): Promise<StockPu
       .order("confirmed_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase.rpc("sales_channel_stock_publish_preview", { p_tenant_id: tenantId, p_connection_id: connectionId }),
   ]);
+  const p = (Array.isArray(preview.data) ? preview.data[0] : preview.data) as
+    | { linked: number | string; will_change: number | string; to_zero: number | string; untracked: number | string; unknown_channel_stock: number | string }
+    | null
+    | undefined;
   return {
     enabled: Boolean((conn.data as { stock_publish_enabled?: boolean } | null)?.stock_publish_enabled),
     pending: pending.count ?? 0,
@@ -254,5 +261,14 @@ export async function getStockPublishView(connectionId: string): Promise<StockPu
     blocked: blocked.count ?? 0,
     failed: failed.count ?? 0,
     lastConfirmedAt: (last.data as { confirmed_at?: string } | null)?.confirmed_at ?? null,
+    preview: p
+      ? {
+          linked: Number(p.linked),
+          willChange: Number(p.will_change),
+          toZero: Number(p.to_zero),
+          untracked: Number(p.untracked),
+          unknownChannelStock: Number(p.unknown_channel_stock),
+        }
+      : null,
   };
 }

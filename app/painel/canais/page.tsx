@@ -69,7 +69,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
       const [activations, attention, publish] = await Promise.all([
         listStockActivations(c.id),
         countStockAttention(tenant.id, c.id),
-        getStockPublishView(c.id),
+        getStockPublishView(tenant.id, c.id),
       ]);
       return { connection: c, activations, attention, publish };
     }),

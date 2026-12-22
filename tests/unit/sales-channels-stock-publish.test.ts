@@ -30,6 +30,7 @@ afterEach(() => {
 const connection: ConnectionRow = { id: "c1", tenant_id: "t1", channel: "shopee", status: "connected", external_account_id: "600" };
 const job = (over: Partial<StockPublicationJob> = {}): StockPublicationJob => ({
   id: "j1",
+  claim_token: "tok-1",
   connection_id: "c1",
   channel: "shopee",
   external_item_id: "800",
@@ -77,8 +78,8 @@ describe("worker", () => {
       publishers: { shopee, mercadolivre: vi.fn(), tiktokshop: vi.fn() },
     });
     expect(summary).toEqual({ claimed: 2, confirmed: 1, retry: 1, blocked: 0 });
-    expect(finish).toHaveBeenNthCalledWith(1, "j1", 4, "confirmed", null);
-    expect(finish).toHaveBeenNthCalledWith(2, "j2", 0, "retry", "server_error");
+    expect(finish).toHaveBeenNthCalledWith(1, "j1", "tok-1", 4, "confirmed", null);
+    expect(finish).toHaveBeenNthCalledWith(2, "j2", "tok-1", 0, "retry", "server_error");
   });
 
   it("TikTok Shop: saldo zero não é aceito pela API e fica bloqueado sem chamada", async () => {
@@ -90,7 +91,7 @@ describe("worker", () => {
       loadConnection: vi.fn().mockResolvedValue({ ...connection, channel: "tiktokshop" }),
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(finish).toHaveBeenCalledWith("j1", 0, "blocked", "zero_not_supported");
+    expect(finish).toHaveBeenCalledWith("j1", "tok-1", 0, "blocked", "zero_not_supported");
   });
 
   it("conexão desconectada ou de outro canal não envia", async () => {
@@ -104,7 +105,7 @@ describe("worker", () => {
       publishers: { shopee, mercadolivre: vi.fn(), tiktokshop: vi.fn() },
     });
     expect(shopee).not.toHaveBeenCalled();
-    expect(finish).toHaveBeenCalledWith("j1", 4, "retry", "not_connected");
+    expect(finish).toHaveBeenCalledWith("j1", "tok-1", 4, "retry", "not_connected");
   });
 });
 

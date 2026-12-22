@@ -35,6 +35,8 @@ create table public.sales_channel_stock_publications (
   attempts integer not null default 0,
   next_attempt_at timestamptz not null default now(),
   claimed_at timestamptz,
+  -- Muda a cada reserva: só o envio da reserva vigente pode concluir.
+  claim_token uuid,
   sent_quantity integer,
   confirmed_quantity integer,
   confirmed_at timestamptz,
@@ -235,6 +237,7 @@ grant execute on function public.sales_channel_set_stock_publish(uuid, uuid, boo
 create function public.sales_channel_claim_stock_publications(p_limit integer)
 returns table (
   id uuid,
+  claim_token uuid,
   connection_id uuid,
   channel text,
   external_item_id text,
@@ -262,16 +265,20 @@ begin
     for update of sp skip locked
   )
   update public.sales_channel_stock_publications sp
-     set status = 'sending', claimed_at = now(), sent_quantity = sp.desired_quantity
+     set status = 'sending', claimed_at = now(), sent_quantity = sp.desired_quantity, claim_token = gen_random_uuid()
     from due
    where sp.id = due.id
-  returning sp.id, sp.connection_id, sp.channel, sp.external_item_id, sp.external_variation_id, sp.desired_quantity, sp.attempts;
+  returning sp.id, sp.claim_token, sp.connection_id, sp.channel, sp.external_item_id, sp.external_variation_id, sp.desired_quantity, sp.attempts;
 end;
 $$;
 
 -- Conclui um envio. p_outcome: confirmed | retry | blocked.
+-- Envio de uma reserva antiga (o worker travou e a linha foi reservada de
+-- novo): ele pode ter gravado um valor velho no canal depois do envio novo.
+-- A linha volta para a fila para que o saldo vigente seja reenviado por
+-- último — tarefa velha nunca deixa quantidade antiga no canal.
 create function public.sales_channel_finish_stock_publication(
-  p_id uuid, p_sent_quantity integer, p_outcome text, p_error_code text
+  p_id uuid, p_claim_token uuid, p_sent_quantity integer, p_outcome text, p_error_code text
 )
 returns text
 language plpgsql
@@ -286,12 +293,27 @@ begin
     raise exception 'invalid outcome' using errcode = '22023';
   end if;
   select * into sp from public.sales_channel_stock_publications where id = p_id for update;
-  if sp.id is null or sp.status <> 'sending' then
+  if sp.id is null then
     return null;
+  end if;
+  if sp.claim_token is distinct from p_claim_token or sp.status <> 'sending' then
+    if p_outcome = 'confirmed' and sp.status <> 'sending' then
+      update public.sales_channel_stock_publications
+         set status = 'pending', next_attempt_at = now(), last_error_code = 'stale_write_resent'
+       where id = p_id;
+      return 'pending';
+    end if;
+    -- A reserva vigente ainda está enviando: ela reenvia o valor atual ao concluir.
+    if p_outcome = 'confirmed' then
+      update public.sales_channel_stock_publications set last_error_code = 'stale_write_overridden' where id = p_id;
+    end if;
+    return 'stale';
   end if;
 
   if p_outcome = 'confirmed' then
-    v_status := case when sp.desired_quantity = p_sent_quantity then 'confirmed' else 'pending' end;
+    -- Uma reserva antiga pode ter escrito depois desta: reenvia por garantia.
+    v_status := case when sp.desired_quantity = p_sent_quantity and sp.last_error_code is distinct from 'stale_write_overridden'
+                     then 'confirmed' else 'pending' end;
     update public.sales_channel_stock_publications
        set status = v_status, attempts = 0, next_attempt_at = now(), claimed_at = null,
            confirmed_quantity = p_sent_quantity, confirmed_at = now(), last_error_code = null
@@ -318,6 +340,39 @@ end;
 $$;
 
 revoke execute on function public.sales_channel_claim_stock_publications(integer) from public, anon, authenticated;
-revoke execute on function public.sales_channel_finish_stock_publication(uuid, integer, text, text) from public, anon, authenticated;
+revoke execute on function public.sales_channel_finish_stock_publication(uuid, uuid, integer, text, text) from public, anon, authenticated;
 grant execute on function public.sales_channel_claim_stock_publications(integer) to service_role;
-grant execute on function public.sales_channel_finish_stock_publication(uuid, integer, text, text) to service_role;
+grant execute on function public.sales_channel_finish_stock_publication(uuid, uuid, integer, text, text) to service_role;
+
+-- Prévia antes de ligar: quantos anúncios vinculados, quantos mudam de
+-- quantidade (comparando com o último estoque lido do canal), quantos vão a
+-- zero e quantos ficam de fora por não terem controle de estoque na VEXO.
+create function public.sales_channel_stock_publish_preview(p_tenant_id uuid, p_connection_id uuid)
+returns table (linked bigint, will_change bigint, to_zero bigint, untracked bigint, unknown_channel_stock bigint)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or not (private.has_permission(p_tenant_id, 'sales_channels.view') or private.is_platform_admin()) then
+    raise exception 'insufficient permission to view sales channels' using errcode = '42501';
+  end if;
+  return query
+  select count(*),
+         count(*) filter (where i.id is not null and l.channel_stock is not null and l.channel_stock <> greatest(i.stock_quantity, 0)),
+         count(*) filter (where i.id is not null and i.stock_quantity <= 0),
+         count(*) filter (where i.id is null),
+         count(*) filter (where i.id is not null and l.channel_stock is null)
+  from public.sales_channel_connections c
+  join public.sales_channel_listing_links k
+    on k.tenant_id = c.tenant_id and k.channel = c.channel and k.external_account_id = c.external_account_id
+  left join public.product_inventory i
+    on i.tenant_id = k.tenant_id and i.product_id = k.product_id and i.variant_id is not distinct from k.variant_id
+  left join public.sales_channel_listings l
+    on l.connection_id = c.id and l.external_item_id = k.external_item_id and l.external_variation_id = k.external_variation_id
+  where c.id = p_connection_id and c.tenant_id = p_tenant_id;
+end;
+$$;
+revoke execute on function public.sales_channel_stock_publish_preview(uuid, uuid) from public, anon;
+grant execute on function public.sales_channel_stock_publish_preview(uuid, uuid) to authenticated;

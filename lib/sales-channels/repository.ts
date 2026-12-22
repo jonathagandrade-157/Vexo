@@ -343,6 +343,7 @@ export async function getConnectionById(connectionId: string): Promise<Connectio
 
 export interface StockPublicationJob {
   id: string;
+  claim_token: string;
   connection_id: string;
   channel: SalesChannel;
   external_item_id: string;
@@ -359,9 +360,16 @@ export async function claimStockPublications(limit: number): Promise<StockPublic
   return (data as StockPublicationJob[] | null) ?? [];
 }
 
-export async function finishStockPublication(id: string, sentQuantity: number, outcome: StockPublicationOutcome, errorCode: string | null): Promise<void> {
+export async function finishStockPublication(
+  id: string,
+  claimToken: string,
+  sentQuantity: number,
+  outcome: StockPublicationOutcome,
+  errorCode: string | null,
+): Promise<void> {
   const { error } = await client().rpc("sales_channel_finish_stock_publication", {
     p_id: id,
+    p_claim_token: claimToken,
     p_sent_quantity: sentQuantity,
     p_outcome: outcome,
     p_error_code: errorCode,
