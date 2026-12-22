@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { StockBadge } from "@/components/painel/channel-stock/stock-badge";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { formatPrice } from "@/features/products/format-price";
@@ -23,7 +24,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Pedidos dos canais — VEXO" };
 
 interface PageProps {
-  searchParams: Promise<{ channel?: string; status?: string; period?: string; page?: string }>;
+  searchParams: Promise<{ channel?: string; status?: string; period?: string; stock?: string; page?: string }>;
 }
 
 const BASE_PATH = "/painel/canais/pedidos";
@@ -44,6 +45,7 @@ function buildHref(filters: Partial<ChannelOrderFilters>): string {
   if (filters.channel) params.set("channel", filters.channel);
   if (filters.status) params.set("status", filters.status);
   if (filters.period) params.set("period", filters.period);
+  if (filters.stock) params.set("stock", filters.stock);
   if (filters.page && filters.page > 1) params.set("page", String(filters.page));
   const qs = params.toString();
   return qs ? `${BASE_PATH}?${qs}` : BASE_PATH;
@@ -145,7 +147,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
     listSalesChannelConnections(tenant.id),
     listChannelOrders(tenant.id, filters),
   ]);
-  const hasFilters = Boolean(filters.channel || filters.status || filters.period);
+  const hasFilters = Boolean(filters.channel || filters.status || filters.period || filters.stock);
   const activeConnections = connections.filter((c) => c.status !== "disconnected");
   const anyFailing = activeConnections.some((c) => c.status === "needs_reconnection" || c.syncStatus === "failed");
 
@@ -168,7 +170,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Pedidos dos canais</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança, e-mail nem baixa de estoque na VEXO.
+            {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança nem e-mail na VEXO. O estoque local só muda quando a atualização de estoque está ativa no canal.
           </p>
         </div>
         <Link
@@ -222,6 +224,15 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
             <option value="unmapped">Sem correspondência</option>
           </select>
         </div>
+        <div className="sm:w-52">
+          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="stock">
+            Estoque
+          </label>
+          <select className={selectClass} defaultValue={filters.stock ?? ""} id="stock" name="stock">
+            <option value="">Qualquer situação</option>
+            <option value="attention">Precisa de ação ou revisão</option>
+          </select>
+        </div>
         <div className="flex gap-3">
           <button
             className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90"
@@ -248,7 +259,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
             <table className="w-full min-w-[960px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-surface-container-highest bg-surface-container-low/50">
-                  {["Canal", "Loja", "Nº do pedido", "Data", "Itens", "Valor", "Status"].map((h) => (
+                  {["Canal", "Loja", "Nº do pedido", "Data", "Itens", "Valor", "Status", "Estoque"].map((h) => (
                     <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant" key={h}>
                       {h}
                     </th>
@@ -261,7 +272,9 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
                     <td className="p-4 font-body text-body-sm text-on-surface">{CHANNEL_LABELS[order.channel]}</td>
                     <td className="p-4 font-body text-body-sm text-on-surface-variant">{order.storeName ?? "—"}</td>
                     <td className="p-4">
-                      <div className="font-label text-label-md text-on-surface">{order.externalOrderId}</div>
+                      <Link className="font-label text-label-md text-primary underline-offset-4 hover:underline" href={`${BASE_PATH}/${order.id}`}>
+                        {order.externalOrderId}
+                      </Link>
                       {order.externalPackId ? <div className="font-body text-body-sm text-on-surface-variant">Pacote {order.externalPackId}</div> : null}
                     </td>
                     <td className="p-4 font-body text-body-sm text-on-surface-variant">{new Date(order.orderedAt).toLocaleDateString("pt-BR")}</td>
@@ -269,6 +282,9 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
                     <td className="p-4 font-label text-label-md text-on-surface">{amount(order)}</td>
                     <td className="p-4">
                       <StatusCell order={order} />
+                    </td>
+                    <td className="p-4">
+                      <StockBadge status={order.stockStatus} />
                     </td>
                   </tr>
                 ))}
@@ -281,7 +297,9 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
               <li className="flex flex-col gap-2 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4" key={order.id}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-label text-label-md text-on-surface">{order.externalOrderId}</div>
+                    <Link className="font-label text-label-md text-primary underline-offset-4 hover:underline" href={`${BASE_PATH}/${order.id}`}>
+                      {order.externalOrderId}
+                    </Link>
                     <div className="font-body text-body-sm text-on-surface-variant">
                       {CHANNEL_LABELS[order.channel]} · {order.storeName ?? "—"}
                     </div>
@@ -289,6 +307,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
                   <span className="font-label text-label-md text-on-surface">{amount(order)}</span>
                 </div>
                 <div className="font-body text-body-sm text-on-surface">{itemsSummary(order)}</div>
+                <StockBadge status={order.stockStatus} />
                 <div className="flex items-end justify-between gap-2">
                   <StatusCell order={order} />
                   <span className="font-body text-body-sm text-on-surface-variant">{new Date(order.orderedAt).toLocaleDateString("pt-BR")}</span>

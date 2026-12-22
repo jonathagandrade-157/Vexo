@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { StockSyncPanel } from "@/components/painel/channel-stock/stock-sync-panel";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { MercadoLivreCard } from "@/components/painel/sales-channel-card";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
+import { countStockAttention, listStockActivations } from "@/features/sales-channels/stock-data";
 import { listSalesChannelConnections } from "@/features/sales-channels/data";
 import { describeSalesChannelError } from "@/features/sales-channels/schema";
 import { maskAccountId } from "@/features/shipping-connections/mask";
@@ -69,6 +71,10 @@ export default async function CanaisPage({ searchParams }: PageProps) {
   const configuration = getSalesChannelConfiguration();
   const connections = await listSalesChannelConnections(tenant.id);
   const ml = connections.find((c) => c.channel === "mercadolivre") ?? null;
+  const mlActive = ml && ml.status !== "disconnected" ? ml : null;
+  const [activations, attention] = mlActive
+    ? await Promise.all([listStockActivations(mlActive.id), countStockAttention(tenant.id)])
+    : [[], { pending: 0, review: 0 }];
 
   return (
     <div className="flex flex-col gap-8">
@@ -76,7 +82,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Canais de venda</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Conecte suas contas de marketplace e acompanhe os pedidos em um só lugar. Nesta etapa a VEXO só lê pedidos.
+            Conecte suas contas de marketplace e acompanhe os pedidos em um só lugar. A VEXO só lê pedidos dos marketplaces; nada é enviado a eles.
           </p>
         </div>
         <Link
@@ -136,6 +142,16 @@ export default async function CanaisPage({ searchParams }: PageProps) {
           ]}
         />
       </div>
+
+      {mlActive ? (
+        <StockSyncPanel
+          activations={activations}
+          attention={attention}
+          canManage={Boolean(canManage)}
+          connected={mlActive.status === "connected"}
+          connectionId={mlActive.id}
+        />
+      ) : null}
     </div>
   );
 }

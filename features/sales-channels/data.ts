@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { ChannelStockStatus } from "./stock-schema";
 import { SALES_CHANNELS, VEXO_ORDER_STATUSES, type ConnectionStatus, type ConnectionSyncStatus, type SalesChannel, type VexoOrderStatus } from "@/lib/sales-channels/types";
 
 /**
@@ -65,10 +66,12 @@ export interface ChannelOrderFilters {
   channel?: SalesChannel;
   status?: ChannelOrderStatusFilter;
   period?: ChannelOrderPeriod;
+  /** "attention" = pedidos com estoque pendente, em revisão ou com erro. */
+  stock?: "attention";
   page: number;
 }
 
-export function parseChannelOrderFilters(params: { channel?: string; status?: string; period?: string; page?: string }): ChannelOrderFilters {
+export function parseChannelOrderFilters(params: { channel?: string; status?: string; period?: string; stock?: string; page?: string }): ChannelOrderFilters {
   const channel = (SALES_CHANNELS as readonly string[]).includes(params.channel ?? "") ? (params.channel as SalesChannel) : undefined;
   const status =
     params.status === "unmapped" || (VEXO_ORDER_STATUSES as readonly string[]).includes(params.status ?? "")
@@ -76,7 +79,8 @@ export function parseChannelOrderFilters(params: { channel?: string; status?: st
       : undefined;
   const period = (CHANNEL_ORDER_PERIODS as readonly string[]).includes(params.period ?? "") ? (params.period as ChannelOrderPeriod) : undefined;
   const pageNumber = Number(params.page);
-  return { channel, status, period, page: Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1 };
+  const stock = params.stock === "attention" ? "attention" : undefined;
+  return { channel, status, period, stock, page: Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1 };
 }
 
 export interface ChannelOrderItemView {
@@ -99,6 +103,8 @@ export interface ChannelOrderView {
   orderedAt: string;
   itemCount: number;
   items: ChannelOrderItemView[];
+  stockStatus: ChannelStockStatus;
+  stockReason: string | null;
 }
 
 export const CHANNEL_ORDERS_PAGE_SIZE = 25;
@@ -113,7 +119,7 @@ export async function listChannelOrders(
   let query = supabase
     .from("sales_channel_orders")
     .select(
-      "id, channel, external_order_id, external_pack_id, external_status, vexo_status, total_amount, currency, ordered_at, item_count, sales_channel_connections(external_account_name), sales_channel_order_items(title, variation_label, seller_sku, quantity, position)",
+      "id, channel, external_order_id, external_pack_id, external_status, vexo_status, total_amount, currency, ordered_at, item_count, stock_status, stock_reason, sales_channel_connections(external_account_name), sales_channel_order_items(title, variation_label, seller_sku, quantity, position)",
       { count: "exact" },
     )
     .eq("tenant_id", tenantId)
@@ -123,6 +129,7 @@ export async function listChannelOrders(
   if (filters.channel) query = query.eq("channel", filters.channel);
   if (filters.status === "unmapped") query = query.is("vexo_status", null);
   else if (filters.status) query = query.eq("vexo_status", filters.status);
+  if (filters.stock === "attention") query = query.in("stock_status", ["pending", "review", "error"]);
   if (filters.period) {
     query = query.gte("ordered_at", new Date(now.getTime() - PERIOD_DAYS[filters.period] * 86_400_000).toISOString());
   }
@@ -142,6 +149,8 @@ export async function listChannelOrders(
     currency: string | null;
     ordered_at: string;
     item_count: number;
+    stock_status: ChannelStockStatus;
+    stock_reason: string | null;
     sales_channel_connections: { external_account_name: string | null } | { external_account_name: string | null }[] | null;
     sales_channel_order_items: { title: string; variation_label: string | null; seller_sku: string | null; quantity: number; position: number }[] | null;
   };
@@ -164,6 +173,8 @@ export async function listChannelOrders(
       orderedAt: row.ordered_at,
       itemCount: row.item_count,
       items,
+      stockStatus: row.stock_status,
+      stockReason: row.stock_reason,
     };
   });
 
