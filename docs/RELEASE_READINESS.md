@@ -55,6 +55,15 @@ executado nas rodadas abaixo.
   [erp-modes.md](architecture/erp-modes.md). Testes:
   `tests/integration/erp-modes.test.ts` (6) e
   `tests/e2e/merchant-erp-modes.spec.ts` (3 tamanhos de tela).
+- JON-186 — compras (migration `20261222260000_purchases.sql`, 139 no total;
+  branch `claude/erp-purchases`): fornecedores, pedido com frete rateado em
+  centavos, recebimento parcial idempotente com recusa, devolução,
+  histórico `inventory_movements`, custo médio e eventos de contas a pagar.
+  Runbook [purchases.md](runbooks/purchases.md). Testes:
+  `tests/integration/purchases.test.ts` (6), `tests/unit/purchases-schema.test.ts`
+  e `tests/e2e/merchant-purchases.spec.ts` (3 tamanhos de tela). Também
+  corrige a corrida do formulário de produto que às vezes não levava à
+  edição depois de "Produto salvo".
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

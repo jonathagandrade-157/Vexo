@@ -146,7 +146,15 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
     });
     if (status !== "done") return;
     hasNavigatedRef.current = true;
-    router.push(`/painel/produtos/${effectiveProductId}/editar`);
+    const target = `/painel/produtos/${effectiveProductId}/editar`;
+    const formPath = window.location.pathname;
+    router.push(target);
+    // Uma atualização do servidor ainda em curso (revalidate das ações de
+    // variação) pode descartar a navegação client-side. Só se a tela ainda
+    // for este formulário, tenta de novo (nunca tira a pessoa de outra página).
+    window.setTimeout(() => {
+      if (window.location.pathname === formPath) router.replace(target);
+    }, 2000);
   }
 
   /** D20.7 — chamado toda vez que uma rodada de envio dos arquivos pendentes de ProductGalleryUploader termina. */
@@ -215,6 +223,16 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
     configStatus: configPersistState.status,
   });
   const isSavingCritically = isCriticalSaveInProgress(saveStatus);
+
+  // Rede de segurança contra corrida: o retorno da galeria pode ter sido
+  // criado num render em que o produto ainda não tinha id, e as variações
+  // podem terminar antes dele; nesse caso nenhum callback navegava, embora a
+  // tela já mostrasse "Produto salvo". Quando o estado derivado chega a
+  // "done", navega (hasNavigatedRef impede navegar duas vezes).
+  useEffect(() => {
+    if (!product && saveStatus === "done") attemptNavigate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- attemptNavigate é recriada a cada render e lê refs; o gatilho é só a mudança de saveStatus.
+  }, [saveStatus]);
 
   // D20.9.1 — B2: enquanto a persistência crítica pós-criação estiver em
   // andamento (opções/valores/variantes/imagens ainda salvando), um
