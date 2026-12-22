@@ -64,9 +64,10 @@ describe("Server Actions do PDV", () => {
     const result = await finalizePosSaleAction(sale);
     expect(result).toEqual({
       status: "success",
-      data: { saleId: "s1", saleNumber: "PDV000001", totalCents: 8000, paymentMethod: "cash", receivedCents: 10000, changeCents: 2000, replayed: false },
+      data: { saleId: "s1", saleNumber: "PDV000001", totalCents: 8000, paymentMethod: "cash", receivedCents: 10000, changeCents: 2000, replayed: false, pickupCode: null, pickupStatus: null },
     });
-    expect(rpc).toHaveBeenCalledWith("pos_finalize_sale", {
+    // JON-194: a versão estendida baixa no depósito da filial do caixa.
+    expect(rpc).toHaveBeenCalledWith("pos_finalize_sale_ext", {
       p_tenant_id: TENANT_A,
       p_cash_session_id: SESSION,
       p_idempotency_key: KEY,
@@ -74,7 +75,25 @@ describe("Server Actions do PDV", () => {
       p_payment_method: "cash",
       p_received_amount: 100,
       p_expected_total: 80,
+      p_customer_id: null,
+      p_salesperson_id: null,
+      p_pickup_branch_id: null,
     });
+  });
+
+  it("envia cliente, vendedor e filial de retirada quando informados", async () => {
+    const rpc = signedIn(["pos.operate"], () => ({
+      data: { saleId: "s3", saleNumber: "PDV000003", total: 80, paymentMethod: "pix", receivedAmount: 80, changeAmount: 0, replayed: false, pickupCode: "123456", pickupStatus: "awaiting_transfer" },
+    }));
+    const result = await finalizePosSaleAction({ ...sale, paymentMethod: "pix", receivedAmountCents: null, customerId: PRODUCT, salespersonId: VARIANT, pickupBranchId: SESSION });
+    expect(rpc).toHaveBeenCalledWith("pos_finalize_sale_ext", expect.objectContaining({ p_customer_id: PRODUCT, p_salesperson_id: VARIANT, p_pickup_branch_id: SESSION }));
+    expect(result).toMatchObject({ status: "success", data: { pickupCode: "123456", pickupStatus: "awaiting_transfer" } });
+  });
+
+  it("abre o caixa escolhido quando há vários", async () => {
+    const rpc = signedIn(["pos.operate"], () => ({ data: SESSION }));
+    await openCashSessionAction({ openingAmountCents: 5000, registerId: VARIANT });
+    expect(rpc).toHaveBeenCalledWith("pos_open_register_session", { p_tenant_id: TENANT_A, p_register_id: VARIANT, p_opening_amount: 50 });
   });
 
   it("Pix não envia valor recebido", async () => {
@@ -82,7 +101,7 @@ describe("Server Actions do PDV", () => {
       data: { saleId: "s2", saleNumber: "PDV000002", total: 50, paymentMethod: "pix", receivedAmount: 50, changeAmount: 0, replayed: false },
     }));
     await finalizePosSaleAction({ ...sale, paymentMethod: "pix", receivedAmountCents: 999999, expectedTotalCents: 5000 });
-    expect(rpc).toHaveBeenCalledWith("pos_finalize_sale", expect.objectContaining({ p_payment_method: "pix", p_received_amount: null }));
+    expect(rpc).toHaveBeenCalledWith("pos_finalize_sale_ext", expect.objectContaining({ p_payment_method: "pix", p_received_amount: null }));
   });
 
   it("dinheiro insuficiente é recusado antes do banco", async () => {

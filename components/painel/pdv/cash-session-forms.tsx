@@ -11,7 +11,7 @@ const INPUT_CLASS =
 const PRIMARY_BUTTON =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
-export function OpenCashSessionForm() {
+export function OpenCashSessionForm({ registerId = null, registerLabel = null }: { registerId?: string | null; registerLabel?: string | null } = {}) {
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function OpenCashSessionForm() {
         }
         setError(null);
         startTransition(async () => {
-          const result = await openCashSessionAction({ openingAmountCents: cents });
+          const result = await openCashSessionAction({ openingAmountCents: cents, registerId });
           if (result.status === "error") {
             setError(result.message);
             return;
@@ -39,7 +39,7 @@ export function OpenCashSessionForm() {
       }}
     >
       <div className="flex flex-col gap-1">
-        <h2 className="font-headline text-headline-sm text-on-surface">Abrir caixa</h2>
+        <h2 className="font-headline text-headline-sm text-on-surface">{registerLabel ? `Abrir ${registerLabel}` : "Abrir caixa"}</h2>
         <p className="font-body text-body-sm text-on-surface-variant">Conte o dinheiro da gaveta antes da primeira venda e informe o valor inicial.</p>
       </div>
       <div className="flex flex-col gap-1.5">

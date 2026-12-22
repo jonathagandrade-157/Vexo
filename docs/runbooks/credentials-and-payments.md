@@ -51,7 +51,7 @@ Passo B — homologação hospedada (depende do projeto Supabase de homologaçã
 4. Projeto de homologação no Supabase: Site URL e Redirect URLs apenas da
    URL de homologação; SMTP de teste (ou o remetente padrão com limite) —
    nunca o domínio de produção; buckets criados pelas próprias migrations;
-   aplicar as 146 migrations com `supabase db push` **vinculado ao projeto
+   aplicar as 147 migrations com `supabase db push` **vinculado ao projeto
    de homologação**, nunca ao de produção; dados só sintéticos.
 
 ## Mercado Pago sandbox (homologação)

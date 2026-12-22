@@ -152,6 +152,31 @@ executado nas rodadas abaixo.
   R$ 77. Runbook [margin.md](runbooks/margin.md). Testes:
   `tests/integration/profitability.test.ts` (8), `tests/unit/margin-schema.test.ts`
   (5) e `tests/e2e/merchant-margin.spec.ts` (3 tamanhos de tela).
+- JON-194 — clientes, equipe comercial, múltiplos caixas e filiais (migration
+  `20261222340000_branches_sales_team.sql`, 147 no total; branch
+  `claude/erp-sales-team`): filial = unidade com depósito próprio; caixas por
+  filial com **um caixa aberto por caixa físico** (antes: um por loja) e
+  fechamento independente; venda no balcão baixa primeiro o depósito da filial
+  do caixa. Acesso por filial (sem atribuição = todas; dono/admin sempre todas).
+  Cadastro e histórico de clientes (balcão cadastra, só `customers.update`
+  edita). Orçamento com preço congelado, convertido **uma vez só** (concorrência
+  testada) e recusado se o preço mudou. Vendedor por venda com comissão
+  versionada (padrão e individual), ajustada quando o pós-venda é resolvido.
+  Venda numa filial com retirada em outra: baixa o disponível, reserva o
+  físico, transferência e entrega com código de 6 dígitos. Visão por filial.
+  O pós-venda usa o caixa de quem atende. Runbook
+  [sales-team.md](runbooks/sales-team.md). Testes:
+  `tests/integration/branches-sales-team.test.ts` (6),
+  `tests/unit/sales-team-schema.test.ts` (7) e
+  `tests/e2e/merchant-sales-team.spec.ts` (3 tamanhos de tela).
+  **Correção de produção encontrada no caminho**: `getTenantCommercialContext`
+  embutia `plans(...)` sem nomear a FK; com `plan_id` e `pending_plan_id` o
+  PostgREST recusa (PGRST201) e o painel mostrava todo recurso do plano como
+  travado (cadeado em Clientes, Vexo AI e Entrega) mesmo no plano Pro. Corrigido
+  com `plans!subscriptions_plan_id_fkey` e teste
+  `tests/unit/tenant-plan.test.ts`. Também: `tests/integration/pdv-balcao.test.ts`
+  fechava os caixas de **todas** as lojas do banco de teste (corrida com outros
+  arquivos); agora só os das lojas dele.
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

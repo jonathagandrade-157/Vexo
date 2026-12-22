@@ -80,7 +80,9 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("PDV de balcão", { timeout:
       c.query(
         `update public.pos_cash_sessions
             set status = 'closed', closed_at = now(), expected_cash = 0, counted_cash = 0, cash_difference = 0
-          where status = 'open'`,
+          where status = 'open' and tenant_id = any($1::uuid[])`,
+        // Só as lojas deste arquivo: os outros arquivos rodam em paralelo.
+        [[fx.tenantA, fx.tenantB]],
       ),
     );
   }

@@ -116,6 +116,8 @@ export function addToCart(lines: PosCartLine[], item: Omit<PosCartLine, "quantit
 
 export const openCashSessionSchema = z.object({
   openingAmountCents: z.number().int().min(0).max(MAX_AMOUNT_CENTS),
+  // JON-194: caixa escolhido; sem ele, abre o Caixa 1 da filial principal.
+  registerId: z.uuid().nullable().optional(),
 });
 
 export const searchCatalogSchema = z.object({
@@ -139,6 +141,10 @@ export const finalizeSaleSchema = z
     paymentMethod: z.enum(POS_PAYMENT_METHODS),
     receivedAmountCents: z.number().int().min(0).max(MAX_AMOUNT_CENTS).nullable(),
     expectedTotalCents: z.number().int().min(1).max(MAX_AMOUNT_CENTS),
+    // JON-194: cliente, vendedor e retirada em outra filial (opcionais).
+    customerId: z.uuid().nullable().optional(),
+    salespersonId: z.uuid().nullable().optional(),
+    pickupBranchId: z.uuid().nullable().optional(),
   })
   .refine((data) => data.paymentMethod !== "cash" || (data.receivedAmountCents !== null && data.receivedAmountCents >= data.expectedTotalCents), {
     message: "O valor recebido é menor que o total.",
@@ -177,6 +183,9 @@ export interface PosSaleResult {
   receivedCents: number;
   changeCents: number;
   replayed: boolean;
+  /** Código que o cliente apresenta na filial de retirada (JON-194). */
+  pickupCode?: string | null;
+  pickupStatus?: string | null;
 }
 
 export interface PosSessionSummary {
@@ -250,7 +259,13 @@ export function describePosError(message: string | undefined): string {
   const stock = /insufficient stock for product (.+)$/.exec(text);
   if (stock) return `Estoque insuficiente para ${stock[1]}. Ajuste a quantidade.`;
   if (text.includes("cash session is closed")) return "O caixa está fechado. Abra um novo caixa para vender.";
+  if (text.includes("this register is already open")) return "Este caixa já está aberto.";
   if (text.includes("already open")) return "Já existe um caixa aberto nesta loja.";
+  if (text.includes("no access to this branch")) return "Você não atua na filial deste caixa.";
+  if (text.includes("register not found")) return "Caixa não encontrado nesta loja.";
+  if (text.includes("customer not found")) return "Cliente não encontrado nesta loja.";
+  if (text.includes("salesperson is not a member")) return "O vendedor escolhido não vende nesta loja.";
+  if (text.includes("pickup branch not found")) return "Filial de retirada não encontrada.";
   if (text.includes("cash session not found")) return "Caixa não encontrado nesta loja.";
   if (text.includes("sale total changed")) return "O preço de algum item mudou. Revise a venda antes de cobrar.";
   if (text.includes("received amount is less")) return "O valor recebido é menor que o total.";

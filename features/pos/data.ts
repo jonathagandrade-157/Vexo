@@ -11,17 +11,6 @@ type SupabaseServerClient = Awaited<ReturnType<typeof createSupabaseServerClient
  * autoridade. Nunca usa service role.
  */
 
-export async function getOpenCashSession(supabase: SupabaseServerClient, tenantId: string): Promise<PosSessionSummary | null> {
-  const { data } = await supabase
-    .from("pos_cash_sessions")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("status", "open")
-    .maybeSingle();
-  if (!data) return null;
-  return getCashSessionSummary(supabase, tenantId, data.id as string);
-}
-
 export async function getCashSessionSummary(
   supabase: SupabaseServerClient,
   tenantId: string,

@@ -43,7 +43,7 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   { href: "/painel/estoque", label: "Estoque", icon: "warehouse", implemented: true, requiresPermission: "inventory.view" },
   { href: "/painel/financeiro", label: "Financeiro", icon: "account_balance", implemented: true, requiresPermission: "finance.view" },
   { href: "/painel/fiscal", label: "Fiscal", icon: "receipt_long", implemented: true, requiresPermission: "fiscal.view" },
-  { href: "/painel/clientes", label: "Clientes", icon: "group", implemented: false, featureKey: "customers" },
+  { href: "/painel/clientes", label: "Clientes", icon: "group", implemented: true, featureKey: "customers", requiresPermission: "customers.view" },
   { href: "/painel/marketing", label: "Marketing", icon: "campaign", implemented: false },
   { href: "/painel/aparencia", label: "Aparência", icon: "palette", implemented: true },
   { href: "/painel/equipe", label: "Equipe", icon: "groups", implemented: true },

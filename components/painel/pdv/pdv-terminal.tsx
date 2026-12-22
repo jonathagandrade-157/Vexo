@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
+import { CustomerPicker, type PickedCustomer } from "@/components/painel/sales-team/customer-picker";
 import { finalizePosSaleAction, searchPosCatalogAction } from "@/features/pos/actions";
 import {
   addToCart,
@@ -48,8 +49,19 @@ function newSaleKey(): string {
   return crypto.randomUUID();
 }
 
-export function PdvTerminal({ cashSessionId }: { cashSessionId: string }) {
+/** JON-194: vendedor e retirada em outra filial (opcionais no balcão). */
+export interface PdvAttribution {
+  salespeople: Array<{ id: string; name: string }>;
+  branches: Array<{ id: string; name: string }>;
+  currentBranchId: string;
+  defaultSalespersonId: string | null;
+}
+
+export function PdvTerminal({ cashSessionId, attribution = null }: { cashSessionId: string; attribution?: PdvAttribution | null }) {
   const router = useRouter();
+  const [customer, setCustomer] = useState<PickedCustomer>(null);
+  const [salespersonId, setSalespersonId] = useState<string>(attribution?.defaultSalespersonId ?? "");
+  const [pickupBranchId, setPickupBranchId] = useState<string>("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PosCatalogItem[]>([]);
   const [searching, setSearching] = useState(false);
@@ -73,7 +85,7 @@ export function PdvTerminal({ cashSessionId }: { cashSessionId: string }) {
   const saleKeyRef = useRef<string>("");
   useEffect(() => {
     saleKeyRef.current = newSaleKey();
-  }, [lines, paymentMethod, receivedInput]);
+  }, [lines, paymentMethod, receivedInput, customer, salespersonId, pickupBranchId]);
 
   const totalCents = useMemo(() => cartTotalCents(lines), [lines]);
   const receivedCents = parseMoneyToCents(receivedInput);
@@ -159,6 +171,8 @@ export function PdvTerminal({ cashSessionId }: { cashSessionId: string }) {
     setReceivedInput("");
     setManualConfirmed(false);
     setPaymentMethod("cash");
+    setCustomer(null);
+    setPickupBranchId("");
     setError(null);
     setNotice(null);
     searchInputRef.current?.focus();
@@ -179,6 +193,9 @@ export function PdvTerminal({ cashSessionId }: { cashSessionId: string }) {
       paymentMethod,
       receivedAmountCents: paymentMethod === "cash" ? receivedCents : null,
       expectedTotalCents: totalCents,
+      customerId: customer?.id ?? null,
+      salespersonId: salespersonId || null,
+      pickupBranchId: pickupBranchId || null,
     };
     startFinalizing(async () => {
       try {
@@ -311,6 +328,12 @@ export function PdvTerminal({ cashSessionId }: { cashSessionId: string }) {
               Total {formatCents(lastSale.totalCents)} · {POS_PAYMENT_LABELS[lastSale.paymentMethod]}
               {lastSale.paymentMethod === "cash" ? ` · Troco ${formatCents(lastSale.changeCents)}` : ""}
             </p>
+            {lastSale.pickupCode ? (
+              <p className="font-body text-body-sm text-on-surface" data-testid="pdv-pickup-code">
+                Retirada em outra filial — código para o cliente: <strong className="font-label tracking-widest">{lastSale.pickupCode}</strong>
+                {lastSale.pickupStatus === "awaiting_transfer" ? " (aguardando transferência)" : " (pronto para retirar)"}
+              </p>
+            ) : null}
             <Link className="font-label text-label-md text-primary underline" href={`/painel/pdv/vendas/${lastSale.saleId}`}>
               Ver comprovante
             </Link>
@@ -369,6 +392,53 @@ export function PdvTerminal({ cashSessionId }: { cashSessionId: string }) {
             {formatCents(totalCents)}
           </span>
         </div>
+
+        {attribution ? (
+          <details className="rounded-lg border border-outline-variant/30 p-3" data-testid="pdv-attribution">
+            <summary className="cursor-pointer font-label text-label-md text-on-surface">
+              Cliente, vendedor e retirada{customer || pickupBranchId ? " · preenchido" : " (opcional)"}
+            </summary>
+            <div className="mt-3 flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md uppercase text-on-surface-variant">Cliente</span>
+                <CustomerPicker onChange={setCustomer} testId="pdv-customer" value={customer} />
+              </div>
+              {attribution.salespeople.length > 0 ? (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md uppercase text-on-surface-variant">Vendedor</span>
+                  <select className={INPUT_CLASS} data-testid="pdv-salesperson" onChange={(e) => setSalespersonId(e.target.value)} value={salespersonId}>
+                    <option value="">Sem vendedor</option>
+                    {attribution.salespeople.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {attribution.branches.length > 1 ? (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md uppercase text-on-surface-variant">Retirada</span>
+                  <select className={INPUT_CLASS} data-testid="pdv-pickup-branch" onChange={(e) => setPickupBranchId(e.target.value)} value={pickupBranchId}>
+                    <option value="">Cliente leva agora</option>
+                    {attribution.branches
+                      .filter((b) => b.id !== attribution.currentBranchId)
+                      .map((b) => (
+                        <option key={b.id} value={b.id}>
+                          Retira em {b.name}
+                        </option>
+                      ))}
+                  </select>
+                  {pickupBranchId ? (
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      As peças ficam reservadas e a filial de retirada entrega com o código de 6 dígitos que aparece após a venda.
+                    </span>
+                  ) : null}
+                </label>
+              ) : null}
+            </div>
+          </details>
+        ) : null}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-2 font-label text-label-md uppercase text-on-surface-variant">Pagamento</legend>

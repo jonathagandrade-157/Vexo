@@ -55,17 +55,23 @@ async function resolvePosContext(
   return { supabase, tenantId: membership.tenant.id };
 }
 
-export async function openCashSessionAction(input: { openingAmountCents: number }): Promise<PosActionResult<{ sessionId: string }>> {
+export async function openCashSessionAction(input: { openingAmountCents: number; registerId?: string | null }): Promise<PosActionResult<{ sessionId: string }>> {
   const parsed = openCashSessionSchema.safeParse(input);
   if (!parsed.success) return { status: "error", message: "Informe um valor inicial válido." };
 
   const context = await resolvePosContext({ requireBillingWrite: true });
   if ("error" in context) return { status: "error", message: context.error };
 
-  const { data, error } = await context.supabase.rpc("pos_open_cash_session", {
-    p_tenant_id: context.tenantId,
-    p_opening_amount: centsToAmount(parsed.data.openingAmountCents),
-  });
+  const { data, error } = parsed.data.registerId
+    ? await context.supabase.rpc("pos_open_register_session", {
+        p_tenant_id: context.tenantId,
+        p_register_id: parsed.data.registerId,
+        p_opening_amount: centsToAmount(parsed.data.openingAmountCents),
+      })
+    : await context.supabase.rpc("pos_open_cash_session", {
+        p_tenant_id: context.tenantId,
+        p_opening_amount: centsToAmount(parsed.data.openingAmountCents),
+      });
   if (error || typeof data !== "string") return { status: "error", message: describePosError(error?.message) };
 
   revalidatePath(PDV_PATH);
@@ -122,6 +128,8 @@ interface RawSaleResult {
   receivedAmount: number | string;
   changeAmount: number | string;
   replayed: boolean;
+  pickupCode?: string | null;
+  pickupStatus?: string | null;
 }
 
 export async function finalizePosSaleAction(input: unknown): Promise<PosActionResult<PosSaleResult>> {
@@ -135,7 +143,9 @@ export async function finalizePosSaleAction(input: unknown): Promise<PosActionRe
   if ("error" in context) return { status: "error", message: context.error };
 
   const sale = parsed.data;
-  const { data, error } = await context.supabase.rpc("pos_finalize_sale", {
+  // JON-194: a versão estendida baixa no depósito da filial do caixa e
+  // registra cliente, vendedor e retirada em outra filial.
+  const { data, error } = await context.supabase.rpc("pos_finalize_sale_ext", {
     p_tenant_id: context.tenantId,
     p_cash_session_id: sale.cashSessionId,
     p_idempotency_key: sale.idempotencyKey,
@@ -143,6 +153,9 @@ export async function finalizePosSaleAction(input: unknown): Promise<PosActionRe
     p_payment_method: sale.paymentMethod,
     p_received_amount: sale.paymentMethod === "cash" && sale.receivedAmountCents !== null ? centsToAmount(sale.receivedAmountCents) : null,
     p_expected_total: centsToAmount(sale.expectedTotalCents),
+    p_customer_id: sale.customerId ?? null,
+    p_salesperson_id: sale.salespersonId ?? null,
+    p_pickup_branch_id: sale.pickupBranchId ?? null,
   });
   if (error || !data) return { status: "error", message: describePosError(error?.message) };
 
@@ -159,6 +172,8 @@ export async function finalizePosSaleAction(input: unknown): Promise<PosActionRe
       receivedCents: toCents(raw.receivedAmount),
       changeCents: toCents(raw.changeAmount),
       replayed: raw.replayed,
+      pickupCode: raw.pickupCode ?? null,
+      pickupStatus: raw.pickupStatus ?? null,
     },
   };
 }
