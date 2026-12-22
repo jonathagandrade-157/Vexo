@@ -5,6 +5,24 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## Estoque local pelos pedidos do Mercado Livre — 22/12 (branch `claude/marketplace-stock-links`, sem merge)
+
+- Criada a partir de `claude/pdv-balcao` (`55e8e28`). Nova migration
+  `20261222180000_sales_channel_stock` (131ª; 132ª se o PR #27 entrar
+  antes). Ela adiciona colunas a `sales_channel_orders`, cinco tabelas novas
+  (ativações, vínculos, linhas, movimentos e eventos), redefine
+  `sales_channel_upsert_order` e adiciona um trigger em
+  `sales_channel_connections`. Aguarda GO específico.
+- Desligada por padrão; o lojista ativa por conexão. Baixa uma vez por linha
+  de pedido pago e vinculado, estorna uma vez no cancelamento integral antes
+  do envio, e manda para revisão tudo o que for duvidoso.
+- Validado com Postgres real (cenário das 10 camisetas, concorrência,
+  pausa/reativação, desconexão, identidade de linhas, permissões) e no
+  navegador contra Supabase local descartável. **Não validado com conta do
+  Mercado Livre**: o contrato de `/shipments/{id}` e os campos
+  `date_closed`/`shipping.id` dependem da homologação. Detalhes em
+  [runbooks/sales-channels.md](runbooks/sales-channels.md#estoque-local-pelos-pedidos-do-mercado-livre).
+
 ## PDV de balcão — 22/12 (branch `claude/pdv-balcao`, sem merge)
 
 - Criada a partir de `claude/sales-channels`, cujos commits preserva. Nova

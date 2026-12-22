@@ -1,8 +1,11 @@
 # Canais de venda (marketplaces)
 
 Área do painel onde cada lojista conecta contas de Mercado Livre, Shopee e
-TikTok Shop e acompanha os pedidos num só lugar. Nesta etapa a VEXO **só lê
-pedidos**: nenhum anúncio, preço ou estoque é alterado em nenhum canal.
+TikTok Shop e acompanha os pedidos num só lugar. A VEXO **só lê pedidos**:
+nenhum anúncio, preço ou estoque é alterado em nenhum canal. Desde a
+migration `20261222180000`, vendas pagas do Mercado Livre podem baixar o
+**estoque local da VEXO**, se o lojista ativar (ver
+[Estoque local](#estoque-local-pelos-pedidos-do-mercado-livre)).
 
 | Canal | Estado nesta entrega |
 | --- | --- |
@@ -169,32 +172,97 @@ app do Partner Center.
 - Confirmar Search Orders, Get Authorized Shops (`shop_cipher`) e a lista de
   status antes de importar.
 
-## Próxima etapa: estoque compartilhado (desenho, não implementado)
+## Estoque local pelos pedidos do Mercado Livre
 
-Vincular cada variação externa a um SKU VEXO numa tabela
-`sales_channel_listing_links`:
+Migration `20261222180000_sales_channel_stock` (branch
+`claude/marketplace-stock-links`, sem merge). Só o saldo da VEXO muda; o
+Mercado Livre continua em leitura.
 
-- campos `tenant_id`, `channel`, `external_account_id`, `external_item_id`,
-  `external_variation_id`, `product_variant_id`;
-- chave única por variação externa.
+### Ativação
 
-O vínculo é sugerido por `seller_sku` (já importado em cada item) e
-confirmado pelo lojista. Nunca é automático sem conferência.
+- Desligada por padrão. Em **Canais de venda → Atualização do estoque
+  local**, OWNER ou ADMIN (`sales_channels.manage`) ativa ou pausa. MANAGER
+  só vê.
+- Cada ativação abre um período `[started_at, ended_at)` em
+  `sales_channel_stock_activations`, com quem ativou e quem pausou. O
+  histórico nunca é apagado.
+- Só baixa a venda cuja `date_closed` (confirmação no canal, que é quando o
+  próprio Mercado Livre desconta o anúncio) cai dentro de um período. Venda
+  anterior à ativação ou durante a pausa nunca baixa, nem depois de
+  reativar. Sem `date_closed`, o pedido vai para revisão.
+- Desconectar, reconectar outra conta ou trocar a conta encerra o período
+  ativo automaticamente. A reconexão não reativa: o lojista ativa de novo.
 
-**O que o PDV de balcão já deixa pronto** (migration `20261222150000`):
+### Vínculo do anúncio
 
-- O `seller_sku` pode ser comparado a `product_variants.sku` (ou
-  `products.sku`/`barcode`) da própria loja para sugerir o vínculo.
-- A baixa por venda externa pode repetir o padrão de `pos_finalize_sale`:
-  - uma chave idempotente única por (loja, canal, conta, pedido, item),
-    sob advisory lock;
-  - o mesmo `UPDATE … WHERE stock_quantity >= qtd`, na ordem canônica de
-    travamento;
-  - tudo na mesma transação de `sales_channel_upsert_order`, só quando o
-    pedido estiver pago e o item vinculado.
+- Identidade da linha: pedido + anúncio (`item.id`) + variação
+  (`variation_id`). O Mercado Livre não dá ID próprio para cada item do
+  pedido; linhas repetidas do mesmo par são somadas e a ordem não importa.
+- O vínculo (anúncio + variação → produto/variação da VEXO) fica em
+  `sales_channel_listing_links`, com quem confirmou e quando. O
+  `seller_sku` gera uma sugestão, mas **nada é gravado sem o clique em
+  "Confirmar vínculo"**. Produto com variações exige escolher a variação.
+- Confirmar o vínculo reprocessa o pedido. Trocar o vínculo depois da baixa
+  não muda o destino do estorno: o movimento guarda o produto e a variação
+  efetivamente baixados.
 
-O estorno no cancelamento usa uma segunda chave (`…:reversal`), então
-acontece uma única vez. Ver [pdv-balcao.md](pdv-balcao.md).
+### Baixa e estorno
+
+- A baixa usa o mesmo `UPDATE … WHERE stock_quantity >= qtd` do checkout e do
+  PDV, na mesma ordem de travamento. Sem saldo, a linha fica "Precisa de
+  ação" e nada é baixado; ajuste o estoque e use **Reprocessar estoque**.
+- No máximo um movimento de venda e um de estorno por linha (índice único).
+  Reimportar, reprocessar ou receber o mesmo pedido em paralelo não repete
+  o movimento.
+- Estorno automático **só** com `cancelled` e envio ainda não despachado
+  (`pending`, `handling`, `ready_to_ship` ou `cancelled`, sem data de saída).
+  O envio é lido por `GET /shipments/{id}` apenas quando o pedido chega
+  cancelado. Volta exatamente a quantidade à variação da baixa original,
+  uma vez. O pedido fica terminal: um "pago" posterior é registrado como
+  evento e ignorado.
+- Vai para **revisão** (o lojista decide "Devolver ao estoque" ou "Manter
+  baixa"): cancelamento depois do envio ou com envio desconhecido;
+  cancelamento recebido durante a pausa; `pending_cancel`, `invalid`,
+  `partially_refunded`; pago que volta a `confirmed`; quantidade alterada
+  ou item removido depois da baixa (o movimento original é preservado).
+  "Devolver" é recusado enquanto o pedido constar como pago.
+
+### Telas
+
+- **Pedidos dos canais**: coluna "Estoque" e filtro "Precisa de ação ou
+  revisão"; o número do pedido abre o detalhe.
+- **Detalhe do pedido**: situação do estoque com explicação, itens com
+  vínculo atual e quem confirmou, busca por nome/SKU/código de barras,
+  movimentos (−/+), eventos para conciliação e as decisões de revisão.
+
+### Roteiro de reprodução (local, sem produção)
+
+1. `npm run db:test:reset` com `DATABASE_URL` local e
+   `RUN_INTEGRATION_TESTS=1`;
+   `npx vitest run tests/integration/sales-channel-stock.test.ts`. O
+   primeiro teste é o cenário das 10 camisetas: PDV vende 1 (9), pedido pago
+   de 2 sem vínculo fica pendente, vínculo confirmado (7), reimportação e
+   reprocesso mantêm 7, cancelamento antes do envio (9), cancelamento
+   repetido (9), G inalterada.
+2. No navegador, com Supabase local descartável:
+   `node tests/e2e/run-pdv-local.mjs tests/e2e/merchant-channel-stock.spec.ts`.
+   O pedido é injetado por `sales_channel_upsert_order` como service_role,
+   a mesma função da sincronização.
+
+### Pendente de homologação com conta de teste do Mercado Livre
+
+- Contrato real de `GET /shipments/{id}` (status e
+  `status_history.date_shipped`) para pedidos cancelados. Se a leitura
+  falhar, o pedido cai em revisão, nunca em estorno automático.
+- `date_closed` e `shipping.id` reais em pedidos pagos e em carrinhos
+  (`pack_id`).
+- Pedido com o mesmo anúncio em quantidade maior que 1 e carrinho com
+  vários anúncios.
+
+### Próxima etapa: distribuir o estoque aos canais
+
+Publicar saldo nos anúncios (JON-178) continua fora desta entrega. Ver o
+exemplo abaixo e [pdv-balcao.md](pdv-balcao.md).
 
 ### Exemplo: camiseta preta M nos três canais
 
