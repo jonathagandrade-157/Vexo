@@ -475,14 +475,14 @@ export async function generateProductVariantsAction(productId: string): Promise<
  */
 export async function updateProductVariantAction(
   variantId: string,
-  input: { sku?: string; price: number; promotionalPrice?: number },
+  input: { sku?: string; barcode?: string; price: number; promotionalPrice?: number },
 ): Promise<ProductVariantActionState> {
   const parsed = updateProductVariantSchema.safeParse({ variantId, ...input });
   if (!parsed.success) {
     const fieldErrors: ProductVariantActionState["fieldErrors"] = {};
     for (const issue of parsed.error.issues) {
       const key = issue.path[0];
-      if (key === "sku" || key === "price" || key === "promotionalPrice") fieldErrors[key] ??= issue.message;
+      if (key === "sku" || key === "barcode" || key === "price" || key === "promotionalPrice") fieldErrors[key] ??= issue.message;
     }
     return { status: "error", fieldErrors, message: "Verifique os campos destacados." };
   }
@@ -499,6 +499,7 @@ export async function updateProductVariantAction(
     .from("product_variants")
     .update({
       sku: parsed.data.sku ?? null,
+      ...(parsed.data.barcode !== undefined ? { barcode: parsed.data.barcode || null } : {}),
       price: parsed.data.price,
       promotional_price: parsed.data.promotionalPrice ?? null,
     })
@@ -506,6 +507,13 @@ export async function updateProductVariantAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
+    if (error.code === "23505" && error.message?.includes("product_variants_tenant_barcode_unique")) {
+      return {
+        status: "error",
+        fieldErrors: { barcode: "Já existe uma variante com esse código de barras nesta loja." },
+        message: "Verifique os campos destacados.",
+      };
+    }
     if (error.code === "23505") {
       return {
         status: "error",

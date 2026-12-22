@@ -62,6 +62,7 @@ function parseProductForm(formData: FormData) {
     price: formData.get("price"),
     promotionalPrice: formData.get("promotionalPrice"),
     sku: formData.get("sku"),
+    barcode: formData.get("barcode"),
     categoryId: formData.get("categoryId"),
     weight: formData.get("weight"),
     height: formData.get("height"),
@@ -119,6 +120,7 @@ export async function createProductAction(
       price: parsed.data.price,
       promotional_price: parsed.data.promotionalPrice ?? null,
       sku: parsed.data.sku ?? null,
+      barcode: parsed.data.barcode ?? null,
       weight: parsed.data.weight ?? null,
       height: parsed.data.height ?? null,
       width: parsed.data.width ?? null,
@@ -139,6 +141,13 @@ export async function createProductAction(
     }
     if (error.code === "VX010") {
       return { status: "error", message: "Não foi possível verificar o limite do seu plano. Tente novamente ou contate o suporte." };
+    }
+    if (error.code === "23505" && error.message?.includes("products_tenant_barcode_unique")) {
+      return {
+        status: "error",
+        fieldErrors: { barcode: "Já existe um produto com esse código de barras nesta loja." },
+        message: "Verifique os campos destacados.",
+      };
     }
     if (error.code === "23505") {
       return {
@@ -198,6 +207,7 @@ export async function updateProductAction(
         price: parsed.data.price,
         promotional_price: parsed.data.promotionalPrice ?? null,
         sku: parsed.data.sku ?? null,
+        barcode: parsed.data.barcode ?? null,
         weight: parsed.data.weight ?? null,
         height: parsed.data.height ?? null,
         width: parsed.data.width ?? null,
@@ -209,6 +219,13 @@ export async function updateProductAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
+    if (error.code === "23505" && error.message?.includes("products_tenant_barcode_unique")) {
+      return {
+        status: "error",
+        fieldErrors: { barcode: "Já existe um produto com esse código de barras nesta loja." },
+        message: "Verifique os campos destacados.",
+      };
+    }
     if (error.code === "23505") {
       return {
         status: "error",

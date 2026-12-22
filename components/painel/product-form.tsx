@@ -48,6 +48,7 @@ interface ProductFormProps {
     price: number;
     promotional_price: number | null;
     sku: string | null;
+    barcode?: string | null;
     category_id: string | null;
     main_image: string | null;
     /** D3.2-B Ponto 2A — kg/cm, fundação para uma futura cotação por transportadora. `null` = não informado (produtos antigos). */
@@ -419,6 +420,18 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
               name="sku"
               placeholder="Ex: CAM-PRM-ALG"
             />
+            <div className="mt-4">
+              <TextField
+                defaultValue={product?.barcode ?? undefined}
+                error={state.fieldErrors?.barcode}
+                icon="barcode"
+                id="barcode"
+                label="Código de barras (opcional)"
+                name="barcode"
+                placeholder="Ex: 7891234567890"
+                required={false}
+              />
+            </div>
           </section>
 
           {/*

@@ -113,6 +113,8 @@ export const updateProductVariantSchema = z
   .object({
     variantId: z.uuid("Variante inválida"),
     sku: skuSchema,
+    // PDV — undefined = não altera; "" = remove o código de barras.
+    barcode: z.string().trim().max(64, "Máximo de 64 caracteres").optional(),
     price: variantPriceSchema,
     promotionalPrice: variantPromotionalPriceSchema,
   })
@@ -132,7 +134,7 @@ export const toggleProductVariantStatusSchema = z.object({
 export interface ProductVariantActionState {
   status: "idle" | "error" | "success";
   message?: string;
-  fieldErrors?: Partial<Record<"sku" | "price" | "promotionalPrice", string>>;
+  fieldErrors?: Partial<Record<"sku" | "barcode" | "price" | "promotionalPrice", string>>;
   variants?: ProductVariantRow[];
 }
 
