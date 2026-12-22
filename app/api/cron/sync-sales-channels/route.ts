@@ -3,8 +3,9 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getCronEnv, getSalesChannelConfiguration } from "@/lib/env";
-import { syncMercadoLivreConnection } from "@/lib/sales-channels/mercadolivre/service";
-import { listConnectionsToSync } from "@/lib/sales-channels/repository";
+import { listConnectionsToSync, type ConnectionRow } from "@/lib/sales-channels/repository";
+import { SYNCABLE_CHANNELS, syncSalesChannelConnection } from "@/lib/sales-channels/service";
+import { recoverShopeeLostPushes } from "@/lib/sales-channels/shopee/push";
 
 export const maxDuration = 60;
 
@@ -19,6 +20,10 @@ const MAX_CONNECTIONS_PER_RUN = 10;
  * Conexões com sincronização mais antiga vão primeiro; cada uma tem uma
  * fatia de tempo, e a que não terminar fica `interrupted` com checkpoint.
  * A resposta traz só contagens, nunca ids de loja, conta ou pedido.
+ *
+ * Canais sem variáveis configuradas ficam de fora. Na Shopee, antes da
+ * sincronização por `update_time`, as notificações perdidas dos últimos
+ * 3 dias são recuperadas (get_lost_push_message) e reconciliadas.
  */
 function authorized(header: string | null, secret: string): boolean {
   // Compara digests de tamanho fixo em tempo constante.
@@ -33,20 +38,33 @@ export async function GET(request: NextRequest) {
     return new NextResponse(null, { status: 401 });
   }
 
-  if (!getSalesChannelConfiguration().mercadolivre) {
-    return NextResponse.json({ skipped: "mercadolivre_not_configured" });
+  const configuration = getSalesChannelConfiguration();
+  const channels = SYNCABLE_CHANNELS.filter((channel) => configuration[channel]);
+  if (channels.length === 0) {
+    return NextResponse.json({ skipped: "not_configured" });
   }
 
   const startedAt = Date.now();
   const runDeadline = startedAt + RUN_BUDGET_MS;
-  const summary = { connections: 0, succeeded: 0, interrupted: 0, failed: 0, skipped: 0, inserted: 0, updated: 0 };
+  const summary = { connections: 0, succeeded: 0, interrupted: 0, failed: 0, skipped: 0, inserted: 0, updated: 0, pushes: 0 };
 
-  const connections = await listConnectionsToSync("mercadolivre", MAX_CONNECTIONS_PER_RUN);
+  if (configuration.shopee) {
+    try {
+      summary.pushes = await recoverShopeeLostPushes(Math.min(runDeadline, Date.now() + PER_CONNECTION_BUDGET_MS));
+    } catch {
+      // Recuperação de push é complementar: a sincronização por update_time cobre o resto.
+    }
+  }
+
+  // Divide as vagas entre os canais configurados (as mais antigas primeiro em cada um).
+  const perChannel = Math.max(1, Math.floor(MAX_CONNECTIONS_PER_RUN / channels.length));
+  const connections: ConnectionRow[] = [];
+  for (const channel of channels) connections.push(...(await listConnectionsToSync(channel, perChannel)));
   for (const connection of connections) {
     if (Date.now() >= runDeadline - 5_000) break;
     summary.connections++;
     try {
-      const outcome = await syncMercadoLivreConnection(connection, "scheduled", Math.min(runDeadline, Date.now() + PER_CONNECTION_BUDGET_MS));
+      const outcome = await syncSalesChannelConnection(connection, "scheduled", Math.min(runDeadline, Date.now() + PER_CONNECTION_BUDGET_MS));
       summary.inserted += outcome.counters.inserted;
       summary.updated += outcome.counters.updated;
       if (outcome.status === "succeeded") summary.succeeded++;

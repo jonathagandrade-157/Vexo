@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
+import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { setStockSyncAction } from "@/features/sales-channels/stock-actions";
+import type { SalesChannel } from "@/lib/sales-channels/types";
 
 export interface StockSyncPanelProps {
+  channel: SalesChannel;
   connectionId: string;
   connected: boolean;
   canManage: boolean;
@@ -24,29 +27,31 @@ function formatDateTime(value: string | null): string {
  * vendas do canal. Sem retroatividade: só vendas confirmadas no canal a
  * partir da ativação movimentam o saldo.
  */
-export function StockSyncPanel({ connectionId, connected, canManage, activations, attention }: StockSyncPanelProps) {
+export function StockSyncPanel({ channel, connectionId, connected, canManage, activations, attention }: StockSyncPanelProps) {
   const router = useRouter();
+  const label = CHANNEL_LABELS[channel];
+  const titleId = `estoque-canal-titulo-${channel}`;
   const open = activations.find((a) => a.endedAt === null) ?? null;
   const enabled = open !== null;
 
   return (
-    <section aria-labelledby="estoque-canal-titulo" className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
+    <section aria-labelledby={titleId} className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
       <div className="flex flex-col gap-1">
-        <h2 className="font-headline text-title-lg text-on-surface" id="estoque-canal-titulo">
-          Atualização do estoque local — Mercado Livre
+        <h2 className="font-headline text-title-lg text-on-surface" id={titleId}>
+          Atualização do estoque local — {label}
         </h2>
         <p className="font-body text-body-sm text-on-surface-variant">
           Quando ativa, cada venda paga e vinculada ao catálogo baixa o saldo do VEXO uma única vez. Vendas confirmadas no canal antes da ativação ou
-          durante uma pausa não movimentam o estoque. Nada é alterado no Mercado Livre.
+          durante uma pausa não movimentam o estoque. Nada é alterado no {label}.
         </p>
       </div>
 
-      <p className="font-body text-body-md text-on-surface" data-testid="stock-sync-state" role="status">
+      <p className="font-body text-body-md text-on-surface" data-channel={channel} data-testid="stock-sync-state" role="status">
         {enabled ? `Ativa desde ${formatDateTime(open.startedAt)}${open.startedByName ? ` (por ${open.startedByName})` : ""}.` : activations.length > 0 ? "Pausada." : "Desativada."}
       </p>
 
       {attention.pending + attention.review > 0 ? (
-        <Link className="w-fit font-label text-label-md text-primary underline-offset-4 hover:underline" href="/painel/canais/pedidos?stock=attention">
+        <Link className="w-fit font-label text-label-md text-primary underline-offset-4 hover:underline" href={`/painel/canais/pedidos?stock=attention&channel=${channel}`}>
           {attention.pending} pedido(s) precisam de ação · {attention.review} em revisão
         </Link>
       ) : null}

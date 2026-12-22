@@ -5,6 +5,23 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## Shopee — 22/12 (branch `claude/shopee-channel`, sem PR nem merge)
+
+- Criada a partir de `claude/marketplace-stock-links` (PR #29). Nova
+  migration `20261222190000_shopee_channel` (132ª; 133ª se o PR #27 entrar
+  antes). Ela redefine `private.sales_channel_process_order_stock` e
+  `sales_channel_resolve_stock_review` com regras por canal (Mercado Livre
+  sem mudança de comportamento), adiciona colunas de catálogo em
+  `sales_channel_connections`, as tabelas `sales_channel_push_events` e
+  `sales_channel_listings` e cinco funções. Aguarda GO específico.
+- Conexão OAuth, pedidos, notificações assinadas, recuperação de
+  notificações perdidas, catálogo por variação e vínculo antes da venda.
+  Somente leitura na Shopee.
+- Validado com mocks dos contratos oficiais, Postgres real e navegador
+  contra Supabase local descartável. **Não validado com o sandbox nem com
+  loja real**: depende do app ISV aprovado e das credenciais. Detalhes em
+  [runbooks/sales-channels.md](runbooks/sales-channels.md#shopee-conexão-pedidos-notificações-e-catálogo).
+
 ## Estoque local pelos pedidos do Mercado Livre — 22/12 (branch `claude/marketplace-stock-links`, sem merge)
 
 - Criada a partir de `claude/pdv-balcao` (`55e8e28`). Nova migration

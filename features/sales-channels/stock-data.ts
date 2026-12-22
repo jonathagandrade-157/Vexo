@@ -35,12 +35,13 @@ export async function listStockActivations(connectionId: string): Promise<StockA
   }));
 }
 
-export async function countStockAttention(tenantId: string): Promise<{ pending: number; review: number }> {
+export async function countStockAttention(tenantId: string, connectionId?: string): Promise<{ pending: number; review: number }> {
   const supabase = await createSupabaseServerClient();
-  const [pending, review] = await Promise.all([
-    supabase.from("sales_channel_orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).in("stock_status", ["pending", "error"]),
-    supabase.from("sales_channel_orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("stock_status", "review"),
-  ]);
+  const base = () => {
+    const q = supabase.from("sales_channel_orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId);
+    return connectionId ? q.eq("connection_id", connectionId) : q;
+  };
+  const [pending, review] = await Promise.all([base().in("stock_status", ["pending", "error"]), base().eq("stock_status", "review")]);
   return { pending: pending.count ?? 0, review: review.count ?? 0 };
 }
 

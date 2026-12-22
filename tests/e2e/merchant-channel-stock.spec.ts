@@ -94,11 +94,13 @@ test.describe("Estoque local pelos pedidos do Mercado Livre", () => {
 
     // 1. Ativação explícita no painel de canais.
     await page.goto("/painel/canais");
+    // Um painel por conexão: a loja pode ter Shopee conectada por outro teste.
+    const mlPanel = page.getByRole("region", { name: "Atualização do estoque local — Mercado Livre" });
     // Projetos de viewport reutilizam a loja: o histórico da conexão é preservado.
-    await expect(page.getByTestId("stock-sync-state")).toHaveText(/^(Desativada|Pausada)\.$/);
-    await page.getByRole("button", { name: "Ativar atualização de estoque" }).click();
+    await expect(mlPanel.getByTestId("stock-sync-state")).toHaveText(/^(Desativada|Pausada)\.$/);
+    await mlPanel.getByRole("button", { name: "Ativar atualização de estoque" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Ativar", exact: true }).click();
-    await expect(page.getByTestId("stock-sync-state")).toContainText("Ativa desde");
+    await expect(mlPanel.getByTestId("stock-sync-state")).toContainText("Ativa desde");
     await visual(page, info, "canal-estoque-ativo");
 
     // 2. Venda paga confirmada no canal depois da ativação, sem vínculo.
@@ -165,11 +167,11 @@ test.describe("Estoque local pelos pedidos do Mercado Livre", () => {
 
     // 5. Pausa preserva o histórico de ativações.
     await page.goto("/painel/canais");
-    await page.getByRole("button", { name: "Pausar atualização de estoque" }).click();
+    await mlPanel.getByRole("button", { name: "Pausar atualização de estoque" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Pausar", exact: true }).click();
-    await expect(page.getByTestId("stock-sync-state")).toHaveText("Pausada.");
-    await page.getByText("Histórico de ativações").click();
-    await expect(page.getByText(/pausada por/).first()).toBeVisible();
+    await expect(mlPanel.getByTestId("stock-sync-state")).toHaveText("Pausada.");
+    await mlPanel.getByText("Histórico de ativações").click();
+    await expect(mlPanel.getByText(/pausada por/).first()).toBeVisible();
 
     expect(errors).toEqual([]);
   });

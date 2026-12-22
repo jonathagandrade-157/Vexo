@@ -201,7 +201,7 @@ async function assertAfter() {
   const state = loadState();
   const p = await privileges();
   console.log(`Replica migration state: ${p.migration_count} applied, last ${p.last_migration}.`);
-  check("todas as migrations pendentes aplicadas", p.migration_count === 131 && p.last_migration === "20261222180000");
+  check("todas as migrations pendentes aplicadas", p.migration_count === 132 && p.last_migration === "20261222190000");
 
   check("carrinho: servidor lê products", p.svc_products === true);
   const cart = await rest(cartEmbed(state), { key: secretKey });

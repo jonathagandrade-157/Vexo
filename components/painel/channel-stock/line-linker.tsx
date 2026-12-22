@@ -3,12 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { confirmListingLinkAction, searchLinkCatalogAction } from "@/features/sales-channels/stock-actions";
+import { confirmListingLinkAction, linkListingAction, searchLinkCatalogAction } from "@/features/sales-channels/stock-actions";
 import type { LinkCatalogItem } from "@/features/sales-channels/stock-schema";
 
 interface LineLinkerProps {
-  orderId: string;
-  lineId: string;
+  /** Linha de um pedido importado... */
+  orderId?: string;
+  lineId?: string;
+  /** ...ou anúncio do catálogo do canal (vínculo antes da venda). */
+  listingId?: string;
   lineTitle: string;
   sellerSku: string | null;
   hasLink: boolean;
@@ -27,7 +30,7 @@ function candidateKey(item: LinkCatalogItem): string {
  * anúncio sugere candidatos, mas nada é gravado sem o clique em
  * "Confirmar vínculo", mesmo quando há uma única sugestão.
  */
-export function LineLinker({ orderId, lineId, lineTitle, sellerSku, hasLink }: LineLinkerProps) {
+export function LineLinker({ orderId, lineId, listingId, lineTitle, sellerSku, hasLink }: LineLinkerProps) {
   const router = useRouter();
   const [open, setOpen] = useState(!hasLink);
   const [query, setQuery] = useState("");
@@ -83,7 +86,9 @@ export function LineLinker({ orderId, lineId, lineTitle, sellerSku, hasLink }: L
     if (!selected) return;
     setError(null);
     startTransition(async () => {
-      const result = await confirmListingLinkAction({ orderId, lineId, productId: selected.productId, variantId: selected.variantId });
+      const result = listingId
+        ? await linkListingAction({ listingId, productId: selected.productId, variantId: selected.variantId })
+        : await confirmListingLinkAction({ orderId: orderId ?? "", lineId: lineId ?? "", productId: selected.productId, variantId: selected.variantId });
       if (!result.ok) {
         setError(result.error);
         return;

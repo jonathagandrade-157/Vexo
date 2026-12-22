@@ -227,3 +227,78 @@ export function createSyncStore(connection: Pick<ConnectionRow, "external_accoun
     },
   };
 }
+
+/** Conexão ativa de uma conta externa (push recebido de uma loja do canal). */
+export async function findActiveConnectionByAccount(channel: SalesChannel, externalAccountId: string): Promise<ConnectionRow | null> {
+  const { data, error } = await client()
+    .from("sales_channel_connections")
+    .select("id, tenant_id, channel, status, external_account_id")
+    .eq("channel", channel)
+    .eq("external_account_id", externalAccountId)
+    .eq("status", "connected")
+    .maybeSingle();
+  if (error) throw new SalesChannelDbError("find connection", error.code ?? null, error.message ?? null);
+  return (data as ConnectionRow | null) ?? null;
+}
+
+/** Id da notificação a processar, ou null quando ela já foi concluída antes. */
+export async function recordChannelPush(params: {
+  channel: SalesChannel;
+  dedupeKey: string;
+  pushCode: number;
+  externalAccountId: string | null;
+  externalOrderId: string | null;
+}): Promise<number | null> {
+  const { data, error } = await client().rpc("sales_channel_record_push", {
+    p_channel: params.channel,
+    p_dedupe_key: params.dedupeKey.slice(0, 200),
+    p_push_code: params.pushCode,
+    p_external_account_id: params.externalAccountId,
+    p_external_order_id: params.externalOrderId,
+  });
+  if (error) throw new SalesChannelDbError("record push", error.code ?? null, error.message ?? null);
+  return data === null || data === undefined ? null : Number(data);
+}
+
+export async function finishChannelPush(id: number, outcome: string): Promise<void> {
+  const { error } = await client().rpc("sales_channel_finish_push", { p_id: id, p_outcome: outcome });
+  if (error) throw new SalesChannelDbError("finish push", error.code ?? null, error.message ?? null);
+}
+
+export interface ListingPayload {
+  external_item_id: string;
+  external_variation_id: string;
+  title: string;
+  item_sku: string | null;
+  variation_sku: string | null;
+  variation_label: string | null;
+  item_status: string | null;
+  variation_status: string | null;
+  channel_stock: number | null;
+  gtin: string | null;
+  external_updated_at: string | null;
+}
+
+export async function upsertChannelListings(connectionId: string, listings: ListingPayload[]): Promise<number> {
+  if (listings.length === 0) return 0;
+  const { data, error } = await client().rpc("sales_channel_upsert_listings", { p_connection_id: connectionId, p_listings: listings });
+  if (error) throw new SalesChannelDbError("upsert listings", error.code ?? null, error.message ?? null);
+  return Number(data ?? 0);
+}
+
+export async function getCatalogOffset(connectionId: string): Promise<number> {
+  const { data, error } = await client().from("sales_channel_connections").select("catalog_offset").eq("id", connectionId).maybeSingle();
+  if (error) throw new SalesChannelDbError("load catalog state", error.code ?? null, error.message ?? null);
+  const offset = (data as { catalog_offset?: number } | null)?.catalog_offset;
+  return typeof offset === "number" && offset >= 0 ? offset : 0;
+}
+
+export async function setCatalogState(connectionId: string, state: { offset: number; completed: boolean; errorCode: string | null }): Promise<void> {
+  const { error } = await client().rpc("sales_channel_set_catalog_state", {
+    p_connection_id: connectionId,
+    p_offset: state.offset,
+    p_completed: state.completed,
+    p_error_code: state.errorCode,
+  });
+  if (error) throw new SalesChannelDbError("set catalog state", error.code ?? null, error.message ?? null);
+}

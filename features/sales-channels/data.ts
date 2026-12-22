@@ -23,6 +23,8 @@ export interface SalesChannelConnectionView {
   lastSyncFinishedAt: string | null;
   lastSuccessfulSyncAt: string | null;
   lastSyncErrorCode: string | null;
+  catalogSyncedAt: string | null;
+  catalogErrorCode: string | null;
 }
 
 export async function listSalesChannelConnections(tenantId: string): Promise<SalesChannelConnectionView[]> {
@@ -30,7 +32,7 @@ export async function listSalesChannelConnections(tenantId: string): Promise<Sal
   const { data, error } = await supabase
     .from("sales_channel_connections")
     .select(
-      "id, channel, status, external_account_id, external_account_name, connected_at, sync_status, last_sync_started_at, last_sync_finished_at, last_successful_sync_at, last_sync_error_code",
+      "id, channel, status, external_account_id, external_account_name, connected_at, sync_status, last_sync_started_at, last_sync_finished_at, last_successful_sync_at, last_sync_error_code, catalog_synced_at, catalog_error_code",
     )
     .eq("tenant_id", tenantId);
   if (error) throw new Error("Não foi possível carregar os canais de venda.");
@@ -46,7 +48,19 @@ export async function listSalesChannelConnections(tenantId: string): Promise<Sal
     lastSyncFinishedAt: row.last_sync_finished_at,
     lastSuccessfulSyncAt: row.last_successful_sync_at,
     lastSyncErrorCode: row.last_sync_error_code,
+    catalogSyncedAt: row.catalog_synced_at,
+    catalogErrorCode: row.catalog_error_code,
   }));
+}
+
+export async function countChannelListings(connectionId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const { count } = await supabase
+    .from("sales_channel_listings")
+    .select("id", { count: "exact", head: true })
+    .eq("connection_id", connectionId)
+    .eq("present", true);
+  return count ?? 0;
 }
 
 export const CHANNEL_ORDER_PERIODS = ["7d", "30d", "90d", "365d"] as const;

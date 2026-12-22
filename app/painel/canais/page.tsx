@@ -4,11 +4,11 @@ import { redirect } from "next/navigation";
 
 import { StockSyncPanel } from "@/components/painel/channel-stock/stock-sync-panel";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
-import { MercadoLivreCard } from "@/components/painel/sales-channel-card";
+import { SalesChannelCard, type SalesChannelCardProps } from "@/components/painel/sales-channel-card";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { countStockAttention, listStockActivations } from "@/features/sales-channels/stock-data";
-import { listSalesChannelConnections } from "@/features/sales-channels/data";
-import { describeSalesChannelError } from "@/features/sales-channels/schema";
+import { countChannelListings, listSalesChannelConnections, type SalesChannelConnectionView } from "@/features/sales-channels/data";
+import { describeSalesChannelError, salesChannelSchema } from "@/features/sales-channels/schema";
 import { maskAccountId } from "@/features/shipping-connections/mask";
 import { getSalesChannelConfiguration } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,7 +18,21 @@ export const metadata: Metadata = { title: "Canais de venda — VEXO" };
 export const maxDuration = 60;
 
 interface PageProps {
-  searchParams: Promise<{ error?: string; connected?: string }>;
+  searchParams: Promise<{ error?: string; connected?: string; channel?: string }>;
+}
+
+function cardConnection(c: SalesChannelConnectionView | null): SalesChannelCardProps["connection"] {
+  if (!c) return null;
+  return {
+    status: c.status,
+    accountName: c.externalAccountName,
+    maskedAccountId: maskAccountId(c.externalAccountId),
+    connectedAt: c.connectedAt,
+    syncStatus: c.syncStatus,
+    lastSyncStartedAt: c.lastSyncStartedAt,
+    lastSuccessfulSyncAt: c.lastSuccessfulSyncAt,
+    lastSyncErrorCode: c.lastSyncErrorCode,
+  };
 }
 
 function PreparedChannelCard({ name, configured, requirements }: { name: string; configured: boolean; requirements: string[] }) {
@@ -48,7 +62,8 @@ function PreparedChannelCard({ name, configured, requirements }: { name: string;
 }
 
 export default async function CanaisPage({ searchParams }: PageProps) {
-  const { error, connected } = await searchParams;
+  const { error, connected, channel: errorChannelParam } = await searchParams;
+  const errorChannel = salesChannelSchema.safeParse(errorChannelParam);
   const membership = await getCurrentMembership();
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
@@ -71,10 +86,15 @@ export default async function CanaisPage({ searchParams }: PageProps) {
   const configuration = getSalesChannelConfiguration();
   const connections = await listSalesChannelConnections(tenant.id);
   const ml = connections.find((c) => c.channel === "mercadolivre") ?? null;
-  const mlActive = ml && ml.status !== "disconnected" ? ml : null;
-  const [activations, attention] = mlActive
-    ? await Promise.all([listStockActivations(mlActive.id), countStockAttention(tenant.id)])
-    : [[], { pending: 0, review: 0 }];
+  const shopee = connections.find((c) => c.channel === "shopee") ?? null;
+  const activeConnections = [ml, shopee].filter((c): c is SalesChannelConnectionView => c !== null && c.status !== "disconnected");
+  const stockPanels = await Promise.all(
+    activeConnections.map(async (c) => {
+      const [activations, attention] = await Promise.all([listStockActivations(c.id), countStockAttention(tenant.id, c.id)]);
+      return { connection: c, activations, attention };
+    }),
+  );
+  const shopeeListings = shopee && shopee.status !== "disconnected" ? await countChannelListings(shopee.id) : 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -97,40 +117,35 @@ export default async function CanaisPage({ searchParams }: PageProps) {
         <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
           Conta do Mercado Livre conectada. Use &quot;Sincronizar agora&quot; para importar os pedidos dos últimos 30 dias.
         </p>
+      ) : connected === "shopee" ? (
+        <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
+          Loja Shopee conectada. Use &quot;Sincronizar agora&quot; para importar os pedidos dos últimos 30 dias e &quot;Ler anúncios&quot; para vincular o
+          catálogo antes das vendas.
+        </p>
       ) : null}
       {error ? (
         <p className="rounded-lg border border-error/30 bg-error-container/10 p-3 font-body text-body-sm text-error" role="alert">
-          {describeSalesChannelError(error) || "Não foi possível conectar a conta."}
+          {describeSalesChannelError(error, errorChannel.success ? errorChannel.data : "mercadolivre") || "Não foi possível conectar a conta."}
         </p>
       ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <MercadoLivreCard
+        <SalesChannelCard
           canManage={Boolean(canManage)}
+          channel="mercadolivre"
           configured={configuration.mercadolivre}
-          connection={
-            ml
-              ? {
-                  status: ml.status,
-                  accountName: ml.externalAccountName,
-                  maskedAccountId: maskAccountId(ml.externalAccountId),
-                  connectedAt: ml.connectedAt,
-                  syncStatus: ml.syncStatus,
-                  lastSyncStartedAt: ml.lastSyncStartedAt,
-                  lastSuccessfulSyncAt: ml.lastSuccessfulSyncAt,
-                  lastSyncErrorCode: ml.lastSyncErrorCode,
-                }
+          connection={cardConnection(ml)}
+        />
+        <SalesChannelCard
+          canManage={Boolean(canManage)}
+          catalog={
+            shopee && shopee.status !== "disconnected"
+              ? { syncedAt: shopee.catalogSyncedAt, listings: shopeeListings, errorCode: shopee.catalogErrorCode }
               : null
           }
-        />
-        <PreparedChannelCard
+          channel="shopee"
           configured={configuration.shopee}
-          name="Shopee"
-          requirements={[
-            "Aplicativo ISV do tipo ERP System aprovado (Go-Live) na Shopee Open Platform",
-            "Domínio de redirecionamento cadastrado no console",
-            "Teste com loja do sandbox brasileiro",
-          ]}
+          connection={cardConnection(shopee)}
         />
         <PreparedChannelCard
           configured={configuration.tiktokshop}
@@ -143,15 +158,17 @@ export default async function CanaisPage({ searchParams }: PageProps) {
         />
       </div>
 
-      {mlActive ? (
+      {stockPanels.map(({ connection, activations, attention }) => (
         <StockSyncPanel
           activations={activations}
           attention={attention}
           canManage={Boolean(canManage)}
-          connected={mlActive.status === "connected"}
-          connectionId={mlActive.id}
+          channel={connection.channel}
+          connected={connection.status === "connected"}
+          connectionId={connection.id}
+          key={connection.id}
         />
-      ) : null}
+      ))}
     </div>
   );
 }

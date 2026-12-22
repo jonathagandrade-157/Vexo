@@ -5,12 +5,14 @@ TikTok Shop e acompanha os pedidos num só lugar. A VEXO **só lê pedidos**:
 nenhum anúncio, preço ou estoque é alterado em nenhum canal. Desde a
 migration `20261222180000`, vendas pagas do Mercado Livre podem baixar o
 **estoque local da VEXO**, se o lojista ativar (ver
-[Estoque local](#estoque-local-pelos-pedidos-do-mercado-livre)).
+[Estoque local](#estoque-local-pelos-pedidos-do-mercado-livre)). Desde a
+migration `20261222190000`, o mesmo vale para a Shopee (ver
+[Shopee](#shopee-conexão-pedidos-notificações-e-catálogo)).
 
 | Canal | Estado nesta entrega |
 | --- | --- |
 | Mercado Livre | Conexão OAuth, renovação, reconexão, desconexão e importação de pedidos implementadas e testadas com mocks e Postgres real. **Não validado com conta real** (faltam as credenciais do app). |
-| Shopee | Somente funções puras confirmadas na documentação: assinatura, URL de autorização do Brasil e mapa de status. Nenhum fluxo ligado à tela. |
+| Shopee | Conexão OAuth, renovação com troca de refresh_token, desconexão, importação de pedidos, notificações (Push Mechanism), leitura do catálogo e estoque local implementados e testados com mocks, Postgres real e navegador. **Não validado com o sandbox nem com loja real** (faltam app aprovado e credenciais). |
 | TikTok Shop | Somente assinatura e URL de autorização. Busca de pedidos, lojas autorizadas e lista de status **não confirmados**. |
 
 ## Arquitetura
@@ -71,7 +73,7 @@ O status original é sempre gravado e exibido. O status VEXO fica vazio
 | pending_cancel, cancelled, invalid | CANCELLED |
 | partially_refunded | sem correspondência |
 
-| Shopee (preparado) | VEXO |
+| Shopee | VEXO |
 | --- | --- |
 | UNPAID | PENDING |
 | INVOICE_PENDING, READY_TO_SHIP | PAID |
@@ -88,11 +90,13 @@ Só nomes; os valores ficam no cofre da Vercel, nunca no repositório:
 - `MERCADO_LIVRE_CLIENT_ID`, `MERCADO_LIVRE_CLIENT_SECRET`;
 - `OAUTH_STATE_SECRET` (já existe; a chave do `state` é derivada por canal);
 - `CRON_SECRET` (já existe);
-- `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY`;
+- `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY` e `SHOPEE_ENVIRONMENT`
+  (`sandbox`, padrão, ou `production` só depois do Go-Live);
 - `TIKTOK_SHOP_APP_KEY`, `TIKTOK_SHOP_APP_SECRET`, `TIKTOK_SHOP_SERVICE_ID`.
 
-Sem as variáveis do Mercado Livre, a tela mostra "Indisponível neste
-ambiente" e o cron responde `skipped`.
+Sem as variáveis de um canal, o card dele mostra "Indisponível neste
+ambiente" e o cron pula o canal; sem nenhum canal configurado, responde
+`skipped`. O webhook da Shopee responde 404 sem as variáveis.
 
 ## URL de callback por ambiente
 
@@ -159,9 +163,10 @@ app do Partner Center.
 - Domínios de redirecionamento Test e Live.
 - Loja do sandbox brasileiro.
 - Go-Live para chaves de produção.
-- Implementar a troca de token (`/api/v2/auth/token/get`, `code` válido por
-  10 min) e a importação (`get_order_list` com janela de até 15 dias e
-  `get_order_detail` com até 50 pedidos por chamada).
+- Callback de push cadastrada no console: `{NEXT_PUBLIC_SITE_URL}/api/webhooks/shopee`
+  (a assinatura usa exatamente essa URL), com os pushes `order_status_push`
+  (3) e `shop_authorization_canceled_push` (2).
+- IPs de saída declarados no console, se o app exigir (`source_ip_undeclared`).
 
 ### TikTok Shop
 
@@ -171,6 +176,102 @@ app do Partner Center.
   desenvolvimento.
 - Confirmar Search Orders, Get Authorized Shops (`shop_cipher`) e a lista de
   status antes de importar.
+
+## Shopee: conexão, pedidos, notificações e catálogo
+
+Branch `claude/shopee-channel` (a partir de `claude/marketplace-stock-links`),
+migration `20261222190000_shopee_channel` (132ª nesta sequência). Somente
+leitura na Shopee: nenhuma chamada altera anúncio, preço, estoque ou pedido.
+
+### Conexão
+
+- "Conectar Shopee" gera o `state` assinado com a chave do canal e um cookie
+  HttpOnly no caminho do callback; a Shopee não usa PKCE.
+- `/api/oauth/shopee/callback` confere `state` + cookie, a loja da sessão e
+  `sales_channels.manage`, troca o `code` (`/api/v2/auth/token/get`, uso
+  único, sem repetição automática), exige uma única loja autorizada e
+  `region = BR` em `get_shop_info`, e grava a conexão com os tokens no
+  Vault. Conta principal com várias lojas é recusada (`multiple_shops`).
+- Renovação (`/api/v2/auth/access_token/get`) pelo mesmo lease do Mercado
+  Livre: o refresh_token novo substitui o anterior. `refresh_token_expired`,
+  `invalid_code`, `error_merchant_refresh_token`, `shop_banned` e afins
+  marcam "Reconexão necessária"; token de acesso recusado não.
+- Push `shop_authorization_canceled_push` (código 2, inclui expiração)
+  marca a conexão para reconectar e fecha a ativação do estoque.
+- Desconectar apaga os tokens; a Shopee não oferece revogação pelo app.
+
+### Pedidos
+
+- `get_order_list` por `update_time`, janelas de 14 dias (limite oficial:
+  15), cursor guardado como checkpoint; cada página vira um
+  `get_order_detail` com os mesmos até 50 números e só os campos usados
+  (`item_list`, `pay_time`, `package_list`, `cancel_by`, `cancel_reason`,
+  `total_amount`, `pending_terms`). Endereço, nome e usuário do comprador
+  não são pedidos.
+- Identidade da linha: pedido + `item_id` + `model_id` (`0` = sem
+  variação). SKU do vendedor = `model_sku` ou `item_sku`.
+- `pay_time` vira a data de confirmação; o `LogisticsStatus` dos pacotes,
+  o status do envio. Com vários pacotes, basta um coletado para contar como
+  enviado.
+
+### Regras de estoque
+
+| Status Shopee | Efeito |
+| --- | --- |
+| UNPAID, PENDING | Aguardando pagamento |
+| READY_TO_SHIP, PROCESSED, RETRY_SHIP, SHIPPED, TO_CONFIRM_RECEIVE, COMPLETED, INVOICE_PENDING | Pago: baixa uma vez, se `pay_time` estiver num período ativo e houver vínculo |
+| IN_CANCEL | Revisão, se já baixou; volta ao normal se o cancelamento for recusado |
+| TO_RETURN | Revisão; continua em revisão quando o pedido volta a COMPLETED (devolução recebida). O lojista pode devolver ao estoque |
+| CANCELLED | Terminal. Estorno automático só com todos os pacotes antes da coleta (NOT_START, PENDING_ARRANGE, READY, REQUEST_CREATED, INVALID, REQUEST_CANCELED, COD_REJECTED). Coleta feita, falha de coleta ou sem pacote: revisão |
+
+A Shopee devolve o estoque **dela** em todo cancelamento; o da VEXO só volta
+quando a mercadoria comprovadamente não saiu ou o lojista confirma.
+
+### Notificações
+
+- `/api/webhooks/shopee`: limite por IP, corpo até 64 KB, assinatura
+  HMAC-SHA256 de `URL de callback|corpo cru` no cabeçalho `Authorization`
+  antes de qualquer leitura, registro em `sales_channel_push_events`
+  (deduplicação por código + loja + pedido + status + `update_time`) e
+  resposta 200 vazia; o pedido é relido em `get_order_detail` depois da
+  resposta. Falha no registro responde 503 para a Shopee reenviar.
+- O cron recupera notificações perdidas (`get_lost_push_message`, últimos 3
+  dias) e confirma o consumo; a sincronização por `update_time` cobre o
+  resto.
+- Não há push para ajuste manual de estoque na Shopee.
+
+### Catálogo
+
+- "Ler anúncios" (card da Shopee) lê `get_item_list` (NORMAL, UNLIST,
+  BANNED, REVIEWING), `get_item_base_info` e `get_model_list`, uma linha por
+  variação, e retoma pelo offset se o tempo acabar.
+- "Anúncios" (`/painel/canais/anuncios?channel=shopee`) lista o catálogo com
+  filtro de vínculo e busca. Vincular ali vale para as próximas vendas e
+  reprocessa os pedidos que estavam esperando aquele vínculo.
+- O estoque da Shopee aparece só para conferência.
+
+### Roteiro de homologação (sandbox brasileiro, sem produção)
+
+1. App ISV "ERP System" com domínio de redirecionamento de teste e callback
+   de push apontando para a homologação.
+2. `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY` (chave de teste),
+   `SHOPEE_ENVIRONMENT=sandbox` **só** na homologação; migration aplicada só
+   nela.
+3. Conectar a loja do sandbox, "Ler anúncios" e vincular uma variação.
+4. Ativar a atualização de estoque e criar um pedido no sandbox; conferir a
+   baixa única, o push e a reimportação.
+5. Cancelar antes e depois da coleta e abrir uma devolução; conferir revisão
+   e estorno.
+
+### Pendente de confirmação com o sandbox
+
+- Formato real de `package_list` em pedidos cancelados e o
+  `LogisticsStatus` em cada fase no Brasil (a referência só descreve os
+  valores).
+- Se `get_order_list` com `request_order_status_pending` traz pedidos
+  PENDING no Brasil.
+- Comportamento de COMPLETED em devolução parcial (`get_return_detail` não
+  é lido nesta entrega).
 
 ## Estoque local pelos pedidos do Mercado Livre
 
@@ -321,7 +422,12 @@ novo envio de quantidade é enfileirado.
 - https://open.shopee.com/developer-guide/20 (autorização e assinatura, 2026-07-23)
 - https://open.shopee.com/developer-guide/16 (hosts)
 - https://open.shopee.com/developer-guide/383 (status no Brasil)
+- https://open.shopee.com/developer-guide/18 (Push Mechanism) e /31 (Data Definition: LogisticsStatus)
+- Referência `v2.public.get_access_token`, `v2.public.refresh_access_token`, `v2.shop.get_shop_info`
 - Referência `v2.order.get_order_list` e `v2.order.get_order_detail`
+- Referência `v2.product.get_item_list`, `get_item_base_info`, `get_model_list`
+- Referência `v2.push.get_lost_push_message`, `confirm_consumed_lost_push_message`
+- Pushes `order_status_push` (3), `shop_authorization_canceled_push` (2), `open_api_authorization_expiry` (12)
 
 ### TikTok Shop
 

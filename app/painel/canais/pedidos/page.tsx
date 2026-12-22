@@ -18,6 +18,7 @@ import {
 } from "@/features/sales-channels/data";
 import { CHANNEL_LABELS, describeSalesChannelError, VEXO_STATUS_LABELS } from "@/features/sales-channels/schema";
 import { MERCADO_LIVRE_STATUS_LABELS } from "@/lib/sales-channels/mercadolivre/mapper";
+import { SHOPEE_STATUS_LABELS } from "@/lib/sales-channels/shopee/mapper";
 import { SALES_CHANNELS, VEXO_ORDER_STATUSES, type VexoOrderStatus } from "@/lib/sales-channels/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -53,6 +54,7 @@ function buildHref(filters: Partial<ChannelOrderFilters>): string {
 
 function externalStatusLabel(order: ChannelOrderView): string {
   if (order.channel === "mercadolivre") return MERCADO_LIVRE_STATUS_LABELS[order.externalStatus] ?? order.externalStatus;
+  if (order.channel === "shopee") return SHOPEE_STATUS_LABELS[order.externalStatus] ?? order.externalStatus;
   return order.externalStatus;
 }
 
@@ -104,9 +106,9 @@ function ConnectionHealth({ connections }: { connections: SalesChannelConnection
             ? "border-amber-400/30 bg-amber-500/10 text-amber-300"
             : "border-outline-variant/30 bg-surface-container-low text-on-surface-variant";
         const message = failed
-          ? describeSalesChannelError(c.status === "needs_reconnection" ? (c.lastSyncErrorCode ?? "needs_reconnection") : c.lastSyncErrorCode)
+          ? describeSalesChannelError(c.status === "needs_reconnection" ? (c.lastSyncErrorCode ?? "needs_reconnection") : c.lastSyncErrorCode, c.channel)
           : partial
-            ? describeSalesChannelError(c.lastSyncErrorCode ?? "time_budget_exceeded")
+            ? describeSalesChannelError(c.lastSyncErrorCode ?? "time_budget_exceeded", c.channel)
             : c.syncStatus === "never"
               ? "Ainda não sincronizado. Os pedidos aparecem depois da primeira sincronização."
               : c.lastSuccessfulSyncAt

@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   confirmLinkSchema,
   describeChannelStockError,
+  linkListingSchema,
   linkSearchSchema,
   orderIdSchema,
   resolveReviewSchema,
@@ -99,6 +100,33 @@ export async function confirmListingLinkAction(input: {
   if (error) return { ok: false, error: describeChannelStockError(error.message) };
   revalidateOrder(order.data.orderId);
   return { ok: true, data: { stockStatus: String(data) }, message: "Vínculo confirmado." };
+}
+
+/** Vínculo feito a partir do catálogo do canal, antes ou depois de qualquer venda. */
+export async function linkListingAction(input: {
+  listingId: string;
+  productId: string;
+  variantId: string | null;
+}): Promise<ChannelStockActionResult<{ reprocessed: number }>> {
+  const parsed = linkListingSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Dados inválidos." };
+  const ctx = await resolveContext({ requireBillingWrite: true });
+  if ("error" in ctx) return { ok: false, error: ctx.error };
+  const { data, error } = await ctx.supabase.rpc("sales_channel_link_listing", {
+    p_tenant_id: ctx.tenantId,
+    p_listing_id: parsed.data.listingId,
+    p_product_id: parsed.data.productId,
+    p_variant_id: parsed.data.variantId,
+  });
+  if (error) return { ok: false, error: describeChannelStockError(error.message) };
+  revalidatePath("/painel/canais/anuncios");
+  revalidateOrder();
+  const reprocessed = Number(data ?? 0);
+  return {
+    ok: true,
+    data: { reprocessed },
+    message: reprocessed > 0 ? `Vínculo confirmado. ${reprocessed} pedido(s) pendente(s) reprocessado(s).` : "Vínculo confirmado.",
+  };
 }
 
 export async function reprocessOrderStockAction(input: { orderId: string }): Promise<ChannelStockActionResult<{ stockStatus: string }>> {

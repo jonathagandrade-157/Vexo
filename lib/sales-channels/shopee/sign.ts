@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 import type { VexoOrderStatus } from "../types";
 
@@ -12,9 +12,11 @@ import type { VexoOrderStatus } from "../types";
  * - v2.order.get_order_list / v2.order.get_order_detail
  * - https://open.shopee.com/developer-guide/383 (status de pedido no Brasil)
  *
- * Nenhum fluxo de conexão Shopee está ligado à interface nesta etapa: o
- * aplicativo ainda precisa ser criado, aprovado (Go-Live) e testado no
- * sandbox (ver docs/runbooks/sales-channels.md).
+ * - https://open.shopee.com/developer-guide/18 (Push Mechanism: assinatura `url|corpo`)
+ *
+ * O fluxo depende do aplicativo criado, aprovado (Go-Live) e testado no
+ * sandbox brasileiro (ver docs/runbooks/sales-channels.md). Até lá, só o
+ * ambiente local e mocks exercitam estas funções.
  */
 export const SHOPEE_AUTH_URLS = {
   production: "https://open.shopee.com.br/auth",
@@ -31,7 +33,16 @@ export const SHOPEE_PATHS = {
   accessTokenRefresh: "/api/v2/auth/access_token/get",
   orderList: "/api/v2/order/get_order_list",
   orderDetail: "/api/v2/order/get_order_detail",
+  shopInfo: "/api/v2/shop/get_shop_info",
+  itemList: "/api/v2/product/get_item_list",
+  itemBaseInfo: "/api/v2/product/get_item_base_info",
+  modelList: "/api/v2/product/get_model_list",
+  lostPush: "/api/v2/push/get_lost_push_message",
+  confirmLostPush: "/api/v2/push/confirm_consumed_lost_push_message",
 } as const;
+
+export const SHOPEE_CALLBACK_PATH = "/api/oauth/shopee/callback";
+export const SHOPEE_WEBHOOK_PATH = "/api/webhooks/shopee";
 
 /** HMAC-SHA256 em hexadecimal minúsculo com a partner_key. */
 function hmacHex(partnerKey: string, base: string): string {
@@ -53,6 +64,19 @@ export function signShopeeShop(params: {
   shopId: string;
 }): string {
   return hmacHex(params.partnerKey, `${params.partnerId}${params.path}${params.timestamp}${params.accessToken}${params.shopId}`);
+}
+
+/**
+ * Assinatura do Push Mechanism: HMAC-SHA256 (hex) de `url|corpo cru` com a
+ * partner_key, recebida no cabeçalho `Authorization`. O corpo precisa ser o
+ * texto recebido, sem reserialização (a documentação desaconselha
+ * `json.loads` antes de assinar). Comparação em tempo constante.
+ */
+export function verifyShopeePushSignature(params: { url: string; rawBody: string; partnerKey: string; authorization: string | null }): boolean {
+  if (!params.authorization || !/^[0-9a-f]{64}$/i.test(params.authorization.trim())) return false;
+  const expected = Buffer.from(hmacHex(params.partnerKey, `${params.url}|${params.rawBody}`), "hex");
+  const received = Buffer.from(params.authorization.trim().toLowerCase(), "hex");
+  return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
 /** URL de autorização do vendedor (Brasil). `redirect_uri` precisa estar no domínio cadastrado no console. */

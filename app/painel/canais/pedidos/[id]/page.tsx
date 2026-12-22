@@ -11,6 +11,7 @@ import { formatPrice } from "@/features/products/format-price";
 import { CHANNEL_LABELS, VEXO_STATUS_LABELS } from "@/features/sales-channels/schema";
 import { getChannelOrderDetail } from "@/features/sales-channels/stock-data";
 import {
+  canRestockFromReview,
   CHANNEL_LINE_STATUS_LABELS,
   describeChannelStockEvent,
   describeChannelStockReason,
@@ -18,6 +19,7 @@ import {
   SHIPMENT_STATUS_LABELS,
 } from "@/features/sales-channels/stock-schema";
 import { MERCADO_LIVRE_STATUS_LABELS } from "@/lib/sales-channels/mercadolivre/mapper";
+import { SHOPEE_STATUS_LABELS } from "@/lib/sales-channels/shopee/mapper";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Pedido do canal — VEXO" };
@@ -63,7 +65,9 @@ export default async function PedidoDoCanalPage({ params }: PageProps) {
   const order = await getChannelOrderDetail(tenant.id, id);
   if (!order) notFound();
 
-  const externalLabel = order.channel === "mercadolivre" ? (MERCADO_LIVRE_STATUS_LABELS[order.externalStatus] ?? order.externalStatus) : order.externalStatus;
+  const statusLabels: Record<string, string> =
+    order.channel === "mercadolivre" ? MERCADO_LIVRE_STATUS_LABELS : order.channel === "shopee" ? SHOPEE_STATUS_LABELS : {};
+  const externalLabel = statusLabels[order.externalStatus] ?? order.externalStatus;
   const reasonText = describeChannelStockReason(order.stockReason);
   const lineById = new Map(order.lines.map((l) => [l.id, l]));
   const actionable = order.stockStatus === "pending" || order.stockStatus === "error";
@@ -116,9 +120,10 @@ export default async function PedidoDoCanalPage({ params }: PageProps) {
         {order.stockStatus === "review" && canManage ? (
           <div className="flex flex-col gap-3 rounded-lg border border-error/30 bg-error-container/10 p-4">
             <p className="font-body text-body-sm text-on-surface">
-              Decida o que fazer com o estoque desta venda. Devolver só é possível quando o pedido não consta como pago no canal.
+              Decida o que fazer com o estoque desta venda. Devolver só é possível quando o pedido não consta como pago no canal ou quando houve
+              devolução registrada.
             </p>
-            <ReviewDecision canRestock={order.externalStatus !== "paid" && order.movements.some((m) => m.kind === "sale")} orderId={order.id} />
+            <ReviewDecision canRestock={canRestockFromReview(order) && order.movements.some((m) => m.kind === "sale")} orderId={order.id} />
           </div>
         ) : null}
         {order.reviewResolvedAt ? (

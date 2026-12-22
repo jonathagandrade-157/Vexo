@@ -4,11 +4,41 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
-import { connectMercadoLivreAction, disconnectSalesChannelAction, syncSalesChannelNowAction } from "@/features/sales-channels/actions";
+import Link from "next/link";
+
+import {
+  connectMercadoLivreAction,
+  connectShopeeAction,
+  disconnectSalesChannelAction,
+  syncSalesChannelNowAction,
+  syncShopeeCatalogAction,
+} from "@/features/sales-channels/actions";
 import { describeSalesChannelError, initialSalesChannelActionState } from "@/features/sales-channels/schema";
 import type { ConnectionStatus, ConnectionSyncStatus } from "@/lib/sales-channels/types";
 
-export interface MercadoLivreCardProps {
+type CardChannel = "mercadolivre" | "shopee";
+
+const COPY: Record<CardChannel, { name: string; account: string; connectHint: string; notConfigured: string }> = {
+  mercadolivre: {
+    name: "Mercado Livre",
+    account: "Conta",
+    connectHint:
+      "Conecte a conta de vendedor pela autorização oficial do Mercado Livre. A VEXO só lê seus pedidos: nenhum anúncio, preço ou estoque é alterado.",
+    notConfigured:
+      "A VEXO ainda não configurou o aplicativo do Mercado Livre neste ambiente. A conexão fica disponível assim que as credenciais do aplicativo forem cadastradas.",
+  },
+  shopee: {
+    name: "Shopee",
+    account: "Loja",
+    connectHint:
+      "Conecte a loja pela autorização oficial da Shopee Open Platform (Shopee Brasil). A VEXO só lê pedidos e anúncios: nenhum anúncio, preço ou estoque é alterado.",
+    notConfigured:
+      "A VEXO ainda não configurou o aplicativo da Shopee neste ambiente. A conexão depende do aplicativo aprovado na Shopee Open Platform e das credenciais cadastradas.",
+  },
+};
+
+export interface SalesChannelCardProps {
+  channel: CardChannel;
   configured: boolean;
   canManage: boolean;
   connection: {
@@ -21,6 +51,8 @@ export interface MercadoLivreCardProps {
     lastSuccessfulSyncAt: string | null;
     lastSyncErrorCode: string | null;
   } | null;
+  /** Leitura do catálogo de anúncios (Shopee). */
+  catalog?: { syncedAt: string | null; listings: number; errorCode: string | null } | null;
 }
 
 function formatDateTime(value: string | null): string {
@@ -70,30 +102,36 @@ function StatusPill({ status }: { status: ConnectionStatus | "not_connected" | "
 }
 
 /**
- * Card do Mercado Livre. Nunca mostra token: só o apelido da conta, o id
- * mascarado e o estado da sincronização. "Conectado" só aparece depois que
- * o callback validou a conta autorizada e gravou a conexão.
+ * Card de um canal com conexão OAuth. Nunca mostra token: só o nome da
+ * conta/loja, o id mascarado e o estado da sincronização. "Conectado" só
+ * aparece depois que o callback validou a conta autorizada e gravou a
+ * conexão.
  */
-export function MercadoLivreCard({ configured, canManage, connection }: MercadoLivreCardProps) {
-  const [connectState, connectAction] = useActionState(connectMercadoLivreAction, initialSalesChannelActionState);
+export function SalesChannelCard({ channel, configured, canManage, connection, catalog }: SalesChannelCardProps) {
+  const copy = COPY[channel];
+  const [connectState, connectAction] = useActionState(
+    channel === "shopee" ? connectShopeeAction : connectMercadoLivreAction,
+    initialSalesChannelActionState,
+  );
   const [syncState, syncAction] = useActionState(syncSalesChannelNowAction, initialSalesChannelActionState);
+  const [catalogState, catalogAction] = useActionState(syncShopeeCatalogAction, initialSalesChannelActionState);
 
   const active = connection && connection.status !== "disconnected" ? connection : null;
   const pill = !configured && !active ? "unavailable" : active ? active.status : "not_connected";
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6">
+    <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6" data-channel={channel}>
       <div className="flex items-center gap-3">
         <span className={`material-symbols-outlined text-2xl ${active?.status === "connected" ? "text-primary" : "text-on-surface-variant"}`}>storefront</span>
         <div>
-          <p className="font-label text-label-md text-on-surface">Mercado Livre</p>
+          <p className="font-label text-label-md text-on-surface">{copy.name}</p>
           <StatusPill status={pill} />
         </div>
       </div>
 
       {active ? (
         <dl className="grid grid-cols-1 gap-x-4 gap-y-2 font-body text-body-sm text-on-surface-variant sm:grid-cols-2">
-          <dt>Conta</dt>
+          <dt>{copy.account}</dt>
           <dd className="text-on-surface sm:text-right">
             {active.accountName ?? "—"} <span className="text-on-surface-variant">({active.maskedAccountId})</span>
           </dd>
@@ -103,22 +141,28 @@ export function MercadoLivreCard({ configured, canManage, connection }: MercadoL
           <dd className="text-on-surface sm:text-right">{SYNC_STATUS_LABEL[active.syncStatus]}</dd>
           <dt>Última sincronização concluída</dt>
           <dd className="text-on-surface sm:text-right">{formatDateTime(active.lastSuccessfulSyncAt)}</dd>
+          {catalog ? (
+            <>
+              <dt>Anúncios lidos</dt>
+              <dd className="text-on-surface sm:text-right">
+                {catalog.listings} {catalog.syncedAt ? `· ${formatDateTime(catalog.syncedAt)}` : "· leitura não concluída"}
+              </dd>
+            </>
+          ) : null}
         </dl>
       ) : (
         <p className="font-body text-body-sm text-on-surface-variant">
-          {configured
-            ? "Conecte a conta de vendedor pela autorização oficial do Mercado Livre. A VEXO só lê seus pedidos: nenhum anúncio, preço ou estoque é alterado."
-            : "A VEXO ainda não configurou o aplicativo do Mercado Livre neste ambiente. A conexão fica disponível assim que as credenciais do aplicativo forem cadastradas."}
+          {configured ? copy.connectHint : copy.notConfigured}
         </p>
       )}
 
       {active?.status === "needs_reconnection" ? (
         <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 font-body text-body-sm text-amber-300" role="status">
-          {describeSalesChannelError(active.lastSyncErrorCode ?? "needs_reconnection")}
+          {describeSalesChannelError(active.lastSyncErrorCode ?? "needs_reconnection", channel)}
         </p>
       ) : active && (active.syncStatus === "failed" || active.syncStatus === "partial") && active.lastSyncErrorCode ? (
         <p className="rounded-lg border border-error/30 bg-error-container/10 p-3 font-body text-body-sm text-error" role="status">
-          {describeSalesChannelError(active.lastSyncErrorCode)}
+          {describeSalesChannelError(active.lastSyncErrorCode, channel)}
         </p>
       ) : null}
 
@@ -126,24 +170,29 @@ export function MercadoLivreCard({ configured, canManage, connection }: MercadoL
         <div className="flex flex-wrap items-center gap-3">
           {!active || active.status === "needs_reconnection" ? (
             <form action={connectAction}>
-              <PendingButton busy="Redirecionando…" disabled={!configured} idle={active ? "Reconectar Mercado Livre" : "Conectar Mercado Livre"} />
+              <PendingButton busy="Redirecionando…" disabled={!configured} idle={active ? `Reconectar ${copy.name}` : `Conectar ${copy.name}`} />
             </form>
           ) : (
             <form action={syncAction}>
-              <input name="channel" type="hidden" value="mercadolivre" />
+              <input name="channel" type="hidden" value={channel} />
               <PendingButton busy="Sincronizando…" disabled={!configured} idle="Sincronizar agora" variant="outline" />
             </form>
           )}
+          {channel === "shopee" && active?.status === "connected" ? (
+            <form action={catalogAction}>
+              <PendingButton busy="Lendo anúncios…" disabled={!configured} idle="Ler anúncios" variant="outline" />
+            </form>
+          ) : null}
           {active ? (
             <ConfirmDialog
               confirmLabel="Desconectar"
               description="A VEXO apaga o acesso à conta e para de importar pedidos. Os pedidos já importados continuam no histórico."
               onConfirm={() => {
                 const formData = new FormData();
-                formData.set("channel", "mercadolivre");
+                formData.set("channel", channel);
                 return disconnectSalesChannelAction(initialSalesChannelActionState, formData);
               }}
-              title="Desconectar Mercado Livre"
+              title={`Desconectar ${copy.name}`}
               trigger={
                 <span className="w-fit rounded-lg border border-error/30 px-4 py-2 font-label text-label-sm text-error transition-colors hover:bg-error-container/10">
                   Desconectar
@@ -159,6 +208,16 @@ export function MercadoLivreCard({ configured, canManage, connection }: MercadoL
       {connectState.status === "error" ? (
         <p className="font-body text-body-sm text-error" role="alert">
           {connectState.message}
+        </p>
+      ) : null}
+      {catalog && active ? (
+        <Link className="w-fit font-label text-label-md text-primary underline-offset-4 hover:underline" href={`/painel/canais/anuncios?channel=${channel}`}>
+          Ver anúncios e vínculos
+        </Link>
+      ) : null}
+      {catalogState.status !== "idle" ? (
+        <p className={`font-body text-body-sm ${catalogState.status === "error" ? "text-error" : "text-emerald-400"}`} role="status">
+          {catalogState.message}
         </p>
       ) : null}
       {syncState.status !== "idle" ? (

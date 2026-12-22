@@ -48,6 +48,9 @@ export const CHANNEL_STOCK_REASON_LABELS: Record<string, string> = {
   paid_regressed: "O pedido deixou de constar como pago no canal (ex.: venda não concretizada).",
   quantity_changed: "O canal mudou a quantidade ou removeu um item depois da baixa. A baixa original foi mantida.",
   paid_after_reversal: "O canal voltou a informar o pedido como pago depois do estorno.",
+  IN_CANCEL: "Cancelamento em análise na Shopee. Aguarde ou decida após confirmar.",
+  TO_RETURN: "Devolução aberta pelo comprador na Shopee. Decida quando a mercadoria voltar.",
+  return_requested: "Houve devolução na Shopee. Confirme se a mercadoria voltou antes de devolver ao estoque.",
   review_kept: "Revisão concluída: a baixa foi mantida.",
   reversed: "Baixa estornada.",
 };
@@ -62,6 +65,7 @@ export const CHANNEL_STOCK_EVENT_LABELS: Record<string, string> = {
   paid_after_cancel_ignored: "Status \"pago\" recebido depois do cancelamento: ignorado.",
   cancelled_while_paused: "Cancelamento recebido durante a pausa da atualização de estoque.",
   quantity_changed: "Quantidade alterada ou item removido depois da baixa.",
+  return_requested: "Devolução aberta pelo comprador no canal.",
 };
 
 export function describeChannelStockEvent(kind: string): string {
@@ -120,6 +124,7 @@ const DB_ERRORS: [RegExp, string][] = [
   [/product is not available/i, "Produto não encontrado nesta loja."],
   [/order line not found|order not found|connection not found/i, "Registro não encontrado nesta loja."],
   [/no stock review to resolve/i, "Este pedido não tem revisão pendente."],
+  [/listing not found/i, "Anúncio não encontrado nesta loja."],
   [/paid order cannot be restocked/i, "Um pedido pago no canal não pode voltar ao estoque."],
   [/must be connected/i, "Reconecte a conta antes de ativar a atualização de estoque."],
 ];
@@ -129,8 +134,52 @@ export function describeChannelStockError(message: string | null | undefined): s
   return "Não foi possível concluir. Tente novamente.";
 }
 
-/** Status do envio no Mercado Livre (GET /shipments/{id}). */
+/**
+ * Espelho de private.sales_channel_order_stock_state (migration da Shopee):
+ * estado do pedido no canal para a regra de estoque.
+ */
+export function channelOrderStockState(channel: string, status: string): "paid" | "cancelled" | "review" | "unpaid" {
+  if (channel === "mercadolivre") {
+    if (status === "paid") return "paid";
+    if (status === "cancelled") return "cancelled";
+    if (["pending_cancel", "invalid", "partially_refunded"].includes(status)) return "review";
+    return "unpaid";
+  }
+  if (channel === "shopee") {
+    if (["READY_TO_SHIP", "PROCESSED", "RETRY_SHIP", "SHIPPED", "TO_CONFIRM_RECEIVE", "COMPLETED", "INVOICE_PENDING"].includes(status)) return "paid";
+    if (status === "CANCELLED") return "cancelled";
+    if (["IN_CANCEL", "TO_RETURN"].includes(status)) return "review";
+    return "unpaid";
+  }
+  return "unpaid";
+}
+
+/** Devolver ao estoque pela revisão: pedido fora de "pago", ou revisão de devolução (Shopee). */
+export function canRestockFromReview(order: { channel: string; externalStatus: string; stockReviewReason: string | null }): boolean {
+  return channelOrderStockState(order.channel, order.externalStatus) !== "paid" || order.stockReviewReason === "return_requested";
+}
+
+export const linkListingSchema = z.object({
+  listingId: uuid,
+  productId: uuid,
+  variantId: uuid.nullable(),
+});
+
+/** Status do envio: Mercado Livre (GET /shipments/{id}) e Shopee (LogisticsStatus do pacote). */
 export const SHIPMENT_STATUS_LABELS: Record<string, string> = {
+  LOGISTICS_NOT_START: "Envio não iniciado",
+  LOGISTICS_PENDING_ARRANGE: "Aguardando programação do envio",
+  LOGISTICS_READY: "Pronto para programar o envio",
+  LOGISTICS_REQUEST_CREATED: "Envio programado",
+  LOGISTICS_PICKUP_DONE: "Coletado pela transportadora",
+  LOGISTICS_PICKUP_RETRY: "Nova tentativa de coleta",
+  LOGISTICS_PICKUP_FAILED: "Falha na coleta ou na entrega",
+  LOGISTICS_DELIVERY_DONE: "Entregue",
+  LOGISTICS_DELIVERY_FAILED: "Falha na entrega",
+  LOGISTICS_INVALID: "Envio cancelado antes da programação",
+  LOGISTICS_REQUEST_CANCELED: "Envio programado e cancelado",
+  LOGISTICS_COD_REJECTED: "Pagamento na entrega recusado",
+  LOGISTICS_LOST: "Extraviado pela transportadora",
   pending: "Pendente",
   handling: "Em preparação",
   ready_to_ship: "Pronto para envio",

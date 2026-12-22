@@ -111,13 +111,17 @@ const mercadoLivreServerSchema = z.object({
   OAUTH_STATE_SECRET: z.string().min(16),
 });
 
-// Canais de venda — Shopee (aplicativo ISV "ERP System") e TikTok Shop
-// (aplicativo de parceiro). Só a presença é verificada nesta etapa: os
-// fluxos de autorização ainda dependem de aprovação dos portais (ver
+// Canais de venda — Shopee (aplicativo ISV "ERP System", Brasil): conexão
+// OAuth, pedidos, catálogo e push, somente leitura. SHOPEE_ENVIRONMENT
+// escolhe sandbox (padrão) ou production; production só depois do Go-Live.
+// Reutiliza OAUTH_STATE_SECRET como o Mercado Livre (chave derivada por
+// canal). TikTok Shop: só a presença é verificada nesta etapa (ver
 // docs/runbooks/sales-channels.md).
 const shopeeServerSchema = z.object({
   SHOPEE_PARTNER_ID: z.string().regex(/^\d+$/),
   SHOPEE_PARTNER_KEY: z.string().min(1),
+  SHOPEE_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
+  OAUTH_STATE_SECRET: z.string().min(16),
 });
 const tiktokShopServerSchema = z.object({
   TIKTOK_SHOP_APP_KEY: z.string().min(1),
@@ -181,6 +185,7 @@ export interface MelhorEnvioServerEnv {
 }
 export type CronServerEnv = z.infer<typeof cronServerSchema>;
 export type MercadoLivreServerEnv = z.infer<typeof mercadoLivreServerSchema>;
+export type ShopeeServerEnv = z.infer<typeof shopeeServerSchema>;
 export interface EmailServerEnv {
   RESEND_API_KEY: string;
   /** Derivado de EMAIL_FROM — nunca undefined no valor devolvido: cai para o sandbox do Resend quando a var não está setada. */
@@ -523,6 +528,22 @@ export function getMercadoLivreEnv(): MercadoLivreServerEnv {
     throw new Error(
       "A integração com o Mercado Livre não está configurada neste ambiente " +
         "(MERCADO_LIVRE_CLIENT_ID/MERCADO_LIVRE_CLIENT_SECRET/OAUTH_STATE_SECRET).",
+      { cause },
+    );
+  }
+}
+
+/** Canais de venda — Shopee. Mesmas regras de leitura do Mercado Livre. */
+export function getShopeeEnv(): ShopeeServerEnv {
+  if (typeof window !== "undefined") {
+    throw new Error("getShopeeEnv() must never be called from the browser.");
+  }
+  assertNotPreviewOnProductionData();
+  try {
+    return readSchema(shopeeServerSchema, process.env, "Shopee");
+  } catch (cause) {
+    throw new Error(
+      "A integração com a Shopee não está configurada neste ambiente (SHOPEE_PARTNER_ID/SHOPEE_PARTNER_KEY/OAUTH_STATE_SECRET).",
       { cause },
     );
   }

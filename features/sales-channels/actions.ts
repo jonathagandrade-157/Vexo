@@ -6,11 +6,13 @@ import { redirect } from "next/navigation";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
-import { getMercadoLivreEnv, getPublicEnv, getSalesChannelConfiguration } from "@/lib/env";
+import { getMercadoLivreEnv, getPublicEnv, getSalesChannelConfiguration, getShopeeEnv } from "@/lib/env";
 import { buildMercadoLivreAuthorizeUrl, MERCADO_LIVRE_CALLBACK_PATH, revokeMercadoLivreAuthorization } from "@/lib/sales-channels/mercadolivre/oauth";
-import { syncMercadoLivreConnection } from "@/lib/sales-channels/mercadolivre/service";
 import { SALES_CHANNEL_ATTEMPT_TTL_SECONDS, salesChannelAttemptCookie, startSalesChannelOAuth } from "@/lib/sales-channels/oauth-state";
 import { createTokenStore, disconnectSalesChannel, getConnectionForTenant } from "@/lib/sales-channels/repository";
+import { isSyncableChannel, syncSalesChannelConnection } from "@/lib/sales-channels/service";
+import { syncShopeeCatalog } from "@/lib/sales-channels/shopee/catalog";
+import { buildShopeeAuthorizeUrl, SHOPEE_CALLBACK_PATH } from "@/lib/sales-channels/shopee/sign";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { describeSalesChannelError, salesChannelSchema, type SalesChannelActionState } from "./schema";
 
@@ -79,6 +81,41 @@ export async function connectMercadoLivreAction(
 }
 
 /**
+ * Inicia a autorização da Shopee. Mesmo desenho do Mercado Livre: `state`
+ * assinado com a chave do canal e cookie HttpOnly no caminho do callback
+ * (a Shopee não usa PKCE; o cookie amarra o retorno ao mesmo navegador).
+ */
+export async function connectShopeeAction(_prevState: SalesChannelActionState, _formData: FormData): Promise<SalesChannelActionState> {
+  const resolved = await resolveTenantAndPermission("sales_channels.manage");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  if (!getSalesChannelConfiguration().shopee) {
+    return { status: "error", message: describeSalesChannelError("not_configured", "shopee") };
+  }
+
+  const env = getShopeeEnv();
+  const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
+  const attempt = startSalesChannelOAuth(resolved.tenantId, "shopee", env.OAUTH_STATE_SECRET);
+  const cookieStore = await cookies();
+  cookieStore.set(salesChannelAttemptCookie("shopee"), attempt.cookieValue, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: SHOPEE_CALLBACK_PATH,
+    maxAge: SALES_CHANNEL_ATTEMPT_TTL_SECONDS,
+  });
+
+  redirect(
+    buildShopeeAuthorizeUrl({
+      environment: env.SHOPEE_ENVIRONMENT,
+      partnerId: env.SHOPEE_PARTNER_ID,
+      redirectUri: `${NEXT_PUBLIC_SITE_URL}${SHOPEE_CALLBACK_PATH}`,
+      state: attempt.state,
+    }),
+  );
+}
+
+/**
  * Desconecta a conta: tenta revogar a autorização no Mercado Livre (melhor
  * esforço) e apaga os tokens do Vault. Os pedidos já importados ficam
  * visíveis no histórico.
@@ -130,23 +167,23 @@ export async function syncSalesChannelNowAction(
   formData: FormData,
 ): Promise<SalesChannelActionState> {
   const channel = salesChannelSchema.safeParse(formData.get("channel"));
-  if (!channel.success || channel.data !== "mercadolivre") return { status: "error", message: "Canal inválido." };
+  if (!channel.success || !isSyncableChannel(channel.data)) return { status: "error", message: "Canal inválido." };
 
   const resolved = await resolveTenantAndPermission("sales_channels.manage");
   if ("error" in resolved) return { status: "error", message: resolved.error };
 
-  if (!getSalesChannelConfiguration().mercadolivre) {
-    return { status: "error", message: describeSalesChannelError("not_configured") };
+  if (!getSalesChannelConfiguration()[channel.data]) {
+    return { status: "error", message: describeSalesChannelError("not_configured", channel.data) };
   }
 
-  const connection = await getConnectionForTenant(resolved.tenantId, "mercadolivre");
+  const connection = await getConnectionForTenant(resolved.tenantId, channel.data);
   if (!connection || connection.status !== "connected") {
     return { status: "error", message: "Conecte a conta antes de sincronizar." };
   }
 
   let outcome;
   try {
-    outcome = await syncMercadoLivreConnection(connection, "manual", Date.now() + MANUAL_SYNC_BUDGET_MS);
+    outcome = await syncSalesChannelConnection(connection, "manual", Date.now() + MANUAL_SYNC_BUDGET_MS);
   } catch {
     revalidatePath(CANAIS_PATH);
     return { status: "error", message: "Não foi possível sincronizar agora. Tente novamente." };
@@ -162,6 +199,41 @@ export async function syncSalesChannelNowAction(
     case "interrupted":
       return { status: "success", message: `Parte dos pedidos foi sincronizada (${imported} novo(s), ${updated} atualizado(s)). O restante continua automaticamente.` };
     default:
-      return { status: "error", message: describeSalesChannelError(outcome.errorCode) };
+      return { status: "error", message: describeSalesChannelError(outcome.errorCode, channel.data) };
   }
+}
+
+/**
+ * Lê o catálogo de anúncios da loja Shopee (somente leitura) dentro da
+ * requisição; leituras longas continuam de onde pararam no próximo clique.
+ */
+export async function syncShopeeCatalogAction(
+  _prevState: SalesChannelActionState,
+  _formData: FormData,
+): Promise<SalesChannelActionState> {
+  const resolved = await resolveTenantAndPermission("sales_channels.manage");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  if (!getSalesChannelConfiguration().shopee) {
+    return { status: "error", message: describeSalesChannelError("not_configured", "shopee") };
+  }
+
+  const connection = await getConnectionForTenant(resolved.tenantId, "shopee");
+  if (!connection || connection.status !== "connected") {
+    return { status: "error", message: "Conecte a loja Shopee antes de ler os anúncios." };
+  }
+
+  let result;
+  try {
+    result = await syncShopeeCatalog(connection, Date.now() + MANUAL_SYNC_BUDGET_MS);
+  } catch {
+    return { status: "error", message: "Não foi possível ler os anúncios agora. Tente novamente." };
+  }
+  revalidatePath(CANAIS_PATH);
+  revalidatePath(`${CANAIS_PATH}/anuncios`);
+  if (result.completed) return { status: "success", message: `Anúncios atualizados: ${result.saved} linha(s) lida(s).` };
+  if (result.errorCode === "time_budget_exceeded") {
+    return { status: "success", message: `${result.saved} linha(s) lida(s). Clique de novo para continuar a leitura.` };
+  }
+  return { status: "error", message: describeSalesChannelError(result.errorCode, "shopee") };
 }
