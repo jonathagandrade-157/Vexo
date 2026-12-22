@@ -5,6 +5,19 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## Canais de venda — 22/12 (branch `claude/sales-channels`, sem merge)
+
+- Nova migration `20261222120000_sales_channels` (129ª). Ela cria tabelas e
+  funções novas, sem alterar as existentes, e aguarda GO específico como as
+  demais. A réplica de homologação passa a esperar 129 migrations. Se o
+  PR #27 (`20261214120000`) entrar antes, a contagem e a última versão
+  devem ser ajustadas na PR que mesclar por último.
+- Mercado Livre implementado e testado com mocks e Postgres real.
+  **Não validado com conta real**: faltam o app aprovado e as credenciais
+  de homologação. Shopee e TikTok Shop estão só preparados. Detalhes,
+  dependências e URLs de callback em
+  [runbooks/sales-channels.md](runbooks/sales-channels.md).
+
 ## Release candidato pronto para decisão — 08/11
 
 **Nada foi publicado.** O código abaixo está pronto para o GO; todas as
