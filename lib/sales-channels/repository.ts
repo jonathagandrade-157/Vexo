@@ -1,0 +1,229 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import type { StartSyncResult, SyncCheckpoint, SyncStore } from "./sync";
+import type { LeaseResult, StoredCredentials, TokenStore } from "./tokens";
+import { toUpsertPayload, type ChannelTokens, type SalesChannel } from "./types";
+
+/**
+ * Acesso de servidor (service_role) às tabelas e funções dos canais de
+ * venda. Só é chamado depois que a sessão, a loja e a permissão foram
+ * checadas (Server Action / callback) ou pelo cron autenticado. Nenhuma
+ * função daqui devolve token para fora do servidor, e nenhuma mensagem de
+ * erro inclui o conteúdo retornado pelo banco.
+ */
+
+function client(): SupabaseClient {
+  return createSupabaseServiceRoleClient();
+}
+
+function firstRow<T>(data: unknown): T | null {
+  if (Array.isArray(data)) return (data[0] as T) ?? null;
+  return (data as T) ?? null;
+}
+
+function toDate(value: unknown): Date | null {
+  if (typeof value !== "string" || !value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export class SalesChannelDbError extends Error {
+  constructor(operation: string, readonly pgCode: string | null, readonly pgMessage: string | null) {
+    super(`sales channels: ${operation} failed`);
+    this.name = "SalesChannelDbError";
+  }
+}
+
+export interface ConnectionRow {
+  id: string;
+  tenant_id: string;
+  channel: SalesChannel;
+  status: "connected" | "needs_reconnection" | "disconnected";
+  external_account_id: string;
+}
+
+export async function connectSalesChannelAccount(params: {
+  tenantId: string;
+  channel: SalesChannel;
+  externalAccountId: string;
+  externalAccountName: string | null;
+  externalSiteId: string | null;
+  tokens: ChannelTokens;
+}): Promise<{ ok: true; connectionId: string } | { ok: false; reason: "account_in_use" | "db_error" }> {
+  const { data, error } = await client().rpc("sales_channel_connect", {
+    p_tenant_id: params.tenantId,
+    p_channel: params.channel,
+    p_external_account_id: params.externalAccountId,
+    p_external_account_name: params.externalAccountName,
+    p_external_site_id: params.externalSiteId,
+    p_access_token: params.tokens.accessToken,
+    p_refresh_token: params.tokens.refreshToken,
+    p_expires_at: params.tokens.expiresAt?.toISOString() ?? null,
+    p_refresh_expires_at: params.tokens.refreshExpiresAt?.toISOString() ?? null,
+  });
+  if (error) {
+    if (error.message?.includes("account_in_use")) return { ok: false, reason: "account_in_use" };
+    return { ok: false, reason: "db_error" };
+  }
+  return { ok: true, connectionId: String(data) };
+}
+
+export async function getConnectionForTenant(tenantId: string, channel: SalesChannel): Promise<ConnectionRow | null> {
+  const { data, error } = await client()
+    .from("sales_channel_connections")
+    .select("id, tenant_id, channel, status, external_account_id")
+    .eq("tenant_id", tenantId)
+    .eq("channel", channel)
+    .maybeSingle();
+  if (error) throw new SalesChannelDbError("load connection", error.code ?? null, error.message ?? null);
+  return (data as ConnectionRow | null) ?? null;
+}
+
+export async function listConnectionsToSync(channel: SalesChannel, limit: number): Promise<ConnectionRow[]> {
+  const { data, error } = await client()
+    .from("sales_channel_connections")
+    .select("id, tenant_id, channel, status, external_account_id")
+    .eq("channel", channel)
+    .eq("status", "connected")
+    .order("last_sync_started_at", { ascending: true, nullsFirst: true })
+    .limit(limit);
+  if (error) throw new SalesChannelDbError("list connections", error.code ?? null, error.message ?? null);
+  return (data as ConnectionRow[]) ?? [];
+}
+
+export async function disconnectSalesChannel(params: {
+  connectionId: string;
+  tenantId: string;
+  status: "disconnected" | "needs_reconnection";
+  errorCode: string | null;
+}): Promise<boolean> {
+  const { data, error } = await client().rpc("sales_channel_disconnect", {
+    p_connection_id: params.connectionId,
+    p_tenant_id: params.tenantId,
+    p_status: params.status,
+    p_error_code: params.errorCode,
+  });
+  if (error) throw new SalesChannelDbError("disconnect", error.code ?? null, error.message ?? null);
+  return data === true;
+}
+
+export function createTokenStore(tenantId: string): TokenStore {
+  return {
+    async getCredentials(connectionId) {
+      const { data, error } = await client().rpc("sales_channel_get_credentials", { p_connection_id: connectionId });
+      if (error) throw new SalesChannelDbError("read credentials", error.code ?? null, error.message ?? null);
+      const row = firstRow<{ access_token: string | null; refresh_token: string | null; expires_at: string | null; refresh_expires_at: string | null }>(data);
+      if (!row?.access_token) return null;
+      const credentials: StoredCredentials = {
+        accessToken: row.access_token,
+        refreshToken: row.refresh_token ?? null,
+        expiresAt: toDate(row.expires_at),
+        refreshExpiresAt: toDate(row.refresh_expires_at),
+      };
+      return credentials;
+    },
+    async acquireRefreshLease(connectionId, marginSeconds, leaseSeconds): Promise<LeaseResult> {
+      const { data, error } = await client().rpc("sales_channel_acquire_refresh_lease", {
+        p_connection_id: connectionId,
+        p_margin_seconds: marginSeconds,
+        p_lease_seconds: leaseSeconds,
+      });
+      if (error) throw new SalesChannelDbError("acquire refresh lease", error.code ?? null, error.message ?? null);
+      const row = firstRow<{ claimed: boolean; reason: string; refresh_token: string | null }>(data);
+      if (row?.claimed) return { claimed: true, refreshToken: row.refresh_token ?? null };
+      const reason = row?.reason === "not_needed" || row?.reason === "already_refreshing" ? row.reason : "not_connected";
+      return { claimed: false, reason };
+    },
+    async releaseRefreshLease(connectionId) {
+      await client().rpc("sales_channel_release_refresh_lease", { p_connection_id: connectionId });
+    },
+    async storeRefreshedTokens(connectionId, tokens) {
+      const { data, error } = await client().rpc("sales_channel_store_refreshed_tokens", {
+        p_connection_id: connectionId,
+        p_access_token: tokens.accessToken,
+        p_refresh_token: tokens.refreshToken,
+        p_expires_at: tokens.expiresAt?.toISOString() ?? null,
+        p_refresh_expires_at: tokens.refreshExpiresAt?.toISOString() ?? null,
+      });
+      if (error) throw new SalesChannelDbError("store refreshed tokens", error.code ?? null, error.message ?? null);
+      return data === true;
+    },
+    async markNeedsReconnection(connectionId, errorCode) {
+      await disconnectSalesChannel({ connectionId, tenantId, status: "needs_reconnection", errorCode });
+    },
+  };
+}
+
+/** `connection` fixa a conta externa: pedidos de uma conta anterior da mesma loja nunca são reconsultados com o token da conta atual. */
+export function createSyncStore(connection: Pick<ConnectionRow, "external_account_id">): SyncStore {
+  return {
+    async startSync(params): Promise<StartSyncResult> {
+      const { data, error } = await client().rpc("sales_channel_start_sync", {
+        p_connection_id: params.connectionId,
+        p_trigger: params.trigger,
+        p_initial_from: params.initialFrom.toISOString(),
+        p_window_to: params.windowTo.toISOString(),
+        p_overlap_seconds: params.overlapSeconds,
+        p_stale_seconds: params.staleSeconds,
+      });
+      if (error) throw new SalesChannelDbError("start sync", error.code ?? null, error.message ?? null);
+      const row = firstRow<{ outcome: StartSyncResult["outcome"]; run_id: string | null; window_from: string | null; window_to: string | null; checkpoint: SyncCheckpoint | null }>(data);
+      if (!row) return { outcome: "not_connected", runId: null, window: null, checkpoint: {} };
+      const from = toDate(row.window_from);
+      const to = toDate(row.window_to);
+      return {
+        outcome: row.outcome,
+        runId: row.run_id,
+        window: from && to ? { from, to } : null,
+        checkpoint: row.checkpoint ?? {},
+      };
+    },
+    async checkpoint(runId, checkpoint, counters) {
+      const { data, error } = await client().rpc("sales_channel_checkpoint_sync", {
+        p_run_id: runId,
+        p_checkpoint: checkpoint,
+        p_inserted: counters.inserted,
+        p_updated: counters.updated,
+        p_unchanged: counters.unchanged,
+        p_pages: counters.pages,
+      });
+      if (error) throw new SalesChannelDbError("checkpoint sync", error.code ?? null, error.message ?? null);
+      return data === true;
+    },
+    async finish(runId, status, errorCode) {
+      const { data, error } = await client().rpc("sales_channel_finish_sync", { p_run_id: runId, p_status: status, p_error_code: errorCode });
+      if (error) throw new SalesChannelDbError("finish sync", error.code ?? null, error.message ?? null);
+      return data === true;
+    },
+    async upsertOrder(connectionId, order) {
+      const { data, error } = await client().rpc("sales_channel_upsert_order", { p_connection_id: connectionId, p_order: toUpsertPayload(order) });
+      if (error) throw new SalesChannelDbError("upsert order", error.code ?? null, error.message ?? null);
+      return data === "inserted" || data === "updated" ? data : "stale";
+    },
+    async listOrdersToRefresh(connectionId, params) {
+      const quoted = params.finalStatuses.map((s) => `"${s.replace(/"/g, "")}"`).join(",");
+      const { data, error } = await client()
+        .from("sales_channel_orders")
+        .select("external_order_id")
+        .eq("connection_id", connectionId)
+        .eq("external_account_id", connection.external_account_id)
+        .not("external_status", "in", `(${quoted})`)
+        .lt("last_synced_at", params.since.toISOString())
+        .gte("ordered_at", params.orderedAfter.toISOString())
+        .order("last_synced_at", { ascending: true })
+        .limit(params.limit);
+      if (error) throw new SalesChannelDbError("list orders to refresh", error.code ?? null, error.message ?? null);
+      return ((data as { external_order_id: string }[]) ?? []).map((r) => r.external_order_id);
+    },
+    async touchOrder(connectionId, externalOrderId) {
+      await client()
+        .from("sales_channel_orders")
+        .update({ last_synced_at: new Date().toISOString() })
+        .eq("connection_id", connectionId)
+        .eq("external_order_id", externalOrderId);
+    },
+  };
+}

@@ -1,0 +1,102 @@
+import "server-only";
+
+import { z } from "zod";
+
+import { channelFetchJson } from "../http";
+import { ChannelApiError } from "../types";
+import { MERCADO_LIVRE_API_BASE } from "./oauth";
+
+/**
+ * Leitura de usuário e pedidos do Mercado Livre. Somente GET.
+ * Fontes oficiais (lidas em 22/12/2026):
+ * - https://developers.mercadolivre.com.br/pt_br/gerenciamento-de-vendas
+ *   GET /orders/{id}; GET /orders/search?seller=…&order.date_last_updated.from=…
+ *   &order.date_last_updated.to=…&sort=date_asc|date_desc, paginação
+ *   offset/limit, resposta { results, paging: { total, offset, limit } }.
+ *   Pedidos guardados por até 12 meses; a busca do vendedor filtra
+ *   pedidos cancelados; filtros de data usam só até a hora.
+ * - https://developers.mercadolivre.com.br/pt_br/usuarios-e-aplicativos
+ *   GET /users/{id} com id, nickname, site_id.
+ * - https://developers.mercadolivre.com.br/pt_br/rate-limit-erro-429
+ *   backoff exponencial com jitter em 429.
+ */
+export const MERCADO_LIVRE_PAGE_SIZE = 50;
+
+function authHeaders(accessToken: string): Record<string, string> {
+  return { authorization: `Bearer ${accessToken}` };
+}
+
+const userSchema = z.object({
+  id: z.union([z.number(), z.string()]).transform(String),
+  nickname: z.string().nullish(),
+  site_id: z.string().nullish(),
+});
+
+export async function getMercadoLivreUser(accessToken: string, userId: string): Promise<{ id: string; nickname: string | null; siteId: string | null }> {
+  const { data } = await channelFetchJson({
+    channel: "mercadolivre",
+    operation: "get user",
+    url: `${MERCADO_LIVRE_API_BASE}/users/${encodeURIComponent(userId)}`,
+    headers: authHeaders(accessToken),
+  });
+  const parsed = userSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new ChannelApiError({ channel: "mercadolivre", status: 200, code: "INVALID_RESPONSE", message: "mercadolivre: unexpected user payload" });
+  }
+  return { id: parsed.data.id, nickname: parsed.data.nickname ?? null, siteId: parsed.data.site_id ?? null };
+}
+
+/** Formato de data do exemplo oficial: 2015-07-01T00:00:00.000-00:00 (UTC). */
+export function formatMercadoLivreDate(date: Date): string {
+  return date.toISOString().replace("Z", "-00:00");
+}
+
+const searchSchema = z.object({
+  results: z.array(z.unknown()).default([]),
+  paging: z.object({ total: z.number().int().nonnegative(), offset: z.number().int().nonnegative(), limit: z.number().int().positive() }),
+});
+
+export async function searchMercadoLivreOrders(params: {
+  accessToken: string;
+  sellerId: string;
+  updatedFrom: Date;
+  updatedTo: Date;
+  offset: number;
+  limit?: number;
+}): Promise<{ results: unknown[]; total: number; offset: number; limit: number }> {
+  const url = new URL(`${MERCADO_LIVRE_API_BASE}/orders/search`);
+  url.searchParams.set("seller", params.sellerId);
+  url.searchParams.set("order.date_last_updated.from", formatMercadoLivreDate(params.updatedFrom));
+  url.searchParams.set("order.date_last_updated.to", formatMercadoLivreDate(params.updatedTo));
+  url.searchParams.set("sort", "date_asc");
+  url.searchParams.set("offset", String(params.offset));
+  url.searchParams.set("limit", String(params.limit ?? MERCADO_LIVRE_PAGE_SIZE));
+
+  const { data } = await channelFetchJson({
+    channel: "mercadolivre",
+    operation: "search orders",
+    url: url.toString(),
+    headers: authHeaders(params.accessToken),
+  });
+  const parsed = searchSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new ChannelApiError({ channel: "mercadolivre", status: 200, code: "INVALID_RESPONSE", message: "mercadolivre: unexpected orders search payload" });
+  }
+  return { results: parsed.data.results, ...parsed.data.paging };
+}
+
+/** GET /orders/{id}. Devolve null quando o pedido não existe mais ou não pertence ao vendedor. */
+export async function getMercadoLivreOrder(accessToken: string, orderId: string): Promise<unknown | null> {
+  try {
+    const { data } = await channelFetchJson({
+      channel: "mercadolivre",
+      operation: "get order",
+      url: `${MERCADO_LIVRE_API_BASE}/orders/${encodeURIComponent(orderId)}`,
+      headers: authHeaders(accessToken),
+    });
+    return data;
+  } catch (err) {
+    if (err instanceof ChannelApiError && err.code === "NOT_FOUND") return null;
+    throw err;
+  }
+}
