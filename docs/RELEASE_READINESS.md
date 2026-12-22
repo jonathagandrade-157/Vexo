@@ -90,6 +90,19 @@ executado nas rodadas abaixo.
   Assinatura SaaS fora. Runbook [finance.md](runbooks/finance.md). Testes:
   `tests/integration/finance.test.ts` (5), `tests/unit/finance-schema.test.ts`
   e `tests/e2e/merchant-finance.spec.ts` (3 tamanhos de tela).
+- JON-190 — fiscal e exportações contábeis (migration `20261222300000_fiscal.sql`,
+  143 no total; branch `claude/erp-fiscal`): núcleo neutro de emissor com
+  **emissor simulado, sem valor fiscal**. NFC-e do balcão, NF-e do site, NF-e
+  de devolução ligada à original; número reservado uma vez; rejeição →
+  correção → reenvio com o mesmo número; resposta perdida → reconsulta sem
+  emissão duplicada; cancelamento justificado; contador com acesso restrito e
+  com prazo; exportação por competência; credencial só por referência.
+  Homologação real bloqueada por constraint até a decisão fiscal (UF,
+  operação, emissor) e o adaptador do emissor. Também corrige a rolagem
+  horizontal no celular dos formulários de Financeiro/Conciliação. Runbook
+  [fiscal.md](runbooks/fiscal.md). Testes: `tests/integration/fiscal.test.ts`
+  (5), `tests/unit/fiscal-flow.test.ts` e `tests/e2e/merchant-fiscal.spec.ts`
+  (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

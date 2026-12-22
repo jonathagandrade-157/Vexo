@@ -6,7 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { createTitleAction, importStatementAction, reprocessImportAction, resolveDifferenceAction, reverseSettlementAction, settleTitleAction } from "@/features/finance/finance-actions";
 import { formatCents, METHOD_LABELS } from "@/features/finance/finance-schema";
 
-const input = "rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface";
+const input = "w-full min-w-0 rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface";
 const primary = "rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-60";
 const secondary = "rounded-lg border border-outline-variant/50 px-3 py-2 font-label text-label-md text-on-surface hover:border-primary/50 disabled:opacity-60";
 
@@ -36,7 +36,7 @@ function today() {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex min-w-0 flex-col gap-1">
       <span className="font-label text-label-md text-on-surface">{label}</span>
       {children}
     </label>
