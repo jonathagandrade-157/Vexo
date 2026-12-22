@@ -187,3 +187,27 @@ export async function setStockSyncAction(input: { connectionId: string; enabled:
     message: parsed.data.enabled ? "Atualização de estoque ativada." : "Atualização de estoque pausada.",
   };
 }
+
+/**
+ * Liga/desliga o envio do estoque da VEXO para os anúncios vinculados do
+ * canal. Desligado por padrão; sem a variável de ambiente do servidor, a
+ * fila só acumula e nada é enviado.
+ */
+export async function setStockPublishAction(input: { connectionId: string; enabled: boolean }): Promise<ChannelStockActionResult<{ enabled: boolean }>> {
+  const parsed = stockSyncSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Dados inválidos." };
+  const ctx = await resolveContext({ requireBillingWrite: parsed.data.enabled });
+  if ("error" in ctx) return { ok: false, error: ctx.error };
+  const { error } = await ctx.supabase.rpc("sales_channel_set_stock_publish", {
+    p_tenant_id: ctx.tenantId,
+    p_connection_id: parsed.data.connectionId,
+    p_enabled: parsed.data.enabled,
+  });
+  if (error) return { ok: false, error: describeChannelStockError(error.message) };
+  revalidatePath("/painel/canais");
+  return {
+    ok: true,
+    data: { enabled: parsed.data.enabled },
+    message: parsed.data.enabled ? "Envio de estoque ao canal ligado." : "Envio de estoque ao canal desligado.",
+  };
+}

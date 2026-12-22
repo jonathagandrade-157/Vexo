@@ -5,6 +5,22 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
+
+- Criada a partir de `claude/tiktokshop-channel`. Migration
+  `20261222220000_channel_stock_publish.sql` (135ª): fila "último valor
+  vence" por anúncio vinculado, zeros primeiro, reenvio com espera e
+  bloqueio de recusas definitivas; opção por conexão, desligada.
+- Escrita em Mercado Livre (`available_quantity`, preservando variações),
+  Shopee (`update_stock`) e TikTok Shop (Update Inventory). Nada foi enviado
+  a nenhuma loja: só mocks e Postgres. Duas travas: variável
+  `SALES_CHANNEL_STOCK_PUBLISH=enabled` e opção do lojista por canal.
+- Testes: 13 unitários e 5 no Postgres (inclui venda no Mercado Livre
+  enfileirando o novo saldo para a Shopee); suítes completas verdes (1668
+  unitários, 815 de integração).
+- **Limite conhecido:** a API do TikTok Shop não aceita quantidade 0; o zero
+  fica bloqueado e visível no painel até uma decisão (desativar SKU).
+
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
 - Criada a partir de `claude/mercadolivre-webhook`. Migration

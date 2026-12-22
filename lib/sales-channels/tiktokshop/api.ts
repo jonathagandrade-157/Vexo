@@ -275,3 +275,33 @@ export async function getTikTokShopProduct(auth: TikTokShopAuth, productId: stri
     throw err;
   }
 }
+
+// ------------------------------------------------------- estoque (escrita)
+
+/** Limites de Update Inventory (lido em 22/12/2026): quantidade de 1 a 99.999. */
+export const TIKTOK_SHOP_MIN_QUANTITY = 1;
+export const TIKTOK_SHOP_MAX_QUANTITY = 99_999;
+
+/**
+ * POST /product/202309/products/{id}/inventory/update. Sem `warehouse_id`
+ * (opcional quando o SKU tem um único armazém); modo padrão, que mantém os
+ * armazéns já associados. Erros por SKU vêm em `data.errors` mesmo com
+ * code 0. Usado apenas pela distribuição de estoque (desligada por padrão).
+ */
+export async function updateTikTokShopInventory(
+  auth: TikTokShopAuth,
+  params: { productId: string; skuId: string; quantity: number },
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const data = await call<{ errors?: unknown }>(auth, {
+    method: "POST",
+    path: `/product/202309/products/${encodeURIComponent(params.productId)}/inventory/update`,
+    operation: "update inventory",
+    body: { skus: [{ id: params.skuId, inventory: [{ quantity: params.quantity }] }] },
+  });
+  const errors = Array.isArray(data.errors) ? data.errors : [];
+  if (errors.length === 0) return { ok: true };
+  const first = errors[0] as { detail?: { extra_errors?: Array<{ code?: unknown }> } };
+  const extra = first?.detail?.extra_errors?.[0]?.code;
+  // 12019022: SKU precisa de armazém válido (vários armazéns: exige escolher).
+  return { ok: false, reason: extra === 12019022 || extra === 12052097 ? "warehouse_required" : "sku_rejected" };
+}

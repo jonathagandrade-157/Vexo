@@ -140,3 +140,69 @@ export async function getMercadoLivreMissedFeeds(accessToken: string, appId: str
   const parsed = missedFeedsSchema.safeParse(data);
   return parsed.success ? parsed.data.messages : [];
 }
+
+// ------------------------------------------------------- estoque (escrita)
+
+const itemStockSchema = z.object({
+  id: z.string(),
+  status: z.string().nullish(),
+  shipping: z.object({ logistic_type: z.string().nullish() }).nullish(),
+  variations: z.array(z.object({ id: z.union([z.number(), z.string()]).transform(String) })).nullish(),
+});
+
+/**
+ * Atualiza `available_quantity` (Itens e Variações, lido em 22/12/2026).
+ * Sem multi-origem, o Mercado Livre replica o estoque para os anúncios do
+ * mesmo user_product. Regras de segurança:
+ * - Full (`logistic_type` fulfillment): estoque gerido pelo Mercado Livre,
+ *   não editável — bloqueado, nada é enviado;
+ * - variação: o PUT em /items com `variations` APAGA as variações omitidas,
+ *   então todas as variações existentes são reenviadas só com o `id`, e a
+ *   alterada leva `available_quantity`;
+ * - multi-origem (estoque por depósito) recusa o PUT: fica bloqueado.
+ * Usado apenas pela distribuição de estoque (desligada por padrão).
+ */
+export async function updateMercadoLivreStock(
+  accessToken: string,
+  params: { itemId: string; variationId: string | null; quantity: number },
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const { data } = await channelFetchJson({
+    channel: "mercadolivre",
+    operation: "get item",
+    url: `${MERCADO_LIVRE_API_BASE}/items/${encodeURIComponent(params.itemId)}?attributes=id,status,shipping,variations`,
+    headers: authHeaders(accessToken),
+  });
+  const item = itemStockSchema.safeParse(data);
+  if (!item.success) {
+    throw new ChannelApiError({ channel: "mercadolivre", status: 200, code: "INVALID_RESPONSE", message: "mercadolivre: unexpected item payload" });
+  }
+  if (item.data.shipping?.logistic_type === "fulfillment") return { ok: false, reason: "fulfillment_managed" };
+  const variations = item.data.variations ?? [];
+  if (variations.some((v) => !Number.isSafeInteger(Number(v.id)))) return { ok: false, reason: "invalid_id" };
+
+  let body: Record<string, unknown>;
+  if (params.variationId) {
+    if (!variations.some((v) => v.id === params.variationId)) return { ok: false, reason: "variation_not_found" };
+    body = {
+      variations: variations.map((v) => (v.id === params.variationId ? { id: Number(v.id), available_quantity: params.quantity } : { id: Number(v.id) })),
+    };
+  } else {
+    if (variations.length > 0) return { ok: false, reason: "variation_required" };
+    body = { available_quantity: params.quantity };
+  }
+
+  try {
+    await channelFetchJson({
+      channel: "mercadolivre",
+      operation: "update item stock",
+      url: `${MERCADO_LIVRE_API_BASE}/items/${encodeURIComponent(params.itemId)}`,
+      method: "PUT",
+      headers: { ...authHeaders(accessToken), "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (err instanceof ChannelApiError && err.code === "BAD_REQUEST") return { ok: false, reason: "item_rejected" };
+    throw err;
+  }
+  return { ok: true };
+}

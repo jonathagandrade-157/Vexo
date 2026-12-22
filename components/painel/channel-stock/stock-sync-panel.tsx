@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
-import { setStockSyncAction } from "@/features/sales-channels/stock-actions";
+import { setStockPublishAction, setStockSyncAction } from "@/features/sales-channels/stock-actions";
+import type { StockPublishView } from "@/features/sales-channels/stock-data";
 import type { SalesChannel } from "@/lib/sales-channels/types";
 
 export interface StockSyncPanelProps {
@@ -15,6 +16,10 @@ export interface StockSyncPanelProps {
   canManage: boolean;
   activations: { id: string; startedAt: string; startedByName: string | null; endedAt: string | null; endedByName: string | null }[];
   attention: { pending: number; review: number };
+  /** Envio do estoque da VEXO para o canal (desligado por padrão). */
+  publish?: StockPublishView | null;
+  /** O servidor tem a variável que libera os envios. */
+  publishAvailable?: boolean;
 }
 
 function formatDateTime(value: string | null): string {
@@ -27,7 +32,7 @@ function formatDateTime(value: string | null): string {
  * vendas do canal. Sem retroatividade: só vendas confirmadas no canal a
  * partir da ativação movimentam o saldo.
  */
-export function StockSyncPanel({ channel, connectionId, connected, canManage, activations, attention }: StockSyncPanelProps) {
+export function StockSyncPanel({ channel, connectionId, connected, canManage, activations, attention, publish, publishAvailable = false }: StockSyncPanelProps) {
   const router = useRouter();
   const label = CHANNEL_LABELS[channel];
   const titleId = `estoque-canal-titulo-${channel}`;
@@ -84,6 +89,53 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
       ) : (
         <p className="font-body text-body-sm text-on-surface-variant">Sua função pode ver esta configuração, mas não alterá-la.</p>
       )}
+
+      {publish ? (
+        <div className="flex flex-col gap-2 border-t border-surface-container-highest pt-4" data-testid="stock-publish">
+          <h3 className="font-label text-label-lg text-on-surface">Enviar o estoque da VEXO para o {label}</h3>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Quando ligado, cada mudança de saldo na VEXO (venda em qualquer canal, PDV, ajuste) atualiza a quantidade dos anúncios vinculados no {label}.
+            Sempre o valor mais recente; saldo zerado vai primeiro.
+          </p>
+          <p className="font-body text-body-md text-on-surface" data-state={publish.enabled ? "on" : "off"} data-testid="stock-publish-state" role="status">
+            {publish.enabled
+              ? publishAvailable
+                ? `Ligado · ${publish.pending} na fila · ${publish.confirmed} confirmado(s) · última confirmação ${formatDateTime(publish.lastConfirmedAt)}`
+                : `Ligado, aguardando a VEXO liberar os envios neste ambiente · ${publish.pending} na fila`
+              : "Desligado. Nenhuma quantidade é enviada ao canal."}
+          </p>
+          {publish.enabled && publish.blocked + publish.failed > 0 ? (
+            <p className="font-body text-body-sm text-amber-300" role="status">
+              {publish.blocked} anúncio(s) recusaram a atualização e {publish.failed} aguardam nova tentativa. O estoque desses anúncios pode estar
+              desatualizado no {label}.
+            </p>
+          ) : null}
+          {canManage ? (
+            <ConfirmDialog
+              confirmLabel={publish.enabled ? "Desligar" : "Ligar"}
+              description={
+                publish.enabled
+                  ? "A VEXO para de enviar quantidades a este canal. O que já foi enviado continua no canal."
+                  : `Confira os vínculos e o estoque da VEXO antes de ligar: a quantidade de cada anúncio vinculado no ${label} será substituída pelo saldo da VEXO.`
+              }
+              onConfirm={async () => {
+                const result = await setStockPublishAction({ connectionId, enabled: !publish.enabled });
+                return result.ok ? { status: "success" } : { status: "error", message: result.error };
+              }}
+              onConfirmed={() => router.refresh()}
+              title={publish.enabled ? "Desligar envio de estoque" : "Ligar envio de estoque"}
+              trigger={
+                <span
+                  aria-disabled={!publish.enabled && !connected}
+                  className="w-fit rounded-lg border border-outline-variant/50 px-5 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+                >
+                  {publish.enabled ? "Desligar envio de estoque" : "Ligar envio de estoque"}
+                </span>
+              }
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       {activations.length > 0 ? (
         <details className="font-body text-body-sm text-on-surface-variant">

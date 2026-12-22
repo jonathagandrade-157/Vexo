@@ -217,3 +217,42 @@ export async function getChannelOrderDetail(tenantId: string, orderId: string): 
     events: (eventsResult.data ?? []).map((e) => ({ kind: e.kind, createdAt: e.created_at, detail: (e.detail ?? {}) as Record<string, unknown> })),
   };
 }
+
+export interface StockPublishView {
+  enabled: boolean;
+  pending: number;
+  confirmed: number;
+  blocked: number;
+  failed: number;
+  lastConfirmedAt: string | null;
+}
+
+/** Estado da distribuição de estoque para o canal (contagens da fila, sem ids). */
+export async function getStockPublishView(connectionId: string): Promise<StockPublishView> {
+  const supabase = await createSupabaseServerClient();
+  const count = (statuses: string[]) =>
+    supabase.from("sales_channel_stock_publications").select("id", { count: "exact", head: true }).eq("connection_id", connectionId).in("status", statuses);
+  const [conn, pending, confirmed, blocked, failed, last] = await Promise.all([
+    supabase.from("sales_channel_connections").select("stock_publish_enabled").eq("id", connectionId).maybeSingle(),
+    count(["pending", "sending"]),
+    count(["confirmed"]),
+    count(["blocked"]),
+    count(["failed"]),
+    supabase
+      .from("sales_channel_stock_publications")
+      .select("confirmed_at")
+      .eq("connection_id", connectionId)
+      .not("confirmed_at", "is", null)
+      .order("confirmed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  return {
+    enabled: Boolean((conn.data as { stock_publish_enabled?: boolean } | null)?.stock_publish_enabled),
+    pending: pending.count ?? 0,
+    confirmed: confirmed.count ?? 0,
+    blocked: blocked.count ?? 0,
+    failed: failed.count ?? 0,
+    lastConfirmedAt: (last.data as { confirmed_at?: string } | null)?.confirmed_at ?? null,
+  };
+}

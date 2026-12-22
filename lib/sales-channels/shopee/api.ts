@@ -342,3 +342,46 @@ export async function confirmShopeeLostPushMessages(config: ShopeeAppConfig, las
   const name = shopeeErrorName(data);
   if (name) fail("confirm_lost_push", status, name);
 }
+
+// ------------------------------------------------------- estoque (escrita)
+
+/**
+ * v2.product.update_stock (lido em 22/12/2026): um item por chamada, até 50
+ * modelos; `model_id` 0 para item sem variação; atualiza só `seller_stock`.
+ * Falhas por modelo vêm em `failure_list` mesmo com a chamada aceita.
+ * Usado apenas pela distribuição de estoque (desligada por padrão).
+ */
+export async function updateShopeeStock(
+  auth: ShopeeShopAuth,
+  params: { itemId: string; modelId: string | null; stock: number },
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const path = "/api/v2/product/update_stock";
+  const timestamp = nowSeconds();
+  const url = new URL(`${SHOPEE_API_HOSTS[auth.environment]}${path}`);
+  url.searchParams.set("partner_id", auth.partnerId);
+  url.searchParams.set("timestamp", String(timestamp));
+  url.searchParams.set("access_token", auth.accessToken);
+  url.searchParams.set("shop_id", auth.shopId);
+  url.searchParams.set("sign", signShopeeShop({ ...auth, path, timestamp }));
+  const itemId = Number(params.itemId);
+  const modelId = params.modelId ? Number(params.modelId) : 0;
+  if (!Number.isSafeInteger(itemId) || !Number.isSafeInteger(modelId)) return { ok: false, reason: "invalid_id" };
+  const body = JSON.stringify({
+    item_id: itemId,
+    stock_list: [{ model_id: modelId, seller_stock: [{ stock: params.stock }] }],
+  });
+  const { status, data } = await channelFetchJson<ShopeeEnvelope & { response?: { failure_list?: unknown } }>({
+    channel: "shopee",
+    operation: "update stock",
+    url: url.toString(),
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+    classifyError: (httpStatus, payload) => classifyShopeeError(shopeeErrorName(payload), httpStatus),
+  });
+  const name = shopeeErrorName(data);
+  if (name) fail("update stock", status, name);
+  const failures = Array.isArray(data?.response?.failure_list) ? data.response.failure_list : [];
+  if (failures.length > 0) return { ok: false, reason: "model_rejected" };
+  return { ok: true };
+}

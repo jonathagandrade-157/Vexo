@@ -328,3 +328,43 @@ export async function setCatalogCursor(connectionId: string, cursor: string | nu
   const { error } = await client().rpc("sales_channel_set_catalog_cursor", { p_connection_id: connectionId, p_cursor: cursor });
   if (error) throw new SalesChannelDbError("set catalog cursor", error.code ?? null, error.message ?? null);
 }
+
+export async function getConnectionById(connectionId: string): Promise<ConnectionRow | null> {
+  const { data, error } = await client()
+    .from("sales_channel_connections")
+    .select("id, tenant_id, channel, status, external_account_id")
+    .eq("id", connectionId)
+    .maybeSingle();
+  if (error) throw new SalesChannelDbError("load connection", error.code ?? null, error.message ?? null);
+  return (data as ConnectionRow | null) ?? null;
+}
+
+// ------------------------------------------- distribuição de estoque (fila)
+
+export interface StockPublicationJob {
+  id: string;
+  connection_id: string;
+  channel: SalesChannel;
+  external_item_id: string;
+  external_variation_id: string;
+  desired_quantity: number;
+  attempts: number;
+}
+
+export type StockPublicationOutcome = "confirmed" | "retry" | "blocked";
+
+export async function claimStockPublications(limit: number): Promise<StockPublicationJob[]> {
+  const { data, error } = await client().rpc("sales_channel_claim_stock_publications", { p_limit: limit });
+  if (error) throw new SalesChannelDbError("claim stock publications", error.code ?? null, error.message ?? null);
+  return (data as StockPublicationJob[] | null) ?? [];
+}
+
+export async function finishStockPublication(id: string, sentQuantity: number, outcome: StockPublicationOutcome, errorCode: string | null): Promise<void> {
+  const { error } = await client().rpc("sales_channel_finish_stock_publication", {
+    p_id: id,
+    p_sent_quantity: sentQuantity,
+    p_outcome: outcome,
+    p_error_code: errorCode,
+  });
+  if (error) throw new SalesChannelDbError("finish stock publication", error.code ?? null, error.message ?? null);
+}

@@ -11,7 +11,7 @@ export interface ChannelRequest {
   /** Nome curto da operação, usado na mensagem de erro (nunca a URL com parâmetros). */
   operation: string;
   url: string;
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   headers?: Record<string, string>;
   body?: string;
   timeoutMs?: number;

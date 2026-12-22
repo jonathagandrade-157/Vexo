@@ -95,7 +95,9 @@ Só nomes; os valores ficam no cofre da Vercel, nunca no repositório:
 - `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY` e `SHOPEE_ENVIRONMENT`
   (`sandbox`, padrão, ou `production` só depois do Go-Live);
 - `TIKTOK_SHOP_APP_KEY`, `TIKTOK_SHOP_APP_SECRET`, `TIKTOK_SHOP_SERVICE_ID`
-  (o `state` usa a mesma `OAUTH_STATE_SECRET`, com chave derivada do canal).
+  (o `state` usa a mesma `OAUTH_STATE_SECRET`, com chave derivada do canal);
+- `SALES_CHANNEL_STOCK_PUBLISH=enabled` libera a distribuição de estoque aos
+  canais (ausente = desligada; ver abaixo).
 
 Sem as variáveis de um canal, o card dele mostra "Indisponível neste
 ambiente" e o cron pula o canal; sem nenhum canal configurado, responde
@@ -478,10 +480,44 @@ Mercado Livre continua em leitura.
   `select * from pg_publication_tables where tablename = 'live_signals';`
 - `prune_live_signals()` roda no cron de reconciliação (15 min).
 
-### Próxima etapa: distribuir o estoque aos canais
+### Distribuição do estoque aos canais (JON-178) — desligada por padrão
 
-Publicar saldo nos anúncios (JON-178) continua fora desta entrega. Ver o
-exemplo abaixo e [pdv-balcao.md](pdv-balcao.md).
+Migration `20261222220000_channel_stock_publish.sql`. Código pronto e
+testado, **sem nenhuma escrita em loja real até agora**. Duas travas
+independentes:
+
+1. ambiente: `SALES_CHANNEL_STOCK_PUBLISH=enabled` no servidor (sem ela o
+   worker nem lê a fila);
+2. conexão: "Ligar envio de estoque" no painel de cada canal (desligado por
+   padrão; exige `sales_channels.manage`; auditado).
+
+Funcionamento:
+
+- toda mudança de `product_inventory.stock_quantity` (venda em qualquer
+  canal, checkout, PDV, ajuste) grava o **valor absoluto** em
+  `sales_channel_stock_publications`, uma linha por anúncio/variação
+  vinculado em conexões ligadas. Sem conexão ligada na loja, o gatilho não
+  toca na fila;
+- o cron `sync-sales-channels` reserva lotes (`for update skip locked`),
+  **zeros primeiro**, e envia o valor mais recente. Se o saldo mudou durante
+  o envio, a linha volta para a fila; falhas transitórias esperam de 1 min a
+  1 h; recusas definitivas ficam "bloqueadas" até a próxima mudança;
+- ligar a opção publica o saldo atual de todos os anúncios vinculados; novo
+  vínculo publica o saldo daquele item.
+
+Escrita por canal (documentação oficial lida em 22/12/2026):
+
+| Canal | Chamada | Limites e cuidados |
+| --- | --- | --- |
+| Mercado Livre | `PUT /items/{id}` com `available_quantity` | Variação: reenvia **todas** as variações com `id` (as omitidas seriam apagadas) e só a alvo leva a quantidade. Full (`fulfillment`) não é editável: bloqueado. Multi-origem (`seller_warehouse`, `x-version`) não suportado: a recusa fica bloqueada. |
+| Shopee | `POST /api/v2/product/update_stock` | Um item por chamada; `model_id` 0 sem variação; só `seller_stock`, sem `location_id` (lojas com vários armazéns: recusa vira bloqueio). Falha por modelo em `failure_list`. Precisa da permissão de produto no app. |
+| TikTok Shop | `POST /product/202309/products/{id}/inventory/update` | Quantidade de **1 a 99.999**: **zerar não é aceito** pela API; o saldo zero fica bloqueado (`zero_not_supported`) e precisa de ação do lojista no canal (desativar o SKU). Vários armazéns: bloqueado (`warehouse_required`). Erros por SKU em `data.errors`. |
+
+Pendente antes de ligar em produção: permissões de escrita nos apps
+(Shopee: produto; TikTok: `seller.product.basic` com escrita de estoque;
+Mercado Livre: escrita de anúncios), teste com loja/anúncio de teste em cada
+canal e decisão sobre o zero no TikTok Shop. Ver o exemplo abaixo e
+[pdv-balcao.md](pdv-balcao.md).
 
 ### Exemplo: camiseta preta M nos três canais
 
@@ -562,4 +598,8 @@ novo envio de quantidade é enfileirado.
 - https://partner.tiktokshop.com/docv2/page/search-products-202502
 - https://partner.tiktokshop.com/docv2/page/get-product-202309
 - https://partner.tiktokshop.com/docv2/page/tts-webhooks-overview
+- https://partner.tiktokshop.com/docv2/page/update-inventory-202309
+- Shopee: `v2.product.update_stock` (Open Platform, API v2)
+- Mercado Livre: https://developers.mercadolivre.com.br/pt_br/variacoes e
+  https://developers.mercadolivre.com.br/pt_br/estoque-distribuido
 - https://partner.tiktokshop.com/docv2/page/regions-and-languages

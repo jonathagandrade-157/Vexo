@@ -7,6 +7,7 @@ import { recoverMercadoLivreMissedFeeds } from "@/lib/sales-channels/mercadolivr
 import { listConnectionsToSync, type ConnectionRow } from "@/lib/sales-channels/repository";
 import { SYNCABLE_CHANNELS, syncSalesChannelConnection } from "@/lib/sales-channels/service";
 import { recoverShopeeLostPushes } from "@/lib/sales-channels/shopee/push";
+import { isStockPublishEnabled, runStockPublish } from "@/lib/sales-channels/stock-publish";
 
 export const maxDuration = 60;
 
@@ -86,5 +87,17 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.json(summary);
+  // Distribuição de estoque (desligada por padrão): só com
+  // SALES_CHANNEL_STOCK_PUBLISH=enabled e conexões com a opção ligada.
+  let stockPublish: { claimed: number; confirmed: number; retry: number; blocked: number } | null = null;
+  if (isStockPublishEnabled() && Date.now() < runDeadline - 5_000) {
+    try {
+      const result = await runStockPublish(runDeadline);
+      stockPublish = { claimed: result.claimed, confirmed: result.confirmed, retry: result.retry, blocked: result.blocked };
+    } catch {
+      // A fila continua; a próxima execução tenta de novo.
+    }
+  }
+
+  return NextResponse.json(stockPublish ? { ...summary, stockPublish } : summary);
 }
