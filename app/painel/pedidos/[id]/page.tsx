@@ -9,6 +9,8 @@ import { OrderStatusForm } from "@/components/painel/order-status-form";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PaymentStatusBadge } from "@/components/painel/payment-status-badge";
 import { getStoreAddress } from "@/features/checkout/store-address";
+import { getOrderPackages } from "@/features/fulfillment/fulfillment-data";
+import { FULFILLMENT_STATUS_LABELS, METHOD_LABELS, ORDER_HISTORY_LABELS, PACKAGE_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getCustomerWhatsappLink } from "@/features/orders/customer-whatsapp-link";
 import { getOrderDetail } from "@/features/orders/data";
@@ -31,6 +33,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   ORDER_CREATED: "Pedido criado",
   ORDER_STATUS_CHANGED: "Status alterado",
   ORDER_PAYMENT_CONFIRMED: "Pagamento confirmado",
+  ...ORDER_HISTORY_LABELS,
 };
 
 /**
@@ -101,6 +104,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   // nunca reconstruído a partir da configuração atual da loja.
   const isPickupOrder = order.shipping_provider === "pickup";
   const storeAddress = isPickupOrder ? await getStoreAddress(tenant.id) : null;
+  const shipment = await getOrderPackages(tenant.id, id);
 
   return (
     <div className="mx-auto flex max-w-[960px] flex-col gap-8">
@@ -237,6 +241,25 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
             </dl>
           </section>
 
+          {shipment ? (
+            <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6" data-testid="order-fulfillment">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-headline text-headline-sm text-on-surface">Expedição · {FULFILLMENT_STATUS_LABELS[shipment.status]}</h2>
+                <Link className="font-label text-label-md text-primary hover:underline" href={`/painel/expedicao/${shipment.id}`}>
+                  Abrir expedição
+                </Link>
+              </div>
+              <ul className="flex flex-col gap-1">
+                {shipment.packages.map((p) => (
+                  <li className="font-body text-body-sm text-on-surface" key={p.number}>
+                    Volume {p.number} · {METHOD_LABELS[p.method]} · {PACKAGE_STATUS_LABELS[p.status]}
+                    {p.tracking_code ? ` · ${p.carrier ?? ""} ${p.tracking_code}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
             <h2 className="mb-4 font-headline text-headline-sm text-on-surface">Histórico</h2>
             {order.history.length === 0 ? (
@@ -252,6 +275,13 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                     <span className="font-body text-body-sm text-on-surface-variant">
                       {new Date(entry.created_at).toLocaleString("pt-BR")}
                     </span>
+                    {entry.after && typeof entry.after.package === "number" ? (
+                      <span className="font-body text-body-sm text-on-surface-variant">
+                        Volume {entry.after.package}
+                        {typeof entry.after.tracking_code === "string" ? ` · ${entry.after.carrier ?? ""} ${entry.after.tracking_code}` : ""}
+                        {typeof entry.after.person === "string" ? ` · retirado por ${entry.after.person}` : ""}
+                      </span>
+                    ) : null}
                     {entry.after && typeof entry.after.note === "string" ? (
                       <span className="font-body text-body-sm text-on-surface-variant">Nota: {entry.after.note}</span>
                     ) : null}

@@ -16,7 +16,7 @@ foi homologado de verdade**: faltam acessos externos listados abaixo.
 | Item | Nome / onde | Responsável | Situação |
 | --- | --- | --- | --- |
 | Ambiente isolado com URL HTTPS fixa | Preview/homologação na Vercel com alias estável; `NEXT_PUBLIC_SITE_URL` igual ao alias | Titular da conta Vercel | Pendente |
-| Banco isolado (não produção) com as migrations 133–143 | Projeto/branch Supabase de homologação | Titular da conta Supabase | Pendente |
+| Banco isolado (não produção) com as migrations 133–144 | Projeto/branch Supabase de homologação | Titular da conta Supabase | Pendente |
 | Segredo do estado OAuth | `OAUTH_STATE_SECRET` | Titular / operação | Pendente no ambiente de homologação |
 | Segredo do cron | `CRON_SECRET` | Titular / operação | Já existe em produção; criar outro na homologação |
 | Travas desligadas por padrão | `SALES_CHANNEL_STOCK_PUBLISH`, `SALES_CHANNEL_LISTING_IMPORT` | Operação | Ligar só na homologação, depois da etapa de leitura |
@@ -78,7 +78,7 @@ capturas de tela sem dados pessoais.
 
 ## Ações manuais pendentes (titular das contas)
 
-1. Criar o ambiente de homologação com URL fixa e banco isolado; aplicar as migrations 133–143 **somente nele**.
+1. Criar o ambiente de homologação com URL fixa e banco isolado; aplicar as migrations 133–144 **somente nele**.
 2. Mercado Livre: cadastrar a redirect URI e a URL de notificação da homologação, criar vendedor e comprador de teste e salvar as credenciais no cofre da homologação.
 3. Shopee: criar o app e a loja de teste no sandbox, cadastrar o redirect e o push e salvar o partner id e a key no cofre.
 4. TikTok Shop: liberar o app para o Brasil com os escopos acima, criar a loja de teste, cadastrar o redirect e o webhook e salvar app key, secret e service id no cofre.

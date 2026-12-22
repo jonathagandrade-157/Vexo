@@ -103,6 +103,21 @@ executado nas rodadas abaixo.
   [fiscal.md](runbooks/fiscal.md). Testes: `tests/integration/fiscal.test.ts`
   (5), `tests/unit/fiscal-flow.test.ts` e `tests/e2e/merchant-fiscal.spec.ts`
   (3 tamanhos de tela).
+- JON-191 — expedição, entrega parcial e retirada na loja (migration
+  `20261222310000_fulfillment.sql`, 144 no total; branch `claude/erp-fulfillment`):
+  fila por pedido e canal (site e marketplaces), separação por variação com
+  leitura de código de barras ou SKU (código fora do pedido e unidade a mais
+  viram erro visível e registrado), volumes de envio (conferência, etiqueta com
+  transportadora e rastreio, despacho, entrega) e de retirada (código de 6
+  dígitos, quem retirou). Toda confirmação é idempotente: repetir não despacha
+  nem baixa duas vezes. A expedição consome a reserva feita na venda (não baixa
+  estoque de novo); pedido com volume que já saiu não pode mais ser cancelado.
+  O pedido do site anda sozinho (Em preparo → Enviado → Entregue) e o histórico
+  mostra cada volume. Sem integração com transportadora: o rastreio vem da
+  etiqueta comprada fora. Runbook [fulfillment.md](runbooks/fulfillment.md).
+  Testes: `tests/integration/fulfillment.test.ts` (6),
+  `tests/unit/fulfillment-schema.test.ts` e
+  `tests/e2e/merchant-fulfillment.spec.ts` (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

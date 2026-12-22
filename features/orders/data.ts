@@ -243,7 +243,17 @@ export async function getOrderDetail(tenantId: string, orderId: string): Promise
       .eq("tenant_id", tenantId)
       .eq("resource_type", "order")
       .eq("resource_id", orderId)
-      .in("action", ["ORDER_CREATED", "ORDER_STATUS_CHANGED", "ORDER_PAYMENT_CONFIRMED"])
+      .in("action", [
+        "ORDER_CREATED",
+        "ORDER_STATUS_CHANGED",
+        "ORDER_PAYMENT_CONFIRMED",
+        "FULFILLMENT_OPENED",
+        "FULFILLMENT_PACKED",
+        "FULFILLMENT_SHIPPED",
+        "FULFILLMENT_READY_FOR_PICKUP",
+        "FULFILLMENT_PICKED_UP",
+        "FULFILLMENT_DELIVERED",
+      ])
       .order("created_at", { ascending: true }),
   ]);
 

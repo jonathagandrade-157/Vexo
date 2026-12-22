@@ -39,6 +39,7 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   { href: "/painel/canais", label: "Canais de venda", icon: "storefront", implemented: true, requiresPermission: "sales_channels.view" },
   { href: "/painel/pdv", label: "PDV de balcão", icon: "point_of_sale", implemented: true, requiresPermission: "pos.operate" },
   { href: "/painel/compras", label: "Compras", icon: "move_to_inbox", implemented: true, requiresPermission: "purchases.view" },
+  { href: "/painel/expedicao", label: "Expedição", icon: "local_shipping", implemented: true, requiresPermission: "fulfillment.operate" },
   { href: "/painel/estoque", label: "Estoque", icon: "warehouse", implemented: true, requiresPermission: "inventory.view" },
   { href: "/painel/financeiro", label: "Financeiro", icon: "account_balance", implemented: true, requiresPermission: "finance.view" },
   { href: "/painel/fiscal", label: "Fiscal", icon: "receipt_long", implemented: true, requiresPermission: "fiscal.view" },
