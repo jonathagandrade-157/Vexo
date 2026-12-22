@@ -64,6 +64,14 @@ executado nas rodadas abaixo.
   e `tests/e2e/merchant-purchases.spec.ts` (3 tamanhos de tela). Também
   corrige a corrida do formulário de produto que às vezes não levava à
   edição depois de "Produto salvo".
+- JON-187 — inventário (migration `20261222270000_inventory_control.sql`, 140
+  no total; branch `claude/erp-inventory`): físico por depósito, reservas,
+  disponível (= o que os canais publicam), contagem por código com revisão,
+  perdas, avarias e transferências idempotentes, cada movimento explicado.
+  Runbook [inventory.md](runbooks/inventory.md). Testes:
+  `tests/integration/inventory-control.test.ts` (5, inclui contagem
+  concorrente com venda), `tests/unit/inventory-schema.test.ts` e
+  `tests/e2e/merchant-inventory.spec.ts` (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

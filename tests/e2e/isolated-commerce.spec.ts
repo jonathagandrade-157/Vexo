@@ -439,7 +439,8 @@ test.describe("comércio com Supabase descartável", () => {
     await page.getByRole("button", { name: /gerar 3 variantes/i }).click();
     await expect(page.getByText("3 combinação(ões) gerada(s).", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
-    await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
+    // Cria o produto e depois persiste opções, valores e 3 variações em ações sequenciais antes de navegar.
+    await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/, { timeout: 15_000 });
     const productId = new URL(page.url()).pathname.split("/")[3]!;
     const variants = await query("select id, tenant_id, price from public.product_variants where product_id = $1", [productId]);
     expect(variants.rows).toHaveLength(3);

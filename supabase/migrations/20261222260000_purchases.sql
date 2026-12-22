@@ -517,6 +517,7 @@ begin
     if v_line.rcv > 0 then
       v_inv_id := private.purchase_inventory_row(p_tenant_id, v_line.product_id, v_line.variant_id);
       select id, stock_quantity, average_cost_cents into v_inv from public.product_inventory where id = v_inv_id;
+      perform set_config('vexo.inventory_reason', 'purchase_receipt', true);
       update public.product_inventory
          set stock_quantity = stock_quantity + v_line.rcv,
              average_cost_cents = round(
@@ -530,6 +531,7 @@ begin
     end if;
   end loop;
 
+  perform set_config('vexo.inventory_reason', '', true);
   update public.purchase_receipts set total_cents = v_total where id = v_receipt_id;
   perform private.purchase_emit_payables(v_receipt_id, v_total, 'purchase_receipt');
   v_status := private.purchase_refresh_status(p_order_id);
@@ -599,6 +601,7 @@ begin
     update public.purchase_order_items set quantity_returned = quantity_returned + v_line.qty where id = v_line.id;
     insert into public.purchase_receipt_items (tenant_id, receipt_id, purchase_order_item_id, quantity_returned, unit_landed_cost_cents, reason)
     values (p_tenant_id, v_receipt_id, v_line.id, v_line.qty, v_line.unit_cost_cents, v_line.why);
+    perform set_config('vexo.inventory_reason', 'purchase_return', true);
     update public.product_inventory set stock_quantity = stock_quantity - v_line.qty where id = v_inv.id;
     insert into public.inventory_movements (tenant_id, inventory_id, product_id, variant_id, delta, balance_after, reason, reference_type, reference_id, unit_cost_cents, actor_id)
     values (p_tenant_id, v_inv.id, v_line.product_id, v_line.variant_id, -v_line.qty, v_inv.stock_quantity - v_line.qty, 'purchase_return',
@@ -606,6 +609,7 @@ begin
     v_total := v_total + v_line.qty::bigint * v_line.unit_cost_cents;
   end loop;
 
+  perform set_config('vexo.inventory_reason', '', true);
   update public.purchase_receipts set total_cents = -v_total where id = v_receipt_id;
   -- Crédito com o fornecedor (valor negativo) na mesma condição.
   perform private.purchase_emit_payables(v_receipt_id, -v_total, 'purchase_return');

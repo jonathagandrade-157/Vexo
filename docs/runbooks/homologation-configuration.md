@@ -13,7 +13,7 @@ Para liberar a hospedada, o proprietário escolhe uma opção e cria o projeto
    `vexo-homologacao` (us-east-1) na organização "Vexo"; ou
 2. outra organização/conta gratuita exclusiva para homologação.
 
-Depois: aplicar as 139 migrations com `supabase db push` vinculado **somente**
+Depois: aplicar as 140 migrations com `supabase db push` vinculado **somente**
 ao projeto novo; configurar Auth (Site URL/redirects só da homologação, SMTP
 de teste), e na Vercel as variáveis de Preview do projeto novo conforme
 [credentials-and-payments.md](credentials-and-payments.md) (Passos A e B).

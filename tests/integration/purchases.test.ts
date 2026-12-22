@@ -203,7 +203,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Compras e recebimento parci
     // Histórico de movimentos do estoque central: 18 e depois 2 para a M.
     const { rows: moves } = await withSuperuser((c) =>
       c.query<{ delta: number; balance_after: number; location_label: string }>(
-        "select delta, balance_after, location_label from public.inventory_movements where variant_id = $1 order by created_at",
+        "select delta, balance_after, location_label from public.inventory_movements where variant_id = $1 and reason like 'purchase%' order by created_at",
         [shirtM],
       ),
     );
