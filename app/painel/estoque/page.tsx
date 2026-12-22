@@ -39,6 +39,9 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
           <strong>Físico</strong> é o que está nos depósitos. <strong>Reservado</strong> está separado e fora da venda. <strong>Disponível</strong> = físico − reservado: é o número que o site, o
           PDV e os canais de venda mostram.
         </p>
+        <Link className="mt-3 inline-flex w-fit font-label text-label-md text-primary underline" data-testid="inventory-serials-link" href="/painel/estoque/series">
+          Números de série e garantia
+        </Link>
       </div>
 
       <section className="flex flex-col gap-3">

@@ -104,6 +104,18 @@ export async function searchPosCatalogAction(input: { query: string }): Promise<
   if (error) return { status: "error", message: describePosError(error.message) };
 
   const rows = (data ?? []) as RawCatalogRow[];
+  // JON-196: quais produtos exigem número de série na venda.
+  const productIds = [...new Set(rows.map((row) => row.product_id))];
+  const tracked = new Set<string>();
+  if (productIds.length > 0) {
+    const { data: settings } = await context.supabase
+      .from("product_serial_settings")
+      .select("product_id")
+      .eq("tenant_id", context.tenantId)
+      .eq("track_serial", true)
+      .in("product_id", productIds);
+    for (const row of (settings ?? []) as Array<{ product_id: string }>) tracked.add(row.product_id);
+  }
   return {
     status: "success",
     data: rows.map((row) => ({
@@ -116,6 +128,7 @@ export async function searchPosCatalogAction(input: { query: string }): Promise<
       unitPriceCents: toCents(row.unit_price),
       stockQuantity: row.stock_quantity,
       exactMatch: row.exact_match === true,
+      trackSerial: tracked.has(row.product_id),
     })),
   };
 }
@@ -145,7 +158,12 @@ export async function finalizePosSaleAction(input: unknown): Promise<PosActionRe
   const sale = parsed.data;
   // JON-194: a versão estendida baixa no depósito da filial do caixa e
   // registra cliente, vendedor e retirada em outra filial.
-  const { data, error } = await context.supabase.rpc("pos_finalize_sale_ext", {
+  const serials = sale.serials ?? [];
+  // JON-196: com números de série, venda e vínculo das unidades na mesma transação.
+  const { data, error } = await context.supabase.rpc(serials.length > 0 ? "pos_finalize_sale_serial" : "pos_finalize_sale_ext", {
+    ...(serials.length > 0
+      ? { p_serials: serials.map((entry) => ({ product_id: entry.productId, variant_id: entry.variantId, serials: entry.serials })) }
+      : {}),
     p_tenant_id: context.tenantId,
     p_cash_session_id: sale.cashSessionId,
     p_idempotency_key: sale.idempotencyKey,

@@ -189,6 +189,18 @@ executado nas rodadas abaixo.
   [pilot-rehearsal.md](runbooks/pilot-rehearsal.md): A **GO** para piloto
   acompanhado após release e JON-150; B **NO-GO** com ERP real até haver conta
   de teste e adaptador homologado.
+- JON-196 — extensões por segmento (branch `claude/erp-serials`). Migration
+  `20261222350000_serials_warranty.sql`, 148 no total. Eletrônicos
+  implementado: produto com número de série e garantia em meses, entrada das
+  séries limitada ao estoque físico, venda no PDV com a série na mesma
+  transação, pendências do site, consulta pela série com histórico, garantia
+  (abrir, diagnosticar, reparar, trocar dentro do prazo ou recusar com
+  motivo) e devolução ao fornecedor. Telas em Estoque → Números de série.
+  Mercado (peso/lote) e móveis (encomenda/entrega agendada) ficam com roteiro,
+  impacto no núcleo e issues em
+  [segment-extensions.md](runbooks/segment-extensions.md). Também tirou três
+  testes de integração instáveis por disputa entre arquivos paralelos (fila
+  global de publicação nos canais e contagem global do vault).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

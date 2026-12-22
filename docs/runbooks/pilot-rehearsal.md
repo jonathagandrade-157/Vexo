@@ -88,7 +88,7 @@ Registradas sem prometer funcionalidade em desenvolvimento.
 
 | Item | Decisão | Condição |
 | --- | --- | --- |
-| Perfil A — VEXO como ERP | **GO para piloto acompanhado**, depois do release | migrations 133–147 aplicadas em homologação e produção com autorização; JON-150 aprovada; repasse resolvido à mão no início |
+| Perfil A — VEXO como ERP | **GO para piloto acompanhado**, depois do release | migrations 133–148 aplicadas em homologação e produção com autorização; JON-150 aprovada; repasse resolvido à mão no início |
 | Perfil B — ERP externo | **NO-GO com ERP real**; GO só para ensaio | conta de teste de um ERP real, adaptador homologado, cron agendado e custo inicial informado |
 | Mercado Livre, Shopee, TikTok Shop | **NO-GO para uso real** | homologação por canal (JON-181) em contas de teste |
 | Fiscal | **NO-GO** | decisão fiscal e emissor homologado (`fiscal.md`) |

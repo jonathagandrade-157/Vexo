@@ -18,13 +18,24 @@ const VARIANT = "77777777-7777-4777-8777-777777777777";
 
 type RpcHandler = (fn: string, args: Record<string, unknown>) => { data: unknown; error?: { message: string } | null };
 
+/** product_serial_settings: produtos que exigem número de série (JON-196). */
+let trackedProducts: string[] = [];
+
 function signedIn(permissions: string[], handler: RpcHandler = () => ({ data: null })) {
   vi.mocked(resolveActiveTenantForUser).mockResolvedValue({ tenant: { id: TENANT_A, onboarding_completed_at: "2026-01-01" } } as never);
   const rpc = vi.fn((fn: string, args: Record<string, unknown>) => {
     if (fn === "has_permission") return Promise.resolve({ data: args.p_tenant_id === TENANT_A && permissions.includes(args.p_permission_key as string) });
     return Promise.resolve({ error: null, ...handler(fn, args) });
   });
-  vi.mocked(createSupabaseServerClient).mockResolvedValue({ rpc } as never);
+  const from = vi.fn(() => {
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      in: (_column: string, ids: string[]) => Promise.resolve({ data: trackedProducts.filter((id) => ids.includes(id)).map((product_id) => ({ product_id })), error: null }),
+    };
+    return chain;
+  });
+  vi.mocked(createSupabaseServerClient).mockResolvedValue({ rpc, from } as never);
   return rpc;
 }
 
@@ -155,7 +166,28 @@ describe("Server Actions do PDV", () => {
     const result = await searchPosCatalogAction({ query: "CAM" });
     expect(result).toEqual({
       status: "success",
-      data: [{ productId: PRODUCT, variantId: VARIANT, productName: "Camiseta", variantLabel: "Preta / M", sku: "CAM", barcode: null, unitPriceCents: 5000, stockQuantity: 9, exactMatch: true }],
+      data: [{ productId: PRODUCT, variantId: VARIANT, productName: "Camiseta", variantLabel: "Preta / M", sku: "CAM", barcode: null, unitPriceCents: 5000, stockQuantity: 9, exactMatch: true, trackSerial: false }],
     });
+    trackedProducts = [PRODUCT];
+    expect(await searchPosCatalogAction({ query: "CAM" })).toMatchObject({ status: "success", data: [{ trackSerial: true }] });
+    trackedProducts = [];
+  });
+
+  it("venda com número de série usa a função atômica e traduz série indisponível", async () => {
+    const rpc = signedIn(["pos.operate"], (fn) =>
+      fn === "pos_finalize_sale_serial"
+        ? { data: { saleId: "s1", saleNumber: "PDV000001", total: 80, paymentMethod: "cash", receivedAmount: 100, changeAmount: 20, replayed: false } }
+        : { data: null },
+    );
+    const result = await finalizePosSaleAction({ ...sale, serials: [{ productId: PRODUCT, variantId: VARIANT, serials: ["SN-001"] }] });
+    expect(result.status).toBe("success");
+    expect(rpc).toHaveBeenCalledWith("pos_finalize_sale_serial", expect.objectContaining({ p_serials: [{ product_id: PRODUCT, variant_id: VARIANT, serials: ["SN-001"] }] }));
+
+    signedIn(["pos.operate"], () => ({ data: null, error: { message: "serial number not available: SN-001" } }));
+    expect(await finalizePosSaleAction({ ...sale, serials: [{ productId: PRODUCT, variantId: VARIANT, serials: ["SN-001"] }] })).toEqual({
+      status: "error",
+      message: "O número de série SN-001 já foi vendido ou não está em estoque.",
+    });
+    expect((await finalizePosSaleAction({ ...sale, serials: [{ productId: PRODUCT, variantId: VARIANT, serials: ["x"] }] })).status).toBe("error"); // série curta
   });
 });

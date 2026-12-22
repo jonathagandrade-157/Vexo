@@ -262,13 +262,23 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Ensaio dos pilotos: VEXO co
 
   /** Simula o worker de publicação: só as linhas desta conexão, canal responde bem. */
   async function deliverPublications(conn: Conn) {
-    const { rows } = await service<{ id: string; claim_token: string; connection_id: string; desired_quantity: number }>("select * from public.sales_channel_claim_stock_publications(200)");
-    for (const r of rows) {
-      if (r.connection_id !== conn.connectionId) {
-        await service("update public.sales_channel_stock_publications set status = 'pending', claimed_at = null where id = $1", [r.id]);
-        continue;
+    // Fila global: repete enquanto esta conexão tiver tarefa pendente ou
+    // segura por outro arquivo de teste rodando em paralelo.
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const { rows } = await service<{ id: string; claim_token: string; connection_id: string; desired_quantity: number }>("select * from public.sales_channel_claim_stock_publications(200)");
+      for (const r of rows) {
+        if (r.connection_id !== conn.connectionId) {
+          await service("update public.sales_channel_stock_publications set status = 'pending', claimed_at = null where id = $1", [r.id]);
+          continue;
+        }
+        await service("select public.sales_channel_finish_stock_publication($1, $2, $3, 'confirmed', null)", [r.id, r.claim_token, r.desired_quantity]);
       }
-      await service("select public.sales_channel_finish_stock_publication($1, $2, $3, 'confirmed', null)", [r.id, r.claim_token, r.desired_quantity]);
+      const left = await service<{ n: number }>(
+        "select count(*)::int as n from public.sales_channel_stock_publications where connection_id = $1 and status in ('pending', 'sending')",
+        [conn.connectionId],
+      );
+      if (left.rows[0]!.n === 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
     }
   }
 

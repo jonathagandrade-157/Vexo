@@ -43,6 +43,10 @@ emite um comprovante **não fiscal** e fecha o caixa conferindo a gaveta.
 5. **Finalizar.** Uma única transação grava a venda (`source = 'pdv'`), os
    itens, o pagamento, o movimento de caixa (só em dinheiro) e a baixa de
    estoque.
+   - Produto com número de série (JON-196): o item pede uma série por
+     unidade e a venda usa `pos_finalize_sale_serial`, que grava a venda e
+     vincula as séries na mesma transação. Ver
+     [segment-extensions.md](segment-extensions.md).
 6. **Comprovante e histórico.** O link "Ver comprovante" aparece logo após
    a venda, e todas as vendas ficam em `/painel/pdv/vendas`.
 7. **Fechar caixa.**

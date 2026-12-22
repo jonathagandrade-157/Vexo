@@ -269,16 +269,27 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque a
 
   /** Reserva só as linhas desta loja (outras lojas de teste podem ter fila). */
   async function claimMine(store: Store) {
-    const { rows } = await service<{ id: string; claim_token: string; connection_id: string; desired_quantity: number }>(
-      "select * from public.sales_channel_claim_stock_publications(100)",
-      [],
-    );
-    const mine = rows.filter((r) => r.connection_id === store.connectionId);
-    // Devolve as de outras lojas para não interferir.
-    for (const r of rows.filter((r) => r.connection_id !== store.connectionId)) {
-      await service("update public.sales_channel_stock_publications set status = 'pending', claimed_at = null where id = $1", [r.id]);
+    // A fila é global: outro arquivo de teste rodando em paralelo pode estar
+    // segurando (status 'sending') as tarefas desta loja por um instante,
+    // antes de devolvê-las. Tenta de novo enquanto isso acontecer.
+    for (let attempt = 0; ; attempt += 1) {
+      const { rows } = await service<{ id: string; claim_token: string; connection_id: string; desired_quantity: number }>(
+        "select * from public.sales_channel_claim_stock_publications(100)",
+        [],
+      );
+      const mine = rows.filter((r) => r.connection_id === store.connectionId);
+      // Devolve as de outras lojas para não interferir.
+      for (const r of rows.filter((r) => r.connection_id !== store.connectionId)) {
+        await service("update public.sales_channel_stock_publications set status = 'pending', claimed_at = null where id = $1", [r.id]);
+      }
+      if (mine.length > 0 || attempt >= 40) return mine;
+      const held = await service<{ n: number }>(
+        "select count(*)::int as n from public.sales_channel_stock_publications where connection_id = $1 and status = 'sending'",
+        [store.connectionId],
+      );
+      if (held.rows[0]!.n === 0) return mine;
+      await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    return mine;
   }
 
   const finish = (job: { id: string; claim_token: string }, sent: number, outcome: string, code: string | null = null) =>

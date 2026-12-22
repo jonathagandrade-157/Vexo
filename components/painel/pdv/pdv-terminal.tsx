@@ -68,6 +68,8 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
   const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [lines, setLines] = useState<PosCartLine[]>([]);
+  // JON-196: números de série digitados/lidos por linha (um por unidade).
+  const [serials, setSerials] = useState<Record<string, string[]>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PosPaymentMethod>("cash");
   const [receivedInput, setReceivedInput] = useState("");
@@ -85,7 +87,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
   const saleKeyRef = useRef<string>("");
   useEffect(() => {
     saleKeyRef.current = newSaleKey();
-  }, [lines, paymentMethod, receivedInput, customer, salespersonId, pickupBranchId]);
+  }, [lines, paymentMethod, receivedInput, customer, salespersonId, pickupBranchId, serials]);
 
   const totalCents = useMemo(() => cartTotalCents(lines), [lines]);
   const receivedCents = parseMoneyToCents(receivedInput);
@@ -145,6 +147,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
           sku: item.sku,
           unitPriceCents: item.unitPriceCents,
           stockQuantity: item.stockQuantity,
+          trackSerial: item.trackSerial === true,
         },
         quantity,
       );
@@ -168,6 +171,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
 
   function resetSale() {
     setLines([]);
+    setSerials({});
     setReceivedInput("");
     setManualConfirmed(false);
     setPaymentMethod("cash");
@@ -178,7 +182,11 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
     searchInputRef.current?.focus();
   }
 
+  const serialsFor = (line: PosCartLine) => (serials[lineKey(line)] ?? []).slice(0, line.quantity).map((value) => value.trim());
+  const serialsReady = lines.every((line) => !line.trackSerial || serialsFor(line).filter((value) => value.length >= 3).length === line.quantity);
+
   const paymentReady =
+    serialsReady &&
     lines.length > 0 &&
     totalCents > 0 &&
     (paymentMethod === "cash" ? change !== null : manualConfirmed);
@@ -196,6 +204,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
       customerId: customer?.id ?? null,
       salespersonId: salespersonId || null,
       pickupBranchId: pickupBranchId || null,
+      serials: lines.filter((line) => line.trackSerial).map((line) => ({ productId: line.productId, variantId: line.variantId, serials: serialsFor(line) })),
     };
     startFinalizing(async () => {
       try {
@@ -374,6 +383,34 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
                       </span>
                     </button>
                   </div>
+                  {line.trackSerial ? (
+                    <div className="flex flex-col gap-1.5" data-testid="pdv-serials">
+                      <p className="font-label text-label-sm uppercase text-on-surface-variant">Número de série (um por unidade)</p>
+                      {Array.from({ length: line.quantity }, (_, index) => (
+                        <input
+                          aria-label={`Número de série ${index + 1} de ${name}`}
+                          autoComplete="off"
+                          className={INPUT_CLASS}
+                          data-testid="pdv-serial-input"
+                          key={index}
+                          maxLength={80}
+                          onChange={(e) =>
+                            setSerials((current) => {
+                              const next = [...(current[key] ?? [])];
+                              next[index] = e.target.value;
+                              return { ...current, [key]: next };
+                            })
+                          }
+                          onKeyDown={(e) => {
+                            // Leitor de código: Enter não finaliza a venda, só confirma a leitura.
+                            if (e.key === "Enter") e.preventDefault();
+                          }}
+                          placeholder="Leia ou digite o número de série"
+                          value={serials[key]?.[index] ?? ""}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}
@@ -508,6 +545,11 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
           </p>
         ) : null}
 
+        {!serialsReady ? (
+          <p className="font-body text-body-sm text-on-surface-variant" data-testid="pdv-serials-missing" role="status">
+            Informe o número de série de cada unidade rastreada para finalizar.
+          </p>
+        ) : null}
         <button className={PRIMARY_BUTTON} disabled={!paymentReady || isFinalizing} onClick={finalize} type="button">
           {isFinalizing ? "Finalizando…" : "Finalizar venda"}
         </button>

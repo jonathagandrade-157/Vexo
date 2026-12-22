@@ -26,6 +26,6 @@ Sistema de gestão (ERP) → Conector e sincronização**.
 
 1. Escolher o ERP do piloto e obter **conta de teste**; escrever o adaptador e
    rodar o roteiro de `tests/integration/erp-connector.test.ts` contra ela.
-2. Aplicar as migrations 133–147 no ambiente de homologação e depois produção.
+2. Aplicar as migrations 133–148 no ambiente de homologação e depois produção.
 3. Agendar `/api/cron/sync-erp` em `vercel.json` (deploy).
 4. Cancelamento/devolução de venda ainda não é enviado ao ERP.

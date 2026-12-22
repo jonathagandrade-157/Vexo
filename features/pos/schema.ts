@@ -72,6 +72,8 @@ export interface PosCartLine {
   /** null = estoque não controlado para este item. */
   stockQuantity: number | null;
   quantity: number;
+  /** JON-196: exige um número de série por unidade vendida. */
+  trackSerial?: boolean;
 }
 
 export function lineKey(line: Pick<PosCartLine, "productId" | "variantId">): string {
@@ -145,6 +147,17 @@ export const finalizeSaleSchema = z
     customerId: z.uuid().nullable().optional(),
     salespersonId: z.uuid().nullable().optional(),
     pickupBranchId: z.uuid().nullable().optional(),
+    // JON-196: números de série das unidades vendidas (produtos rastreados).
+    serials: z
+      .array(
+        z.object({
+          productId: z.uuid(),
+          variantId: z.uuid().nullable(),
+          serials: z.array(z.string().trim().min(3).max(80)).min(1).max(POS_MAX_QUANTITY),
+        }),
+      )
+      .max(POS_MAX_ITEMS)
+      .optional(),
   })
   .refine((data) => data.paymentMethod !== "cash" || (data.receivedAmountCents !== null && data.receivedAmountCents >= data.expectedTotalCents), {
     message: "O valor recebido é menor que o total.",
@@ -173,6 +186,7 @@ export interface PosCatalogItem {
   unitPriceCents: number;
   stockQuantity: number | null;
   exactMatch: boolean;
+  trackSerial?: boolean;
 }
 
 export interface PosSaleResult {
@@ -266,6 +280,13 @@ export function describePosError(message: string | undefined): string {
   if (text.includes("customer not found")) return "Cliente não encontrado nesta loja.";
   if (text.includes("salesperson is not a member")) return "O vendedor escolhido não vende nesta loja.";
   if (text.includes("pickup branch not found")) return "Filial de retirada não encontrada.";
+  if (text.includes("serial numbers required")) return "Informe o número de série de cada unidade rastreada.";
+  const serialMissing = /serial number not found: (.+)$/.exec(text);
+  if (serialMissing) return `Número de série ${serialMissing[1]} não cadastrado para este produto.`;
+  const serialTaken = /serial number not available: (.+)$/.exec(text);
+  if (serialTaken) return `O número de série ${serialTaken[1]} já foi vendido ou não está em estoque.`;
+  const serialVariant = /serial number belongs to another variation: (.+)$/.exec(text);
+  if (serialVariant) return `O número de série ${serialVariant[1]} é de outra variação do produto.`;
   if (text.includes("cash session not found")) return "Caixa não encontrado nesta loja.";
   if (text.includes("sale total changed")) return "O preço de algum item mudou. Revise a venda antes de cobrar.";
   if (text.includes("received amount is less")) return "O valor recebido é menor que o total.";
