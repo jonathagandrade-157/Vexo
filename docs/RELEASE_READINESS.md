@@ -46,6 +46,15 @@ executado nas rodadas abaixo.
   produção): JON-177, PDV, checkout, pedidos, carrinho e vitrine (21/21).
 - JON-181 — homologação real por canal **pendente de acesso externo**; matriz,
   roteiro e ações manuais em [channel-homologation.md](runbooks/channel-homologation.md).
+- JON-185 — modos ERP (migration `20261222250000_erp_modes.sql`, 138 no
+  total; branch `claude/erp-modes`): quem controla catálogo, preço,
+  estoque, fiscal e financeiro; no conectado a venda baixa na hora, vira
+  evento para o ERP e a confirmação (versão crescente + eventos absorvidos)
+  nunca baixa de novo; troca com prévia, divergência exige `keep_vexo` ou
+  `use_erp`, histórico e auditoria. Contratos em
+  [erp-modes.md](architecture/erp-modes.md). Testes:
+  `tests/integration/erp-modes.test.ts` (6) e
+  `tests/e2e/merchant-erp-modes.spec.ts` (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 

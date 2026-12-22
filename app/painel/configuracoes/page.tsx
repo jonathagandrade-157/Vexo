@@ -85,6 +85,13 @@ export default async function ConfiguracoesPage() {
           <span className="material-symbols-outlined text-[20px] text-primary">language</span>
           Domínio
         </Link>
+        <Link
+          className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+          href="/painel/configuracoes/erp"
+        >
+          <span className="material-symbols-outlined text-[20px] text-primary">hub</span>
+          Sistema de gestão
+        </Link>
       </div>
 
       <div className="flex flex-col gap-3">
