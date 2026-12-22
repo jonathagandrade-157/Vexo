@@ -7,13 +7,15 @@ migration `20261222180000`, vendas pagas do Mercado Livre podem baixar o
 **estoque local da VEXO**, se o lojista ativar (ver
 [Estoque local](#estoque-local-pelos-pedidos-do-mercado-livre)). Desde a
 migration `20261222190000`, o mesmo vale para a Shopee (ver
-[Shopee](#shopee-conexão-pedidos-notificações-e-catálogo)).
+[Shopee](#shopee-conexão-pedidos-notificações-e-catálogo)). Desde a
+migration `20261222210000`, também para o TikTok Shop (ver
+[TikTok Shop](#tiktok-shop-conexão-pedidos-notificações-e-catálogo)).
 
 | Canal | Estado nesta entrega |
 | --- | --- |
 | Mercado Livre | Conexão OAuth, renovação, reconexão, desconexão, importação de pedidos e notificações `orders_v2` (com recuperação por `missed_feeds`) implementadas e testadas com mocks e Postgres real. **Não validado com conta real** (faltam as credenciais do app). |
 | Shopee | Conexão OAuth, renovação com troca de refresh_token, desconexão, importação de pedidos, notificações (Push Mechanism), leitura do catálogo e estoque local implementados e testados com mocks, Postgres real e navegador. **Não validado com o sandbox nem com loja real** (faltam app aprovado e credenciais). |
-| TikTok Shop | Somente assinatura e URL de autorização. Busca de pedidos, lojas autorizadas e lista de status **não confirmados**. |
+| TikTok Shop | Conexão (loja local do Brasil), renovação, desconexão, importação de pedidos, webhooks assinados, leitura do catálogo e estoque local implementados e testados com mocks, Postgres real e o vetor de assinatura oficial. **Não validado com Development Shop nem loja real** (faltam app de parceiro aprovado e credenciais). |
 
 ## Arquitetura
 
@@ -92,11 +94,13 @@ Só nomes; os valores ficam no cofre da Vercel, nunca no repositório:
 - `CRON_SECRET` (já existe);
 - `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY` e `SHOPEE_ENVIRONMENT`
   (`sandbox`, padrão, ou `production` só depois do Go-Live);
-- `TIKTOK_SHOP_APP_KEY`, `TIKTOK_SHOP_APP_SECRET`, `TIKTOK_SHOP_SERVICE_ID`.
+- `TIKTOK_SHOP_APP_KEY`, `TIKTOK_SHOP_APP_SECRET`, `TIKTOK_SHOP_SERVICE_ID`
+  (o `state` usa a mesma `OAUTH_STATE_SECRET`, com chave derivada do canal).
 
 Sem as variáveis de um canal, o card dele mostra "Indisponível neste
 ambiente" e o cron pula o canal; sem nenhum canal configurado, responde
-`skipped`. O webhook da Shopee responde 404 sem as variáveis.
+`skipped`. Os webhooks da Shopee e do TikTok Shop respondem 404 sem as
+variáveis.
 
 ## URL de callback por ambiente
 
@@ -112,8 +116,9 @@ deploy, não servem. Cadastre uma URL fixa por app:
 
 Use um app de teste separado para homologação e local; nunca o app de
 produção. Para Shopee, o console pede o **domínio** de redirecionamento
-(Test e Live). Para TikTok Shop, a URL de redirecionamento é cadastrada no
-app do Partner Center.
+(Test e Live). Para TikTok Shop, cadastre no app do Partner Center a URL de
+redirecionamento `{SITE}/api/oauth/tiktokshop/callback` e a URL de webhook
+`{SITE}/api/webhooks/tiktokshop` (eventos 1, 6, 7, 11 e 12).
 
 ## Roteiro: conectar a primeira loja (homologação)
 
@@ -170,12 +175,87 @@ app do Partner Center.
 
 ### TikTok Shop
 
-- App de parceiro na categoria multicanal/ERP com o escopo
-  `seller.order.info`.
-- Development Shop do Seller Center: sellers reais não autorizam app em
-  desenvolvimento.
-- Confirmar Search Orders, Get Authorized Shops (`shop_cipher`) e a lista de
-  status antes de importar.
+- App de parceiro (categoria multicanal/ERP) com os escopos
+  `seller.authorization.info`, `seller.order.info`, `seller.product.basic`
+  e `seller.return_refund.basic`.
+- Development Shop do Seller Center (Brasil, vendedor LOCAL): sellers reais
+  não autorizam app em desenvolvimento.
+- Assinatura das URLs de redirecionamento e de webhook no Partner Center.
+
+## TikTok Shop: conexão, pedidos, notificações e catálogo
+
+Somente leitura: nada é alterado no TikTok Shop. A distribuição de estoque
+aos canais é etapa separada (ver abaixo).
+
+### Conexão
+
+1. "Conectar TikTok Shop" grava o `state` assinado (chave derivada do canal)
+   e um cookie HttpOnly restrito a `/api/oauth/tiktokshop/callback`, e
+   redireciona para `services.tiktokshop.com/open/authorize?service_id=…`.
+2. O retorno (`code` + `state`) confere o `state`, o cookie e a sessão
+   (mesma loja VEXO, `sales_channels.manage`), troca o `code` em
+   `auth.tiktok-shops.com/api/v2/token/get` (sem nova tentativa: o código é
+   de uso único) e recusa: conta que não é de vendedor (`user_type` ≠ 0),
+   escopos de leitura faltando, mais de uma loja autorizada, e loja que não
+   seja `region` BR com `seller_type` LOCAL.
+3. Tokens vão para o Vault; o `shop_cipher` (identificador, não segredo) fica
+   na conexão e é exigido em todas as chamadas da loja. Sem ele, a conexão
+   pede reconexão.
+
+### Pedidos
+
+- Search Orders (`/order/202309/orders/search`) por `update_time`, crescente,
+  50 por página, com `page_token` guardado como checkpoint; janelas de até 7
+  dias. Get Order Detail (`/order/202507/orders`) relê um pedido.
+- Cada `line_item` é uma unidade; itens iguais (`product_id` + `sku_id`)
+  somam. Kit virtual (`combined_listing_skus`), caixa surpresa
+  (`is_unboxing_item`) e itens com `sub_item_info` entram sem identificador
+  de anúncio: o pedido vai para revisão (`missing_listing_id`) e os demais
+  itens baixam normalmente.
+- Nenhum dado pessoal (endereço, CPF, e-mail, telefone, `user_id`) é lido.
+
+### Regras de estoque
+
+| Status do TikTok Shop | Estoque |
+| --- | --- |
+| UNPAID | aguarda pagamento |
+| ON_HOLD, AWAITING_SHIPMENT, PARTIALLY_SHIPPING, AWAITING_COLLECTION, IN_TRANSIT, DELIVERED, COMPLETED | baixa uma vez |
+| qualquer status pago com pedido de cancelamento do comprador | revisão (`cancel_requested`); volta ao normal se recusado |
+| CANCELLED com pacote TO_FULFILL/PROCESSING (antes da coleta) | estorna uma vez |
+| CANCELLED depois da coleta (`collection_time`) ou sem pacote informado | revisão, sem estorno |
+
+Devoluções **não** devolvem estoque automaticamente: o lojista decide na
+revisão. O evento 71 (`trigger_source` de devolução) está documentado, mas
+não é assinado nesta etapa.
+
+### Notificações
+
+`POST /api/webhooks/tiktokshop`: limite por IP, corpo até 64 KB, assinatura
+`Authorization` = HMAC-SHA256(app_key + corpo cru, app_secret) em hex
+minúsculo, conferida em tempo constante antes de ler o conteúdo. A
+notificação é registrada (`tts_notification_id`) e respondida com 200; o
+pedido é relido depois da resposta. Tipos 1, 11 e 12 relêem o pedido; 6
+(desautorização) marca a conexão como "reconexão necessária"
+(`authorization_cancelled`); 7 é só registrado. Não existe recuperação de
+notificações perdidas no TikTok Shop: a sincronização agendada cobre.
+
+### Catálogo
+
+"Ler anúncios" usa Search Products (`/product/202502/products/search`) com
+`page_token` guardado na conexão (`catalog_cursor`), e Get Product
+(`/product/202309/products/{id}`) só para produtos com mais de um SKU (nome
+da variação). Uma linha por SKU; estoque do canal = soma dos armazéns.
+
+### O que está confirmado e o que falta
+
+- **Confirmado na documentação oficial e coberto por testes:** assinatura de
+  requisição e de webhook (vetor oficial), parâmetros de query e corpo das
+  buscas, formato dos pedidos, status e pacotes, tokens e lojas autorizadas.
+- **Simulado (mocks e Postgres real):** fluxo completo de conexão, sync,
+  webhook, catálogo e estoque.
+- **Pendente de conta de teste:** app de parceiro aprovado, Development Shop
+  BR, escopos concedidos, cadastro das URLs e uma venda de teste de ponta a
+  ponta.
 
 ## Mercado Livre: notificações de pedidos (orders_v2)
 
@@ -476,4 +556,10 @@ novo envio de quantidade é enfileirado.
 - https://partner.tiktokshop.com/docv2/page/sign-your-api-request
 - https://partner.tiktokshop.com/docv2/page/common-parameters
 - https://partner.tiktokshop.com/docv2/page/get-order-detail-202309
+- https://partner.tiktokshop.com/docv2/page/get-order-detail-202507
+- https://partner.tiktokshop.com/docv2/page/get-order-list-202309
+- https://partner.tiktokshop.com/docv2/page/get-authorized-shops-202309
+- https://partner.tiktokshop.com/docv2/page/search-products-202502
+- https://partner.tiktokshop.com/docv2/page/get-product-202309
+- https://partner.tiktokshop.com/docv2/page/tts-webhooks-overview
 - https://partner.tiktokshop.com/docv2/page/regions-and-languages

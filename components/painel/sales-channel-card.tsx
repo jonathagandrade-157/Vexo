@@ -9,14 +9,16 @@ import Link from "next/link";
 import {
   connectMercadoLivreAction,
   connectShopeeAction,
+  connectTikTokShopAction,
   disconnectSalesChannelAction,
   syncSalesChannelNowAction,
   syncShopeeCatalogAction,
+  syncTikTokShopCatalogAction,
 } from "@/features/sales-channels/actions";
 import { describeSalesChannelError, initialSalesChannelActionState } from "@/features/sales-channels/schema";
 import type { ConnectionStatus, ConnectionSyncStatus } from "@/lib/sales-channels/types";
 
-type CardChannel = "mercadolivre" | "shopee";
+type CardChannel = "mercadolivre" | "shopee" | "tiktokshop";
 
 const COPY: Record<CardChannel, { name: string; account: string; connectHint: string; notConfigured: string }> = {
   mercadolivre: {
@@ -35,7 +37,26 @@ const COPY: Record<CardChannel, { name: string; account: string; connectHint: st
     notConfigured:
       "A VEXO ainda não configurou o aplicativo da Shopee neste ambiente. A conexão depende do aplicativo aprovado na Shopee Open Platform e das credenciais cadastradas.",
   },
+  tiktokshop: {
+    name: "TikTok Shop",
+    account: "Loja",
+    connectHint:
+      "Conecte a loja pela autorização oficial do TikTok Shop (loja local do Brasil). A VEXO só lê pedidos e produtos: nenhum anúncio, preço ou estoque é alterado.",
+    notConfigured:
+      "A VEXO ainda não configurou o aplicativo do TikTok Shop neste ambiente. A conexão depende do aplicativo de parceiro aprovado e das credenciais cadastradas.",
+  },
 };
+
+const CONNECT_ACTIONS = {
+  mercadolivre: connectMercadoLivreAction,
+  shopee: connectShopeeAction,
+  tiktokshop: connectTikTokShopAction,
+} as const;
+
+const CATALOG_ACTIONS = {
+  shopee: syncShopeeCatalogAction,
+  tiktokshop: syncTikTokShopCatalogAction,
+} as const;
 
 export interface SalesChannelCardProps {
   channel: CardChannel;
@@ -51,7 +72,7 @@ export interface SalesChannelCardProps {
     lastSuccessfulSyncAt: string | null;
     lastSyncErrorCode: string | null;
   } | null;
-  /** Leitura do catálogo de anúncios (Shopee). */
+  /** Leitura do catálogo de anúncios (Shopee e TikTok Shop). */
   catalog?: { syncedAt: string | null; listings: number; errorCode: string | null } | null;
 }
 
@@ -109,12 +130,12 @@ function StatusPill({ status }: { status: ConnectionStatus | "not_connected" | "
  */
 export function SalesChannelCard({ channel, configured, canManage, connection, catalog }: SalesChannelCardProps) {
   const copy = COPY[channel];
-  const [connectState, connectAction] = useActionState(
-    channel === "shopee" ? connectShopeeAction : connectMercadoLivreAction,
+  const [connectState, connectAction] = useActionState(CONNECT_ACTIONS[channel], initialSalesChannelActionState);
+  const [syncState, syncAction] = useActionState(syncSalesChannelNowAction, initialSalesChannelActionState);
+  const [catalogState, catalogAction] = useActionState(
+    channel === "mercadolivre" ? syncShopeeCatalogAction : CATALOG_ACTIONS[channel],
     initialSalesChannelActionState,
   );
-  const [syncState, syncAction] = useActionState(syncSalesChannelNowAction, initialSalesChannelActionState);
-  const [catalogState, catalogAction] = useActionState(syncShopeeCatalogAction, initialSalesChannelActionState);
 
   const active = connection && connection.status !== "disconnected" ? connection : null;
   const pill = !configured && !active ? "unavailable" : active ? active.status : "not_connected";
@@ -178,7 +199,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
               <PendingButton busy="Sincronizando…" disabled={!configured} idle="Sincronizar agora" variant="outline" />
             </form>
           )}
-          {channel === "shopee" && active?.status === "connected" ? (
+          {channel !== "mercadolivre" && active?.status === "connected" ? (
             <form action={catalogAction}>
               <PendingButton busy="Lendo anúncios…" disabled={!configured} idle="Ler anúncios" variant="outline" />
             </form>

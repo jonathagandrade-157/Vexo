@@ -53,8 +53,11 @@ export const SALES_CHANNEL_ERROR_MESSAGES: Record<string, string> = {
   refresh_in_progress: "A renovação do acesso está em andamento. Tente de novo em instantes.",
   already_running: "Já existe uma sincronização em andamento para esta conta.",
   reconnected: "A conta foi reconectada.",
-  unsupported_region: "Só lojas da Shopee Brasil podem ser conectadas.",
-  multiple_shops: "Autorize uma única loja por vez (a VEXO liga uma loja Shopee a cada loja VEXO).",
+  unsupported_region: "Só lojas do {canal} Brasil podem ser conectadas.",
+  multiple_shops: "Autorize uma única loja por vez (a VEXO liga uma loja do {canal} a cada loja VEXO).",
+  unsupported_account: "Autorize com a conta de vendedor da loja no {canal}.",
+  missing_scopes: "A autorização não incluiu a leitura de pedidos e produtos. Autorize de novo aceitando todas as permissões.",
+  authorization_cancelled: "A loja retirou a autorização da VEXO no {canal}. Reconecte para voltar a importar pedidos.",
   invalid_client: "Credenciais do aplicativo VEXO recusadas pelo {canal}. Avise o suporte.",
   app_blocked: "O aplicativo VEXO está bloqueado no {canal}. Avise o suporte.",
 };

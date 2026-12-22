@@ -302,3 +302,29 @@ export async function setCatalogState(connectionId: string, state: { offset: num
   });
   if (error) throw new SalesChannelDbError("set catalog state", error.code ?? null, error.message ?? null);
 }
+
+/** TikTok Shop: grava o shop_cipher da loja conectada (identificador, não segredo). */
+export async function setShopCipher(connectionId: string, cipher: string): Promise<void> {
+  const { error } = await client().rpc("sales_channel_set_shop_cipher", { p_connection_id: connectionId, p_cipher: cipher });
+  if (error) throw new SalesChannelDbError("set shop cipher", error.code ?? null, error.message ?? null);
+}
+
+export async function getShopCipher(connectionId: string): Promise<string | null> {
+  const { data, error } = await client().from("sales_channel_connections").select("shop_cipher").eq("id", connectionId).maybeSingle();
+  if (error) throw new SalesChannelDbError("load shop cipher", error.code ?? null, error.message ?? null);
+  const cipher = (data as { shop_cipher?: unknown } | null)?.shop_cipher;
+  return typeof cipher === "string" && cipher !== "" ? cipher : null;
+}
+
+/** Cursor (page_token) da leitura do catálogo em andamento; null = do início. */
+export async function getCatalogCursor(connectionId: string): Promise<string | null> {
+  const { data, error } = await client().from("sales_channel_connections").select("catalog_cursor").eq("id", connectionId).maybeSingle();
+  if (error) throw new SalesChannelDbError("load catalog cursor", error.code ?? null, error.message ?? null);
+  const cursor = (data as { catalog_cursor?: unknown } | null)?.catalog_cursor;
+  return typeof cursor === "string" && cursor !== "" ? cursor : null;
+}
+
+export async function setCatalogCursor(connectionId: string, cursor: string | null): Promise<void> {
+  const { error } = await client().rpc("sales_channel_set_catalog_cursor", { p_connection_id: connectionId, p_cursor: cursor });
+  if (error) throw new SalesChannelDbError("set catalog cursor", error.code ?? null, error.message ?? null);
+}

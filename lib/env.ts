@@ -115,8 +115,8 @@ const mercadoLivreServerSchema = z.object({
 // OAuth, pedidos, catálogo e push, somente leitura. SHOPEE_ENVIRONMENT
 // escolhe sandbox (padrão) ou production; production só depois do Go-Live.
 // Reutiliza OAUTH_STATE_SECRET como o Mercado Livre (chave derivada por
-// canal). TikTok Shop: só a presença é verificada nesta etapa (ver
-// docs/runbooks/sales-channels.md).
+// canal). TikTok Shop (app de parceiro, loja local do Brasil): conexão,
+// pedidos, catálogo e webhook, somente leitura; mesma chave de state.
 const shopeeServerSchema = z.object({
   SHOPEE_PARTNER_ID: z.string().regex(/^\d+$/),
   SHOPEE_PARTNER_KEY: z.string().min(1),
@@ -127,6 +127,7 @@ const tiktokShopServerSchema = z.object({
   TIKTOK_SHOP_APP_KEY: z.string().min(1),
   TIKTOK_SHOP_APP_SECRET: z.string().min(1),
   TIKTOK_SHOP_SERVICE_ID: z.string().min(1),
+  OAUTH_STATE_SECRET: z.string().min(16),
 });
 
 // D17.5.1: Vercel Domains API (binding de domínio customizado já
@@ -186,6 +187,7 @@ export interface MelhorEnvioServerEnv {
 export type CronServerEnv = z.infer<typeof cronServerSchema>;
 export type MercadoLivreServerEnv = z.infer<typeof mercadoLivreServerSchema>;
 export type ShopeeServerEnv = z.infer<typeof shopeeServerSchema>;
+export type TikTokShopServerEnv = z.infer<typeof tiktokShopServerSchema>;
 export interface EmailServerEnv {
   RESEND_API_KEY: string;
   /** Derivado de EMAIL_FROM — nunca undefined no valor devolvido: cai para o sandbox do Resend quando a var não está setada. */
@@ -544,6 +546,22 @@ export function getShopeeEnv(): ShopeeServerEnv {
   } catch (cause) {
     throw new Error(
       "A integração com a Shopee não está configurada neste ambiente (SHOPEE_PARTNER_ID/SHOPEE_PARTNER_KEY/OAUTH_STATE_SECRET).",
+      { cause },
+    );
+  }
+}
+
+/** Canais de venda — TikTok Shop. Mesmas regras de leitura do Mercado Livre. */
+export function getTikTokShopEnv(): TikTokShopServerEnv {
+  if (typeof window !== "undefined") {
+    throw new Error("getTikTokShopEnv() must never be called from the browser.");
+  }
+  assertNotPreviewOnProductionData();
+  try {
+    return readSchema(tiktokShopServerSchema, process.env, "TikTok Shop");
+  } catch (cause) {
+    throw new Error(
+      "A integração com o TikTok Shop não está configurada neste ambiente (TIKTOK_SHOP_APP_KEY/TIKTOK_SHOP_APP_SECRET/TIKTOK_SHOP_SERVICE_ID/OAUTH_STATE_SECRET).",
       { cause },
     );
   }

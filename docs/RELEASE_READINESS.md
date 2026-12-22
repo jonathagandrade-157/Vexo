@@ -5,6 +5,20 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
+
+- Criada a partir de `claude/mercadolivre-webhook`. Migration
+  `20261222210000_tiktokshop_channel.sql` (134ª): regras de estoque do TikTok
+  Shop (baixa a partir de ON_HOLD; pedido de cancelamento vai para revisão),
+  `shop_cipher` e cursor do catálogo na conexão.
+- Conexão (só loja LOCAL do Brasil), pedidos, webhook assinado, catálogo e
+  estoque local, somente leitura. Testes: 30 unitários (incluindo o vetor de
+  assinatura oficial) e 10 no Postgres real; suítes completas verdes
+  (1655 unitários, 810 de integração).
+- **Não validado com Development Shop nem loja real.** Dependem do dono: app
+  de parceiro aprovado, credenciais no cofre, Development Shop BR e cadastro
+  das URLs de retorno e de webhook no Partner Center.
+
 ## Mercado Livre: notificações de pedidos — 22/12 (branch `claude/mercadolivre-webhook`, sem PR nem merge)
 
 - Criada a partir de `claude/sales-dashboard`. Sem migration nova (usa

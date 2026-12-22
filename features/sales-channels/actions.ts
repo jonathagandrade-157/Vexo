@@ -6,13 +6,15 @@ import { redirect } from "next/navigation";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
-import { getMercadoLivreEnv, getPublicEnv, getSalesChannelConfiguration, getShopeeEnv } from "@/lib/env";
+import { getMercadoLivreEnv, getPublicEnv, getSalesChannelConfiguration, getShopeeEnv, getTikTokShopEnv } from "@/lib/env";
 import { buildMercadoLivreAuthorizeUrl, MERCADO_LIVRE_CALLBACK_PATH, revokeMercadoLivreAuthorization } from "@/lib/sales-channels/mercadolivre/oauth";
 import { SALES_CHANNEL_ATTEMPT_TTL_SECONDS, salesChannelAttemptCookie, startSalesChannelOAuth } from "@/lib/sales-channels/oauth-state";
 import { createTokenStore, disconnectSalesChannel, getConnectionForTenant } from "@/lib/sales-channels/repository";
 import { isSyncableChannel, syncSalesChannelConnection } from "@/lib/sales-channels/service";
 import { syncShopeeCatalog } from "@/lib/sales-channels/shopee/catalog";
 import { buildShopeeAuthorizeUrl, SHOPEE_CALLBACK_PATH } from "@/lib/sales-channels/shopee/sign";
+import { syncTikTokShopCatalog } from "@/lib/sales-channels/tiktokshop/catalog";
+import { buildTikTokShopAuthorizeUrl, TIKTOK_SHOP_CALLBACK_PATH } from "@/lib/sales-channels/tiktokshop/sign";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { describeSalesChannelError, salesChannelSchema, type SalesChannelActionState } from "./schema";
 
@@ -113,6 +115,34 @@ export async function connectShopeeAction(_prevState: SalesChannelActionState, _
       state: attempt.state,
     }),
   );
+}
+
+/**
+ * Inicia a autorização do TikTok Shop (link de autorização do serviço do
+ * app). Mesmo desenho dos outros canais: `state` assinado com a chave do
+ * canal e cookie HttpOnly no caminho do callback. A URL de retorno é a
+ * cadastrada no Partner Center (não vai no link).
+ */
+export async function connectTikTokShopAction(_prevState: SalesChannelActionState, _formData: FormData): Promise<SalesChannelActionState> {
+  const resolved = await resolveTenantAndPermission("sales_channels.manage");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  if (!getSalesChannelConfiguration().tiktokshop) {
+    return { status: "error", message: describeSalesChannelError("not_configured", "tiktokshop") };
+  }
+
+  const env = getTikTokShopEnv();
+  const attempt = startSalesChannelOAuth(resolved.tenantId, "tiktokshop", env.OAUTH_STATE_SECRET);
+  const cookieStore = await cookies();
+  cookieStore.set(salesChannelAttemptCookie("tiktokshop"), attempt.cookieValue, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: TIKTOK_SHOP_CALLBACK_PATH,
+    maxAge: SALES_CHANNEL_ATTEMPT_TTL_SECONDS,
+  });
+
+  redirect(buildTikTokShopAuthorizeUrl({ serviceId: env.TIKTOK_SHOP_SERVICE_ID, state: attempt.state }));
 }
 
 /**
@@ -236,4 +266,36 @@ export async function syncShopeeCatalogAction(
     return { status: "success", message: `${result.saved} linha(s) lida(s). Clique de novo para continuar a leitura.` };
   }
   return { status: "error", message: describeSalesChannelError(result.errorCode, "shopee") };
+}
+
+/** Lê o catálogo de produtos da loja do TikTok Shop (somente leitura), como na Shopee. */
+export async function syncTikTokShopCatalogAction(
+  _prevState: SalesChannelActionState,
+  _formData: FormData,
+): Promise<SalesChannelActionState> {
+  const resolved = await resolveTenantAndPermission("sales_channels.manage");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  if (!getSalesChannelConfiguration().tiktokshop) {
+    return { status: "error", message: describeSalesChannelError("not_configured", "tiktokshop") };
+  }
+
+  const connection = await getConnectionForTenant(resolved.tenantId, "tiktokshop");
+  if (!connection || connection.status !== "connected") {
+    return { status: "error", message: "Conecte a loja do TikTok Shop antes de ler os anúncios." };
+  }
+
+  let result;
+  try {
+    result = await syncTikTokShopCatalog(connection, Date.now() + MANUAL_SYNC_BUDGET_MS);
+  } catch {
+    return { status: "error", message: "Não foi possível ler os anúncios agora. Tente novamente." };
+  }
+  revalidatePath(CANAIS_PATH);
+  revalidatePath(`${CANAIS_PATH}/anuncios`);
+  if (result.completed) return { status: "success", message: `Anúncios atualizados: ${result.saved} linha(s) lida(s).` };
+  if (result.errorCode === "time_budget_exceeded") {
+    return { status: "success", message: `${result.saved} linha(s) lida(s). Clique de novo para continuar a leitura.` };
+  }
+  return { status: "error", message: describeSalesChannelError(result.errorCode, "tiktokshop") };
 }

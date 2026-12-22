@@ -35,32 +35,6 @@ function cardConnection(c: SalesChannelConnectionView | null): SalesChannelCardP
   };
 }
 
-function PreparedChannelCard({ name, configured, requirements }: { name: string; configured: boolean; requirements: string[] }) {
-  return (
-    <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6">
-      <div className="flex items-center gap-3">
-        <span className="material-symbols-outlined text-2xl text-on-surface-variant">storefront</span>
-        <div>
-          <p className="font-label text-label-md text-on-surface">{name}</p>
-          <p className="flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
-            <span className="h-1.5 w-1.5 rounded-full bg-on-surface-variant" />
-            Em preparação
-          </p>
-        </div>
-      </div>
-      <p className="font-body text-body-sm text-on-surface-variant">
-        A conexão ainda não está disponível. {configured ? "As credenciais do aplicativo já estão cadastradas neste ambiente; " : ""}
-        Falta concluir:
-      </p>
-      <ul className="list-disc pl-5 font-body text-body-sm text-on-surface-variant">
-        {requirements.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export default async function CanaisPage({ searchParams }: PageProps) {
   const { error, connected, channel: errorChannelParam } = await searchParams;
   const errorChannel = salesChannelSchema.safeParse(errorChannelParam);
@@ -87,7 +61,8 @@ export default async function CanaisPage({ searchParams }: PageProps) {
   const connections = await listSalesChannelConnections(tenant.id);
   const ml = connections.find((c) => c.channel === "mercadolivre") ?? null;
   const shopee = connections.find((c) => c.channel === "shopee") ?? null;
-  const activeConnections = [ml, shopee].filter((c): c is SalesChannelConnectionView => c !== null && c.status !== "disconnected");
+  const tiktok = connections.find((c) => c.channel === "tiktokshop") ?? null;
+  const activeConnections = [ml, shopee, tiktok].filter((c): c is SalesChannelConnectionView => c !== null && c.status !== "disconnected");
   const stockPanels = await Promise.all(
     activeConnections.map(async (c) => {
       const [activations, attention] = await Promise.all([listStockActivations(c.id), countStockAttention(tenant.id, c.id)]);
@@ -95,6 +70,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
     }),
   );
   const shopeeListings = shopee && shopee.status !== "disconnected" ? await countChannelListings(shopee.id) : 0;
+  const tiktokListings = tiktok && tiktok.status !== "disconnected" ? await countChannelListings(tiktok.id) : 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -116,6 +92,11 @@ export default async function CanaisPage({ searchParams }: PageProps) {
       {connected === "mercadolivre" ? (
         <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
           Conta do Mercado Livre conectada. Use &quot;Sincronizar agora&quot; para importar os pedidos dos últimos 30 dias.
+        </p>
+      ) : connected === "tiktokshop" ? (
+        <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
+          Loja do TikTok Shop conectada. Use &quot;Sincronizar agora&quot; para importar os pedidos dos últimos 30 dias e &quot;Ler anúncios&quot; para
+          vincular o catálogo antes das vendas.
         </p>
       ) : connected === "shopee" ? (
         <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
@@ -147,14 +128,16 @@ export default async function CanaisPage({ searchParams }: PageProps) {
           configured={configuration.shopee}
           connection={cardConnection(shopee)}
         />
-        <PreparedChannelCard
+        <SalesChannelCard
+          canManage={Boolean(canManage)}
+          catalog={
+            tiktok && tiktok.status !== "disconnected"
+              ? { syncedAt: tiktok.catalogSyncedAt, listings: tiktokListings, errorCode: tiktok.catalogErrorCode }
+              : null
+          }
+          channel="tiktokshop"
           configured={configuration.tiktokshop}
-          name="TikTok Shop"
-          requirements={[
-            "Aplicativo de parceiro com o escopo de leitura de pedidos (seller.order.info) aprovado",
-            "Confirmação dos endpoints de busca de pedidos e de lojas autorizadas",
-            "Teste com loja de desenvolvimento do Seller Center",
-          ]}
+          connection={cardConnection(tiktok)}
         />
       </div>
 

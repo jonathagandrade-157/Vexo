@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * TikTok Shop Partner API — funções puras (sem rede). Fontes oficiais
@@ -9,15 +9,14 @@ import { createHmac } from "node:crypto";
  * - https://partner.tiktokshop.com/docv2/page/common-parameters
  * - https://partner.tiktokshop.com/docv2/page/get-order-detail-202309
  *   (escopo seller.order.info)
- *
- * Não confirmados nesta etapa (páginas não carregaram neste ambiente):
- * Search Orders, Get Authorized Shops (necessário para o shop_cipher) e a
- * lista de status de pedido. Por isso nada de pedido do TikTok Shop é
- * importado ainda, e nenhum status é mapeado.
+ * - https://partner.tiktokshop.com/docv2/page/tts-webhooks-overview
+ *   (assinatura do webhook)
  */
 export const TIKTOK_SHOP_AUTHORIZE_URL = "https://services.tiktokshop.com/open/authorize";
 export const TIKTOK_SHOP_AUTH_HOST = "https://auth.tiktok-shops.com";
 export const TIKTOK_SHOP_API_HOST = "https://open-api.tiktokglobalshop.com";
+export const TIKTOK_SHOP_CALLBACK_PATH = "/api/oauth/tiktokshop/callback";
+export const TIKTOK_SHOP_WEBHOOK_PATH = "/api/webhooks/tiktokshop";
 
 export function buildTikTokShopAuthorizeUrl(params: { serviceId: string; state: string }): string {
   const url = new URL(TIKTOK_SHOP_AUTHORIZE_URL);
@@ -47,4 +46,20 @@ export function signTikTokShopRequest(params: {
   let base = `${params.path}${paramString}`;
   if (!params.multipart && params.body) base += params.body;
   return createHmac("sha256", params.appSecret).update(`${params.appSecret}${base}${params.appSecret}`).digest("hex");
+}
+
+/**
+ * Webhook: `Authorization` = HMAC-SHA256(app_key + corpo cru, app_secret)
+ * em hexadecimal minúsculo, sem prefixo. Comparação em tempo constante.
+ */
+export function verifyTikTokShopWebhookSignature(params: {
+  appKey: string;
+  appSecret: string;
+  rawBody: string;
+  authorization: string | null;
+}): boolean {
+  const received = (params.authorization ?? "").trim();
+  if (!/^[0-9a-f]{64}$/.test(received)) return false;
+  const expected = createHmac("sha256", params.appSecret).update(`${params.appKey}${params.rawBody}`).digest();
+  return timingSafeEqual(expected, Buffer.from(received, "hex"));
 }

@@ -50,6 +50,7 @@ export const CHANNEL_STOCK_REASON_LABELS: Record<string, string> = {
   paid_after_reversal: "O canal voltou a informar o pedido como pago depois do estorno.",
   IN_CANCEL: "Cancelamento em análise na Shopee. Aguarde ou decida após confirmar.",
   TO_RETURN: "Devolução aberta pelo comprador na Shopee. Decida quando a mercadoria voltar.",
+  cancel_requested: "O comprador pediu o cancelamento no TikTok Shop. Aguarde a decisão no canal ou decida após confirmar.",
   return_requested: "Houve devolução na Shopee. Confirme se a mercadoria voltou antes de devolver ao estoque.",
   review_kept: "Revisão concluída: a baixa foi mantida.",
   reversed: "Baixa estornada.",
@@ -135,10 +136,10 @@ export function describeChannelStockError(message: string | null | undefined): s
 }
 
 /**
- * Espelho de private.sales_channel_order_stock_state (migration da Shopee):
+ * Espelho de private.sales_channel_order_stock_state (migration do TikTok Shop):
  * estado do pedido no canal para a regra de estoque.
  */
-export function channelOrderStockState(channel: string, status: string): "paid" | "cancelled" | "review" | "unpaid" {
+export function channelOrderStockState(channel: string, status: string, detail: string | null = null): "paid" | "cancelled" | "review" | "unpaid" {
   if (channel === "mercadolivre") {
     if (status === "paid") return "paid";
     if (status === "cancelled") return "cancelled";
@@ -151,12 +152,27 @@ export function channelOrderStockState(channel: string, status: string): "paid" 
     if (["IN_CANCEL", "TO_RETURN"].includes(status)) return "review";
     return "unpaid";
   }
+  if (channel === "tiktokshop") {
+    if (status === "CANCELLED") return "cancelled";
+    if (["ON_HOLD", "AWAITING_SHIPMENT", "PARTIALLY_SHIPPING", "AWAITING_COLLECTION", "IN_TRANSIT", "DELIVERED", "COMPLETED"].includes(status)) {
+      return detail === "cancel_requested" ? "review" : "paid";
+    }
+    return "unpaid";
+  }
   return "unpaid";
 }
 
 /** Devolver ao estoque pela revisão: pedido fora de "pago", ou revisão de devolução (Shopee). */
-export function canRestockFromReview(order: { channel: string; externalStatus: string; stockReviewReason: string | null }): boolean {
-  return channelOrderStockState(order.channel, order.externalStatus) !== "paid" || order.stockReviewReason === "return_requested";
+export function canRestockFromReview(order: {
+  channel: string;
+  externalStatus: string;
+  externalStatusDetail?: string | null;
+  stockReviewReason: string | null;
+}): boolean {
+  return (
+    channelOrderStockState(order.channel, order.externalStatus, order.externalStatusDetail ?? null) !== "paid" ||
+    order.stockReviewReason === "return_requested"
+  );
 }
 
 export const linkListingSchema = z.object({
@@ -188,4 +204,10 @@ export const SHIPMENT_STATUS_LABELS: Record<string, string> = {
   not_delivered: "Não entregue",
   not_verified: "Não verificado",
   cancelled: "Envio cancelado",
+  // TikTok Shop (package_status dos itens do pedido).
+  TO_FULFILL: "Aguardando o vendedor programar o envio",
+  PROCESSING: "Envio programado, aguardando coleta",
+  FULFILLING: "Coletado, em trânsito",
+  COMPLETED: "Entregue",
+  CANCELLED: "Pacote cancelado",
 };
