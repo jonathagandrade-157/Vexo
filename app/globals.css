@@ -130,8 +130,41 @@ body {
   box-shadow: 0 0 20px rgba(124, 58, 237, 0.15);
 }
 
+/* JON-197 — movimento do painel MASTER: só opacity/transform, curto e
+   sem atrasar a navegação (animação de entrada, nunca de saída). */
+@keyframes master-fade-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes master-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.master-results-in {
+  animation: master-fade-in 140ms ease-out both;
+}
+.master-page-in {
+  animation: master-page-in 160ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body {
     transition: none;
+  }
+  /* Sem deslocamento nem esmaecimento; foco, carregamento, sucesso e erro
+     continuam visíveis porque são texto e borda, não animação. */
+  .master-results-in,
+  .master-page-in {
+    animation: none;
   }
 }

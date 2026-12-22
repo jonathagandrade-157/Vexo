@@ -10,7 +10,7 @@ export function FeatureRow({ feature }: { feature: FeatureRowData }) {
   const [isToggling, startToggle] = useTransition();
 
   return (
-    <div className="grid grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-[#1E1E1E]">
+    <div className="grid grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-surface-container-low">
       <div className="col-span-4">
         <div className="font-body text-body-md font-medium text-on-surface">{feature.name}</div>
         <div className="font-body text-body-sm text-on-surface-variant">{feature.key}</div>

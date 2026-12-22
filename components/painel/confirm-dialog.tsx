@@ -15,6 +15,7 @@ export function ConfirmDialog({
   confirmLabel = "Confirmar",
   onConfirm,
   onConfirmed,
+  successMessage,
 }: {
   trigger: React.ReactNode;
   title: string;
@@ -22,29 +23,55 @@ export function ConfirmDialog({
   confirmLabel?: string;
   onConfirm: () => Promise<{ status: string; message?: string }>;
   onConfirmed?: () => void;
+  /** JON-197 — confirmação em texto, exibida só depois da resposta real do servidor. */
+  successMessage?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  // Dois toques rápidos chegam antes de `isPending` re-renderizar: a trava síncrona evita a ação duplicada.
+  const running = useRef(false);
 
   function handleConfirm() {
+    if (running.current) return;
+    running.current = true;
     setError(null);
     startTransition(async () => {
-      const result = await onConfirm();
-      if (result.status === "error") {
-        setError(result.message ?? "Não foi possível concluir a ação.");
-        return;
+      try {
+        const result = await onConfirm();
+        if (result.status === "error") {
+          setError(result.message ?? "Não foi possível concluir a ação.");
+          return;
+        }
+        dialogRef.current?.close();
+        if (successMessage) setDone(successMessage);
+        onConfirmed?.();
+      } catch {
+        setError("Sem resposta do servidor. Verifique a conexão.");
+      } finally {
+        running.current = false;
       }
-      dialogRef.current?.close();
-      onConfirmed?.();
     });
   }
 
   return (
     <>
-      <button onClick={() => dialogRef.current?.showModal()} type="button">
+      <button
+        onClick={() => {
+          setDone(null);
+          setError(null);
+          dialogRef.current?.showModal();
+        }}
+        type="button"
+      >
         {trigger}
       </button>
+      {done ? (
+        <span className="font-body text-body-sm text-emerald-400" data-testid="confirm-dialog-success" role="status">
+          {done}
+        </span>
+      ) : null}
       <dialog
         className="w-full max-w-[420px] rounded-xl border border-surface-container-highest bg-surface-container-low p-0 text-on-surface backdrop:bg-black/60"
         ref={dialogRef}
@@ -53,8 +80,8 @@ export function ConfirmDialog({
           <h2 className="font-headline text-headline-sm text-on-surface">{title}</h2>
           <p className="font-body text-body-sm text-on-surface-variant">{description}</p>
           {error ? (
-            <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error">
-              {error}
+            <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">
+              {error} Você pode tentar de novo.
             </p>
           ) : null}
           <div className="mt-2 flex justify-end gap-3">
