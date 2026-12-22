@@ -80,6 +80,16 @@ executado nas rodadas abaixo.
   [after-sales.md](runbooks/after-sales.md). Testes:
   `tests/integration/after-sales.test.ts` (4), `tests/unit/after-sales-schema.test.ts`
   e `tests/e2e/merchant-after-sales.spec.ts` (3 tamanhos de tela).
+- JON-189 — financeiro do lojista (migration `20261222290000_finance.sql`,
+  142 no total; branch `claude/erp-finance`): títulos a pagar e a receber por
+  parcela, nascidos de compras, devoluções a fornecedor, PDV (cartão em D+30),
+  pós-venda, pedidos do site e marketplaces; liquidação parcial, estorno único,
+  previsão x realizado; importação de repasse ou extrato identificado com hash
+  (o mesmo arquivo não duplica), diferença rastreável (R$ 80 esperado, R$ 77
+  recebido → R$ 3 a revisar como taxa, frete ou ajuste) e reprocessamento.
+  Assinatura SaaS fora. Runbook [finance.md](runbooks/finance.md). Testes:
+  `tests/integration/finance.test.ts` (5), `tests/unit/finance-schema.test.ts`
+  e `tests/e2e/merchant-finance.spec.ts` (3 tamanhos de tela).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
