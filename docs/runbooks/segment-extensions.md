@@ -181,7 +181,7 @@ agendada.
 
 ## Pendências e decisões
 
-- Nenhuma destas extensões está em produção: a migration 148 segue a mesma
+- Nenhuma destas extensões está em produção: as migrations 148–149 seguem a mesma
   fila de autorização das 133–147 (PR, merge, migration remota, deploy).
 - Escolher o próximo segmento depende de piloto real (JON-150).
 - Série em marketplace e nota fiscal com série dependem de JON-181 e da

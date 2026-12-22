@@ -201,6 +201,15 @@ executado nas rodadas abaixo.
   [segment-extensions.md](runbooks/segment-extensions.md). Também tirou três
   testes de integração instáveis por disputa entre arquivos paralelos (fila
   global de publicação nos canais e contagem global do vault).
+- Revisão de exposição ao anon (branch `claude/erp-serials`). Migration
+  `20261222360000_anon_inventory_columns.sql`, 149 no total. A 260000
+  (compras) criou `product_inventory.average_cost_cents`, e o grant de tabela
+  do anon (policy pública de estoque) o tornava legível pela API para todo
+  produto ativo. Agora anon lê só id, tenant_id, product_id, variant_id e
+  stock_quantity; `low_stock_threshold` saiu junto. Produção não tinha a
+  coluna de custo. `tests/integration/anon-column-exposure.test.ts` falha se
+  surgir coluna sensível legível pelo anon. Fica para decisão:
+  `shipping_settings.origin_zip`, legível pelo anon desde antes.
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
