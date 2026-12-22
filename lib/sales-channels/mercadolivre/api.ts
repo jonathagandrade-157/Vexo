@@ -120,3 +120,23 @@ export async function getMercadoLivreShipment(accessToken: string, shipmentId: s
     throw err;
   }
 }
+
+const missedFeedsSchema = z.object({ messages: z.array(z.unknown()).default([]) }).passthrough();
+
+/**
+ * GET /missed_feeds?app_id=… — notificações que não receberam HTTP 200
+ * depois da oitava tentativa (1 hora). Guardadas por até 2 dias.
+ * Fonte: https://developers.mercadolivre.com.br/pt_br/produto-receba-notificacoes
+ * (atualizada em 03/11/2026). A página documenta só `app_id`; nada de
+ * paginação ou confirmação de leitura é presumido aqui.
+ */
+export async function getMercadoLivreMissedFeeds(accessToken: string, appId: string): Promise<unknown[]> {
+  const { data } = await channelFetchJson({
+    channel: "mercadolivre",
+    operation: "missed feeds",
+    url: `${MERCADO_LIVRE_API_BASE}/missed_feeds?app_id=${encodeURIComponent(appId)}`,
+    headers: authHeaders(accessToken),
+  });
+  const parsed = missedFeedsSchema.safeParse(data);
+  return parsed.success ? parsed.data.messages : [];
+}

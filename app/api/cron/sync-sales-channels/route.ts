@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getCronEnv, getSalesChannelConfiguration } from "@/lib/env";
+import { recoverMercadoLivreMissedFeeds } from "@/lib/sales-channels/mercadolivre/push";
 import { listConnectionsToSync, type ConnectionRow } from "@/lib/sales-channels/repository";
 import { SYNCABLE_CHANNELS, syncSalesChannelConnection } from "@/lib/sales-channels/service";
 import { recoverShopeeLostPushes } from "@/lib/sales-channels/shopee/push";
@@ -23,7 +24,8 @@ const MAX_CONNECTIONS_PER_RUN = 10;
  *
  * Canais sem variáveis configuradas ficam de fora. Na Shopee, antes da
  * sincronização por `update_time`, as notificações perdidas dos últimos
- * 3 dias são recuperadas (get_lost_push_message) e reconciliadas.
+ * 3 dias são recuperadas (get_lost_push_message) e reconciliadas. No
+ * Mercado Livre, idem com GET /missed_feeds (até 2 dias).
  */
 function authorized(header: string | null, secret: string): boolean {
   // Compara digests de tamanho fixo em tempo constante.
@@ -53,6 +55,14 @@ export async function GET(request: NextRequest) {
       summary.pushes = await recoverShopeeLostPushes(Math.min(runDeadline, Date.now() + PER_CONNECTION_BUDGET_MS));
     } catch {
       // Recuperação de push é complementar: a sincronização por update_time cobre o resto.
+    }
+  }
+
+  if (configuration.mercadolivre) {
+    try {
+      summary.pushes += await recoverMercadoLivreMissedFeeds(Math.min(runDeadline, Date.now() + PER_CONNECTION_BUDGET_MS));
+    } catch {
+      // Complementar: a sincronização por data de atualização cobre o resto.
     }
   }
 

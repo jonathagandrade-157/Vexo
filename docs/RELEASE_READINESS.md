@@ -5,6 +5,18 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## Mercado Livre: notificações de pedidos — 22/12 (branch `claude/mercadolivre-webhook`, sem PR nem merge)
+
+- Criada a partir de `claude/sales-dashboard`. Sem migration nova (usa
+  `sales_channel_push_events`). Rota `/api/webhooks/mercadolivre`
+  (orders_v2) com 200 imediato e releitura do pedido depois da resposta;
+  cron recupera `missed_feeds`. Venda do Mercado Livre passa a chegar ao
+  painel em segundos, não em até 30 min.
+- Validado com o exemplo oficial da documentação e mocks (unitários).
+  **Não validado com conta real.**
+- Ação manual do dono: cadastrar a URL de notificação e o tópico orders_v2
+  no DevCenter do aplicativo depois do deploy.
+
 ## Painel: vendas de todos os canais em tempo real — 22/12 (branch `claude/sales-dashboard`, sem PR nem merge)
 
 - Criada a partir de `claude/shopee-channel` (PR #30). Nova migration
@@ -24,8 +36,8 @@ executado nas rodadas abaixo.
   Realtime cair. O sinal é só inserção, para não criar trava única por loja
   no checkout concorrente; o cron de 15 min apaga sinais com mais de 15 min.
 - Limite: o "instante" depende de a venda chegar na VEXO. Shopee chega por
-  notificação; Mercado Livre ainda só pelo cron de 30 min até o webhook de
-  notificações (próxima etapa).
+  notificação; Mercado Livre pelo webhook da branch
+  `claude/mercadolivre-webhook` (sem ela, pelo cron de 30 min).
 - Validado: integração 800/800 (Postgres real), unitários 1607/1607, tsc,
   eslint, navegador (Realtime ligado no Supabase local; venda aparece em
   menos de 10 s sem recarregar; cancelada sai; com WebSocket derrubado,

@@ -11,7 +11,7 @@ migration `20261222190000`, o mesmo vale para a Shopee (ver
 
 | Canal | Estado nesta entrega |
 | --- | --- |
-| Mercado Livre | Conexão OAuth, renovação, reconexão, desconexão e importação de pedidos implementadas e testadas com mocks e Postgres real. **Não validado com conta real** (faltam as credenciais do app). |
+| Mercado Livre | Conexão OAuth, renovação, reconexão, desconexão, importação de pedidos e notificações `orders_v2` (com recuperação por `missed_feeds`) implementadas e testadas com mocks e Postgres real. **Não validado com conta real** (faltam as credenciais do app). |
 | Shopee | Conexão OAuth, renovação com troca de refresh_token, desconexão, importação de pedidos, notificações (Push Mechanism), leitura do catálogo e estoque local implementados e testados com mocks, Postgres real e navegador. **Não validado com o sandbox nem com loja real** (faltam app aprovado e credenciais). |
 | TikTok Shop | Somente assinatura e URL de autorização. Busca de pedidos, lojas autorizadas e lista de status **não confirmados**. |
 
@@ -176,6 +176,30 @@ app do Partner Center.
   desenvolvimento.
 - Confirmar Search Orders, Get Authorized Shops (`shop_cipher`) e a lista de
   status antes de importar.
+
+## Mercado Livre: notificações de pedidos (orders_v2)
+
+Fonte: https://developers.mercadolivre.com.br/pt_br/produto-receba-notificacoes
+(atualizada em 03/11/2026).
+
+- **Configuração manual no DevCenter do aplicativo** (depende do dono):
+  URL de notificação `{NEXT_PUBLIC_SITE_URL}/api/webhooks/mercadolivre` e o
+  tópico **orders_v2**. Sem isso a venda só chega pelo cron de 30 min.
+- O Mercado Livre exige HTTP 200 em até 500 ms; senão reenvia por 1 hora e
+  pode desativar o tópico. A rota responde antes de tocar banco ou API:
+  confere só o formato, o `application_id` (= `MERCADO_LIVRE_CLIENT_ID`) e
+  o tópico. Depois da resposta (`after`): limite por IP (600/min) e por
+  conta (300/min), conta conectada, deduplicação em
+  `sales_channel_push_events` e releitura de `GET /orders/{id}` com o token
+  da conta. Só então grava, com as mesmas regras de estoque da importação.
+- A notificação **não é assinada**. A releitura é a validação: uma
+  notificação forjada só faz a VEXO reler um pedido real da conta.
+  Os IPs de origem publicados na página não são exigidos (podem mudar).
+- O cron de 30 min chama `GET /missed_feeds?app_id=…` (notificações sem 200
+  depois de 1 hora, guardadas por 2 dias) e reprocessa as de pedidos.
+- Respostas: 404 sem variáveis; 400 formato inválido; 413 corpo acima de
+  16 KB; 403 outro aplicativo; 200 nos demais casos (inclusive outro tópico).
+- Nunca registra em log o corpo nem dados do pedido.
 
 ## Shopee: conexão, pedidos, notificações e catálogo
 
