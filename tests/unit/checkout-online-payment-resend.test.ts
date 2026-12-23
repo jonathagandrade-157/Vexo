@@ -38,7 +38,7 @@ import { createOwnedOrder } from "@/features/checkout/create-owned-order";
 import { createOrderAction } from "@/features/checkout/actions";
 import { getOwnedCartForCheckout } from "@/features/cart/ownership";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
-import type { CreatePaymentInput, CreatePaymentResult } from "@/lib/payments/gateway";
+import { PaymentConflictError, type CreatePaymentInput, type CreatePaymentResult } from "@/lib/payments/gateway";
 import { getGateway } from "@/lib/payments/registry";
 import { createSupabasePublicClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
@@ -74,7 +74,7 @@ function simulatedGateway() {
       createPayment: vi.fn(async (input: CreatePaymentInput) => {
         calls.push(input);
         let pref = preferences.get(input.idempotencyKey);
-        if (pref && conflictOnReuse) throw new Error("Mercado Pago 409 idempotency_key_already_used");
+        if (pref && conflictOnReuse) throw new PaymentConflictError(); // 409 idempotency_key_already_used
         if (!pref) {
           const id = `pref-${preferences.size + 1}`;
           pref = { externalId: id, checkoutUrl: `https://gateway.test/checkout/${id}` };
