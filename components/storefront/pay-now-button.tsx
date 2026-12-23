@@ -66,6 +66,11 @@ export function PayNowButton({
             {state.message}
           </p>
         ) : null}
+        {state.status === "notice" ? (
+          <p className="font-body text-body-sm text-on-surface" data-testid="pay-now-notice">
+            {state.message}
+          </p>
+        ) : null}
         {state.status === "conflict" ? (
           <div className="flex flex-col items-center gap-2" data-testid="pay-now-conflict">
             <p className="font-body text-body-sm text-on-surface">{state.message}</p>

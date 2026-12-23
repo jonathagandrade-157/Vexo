@@ -143,17 +143,26 @@ export async function initiatePaymentForOrder(
 
 export type ResumePaymentResult =
   | { checkoutUrl: string }
-  | { error: string; code: "not_payable" | "conflict" | "unavailable" | "not_configured" };
+  | { error: string; code: "not_payable" | "conflict" | "unavailable" | "not_configured" | "processing" | "already_paid" };
 
 /** Estados em que o cliente ainda pode pagar: pendente ou recusado (o Mercado Pago aceita nova tentativa na mesma cobrança). */
 const PAYABLE_PAYMENT_STATUSES = new Set(["PENDING", "REJECTED"]);
+const NOT_PAYABLE = { error: "Este pedido não está aguardando pagamento.", code: "not_payable" } as const;
 
 /**
  * JON-222 — "Pagar agora" num pedido online pendente. Retoma a cobrança do
  * MESMO pedido: nunca cria pedido, nunca baixa estoque e nunca cria outra
- * cobrança. Com a cobrança já gravada, só busca o link dela; sem ela, repete
- * a criação com a mesma chave `vexo-order-<id>` (create_payment_for_order é
- * único por pedido).
+ * cobrança.
+ *
+ * - Sem cobrança gravada (a criação perdeu a resposta antes de gravar a
+ *   preference): repete a criação com a mesma chave `vexo-order-<id>`.
+ * - Com cobrança: antes de reabrir, consulta no gateway TODAS as tentativas do
+ *   pedido. Aprovada ou reembolsada → já recebido. Em processamento (Pix ou
+ *   boleto emitido, in_process) → não oferece outra tentativa. Só então reabre
+ *   a MESMA preference (`payments.preference_id`, que o webhook não
+ *   sobrescreve). Linhas antigas, sem preference_id, tentam external_id
+ *   conferindo external_reference; se não bater, orientam o cliente.
+ * - Falha ao consultar o gateway: não redireciona (sem risco de cobrança dupla).
  */
 export async function resumePaymentForOrder(tenantId: string, orderId: string, storeSlug: string): Promise<ResumePaymentResult> {
   const server = createSupabaseServiceRoleClient();
@@ -164,34 +173,52 @@ export async function resumePaymentForOrder(tenantId: string, orderId: string, s
     .eq("tenant_id", tenantId)
     .maybeSingle();
   if (!order || order.order_source !== "vexo_checkout" || order.status === "CANCELLED" || !PAYABLE_PAYMENT_STATUSES.has(order.payment_status)) {
-    return { error: "Este pedido não está aguardando pagamento.", code: "not_payable" };
+    return NOT_PAYABLE;
   }
 
   const { data: payment } = await server
     .from("payments")
-    .select("provider, external_id, status")
+    .select("provider, external_id, preference_id, status")
     .eq("order_id", orderId)
     .eq("tenant_id", tenantId)
     .maybeSingle();
-  if (payment && (payment.provider !== PROVIDER || !PAYABLE_PAYMENT_STATUSES.has(payment.status))) {
-    return { error: "Este pedido não está aguardando pagamento.", code: "not_payable" };
+  if (payment && (payment.provider !== PROVIDER || !PAYABLE_PAYMENT_STATUSES.has(payment.status))) return NOT_PAYABLE;
+
+  const reference = payment?.preference_id ?? payment?.external_id ?? null;
+  if (!reference) {
+    const started = await initiatePaymentForOrder(tenantId, orderId, order.customer_email, storeSlug);
+    if ("checkoutUrl" in started) return started;
+    return { error: started.error, code: started.code === "conflict" ? "conflict" : "unavailable" };
   }
 
-  if (payment?.external_id) {
-    const credentials = await getPaymentCredentials(tenantId, PROVIDER);
-    if (!credentials) return { error: "Esta loja ainda não possui um meio de pagamento configurado.", code: "not_configured" };
-    try {
-      const url = await getGateway(PROVIDER).getCheckoutUrl(credentials.accessToken, payment.external_id, orderId);
-      if (url) return { checkoutUrl: url };
-    } catch (err) {
-      console.error("[payments] mercadopago getCheckoutUrl failed", { tenantId, orderId, message: toSafeErrorMessage(err) });
-      return { error: "O Mercado Pago está indisponível no momento. Tente novamente em instantes.", code: "unavailable" };
-    }
-    // Cobrança gravada mas não encontrada no gateway: não criar outra por conta própria.
-    return { error: "Não conseguimos recuperar o link de pagamento deste pedido.", code: "conflict" };
+  const credentials = await getPaymentCredentials(tenantId, PROVIDER);
+  if (!credentials) return { error: "Esta loja ainda não possui um meio de pagamento configurado.", code: "not_configured" };
+  const gateway = getGateway(PROVIDER);
+
+  let statuses: string[];
+  try {
+    statuses = await gateway.listPaymentStatuses(credentials.accessToken, orderId);
+  } catch (err) {
+    console.error("[payments] mercadopago listPaymentStatuses failed", { tenantId, orderId, message: toSafeErrorMessage(err) });
+    return { error: "O Mercado Pago está indisponível no momento. Tente novamente em instantes.", code: "unavailable" };
+  }
+  if (statuses.includes("APPROVED") || statuses.includes("REFUNDED")) {
+    return { error: "O Mercado Pago já registrou um pagamento para este pedido. A confirmação aparece aqui em instantes.", code: "already_paid" };
+  }
+  if (statuses.includes("PENDING")) {
+    return {
+      error: "Já existe um pagamento em processamento para este pedido (por exemplo, um Pix ou boleto já gerado). Conclua esse pagamento ou aguarde a confirmação; não é preciso pagar de novo.",
+      code: "processing",
+    };
   }
 
-  const started = await initiatePaymentForOrder(tenantId, orderId, order.customer_email, storeSlug);
-  if ("checkoutUrl" in started) return started;
-  return { error: started.error, code: started.code === "conflict" ? "conflict" : "unavailable" };
+  try {
+    const url = await gateway.getCheckoutUrl(credentials.accessToken, reference, orderId);
+    if (url) return { checkoutUrl: url };
+  } catch (err) {
+    console.error("[payments] mercadopago getCheckoutUrl failed", { tenantId, orderId, message: toSafeErrorMessage(err) });
+    return { error: "O Mercado Pago está indisponível no momento. Tente novamente em instantes.", code: "unavailable" };
+  }
+  // Cobrança gravada, mas o link não foi encontrado para este pedido: nunca criar outra por conta própria.
+  return { error: "Não conseguimos recuperar o link de pagamento deste pedido.", code: "conflict" };
 }

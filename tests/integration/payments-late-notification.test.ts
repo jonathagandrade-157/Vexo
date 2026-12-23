@@ -125,4 +125,73 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Mercado Pago: conciliação
       expect(await state(orderId)).toMatchObject({ status: "PAID", payment_status: "APPROVED", pay_status: "APPROVED", external_id: `mp-pay-${first}-2` });
     }
   });
+  /** Segura uma transação com a notificação `first` aplicada (sem commit) enquanto `second` chega por outra conexão. */
+  async function race(orderId: string, first: [string, string], second: [string, string]) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let holding!: () => void;
+    const held = new Promise<void>((resolve) => (holding = resolve));
+    const a = asActor(
+      { role: "service_role" },
+      async (c) => {
+        await c.query("select apply_payment_update($1, $2, 'mercadopago', $3, $4, 'pix', 120)", [fx.tenantA, orderId, first[0], first[1]]);
+        holding();
+        await gate;
+      },
+      { commit: true },
+    );
+    await held;
+    const b = apply(orderId, second[0], second[1], 120);
+    // B precisa estar de fato esperando a trava de A, não só agendada.
+    for (let i = 0; i < 100; i++) {
+      const { rows } = await withSuperuser((c) =>
+        c.query<{ n: number }>(
+          "select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and state = 'active' and query like '%apply_payment_update%'",
+        ),
+      );
+      if (rows[0]!.n >= 1) break;
+      if (i === 99) throw new Error("a segunda notificação não chegou a esperar a trava");
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    release();
+    await a;
+    await b;
+  }
+
+  async function approvedOrder(preference: string) {
+    const orderId = await newPendingOrder(preference);
+    await apply(orderId, "mp-pay-race", "APPROVED", 120);
+    return orderId;
+  }
+
+  it("corrida real: reembolso segurando a trava e aprovação antiga chegando junto → fica REFUNDED", async () => {
+    const orderId = await approvedOrder("pref-corrida-1");
+    await race(orderId, ["mp-pay-race", "REFUNDED"], ["mp-pay-race", "APPROVED"]);
+    expect(await state(orderId)).toMatchObject({ payment_status: "REFUNDED", pay_status: "REFUNDED", payments: 1 });
+  });
+
+  it("corrida real no outro sentido: aprovação antiga segurando a trava e reembolso chegando junto → fica REFUNDED", async () => {
+    const orderId = await approvedOrder("pref-corrida-2");
+    await race(orderId, ["mp-pay-race", "APPROVED"], ["mp-pay-race", "REFUNDED"]);
+    expect(await state(orderId)).toMatchObject({ payment_status: "REFUNDED", pay_status: "REFUNDED", payments: 1 });
+  });
+
+  it("a preference sobrevive ao webhook e ao reenvio do checkout (Pagar agora reabre a MESMA)", async () => {
+    const orderId = await newPendingOrder("pref-fluxo-1");
+    const pref = async () =>
+      (await withSuperuser((c) => c.query<{ preference_id: string | null; external_id: string | null; status: string }>(
+        "select preference_id, external_id, status from public.payments where order_id = $1",
+        [orderId],
+      ))).rows[0]!;
+    expect(await pref()).toEqual({ preference_id: "pref-fluxo-1", external_id: "pref-fluxo-1", status: "PENDING" });
+
+    // Pix gerado e depois recusado: o webhook grava o id do PAGAMENTO em external_id.
+    await apply(orderId, "mp-pay-fluxo-1", "PENDING", 120);
+    await apply(orderId, "mp-pay-fluxo-1", "REJECTED", 120);
+    expect(await pref()).toEqual({ preference_id: "pref-fluxo-1", external_id: "mp-pay-fluxo-1", status: "REJECTED" });
+
+    // Reenvio do checkout para o mesmo pedido: a cobrança volta a pendente sem perder a preference.
+    await service("select create_payment_for_order($1, $2, 'mercadopago')", [fx.tenantA, orderId]);
+    expect(await pref()).toEqual({ preference_id: "pref-fluxo-1", external_id: null, status: "PENDING" });
+  });
 });

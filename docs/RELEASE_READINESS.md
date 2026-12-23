@@ -280,18 +280,35 @@ executado nas rodadas abaixo.
   assinada, mostra o botão só para pedido do checkout com pagamento
   pendente ou recusado. Aprovado, reembolsado, cancelado e pedido do
   WhatsApp não mostram. A Action confere a prova e o limite de taxa do
-  checkout. Com a cobrança já gravada, busca o link dela
-  (`GET /checkout/preferences/{id}`, conferindo `external_reference`).
-  Sem a cobrança, repete a criação com a mesma chave `vexo-order-<id>`.
-  Nunca cria pedido, baixa ou cobrança nova. Com 409 e sem link, orienta o
-  cliente e mostra o contato da loja, sem trocar a chave. Teste:
-  `tests/unit/checkout-pay-now.test.ts`.
+  checkout. Nunca cria pedido, baixa ou cobrança nova:
+  - sem cobrança gravada, repete a criação com a mesma chave
+    `vexo-order-<id>`;
+  - com cobrança, consulta antes no Mercado Pago todas as tentativas do
+    pedido. Aprovada ou reembolsada: avisa que já foi recebido. Pix ou
+    boleto em processamento: avisa e não abre outra tentativa. Falha na
+    consulta: não redireciona;
+  - só então reabre a MESMA preference, guardada em
+    `payments.preference_id` (migration
+    `20261222410000_payment_preference_id.sql`, 154, aditiva). O webhook
+    sobrescreve `external_id` com o id do pagamento, mas não essa coluna.
+    Linhas antigas, sem a coluna preenchida, tentam `external_id`
+    conferindo `external_reference`; se não bater, orientam o cliente;
+  - com 409 e sem link, orienta o cliente e mostra o contato da loja, sem
+    trocar a chave.
+  Testes: `tests/unit/checkout-pay-now.test.ts` (inclui recusa notificada
+  pelo webhook → mesma preference) e
+  `tests/integration/payments-late-notification.test.ts` (a preference
+  sobrevive ao webhook e ao reenvio do checkout).
 
   **Reembolso é final** (migration
   `20261222400000_payment_refund_is_final.sql`, 153). Uma aprovação antiga
   que chegava depois do reembolso voltava pedido e pagamento para pago.
-  Agora nada sucede o REFUNDED. Recusado ou cancelado seguem podendo ser
-  aprovados depois. Teste: `tests/integration/payments-late-notification.test.ts`.
+  Agora nada sucede o REFUNDED, e a linha do pagamento é lida com
+  `for update`: notificações simultâneas são aplicadas uma de cada vez.
+  Ordem de travas: payments e depois orders; nenhuma função trava orders
+  antes de payments. Recusado ou cancelado seguem podendo ser aprovados
+  depois. Teste com duas conexões reais nos dois sentidos (falhava antes da
+  trava) e sequencial.
 
   **Dependem de conta sandbox ou homologação (não validado):**
   - se `/checkout/preferences` do Mercado Pago devolve a mesma preference

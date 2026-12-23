@@ -6,8 +6,10 @@
 -- de aprovação, chegando depois do reembolso por corrida entre leituras do
 -- gateway, voltava pagamento e pedido para "aprovado". Agora, depois de
 -- REFUNDED, nenhum outro status é aplicado. REJECTED/CANCELLED → APPROVED
--- continua aceito (nova tentativa do cliente). O resto da função é igual
--- ao da migration 20261222380000.
+-- continua aceito (nova tentativa do cliente). A linha do pagamento é lida
+-- com FOR UPDATE, para que notificações simultâneas sejam aplicadas uma de
+-- cada vez sobre o estado já gravado. O resto da função é igual ao da
+-- migration 20261222380000.
 
 create or replace function public.apply_payment_update(
   p_tenant_id uuid,
@@ -35,7 +37,14 @@ begin
     return; -- valor divergente — não aplica (prompt §17: "valor divergente").
   end if;
 
-  select * into v_payment from public.payments where order_id = p_order_id and tenant_id = p_tenant_id and provider = p_provider;
+  -- Trava a linha do pagamento ANTES das checagens: sem isso, um REFUNDED e
+  -- um APPROVED antigo simultâneos leem o mesmo estado, e o segundo grava por
+  -- cima do primeiro depois de esperar o update. Ordem de travas: payments e
+  -- depois orders, a mesma de create_payment_for_order e
+  -- attach_payment_preference (só payments); ninguém trava orders antes.
+  select * into v_payment from public.payments
+  where order_id = p_order_id and tenant_id = p_tenant_id and provider = p_provider
+  for update;
 
   if v_payment.status = 'APPROVED' and p_status not in ('APPROVED', 'REFUNDED') then
     return; -- aprovado é grudento — só REFUNDED pode suceder um APPROVED.

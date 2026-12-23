@@ -90,6 +90,12 @@ export interface PaymentGateway {
    */
   getCheckoutUrl(accessToken: string, externalId: string, expectedReference: string): Promise<string | null>;
   /**
+   * JON-222 — status de TODAS as tentativas de pagamento do pedido
+   * (`external_reference`), para não abrir uma segunda tentativa enquanto um
+   * Pix ou boleto já emitido ainda está em processamento.
+   */
+  listPaymentStatuses(accessToken: string, externalReference: string): Promise<NormalizedPaymentStatus[]>;
+  /**
    * JON-15 — busca um pagamento pelo `external_reference` (sempre
    * `order_id`, arquitetura §12.1), não pelo id do pagamento em si.
    * Existe separada de `getPayment` porque, antes de QUALQUER webhook

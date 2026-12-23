@@ -9,7 +9,8 @@ import { verifyOrderAccess } from "./order-access";
 import { checkCheckoutRateLimit } from "./rate-limit";
 
 export interface ResumePaymentState {
-  status: "idle" | "error" | "conflict";
+  /** notice: já pago ou pagamento em processamento no gateway — informa, não oferece nova tentativa. */
+  status: "idle" | "error" | "conflict" | "notice";
   message?: string;
 }
 
@@ -40,5 +41,6 @@ export async function resumePaymentAction(storeSlug: string, orderId: string, ac
         "Não conseguimos recuperar o link de pagamento deste pedido. Nada foi cobrado em dobro: fale com a loja pelos contatos abaixo para concluir o pagamento.",
     };
   }
+  if (result.code === "processing" || result.code === "already_paid") return { status: "notice", message: result.error };
   return { status: "error", message: result.error };
 }

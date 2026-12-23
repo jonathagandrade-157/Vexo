@@ -165,7 +165,8 @@ export function createMercadoPagoGateway(
       const response = await fetchWithTimeout(`${API_BASE}/checkout/preferences/${encodeURIComponent(externalId)}`, {
         headers: { authorization: `Bearer ${accessToken}` },
       });
-      if (response.status === 404) return null;
+      // 404 (não existe) ou 400 (id que não é de preference, ex.: linha antiga com id de pagamento).
+      if (response.status === 404 || response.status === 400) return null;
       if (!response.ok) {
         throw new Error(`mercadopago: get preference failed (${response.status})`);
       }
@@ -199,6 +200,21 @@ export function createMercadoPagoGateway(
         currency: data.currency_id ?? null,
         providerAccountId: data.collector_id !== undefined ? String(data.collector_id) : null,
       };
+    },
+
+    async listPaymentStatuses(accessToken, externalReference) {
+      const url = new URL(`${API_BASE}/v1/payments/search`);
+      url.searchParams.set("external_reference", externalReference);
+      url.searchParams.set("sort", "date_created");
+      url.searchParams.set("criteria", "desc");
+      const response = await fetchWithTimeout(url.toString(), {
+        headers: { authorization: `Bearer ${accessToken}` },
+      });
+      if (!response.ok) {
+        throw new Error(`mercadopago: search payment failed (${response.status})`);
+      }
+      const data = (await response.json()) as { results: Array<{ status: string; external_reference: string | null }> };
+      return data.results.filter((r) => r.external_reference === externalReference).map((r) => mapStatus(r.status));
     },
 
     async searchPaymentByExternalReference(accessToken, externalReference) {
