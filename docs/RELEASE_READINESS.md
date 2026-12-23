@@ -318,6 +318,33 @@ executado nas rodadas abaixo.
   - a resposta real dos canais a reenvios;
   - zerar ou desativar um SKU no TikTok Shop.
 
+- Cards da vitrine (JON-222, etapa 7, branch
+  `claude/jon-222-storefront-cards`). Sem migration.
+
+  A listagem pública passa a ler estoque e variantes ativas, pela mesma
+  RLS anon da página do produto. Abrir o produto (foto e nome) e a ação do
+  card ficam separados:
+  - produto simples disponível: "Adicionar" (1 unidade, mesma Action da
+    página do produto, que revalida produto e variante). Toque duplo vira
+    1 unidade; sem JavaScript, o envio termina no carrinho;
+  - produto com variantes: "Escolher opções", que leva à página do
+    produto, onde a opção continua obrigatória;
+  - esgotado (simples, ou todas as variantes zeradas): selo e botão
+    "Esgotado", sem compra; tem prioridade sobre o selo de oferta.
+
+  Sem foto mostra "Sem foto"; nome longo fica em 2 linhas com o nome
+  completo no título. Ações de 44 px nos 5 temas, inclusive o escuro. A
+  quantidade no carrinho ganhou rótulo para leitor de tela.
+
+  Testes: `tests/unit/storefront-card.test.tsx` (10) e
+  `tests/e2e/storefront-product-cards.spec.ts` (desktop, Pixel 7 e 360
+  px; estados e layout a 360 e 390 px; item, variante e quantidade no
+  carrinho e no banco). O isolamento do E2E também zera, por cenário, a
+  janela do limitador de frete: a buyer-resilience terminava em 429 de
+  `/api/shipping/quote` quando os três perfis somavam mais de 10 cotações
+  por minuto. O limitador continua ativo e coberto em
+  `tests/unit/shipping-quote-route.test.ts`.
+
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
 - Criada a partir de `claude/mercadolivre-webhook`. Migration

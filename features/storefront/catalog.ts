@@ -4,6 +4,8 @@ import { cache } from "react";
 
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 
+import { cardAvailability, type CardStockRow } from "./card-availability";
+
 export interface PublicCategory {
   id: string;
   name: string;
@@ -18,9 +20,13 @@ export interface PublicProductSummary {
   promotional_price: number | null;
   main_image: string | null;
   category: PublicCategory | null;
+  /** JON-222 etapa 7 — o card oferece "Adicionar" só para produto simples disponível. */
+  inStock: boolean;
+  /** Produto com variantes ativas: o card leva a "Escolher opções" na página do produto. */
+  hasVariants: boolean;
 }
 
-export interface PublicProduct extends PublicProductSummary {
+export interface PublicProduct extends Omit<PublicProductSummary, "hasVariants"> {
   description: string | null;
   /** D19.1.2 — `true` quando o produto não tem controle de estoque definido (D19.1.1 §8) OU tem estoque > 0; `false` só quando há uma linha em product_inventory com stock_quantity = 0. */
   inStock: boolean;
@@ -61,13 +67,21 @@ export const getStorefrontProducts = cache(
     const supabase = createSupabasePublicClient();
     const { data } = await supabase
       .from("products")
-      .select("id, name, slug, price, promotional_price, main_image, category:categories(id, name, slug)")
+      .select(
+        "id, name, slug, price, promotional_price, main_image, category:categories(id, name, slug), product_inventory(stock_quantity, variant_id), product_variants(id)",
+      )
       .eq("tenant_id", tenantId)
       .eq("status", "active")
       .order("created_at", { ascending: false });
 
-    const rows = (data ?? []) as unknown as (PublicProductSummary & CategoryJoinRow)[];
-    let products = rows.map((row) => ({ ...row, category: firstCategory(row.category) }));
+    type ListingRow = Omit<PublicProductSummary, "category" | "inStock" | "hasVariants"> &
+      CategoryJoinRow & { product_inventory: CardStockRow | CardStockRow[] | null; product_variants: { id: string }[] | null };
+    const rows = (data ?? []) as unknown as ListingRow[];
+    let products: PublicProductSummary[] = rows.map(({ product_inventory, product_variants, ...row }) => ({
+      ...row,
+      category: firstCategory(row.category),
+      ...cardAvailability(product_inventory, product_variants),
+    }));
 
     // Filtro por categoria em memória, não via PostgREST embedded filter
     // (`.eq("category.slug", ...)`) — esse filtro só funciona de forma

@@ -26,9 +26,12 @@ export async function query(sql: string, values: unknown[] = [], actorId?: strin
  * (duplo clique, replays) podiam esgotar a janela do teste seguinte. Cada
  * cenário de checkout começa com a janela zerada no banco descartável; o
  * limitador em si continua ativo e coberto pelos testes unitários.
+ * O mesmo vale para a cotação de frete (10/60 s por IP+loja): cada
+ * formulário de checkout cota o CEP, e os cenários dos três perfis somavam
+ * mais de 10 cotações por minuto, terminando em 429 no teste seguinte.
  */
 export async function resetCheckoutRateLimit() {
-  await query("delete from public.rate_limit_counters where key like 'checkout:%'");
+  await query("delete from public.rate_limit_counters where key like 'checkout:%' or key like 'shipping-quote:%'");
 }
 export async function login(page: Page, email = process.env.E2E_OWNER_EMAIL!) {
   await page.goto("/login");
