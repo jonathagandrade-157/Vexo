@@ -11,6 +11,7 @@ import type {
   PaymentGateway,
   WebhookEvent,
 } from "./gateway";
+import { PaymentConflictError } from "./gateway";
 
 /**
  * Implementação real para Mercado Pago (arquitetura Etapa 11 §2/§11) —
@@ -152,11 +153,25 @@ export function createMercadoPagoGateway(
           notification_url: input.notificationUrl,
         }),
       });
+      if (response.status === 409) throw new PaymentConflictError();
       if (!response.ok) {
         throw new Error(`mercadopago: create preference failed (${response.status})`);
       }
       const data = (await response.json()) as { id: string; init_point: string };
       return { externalId: data.id, checkoutUrl: data.init_point };
+    },
+
+    async getCheckoutUrl(accessToken, externalId, expectedReference) {
+      const response = await fetchWithTimeout(`${API_BASE}/checkout/preferences/${encodeURIComponent(externalId)}`, {
+        headers: { authorization: `Bearer ${accessToken}` },
+      });
+      if (response.status === 404) return null;
+      if (!response.ok) {
+        throw new Error(`mercadopago: get preference failed (${response.status})`);
+      }
+      const data = (await response.json()) as { init_point?: string; external_reference?: string | null };
+      if (data.external_reference !== expectedReference || !data.init_point) return null;
+      return data.init_point;
     },
 
     async getPayment(accessToken, externalId) {

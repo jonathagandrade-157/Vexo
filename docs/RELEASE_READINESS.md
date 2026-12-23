@@ -275,6 +275,24 @@ executado nas rodadas abaixo.
   3/3 antes e passa depois; a corrida original passou de 13/25 para 0/25
   falhas.
 
+  **"Pagar agora" no pedido online pendente** (branch
+  `claude/jon-222-pay-now`). A página do pedido, que já exige a prova
+  assinada, mostra o botão só para pedido do checkout com pagamento
+  pendente ou recusado. Aprovado, reembolsado, cancelado e pedido do
+  WhatsApp não mostram. A Action confere a prova e o limite de taxa do
+  checkout. Com a cobrança já gravada, busca o link dela
+  (`GET /checkout/preferences/{id}`, conferindo `external_reference`).
+  Sem a cobrança, repete a criação com a mesma chave `vexo-order-<id>`.
+  Nunca cria pedido, baixa ou cobrança nova. Com 409 e sem link, orienta o
+  cliente e mostra o contato da loja, sem trocar a chave. Teste:
+  `tests/unit/checkout-pay-now.test.ts`.
+
+  **Reembolso é final** (migration
+  `20261222400000_payment_refund_is_final.sql`, 153). Uma aprovação antiga
+  que chegava depois do reembolso voltava pedido e pagamento para pago.
+  Agora nada sucede o REFUNDED. Recusado ou cancelado seguem podendo ser
+  aprovados depois. Teste: `tests/integration/payments-late-notification.test.ts`.
+
   **Dependem de conta sandbox ou homologação (não validado):**
   - se `/checkout/preferences` do Mercado Pago devolve a mesma preference
     para a chave repetida ou responde 409. Com 409, nada duplica, mas o

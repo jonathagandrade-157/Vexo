@@ -37,6 +37,20 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Mercado Pago: conciliação
     return rows[0]!;
   }
 
+  async function newPendingOrder(preference: string) {
+    const orderId = await withSuperuser(async (c) => {
+      const { rows } = await c.query<{ id: string }>(
+        `insert into public.orders (tenant_id, order_number, customer_name, customer_email, customer_phone, shipping_address, subtotal, total)
+         values ($1, $2, 'Cliente Sintético', 'cliente@example.test', '11912345678', $3, 120, 120) returning id`,
+        [fx.tenantA, `PED${randomUUID()}`, ADDRESS],
+      );
+      return rows[0]!.id;
+    });
+    await service("select create_payment_for_order($1, $2, 'mercadopago')", [fx.tenantA, orderId]);
+    await service("select attach_payment_preference($1, $2, $3)", [fx.tenantA, orderId, preference]);
+    return orderId;
+  }
+
   beforeAll(async () => {
     fx = await buildFixtures();
   });
@@ -87,5 +101,28 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Mercado Pago: conciliação
       ),
     );
     expect(audit.map((a) => a.action)).toEqual(["PAYMENT_CREATED", "PAYMENT_APPROVED"]);
+  });
+  it("reembolso é final: um APPROVED antigo que chega depois do REFUNDED não volta o pedido para pago", async () => {
+    const orderId = await newPendingOrder("pref-sintetica-reembolso");
+    await apply(orderId, "mp-pay-ref-1", "APPROVED", 120);
+    await apply(orderId, "mp-pay-ref-1", "REFUNDED", 120);
+    const refunded = await state(orderId);
+    expect(refunded).toMatchObject({ payment_status: "REFUNDED", pay_status: "REFUNDED", payments: 1 });
+
+    // Corrida entre leituras do gateway: a notificação antiga de aprovação chega por último.
+    await apply(orderId, "mp-pay-ref-1", "APPROVED", 120);
+    const after = await state(orderId);
+    expect(after).toMatchObject({ status: refunded.status, payment_status: "REFUNDED", pay_status: "REFUNDED", payments: 1 });
+    expect(after.paid_at?.getTime()).toBe(refunded.paid_at?.getTime());
+  });
+
+  it("recusado ou cancelado ainda pode ser aprovado depois (nova tentativa do cliente)", async () => {
+    for (const first of ["REJECTED", "CANCELLED"]) {
+      const orderId = await newPendingOrder(`pref-sintetica-${first.toLowerCase()}`);
+      await apply(orderId, `mp-pay-${first}-1`, first, 120);
+      expect(await state(orderId)).toMatchObject({ payment_status: first, pay_status: first });
+      await apply(orderId, `mp-pay-${first}-2`, "APPROVED", 120);
+      expect(await state(orderId)).toMatchObject({ status: "PAID", payment_status: "APPROVED", pay_status: "APPROVED", external_id: `mp-pay-${first}-2` });
+    }
   });
 });
