@@ -75,12 +75,15 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("PDV de balcão", { timeout:
     await pool.end();
   });
 
+  /** Fecha só os caixas das lojas deste arquivo: fechar todos derrubava o caixa
+   * aberto por outro arquivo rodando em paralelo (jornada multicanal, JON-222). */
   async function closeAllSessions() {
     await withSuperuser((c) =>
       c.query(
         `update public.pos_cash_sessions
             set status = 'closed', closed_at = now(), expected_cash = 0, counted_cash = 0, cash_difference = 0
-          where status = 'open'`,
+          where status = 'open' and tenant_id = any($1::uuid[])`,
+        [[fx.tenantA, fx.tenantB]],
       ),
     );
   }
