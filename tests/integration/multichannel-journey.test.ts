@@ -15,7 +15,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
+import { asActor, expectPgError, holdStockPublicationQueue, pool, withSuperuser } from "./helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
 
 const runId = randomUUID().slice(0, 8);
@@ -51,6 +51,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Jornada multicanal: 10 M / 
   let paidAt: number;
   const conns = {} as Record<Channel, Conn>;
   let clock = 0;
+  let releaseQueue: () => Promise<void>;
 
   const service = <T,>(sql: string, params: unknown[] = []) =>
     asActor({ role: "service_role" }, (c) => c.query<T & Record<string, unknown>>(sql, params), { commit: true });
@@ -148,6 +149,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Jornada multicanal: 10 M / 
   }
 
   beforeAll(async () => {
+    releaseQueue = await holdStockPublicationQueue();
     fx = await buildFixtures();
     tenantSlug = `multicanal-${runId}`;
     ({ tenantId, ownerId } = await withSuperuser(async (c) => {
@@ -233,9 +235,10 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Jornada multicanal: 10 M / 
         );
       }
     }
-  });
+  }, 180_000);
 
   afterAll(async () => {
+    await releaseQueue?.();
     await pool.end();
   });
 
@@ -390,7 +393,75 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Jornada multicanal: 10 M / 
     for (const job of jobs) await finish(job, job.desired_quantity, "confirmed");
   });
 
+  it("última unidade entre canal, site e PDV (JON-222): o canal leva, o evento repetido não baixa, site e PDV recusam e todos os anúncios vão a zero", async () => {
+    await withSuperuser((c) => c.query("update public.product_inventory set stock_quantity = 1 where variant_id = $1", [variantM]));
+    await deliverAll();
+    expect(await channelQuantities()).toEqual(everyListing(1, 0));
+
+    // Venda da última M no Mercado Livre; o webhook chega duas vezes.
+    const ml = conns.mercadolivre;
+    const sale = order(ml, `mercadolivre-last-${runId}`, PAID.mercadolivre, "M");
+    await upsert(ml, sale);
+    await upsert(ml, sale);
+    expect(await stock(variantM)).toBe(0);
+    expect(await orderState(ml, `mercadolivre-last-${runId}`)).toMatchObject({ stock_status: "applied", stock_reason: null });
+
+    // Site VEXO tenta a mesma unidade: o checkout é revertido por inteiro.
+    const cartId = randomUUID();
+    const ownerHash = randomUUID().replaceAll("-", "").padEnd(64, "0");
+    await asActor(
+      { role: "service_role" },
+      async (c) => {
+        await c.query("insert into public.carts (id, tenant_id, owner_token_hash) values ($1, $2, $3)", [cartId, tenantId, ownerHash]);
+        await c.query("insert into public.cart_items (cart_id, tenant_id, product_id, variant_id, quantity) values ($1, $2, $3, $4, 1)", [cartId, tenantId, productId, variantM]);
+      },
+      { commit: true },
+    );
+    const site = (await expectPgError(
+      service(
+        `select public.checkout_cart_secure(
+           $1::uuid, $2::uuid, $3::text, 'Cliente site', 'site-last@example.test', '+5511999999999',
+           $4::jsonb, 'whatsapp', 'external', 'pix', null::numeric,
+           'none', null::uuid, null::numeric, null::text, null::text, null::numeric, null::integer)`,
+        [tenantId, cartId, ownerHash, JSON.stringify({ zip: "01310100", street: "Av. Paulista", number: "1000", complement: null, neighborhood: "Bela Vista", city: "São Paulo", state: "SP" })],
+      ),
+    )) as Error;
+    expect(site.message).toMatch(/insufficient stock/i);
+    const { rows: cart } = await withSuperuser((c) => c.query<{ checkout_order_id: string | null }>("select checkout_order_id from public.carts where id = $1", [cartId]));
+    expect(cart).toEqual([{ checkout_order_id: null }]);
+
+    // PDV no caixa já aberto: recusado no servidor.
+    const { rows: open } = await withSuperuser((c) => c.query<{ id: string }>("select id from public.pos_cash_sessions where tenant_id = $1 and status = 'open'", [tenantId]));
+    const pdv = (await expectPgError(
+      asOwner("select public.pos_finalize_sale($1, $2, $3, $4::jsonb, 'pix', null, 59.9)", [
+        tenantId,
+        open[0]!.id,
+        randomUUID(),
+        JSON.stringify([{ product_id: productId, variant_id: variantM, quantity: 1 }]),
+      ]),
+    )) as Error;
+    expect(pdv.message).toMatch(/insufficient stock/i);
+
+    // Nunca negativo; cada anúncio recebe zero, e o canal relido confere sem divergência.
+    expect(await stocks()).toEqual([0, 0]);
+    await deliverAll();
+    expect(await channelQuantities()).toEqual(everyListing(0, 0));
+    for (const conn of Object.values(conns)) {
+      await service("select public.sales_channel_upsert_listings($1, $2::jsonb)", [
+        conn.connectionId,
+        JSON.stringify([
+          { external_item_id: conn.item, external_variation_id: conn.m, title: "Camiseta", variation_label: "Tamanho: M", item_status: "NORMAL", channel_stock: 0 },
+          { external_item_id: conn.item, external_variation_id: conn.g, title: "Camiseta", variation_label: "Tamanho: G", item_status: "NORMAL", channel_stock: 0 },
+        ]),
+      ]);
+      const { rows } = await asOwner("select * from public.sales_channel_stock_reconciliation($1, $2, true)", [tenantId, conn.connectionId]);
+      expect(rows).toHaveLength(0);
+    }
+  });
+
   it("isolamento: outra loja não lê nem mexe no estoque, fila ou anúncios desta", async () => {
+    // Saldo próprio deste caso: com zero, uma baixa indevida nem seria possível.
+    await withSuperuser((c) => c.query("update public.product_inventory set stock_quantity = 7 where variant_id = $1", [variantM]));
     await expectCode(
       asActor({ role: "authenticated", userId: fx.userBOwner }, (c) =>
         c.query("select public.sales_channel_set_stock_publish($1, $2, false)", [tenantId, conns.shopee.connectionId]),

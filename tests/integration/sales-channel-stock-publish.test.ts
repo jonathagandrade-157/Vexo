@@ -11,7 +11,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
+import { asActor, expectPgError, holdStockPublicationQueue, pool, withSuperuser } from "./helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
 
 const runId = randomUUID().slice(0, 8);
@@ -80,12 +80,15 @@ function payload(order: OrderInput) {
 
 describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Distribuição de estoque aos canais (desligada por padrão)", { timeout: 60_000 }, () => {
   let fx: Fixtures;
+  let releaseQueue: () => Promise<void>;
 
   beforeAll(async () => {
+    releaseQueue = await holdStockPublicationQueue();
     fx = await buildFixtures();
-  });
+  }, 180_000);
 
   afterAll(async () => {
+    await releaseQueue?.();
     await pool.end();
   });
 
