@@ -2,6 +2,7 @@ import "server-only";
 
 import { orderConfirmationPath } from "@/features/checkout/order-access";
 import { getPublicEnv } from "@/lib/env";
+import { isPayNowEligible } from "@/features/checkout/pay-now-eligibility";
 import { PaymentConflictError } from "@/lib/payments/gateway";
 import { getGateway } from "@/lib/payments/registry";
 import { getPaymentCredentials } from "@/lib/payments/vault";
@@ -145,8 +146,13 @@ export type ResumePaymentResult =
   | { checkoutUrl: string }
   | { error: string; code: "not_payable" | "conflict" | "unavailable" | "not_configured" | "processing" | "already_paid" };
 
-/** Estados em que o cliente ainda pode pagar: pendente ou recusado (o Mercado Pago aceita nova tentativa na mesma cobrança). */
-const PAYABLE_PAYMENT_STATUSES = new Set(["PENDING", "REJECTED"]);
+/**
+ * Estados da cobrança em que o cliente ainda pode pagar: pendente, recusado
+ * ou cancelado (Pix ou boleto vencido); o Mercado Pago aceita nova
+ * tentativa na mesma preference. Se o pedido em si é pagável decide
+ * isPayNowEligible (pedido cancelado nunca é).
+ */
+const PAYABLE_PAYMENT_STATUSES = new Set(["PENDING", "REJECTED", "CANCELLED"]);
 const NOT_PAYABLE = { error: "Este pedido não está aguardando pagamento.", code: "not_payable" } as const;
 
 /**
@@ -172,7 +178,7 @@ export async function resumePaymentForOrder(tenantId: string, orderId: string, s
     .eq("id", orderId)
     .eq("tenant_id", tenantId)
     .maybeSingle();
-  if (!order || order.order_source !== "vexo_checkout" || order.status === "CANCELLED" || !PAYABLE_PAYMENT_STATUSES.has(order.payment_status)) {
+  if (!order || !isPayNowEligible({ status: order.status, paymentStatus: order.payment_status, orderSource: order.order_source })) {
     return NOT_PAYABLE;
   }
 

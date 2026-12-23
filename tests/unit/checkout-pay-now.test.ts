@@ -234,6 +234,27 @@ describe("Pagar agora (JON-222)", () => {
     expect(r.redirectedTo).toBeNull();
   });
 
+  it("Pix ou boleto vencido (pagamento cancelado) com o pedido aberto: reabre a MESMA preference, sem cobrança nova", async () => {
+    await checkoutCreatedPreference();
+    webhook("mp-pay-pix-vencido", "CANCELLED");
+    expect(db.orders.get(ORDER)).toMatchObject({ status: "PENDING", payment_status: "CANCELLED" });
+    const r = await payNow();
+    expect(r.redirectedTo).toBe("https://gateway.test/checkout/pref-1");
+    expect(gw.gateway.listPaymentStatuses).toHaveBeenCalled();
+    expect(gw.gateway.createPayment).not.toHaveBeenCalled();
+    expectNothingNew();
+  });
+
+  it("Pix vencido, mas outra tentativa ainda em processamento: só avisa", async () => {
+    await checkoutCreatedPreference();
+    gw.attempts.push("PENDING"); // boleto emitido e ainda não pago
+    webhook("mp-pay-pix-vencido-2", "CANCELLED");
+    const r = await payNow();
+    expect(r.redirectedTo).toBeNull();
+    expect(r.state?.status).toBe("notice");
+    expect(gw.gateway.getCheckoutUrl).not.toHaveBeenCalled();
+  });
+
   it("gateway fora do ar na consulta: não redireciona (sem risco de cobrança dupla)", async () => {
     await checkoutCreatedPreference();
     gw.searchFails = true;
@@ -279,8 +300,8 @@ describe("Pagar agora (JON-222)", () => {
   it.each([
     ["aprovado", order({ status: "PAID", payment_status: "APPROVED" })],
     ["reembolsado", order({ status: "PAID", payment_status: "REFUNDED" })],
-    ["cancelado (pagamento)", order({ payment_status: "CANCELLED" })],
     ["cancelado (pedido)", order({ status: "CANCELLED", payment_status: "PENDING" })],
+    ["pagamento e pedido cancelados", order({ status: "CANCELLED", payment_status: "CANCELLED" })],
     ["pedido do WhatsApp", order({ order_source: "whatsapp", payment_status: "EXTERNAL" })],
   ])("%s: não é pagável e não toca o gateway", async (_label, o) => {
     db.orders.set(ORDER, o);

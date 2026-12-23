@@ -229,6 +229,15 @@ function findByType(node: unknown, type: unknown): { props: Record<string, unkno
   return element.props ? findByType(element.props.children, type) : null;
 }
 
+/** Texto visível da árvore devolvida pelo Server Component (só strings e números dos children). */
+function textOf(node: unknown): string {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  const element = node as { props?: { children?: unknown } };
+  return element.props ? textOf(element.props.children) : "";
+}
+
 describe("OrderConfirmationPage — Pagar agora (JON-222)", () => {
   beforeEach(() => {
     vi.mocked(isPaymentGatewayConnected).mockResolvedValue(true);
@@ -252,13 +261,33 @@ describe("OrderConfirmationPage — Pagar agora (JON-222)", () => {
   it.each([
     ["aprovado", { paymentStatus: "APPROVED", status: "PAID" }],
     ["reembolsado", { paymentStatus: "REFUNDED", status: "PAID" }],
-    ["pagamento cancelado", { paymentStatus: "CANCELLED" }],
     ["pedido cancelado", { status: "CANCELLED" }],
+    ["pagamento e pedido cancelados", { paymentStatus: "CANCELLED", status: "CANCELLED" }],
     ["pedido do WhatsApp", { orderSource: "whatsapp", paymentStatus: "EXTERNAL", requestedPaymentMethod: "cash" }],
   ] as const)("%s: não mostra o botão", async (_label, overrides) => {
     vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, ...overrides } as OrderConfirmation);
     const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
     expect(findByType(element, PayNowButton)).toBeNull();
+  });
+
+  it("Pix ou boleto vencido (pagamento cancelado) com o pedido aberto: mostra o botão e diz que dá para pagar de novo", async () => {
+    vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, status: "PENDING", paymentStatus: "CANCELLED" } as OrderConfirmation);
+    const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
+    expect(findByType(element, PayNowButton)).not.toBeNull();
+    const text = textOf(element);
+    expect(text).toContain("Seu pedido continua aberto: você pode pagar de novo abaixo.");
+    expect(text).not.toContain("Pedido cancelado");
+  });
+
+  it("recusado sem o botão (loja sem gateway) mantém o texto antigo; com o botão, não manda ao carrinho", async () => {
+    vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, paymentStatus: "REJECTED" } as OrderConfirmation);
+    const withButton = textOf(await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID))));
+    expect(withButton).toContain("você pode pagar de novo abaixo");
+    expect(withButton).not.toContain("pelo carrinho");
+    vi.mocked(isPaymentGatewayConnected).mockResolvedValue(false);
+    const without = textOf(await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID))));
+    expect(without).toContain("O pagamento não foi aprovado.");
+    expect(without).not.toContain("pagar de novo abaixo");
   });
 
   it("loja sem Mercado Pago conectado: não mostra o botão", async () => {

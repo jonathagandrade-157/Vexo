@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { OrderSummary } from "@/components/storefront/order-summary";
+import { isPayNowEligible } from "@/features/checkout/pay-now-eligibility";
 import { PayNowButton } from "@/components/storefront/pay-now-button";
 import { PixPaymentPanel } from "@/components/storefront/pix-payment-panel";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
@@ -69,6 +70,12 @@ const PAYMENT_STATUS_COPY: Record<
     label: "Pagamento combinado no WhatsApp",
     description: "O pagamento deste pedido é combinado diretamente com a loja.",
   },
+};
+
+/** JON-222 — texto quando o "Pagar agora" aparece para uma tentativa que não deu certo. */
+const RETRY_PAYMENT_COPY: Partial<Record<string, string>> = {
+  REJECTED: "O pagamento não foi aprovado. Seu pedido continua reservado: você pode pagar de novo abaixo.",
+  CANCELLED: "O prazo do pagamento venceu ou ele foi cancelado. Seu pedido continua aberto: você pode pagar de novo abaixo.",
 };
 
 /**
@@ -188,15 +195,14 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const isWhatsappOrder = order.orderSource === "whatsapp";
   const whatsappLink = isWhatsappOrder ? await getWhatsappOrderLink(tenant.id, orderId) : null;
   const paymentCopy = PAYMENT_STATUS_COPY[order.paymentStatus];
-  // JON-222 — pedido online ainda a pagar (pendente ou recusado) ganha "Pagar agora".
-  // Aprovado, reembolsado, cancelado e pedidos do WhatsApp nunca mostram a ação.
+  // JON-222 — pedido online ainda a pagar ganha "Pagar agora" (regra em
+  // isPayNowEligible: pendente, recusado, ou pagamento cancelado/vencido com
+  // o pedido aberto). Pedido cancelado, aprovado, reembolsado e WhatsApp nunca.
   const accessToken = normalizeOrderAccessToken(query[ORDER_ACCESS_QUERY_PARAM]);
   const canPayNow =
-    !isWhatsappOrder &&
-    order.status !== "CANCELLED" &&
-    (order.paymentStatus === "PENDING" || order.paymentStatus === "REJECTED") &&
-    Boolean(accessToken) &&
-    (await isPaymentGatewayConnected(tenant.id));
+    isPayNowEligible(order) && Boolean(accessToken) && (await isPaymentGatewayConnected(tenant.id));
+  // Com o botão, recusado e cancelado dizem que dá para pagar de novo aqui (o carrinho já virou pedido).
+  const paymentDescription = canPayNow ? (RETRY_PAYMENT_COPY[order.paymentStatus] ?? paymentCopy.description) : paymentCopy.description;
 
   // Fase D2-B.2 — QR Code/Copia-e-Cola só fazem sentido para o caminho
   // PIX externo; para outros métodos (dinheiro/cartão) ou o checkout
@@ -256,7 +262,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
           ) : (
             <>
               <p className="font-label text-label-md text-on-surface">
-                {paymentCopy.label} — {paymentCopy.description}
+                {paymentCopy.label} — {paymentDescription}
               </p>
               {canPayNow && accessToken ? (
                 <PayNowButton

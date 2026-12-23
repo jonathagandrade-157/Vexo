@@ -300,6 +300,21 @@ executado nas rodadas abaixo.
   `tests/integration/payments-late-notification.test.ts` (a preference
   sobrevive ao webhook e ao reenvio do checkout).
 
+  O botão também aparece quando o pagamento foi cancelado (Pix ou boleto
+  vencido) e o pedido continua aberto, com o texto "Seu pedido continua
+  aberto: você pode pagar de novo abaixo". Pedido cancelado nunca mostra.
+  A regra fica num lugar só (`features/checkout/pay-now-eligibility.ts`),
+  usada pela página e pelo servidor.
+
+  **Venda paga depois de recusa entra no financeiro** (migration
+  `20261222420000_finance_site_order_paid_after_retry.sql`, 155). A recusa
+  cancela o título a receber; uma aprovação posterior agora reabre só o
+  título cancelado por falta de pagamento e liquida o valor uma vez.
+  Pedido cancelado e reembolsado não reabrem, e a repetição da notificação
+  não duplica. Antes, o pedido ficava PAID com o título cancelado e sem
+  recebimento. A margem e o resumo de vendas já contavam a venda nesse
+  caminho; o teste confere a margem ativa.
+
   **Reembolso é final** (migration
   `20261222400000_payment_refund_is_final.sql`, 153). Uma aprovação antiga
   que chegava depois do reembolso voltava pedido e pagamento para pago.
