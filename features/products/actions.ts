@@ -303,6 +303,48 @@ export async function toggleProductStatusAction(
   return { status: "success" };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type BatchStatusResult =
+  | { ok: true; results: Array<{ id: string; name: string; ok: boolean; message?: string }> }
+  | { ok: false; error: string };
+
+/**
+ * JON-222 etapa 6 — ativar/desativar vários produtos do catálogo de uma vez.
+ * A permissão é conferida uma vez; cada produto é gravado sozinho, para que
+ * a falha de um (ERP com autoridade, produto removido) não desfaça os outros
+ * e volte com o motivo para o lojista tentar de novo só o que falhou.
+ */
+export async function setProductsStatusAction(productIds: string[], nextStatus: "active" | "inactive"): Promise<BatchStatusResult> {
+  if (nextStatus !== "active" && nextStatus !== "inactive") return { ok: false, error: "Ação inválida." };
+  const ids = [...new Set(Array.isArray(productIds) ? productIds : [])].filter((id) => typeof id === "string" && UUID_RE.test(id));
+  if (ids.length === 0) return { ok: false, error: "Selecione ao menos um produto." };
+  if (ids.length > 100) return { ok: false, error: "Selecione no máximo 100 produtos por vez." };
+
+  const resolved = await resolveTenantAndPermission("products.update");
+  if ("error" in resolved) return { ok: false, error: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: found } = await supabase.from("products").select("id, name").eq("tenant_id", resolved.tenantId).in("id", ids);
+  const names = new Map(((found ?? []) as Array<{ id: string; name: string }>).map((p) => [p.id, p.name]));
+
+  const results: Array<{ id: string; name: string; ok: boolean; message?: string }> = [];
+  for (const id of ids) {
+    const name = names.get(id) ?? "Produto removido";
+    const { error, count } = await supabase
+      .from("products")
+      .update({ status: nextStatus }, { count: "exact" })
+      .eq("id", id)
+      .eq("tenant_id", resolved.tenantId);
+    if (error) results.push({ id, name, ok: false, message: erpAuthorityMessage(error.message) ?? "não foi possível atualizar" });
+    else if (!count) results.push({ id, name, ok: false, message: "produto não encontrado" });
+    else results.push({ id, name, ok: true });
+  }
+
+  revalidatePath("/painel/produtos");
+  return { ok: true, results };
+}
+
 /**
  * Busca o produto escopado por tenant (defesa em profundidade além da
  * RLS, mesmo padrão do resto do arquivo) — usado pelas duas actions de
