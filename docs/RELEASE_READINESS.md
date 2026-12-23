@@ -327,11 +327,38 @@ executado nas rodadas abaixo.
 
   **Dependem de conta sandbox ou homologação (não validado):**
   - se `/checkout/preferences` do Mercado Pago devolve a mesma preference
-    para a chave repetida ou responde 409. Com 409, nada duplica, mas o
-    cliente fica no pedido pendente sem link de pagamento, e a página do
-    pedido não oferece "pagar novamente";
+    para a chave repetida ou responde 409. Com 409, nada duplica; o
+    "Pagar agora" orienta o cliente e mostra o contato da loja;
   - a resposta real dos canais a reenvios;
   - zerar ou desativar um SKU no TikTok Shop.
+
+- Catálogo do lojista em cards multicanal com ações em lote (JON-222,
+  etapa 6, branch `claude/jon-222-product-cards`). Sem migration.
+
+  A página de produtos troca a tabela e os cards móveis por uma grade de
+  cards (React Aria GridList). Cada card mostra foto, SKU, preço, situação,
+  saldo disponível ("sem estoque" quando zerado, "Sem controle" sem
+  estoque), reservado e o estado de cada canal conectado, só com dados que
+  já existem: em dia, enviando, saldo diferente (com os dois números),
+  envio falhou ou recusado (com o motivo), saldo não informado pelo canal,
+  envio desligado, sem anúncio, reconectar e sem acesso. Lista de um canal
+  cortada em 200 anúncios é avisada.
+
+  A ação em destaque resolve a pendência mais grave ("Revisar pendência da
+  Shopee", leva à seção do canal); sem pendência, "Abrir". Editar,
+  histórico do estoque, ativar/desativar e excluir (com confirmação) ficam
+  no menu secundário. Abrir (clique ou Enter no card), selecionar (caixa ou
+  Espaço) e executar (barra de lote) são separados. O lote envia uma vez só
+  (toque duplo não repete), informa falha parcial com o nome de cada
+  produto e deixa só os que falharam selecionados para "Tentar de novo".
+  Permissões: products.update para lote e status, products.delete para
+  excluir; sem products.view a página não mostra o catálogo e o servidor
+  recusa o lote.
+
+  Testes: `tests/unit/catalog-cards-logic.test.ts` (15) e
+  `tests/e2e/merchant-catalog-cards.spec.ts` (desktop, Pixel 7 e 360 px:
+  teclado, toque, lote com falha parcial, exclusão com foco devolvido,
+  permissões).
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
