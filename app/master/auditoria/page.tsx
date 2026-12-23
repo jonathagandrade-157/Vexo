@@ -137,7 +137,7 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
       </form>
 
       {logs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-[#121212] px-6 py-20 text-center">
+        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
           <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">history</span>
           <p className="font-body text-body-md text-on-surface-variant">
             {hasFilters ? "Nenhum registro corresponde à busca/filtro atual." : "Nenhum registro de auditoria encontrado."}
@@ -145,7 +145,7 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-[#121212]">
+          <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
             <div className="hidden grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4 sm:grid">
               <div className="col-span-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Quando</div>
               <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Evento</div>

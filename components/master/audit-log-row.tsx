@@ -85,7 +85,7 @@ export function AuditLogRow({ log }: { log: AuditLogRowData }) {
     <div className="border-b border-surface-container-highest/50 last:border-b-0">
       <button
         aria-expanded={expanded}
-        className="grid w-full grid-cols-12 items-center gap-4 px-6 py-4 text-left transition-colors hover:bg-[#1E1E1E]"
+        className="grid w-full grid-cols-12 items-center gap-4 px-6 py-4 text-left transition-colors hover:bg-surface-container-low"
         onClick={() => setExpanded((v) => !v)}
         type="button"
       >

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Dashboard MASTER — VEXO" };
 
 function StatCard({ icon, label, value }: { icon: string; label: string; value: number | string }) {
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-surface-container-highest bg-[#121212] p-5">
+    <div className="flex items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
       <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-tertiary-container/20 text-tertiary">
         <span className="material-symbols-outlined text-[22px]">{icon}</span>
       </div>

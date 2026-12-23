@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { updateTenantStatusAction, type TenantNextStatus } from "@/features/master/tenants-actions";
 import { segmentLabel } from "@/features/settings/segments";
+import { tenantRowAnchor } from "@/features/master/list-nav";
 import type { MasterTenantRow } from "@/features/master/tenants-data";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -26,21 +27,26 @@ function formatDate(iso: string): string {
 }
 
 /** Único próximo status válido a partir do atual (espelha a máquina de estados de `public.update_tenant_status`) — `null` quando não há ação disponível (ex.: `deleted`). */
-function nextStatusFor(status: string): { next: TenantNextStatus; label: string } | null {
-  if (status === "pending") return { next: "active", label: "Ativar" };
-  if (status === "active") return { next: "suspended", label: "Suspender" };
-  if (status === "suspended") return { next: "active", label: "Reativar" };
+function nextStatusFor(status: string): { next: TenantNextStatus; label: string; done: string } | null {
+  if (status === "pending") return { next: "active", label: "Ativar", done: "ativada" };
+  if (status === "active") return { next: "suspended", label: "Suspender", done: "suspensa" };
+  if (status === "suspended") return { next: "active", label: "Reativar", done: "reativada" };
   return null;
 }
 
 /** Etapa 18 — linha da listagem `/master/lojas`. `canManage` só é `true` para MASTER (nunca SUPPORT_AGENT, que só visualiza) — decidido pela página, nunca por este componente. */
-export function TenantRow({ tenant, canManage }: { tenant: MasterTenantRow; canManage: boolean }) {
+export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTenantRow; canManage: boolean; detailHref?: string }) {
   const action = nextStatusFor(tenant.status);
+  const href = detailHref ?? `/master/lojas/${tenant.id}`;
 
   return (
-    <div className="grid grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-[#1E1E1E]">
+    <div
+      className="grid scroll-mt-24 grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-surface-container-low"
+      data-testid="master-tenant-row"
+      id={tenantRowAnchor(tenant.id)}
+    >
       <div className="col-span-12 sm:col-span-3">
-        <Link className="font-body text-body-md font-medium text-on-surface hover:text-tertiary" href={`/master/lojas/${tenant.id}`}>
+        <Link className="font-body text-body-md font-medium text-on-surface hover:text-tertiary" data-row-link href={href}>
           {tenant.name}
         </Link>
         <div className="font-body text-body-sm text-on-surface-variant">
@@ -69,10 +75,7 @@ export function TenantRow({ tenant, canManage }: { tenant: MasterTenantRow; canM
       </div>
 
       <div className="col-span-12 flex flex-wrap items-center justify-end gap-3 sm:col-span-3">
-        <Link
-          className="font-label text-label-sm text-on-surface-variant transition-colors hover:text-tertiary"
-          href={`/master/lojas/${tenant.id}`}
-        >
+        <Link className="font-label text-label-sm text-on-surface-variant transition-colors hover:text-tertiary" href={href}>
           Ver detalhes
         </Link>
         {canManage && action ? (
@@ -80,6 +83,7 @@ export function TenantRow({ tenant, canManage }: { tenant: MasterTenantRow; canM
             confirmLabel={action.label}
             description={`Tem certeza que deseja ${action.label.toLowerCase()} a loja "${tenant.name}"?`}
             onConfirm={() => updateTenantStatusAction(tenant.id, action.next)}
+            successMessage={`Loja "${tenant.name}" ${action.done}.`}
             title={`${action.label} loja`}
             trigger={
               <span className="rounded-lg border border-outline-variant/50 px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:border-tertiary/50 hover:text-tertiary">

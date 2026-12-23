@@ -344,4 +344,40 @@ describe("features/master/tenants-data — getTenantDetailForMaster (inalterado 
     await expect(getTenantDetailForMaster(TENANT_ID)).rejects.toThrow();
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("failed to load tenant"), expect.any(Object));
   });
+
+});
+
+describe("features/master/tenants-data — filtro de trial (JON-197)", () => {
+  afterEach(() => {
+    vi.mocked(createSupabaseServerClient).mockReset();
+    selectCalls = [];
+    eqCalls = [];
+    ilikeCalls = [];
+    orCalls = [];
+    rangeCalls = [];
+  });
+
+  it("JON-197: trial=true exige registro de trial (inner join) sem filtrar status do trial", async () => {
+    mockSupabase({ tenants: { data: [SYNTHETIC_TENANT_ROW], error: null, count: 1 } });
+    const result = await listTenantsForMaster({ trial: true });
+    expect(selectCalls[0]).toContain("trial_records!inner(status, ends_at)");
+    expect(eqCalls.some(([column]) => column === "trial_records.status")).toBe(false);
+    expect(result.tenants[0]).toMatchObject({ trialStatus: "active" });
+  });
+
+  it("JON-197: trial com status filtra trial_records.status e mantém a busca e a paginação", async () => {
+    mockSupabase({ tenants: { data: [], error: null, count: 0 } });
+    await listTenantsForMaster({ trial: "expired", q: "ja", page: 2 });
+    expect(selectCalls[0]).toContain("trial_records!inner(status, ends_at)");
+    expect(eqCalls).toContainEqual(["trial_records.status", "expired"]);
+    expect(rangeCalls[0]).toEqual([20, 39]);
+    expect(orCalls[0]).toContain("name.ilike.%ja%");
+  });
+
+  it("JON-197: sem trial, a listagem de lojas continua com left join (lojas sem trial aparecem)", async () => {
+    mockSupabase({ tenants: { data: [], error: null, count: 0 } });
+    await listTenantsForMaster({});
+    expect(selectCalls[0]).toContain("trial_records(status, ends_at)");
+    expect(selectCalls[0]).not.toContain("!inner");
+  });
 });

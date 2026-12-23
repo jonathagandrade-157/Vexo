@@ -5,6 +5,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const TENANT_STATUS_FILTERS = ["pending", "active", "suspended"] as const;
 export type TenantStatusFilter = (typeof TENANT_STATUS_FILTERS)[number];
 
+/** JON-197 — situação do trial de cadastro (`trial_records.status`) usada pela tela /master/trials. */
+export const TRIAL_STATUS_FILTERS = ["active", "expired", "converted"] as const;
+export type TrialStatusFilter = (typeof TRIAL_STATUS_FILTERS)[number];
+
 /** D11.4 — mesmo tamanho de página já usado em `features/orders/data.ts`/`features/master/audit-data.ts`. */
 export const TENANT_PAGE_SIZE = 20;
 
@@ -43,6 +47,11 @@ interface TenantJoinRow {
 
 export interface ListTenantsForMasterOptions {
   status?: TenantStatusFilter;
+  /**
+   * JON-197 — só lojas com trial de cadastro: `true` traz todas as que têm
+   * registro de trial; um status filtra por ele (inner join em trial_records).
+   */
+  trial?: true | TrialStatusFilter;
   /** Busca livre — combinada com OR entre nome, slug e e-mail do proprietário (D11.4 §8). */
   q?: string;
   /** 1-based, mesma convenção de `features/orders/data.ts`/`features/master/audit-data.ts`. */
@@ -146,7 +155,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   let query = supabase
     .from("tenants")
     .select(
-      "id, name, slug, segment, status, created_at, trial_records(status, ends_at), subscriptions(plans!subscriptions_plan_id_fkey(name))",
+      `id, name, slug, segment, status, created_at, trial_records${opts.trial ? "!inner" : ""}(status, ends_at), subscriptions(plans!subscriptions_plan_id_fkey(name))`,
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -154,6 +163,9 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
 
   if (opts.status) {
     query = query.eq("status", opts.status);
+  }
+  if (opts.trial && opts.trial !== true) {
+    query = query.eq("trial_records.status", opts.trial);
   }
 
   const search = opts.q?.trim();

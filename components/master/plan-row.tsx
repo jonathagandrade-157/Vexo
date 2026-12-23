@@ -23,7 +23,7 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
   const { storeCounts } = plan;
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-[#121212] p-5">
+    <div className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 font-headline text-headline-sm text-on-surface">

@@ -39,7 +39,7 @@ export default async function MasterLayout({ children }: { children: ReactNode }
   return (
     <div className="min-h-dvh bg-background">
       <MasterSidebar adminRole={ROLE_LABELS[admin.role] ?? admin.role} />
-      <MasterHeader userInitial={userInitial} userName={userName} />
+      <MasterHeader adminRole={ROLE_LABELS[admin.role] ?? admin.role} userInitial={userInitial} userName={userName} />
       <main className="px-margin-mobile pb-24 pt-24 md:ml-[260px] md:px-margin-desktop md:pb-12">
         <div className="mx-auto max-w-[1440px]">{children}</div>
       </main>
