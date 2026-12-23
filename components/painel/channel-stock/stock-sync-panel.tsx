@@ -43,7 +43,11 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
   const enabled = open !== null;
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
+    <section
+      aria-labelledby={titleId}
+      className="flex scroll-mt-24 flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5 target:ring-2 target:ring-amber-300/60"
+      id={`estoque-${channel}`}
+    >
       <div className="flex flex-col gap-1">
         <h2 className="font-headline text-title-lg text-on-surface" id={titleId}>
           Atualização do estoque local — {label}

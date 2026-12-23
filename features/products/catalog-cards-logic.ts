@@ -129,7 +129,8 @@ export interface BatchItemResult {
 export function describeBatchResult(results: BatchItemResult[], verb: string): string {
   const failed = results.filter((r) => !r.ok);
   const done = results.length - failed.length;
-  if (failed.length === 0) return `${done} ${done === 1 ? "produto" : "produtos"} ${verb}.`;
-  if (done === 0) return `Nenhum produto ${verb.replace(/s$/, "")}. ${failed.map((f) => `${f.name}: ${f.message}`).join(" · ")}`;
+  const singular = verb.replace(/s$/, "");
+  if (failed.length === 0) return done === 1 ? `1 produto ${singular}.` : `${done} produtos ${verb}.`;
+  if (done === 0) return `Nenhum produto ${singular}. ${failed.map((f) => `${f.name}: ${f.message}`).join(" · ")}`;
   return `${done} de ${results.length} ${verb}. Não foi possível: ${failed.map((f) => `${f.name} (${f.message})`).join(" · ")}`;
 }

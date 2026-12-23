@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Button,
   Checkbox,
@@ -17,7 +17,7 @@ import {
   type Selection,
 } from "react-aria-components";
 
-import { setProductsStatusAction } from "@/features/products/actions";
+import { deleteProductAction, setProductsStatusAction } from "@/features/products/actions";
 import { describeBatchResult, type BatchItemResult, type ChannelCardState } from "@/features/products/catalog-cards-logic";
 import type { CatalogCard } from "@/features/products/catalog-cards";
 import { formatPrice } from "@/features/products/format-price";
@@ -41,8 +41,10 @@ const FOCUS_RING = "outline-none data-[focus-visible]:ring-2 data-[focus-visible
 type Verb = "active" | "inactive";
 const VERB_TEXT: Record<Verb, string> = { active: "ativados", inactive: "desativados" };
 
-export function CatalogGrid({ cards, canEdit }: { cards: CatalogCard[]; canEdit: boolean }) {
+export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[]; canEdit: boolean; canDelete: boolean }) {
   const router = useRouter();
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<Selection>(new Set());
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ text: string; failedIds: string[]; verb: Verb; ok: boolean } | null>(null);
@@ -138,6 +140,10 @@ export function CatalogGrid({ cards, canEdit }: { cards: CatalogCard[]; canEdit:
             </div>
           </div>
         ) : null}
+
+        <p aria-live="polite" className="font-body text-body-sm text-emerald-400 empty:hidden" data-testid="catalog-notice" role="status">
+          {notice}
+        </p>
 
         <GridList
           aria-label="Produtos do catálogo"
@@ -240,6 +246,15 @@ export function CatalogGrid({ cards, canEdit }: { cards: CatalogCard[]; canEdit:
                               {card.status === "active" ? "Desativar" : "Ativar"}
                             </MenuItem>
                           ) : null}
+                          {canDelete ? (
+                            <MenuItem
+                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-error outline-none data-[focused]:bg-error-container/20"
+                              data-testid="catalog-card-delete"
+                              onAction={() => setDeleteTarget({ id: card.id, name: card.name })}
+                            >
+                              Excluir produto
+                            </MenuItem>
+                          ) : null}
                         </Menu>
                       </Popover>
                     </MenuTrigger>
@@ -248,8 +263,11 @@ export function CatalogGrid({ cards, canEdit }: { cards: CatalogCard[]; canEdit:
                   <dl className="grid grid-cols-2 gap-2 rounded-lg bg-surface-container-low/60 p-2">
                     <div>
                       <dt className="font-label text-label-sm uppercase text-on-surface-variant">Disponível</dt>
-                      <dd className={`font-label text-label-lg ${card.lowStock ? "text-amber-300" : "text-on-surface"}`} data-testid="catalog-card-available">
-                        {card.available === null ? "Sem controle" : card.available}
+                      <dd
+                        className={`font-label text-label-lg ${card.available === 0 ? "text-error" : card.lowStock ? "text-amber-300" : "text-on-surface"}`}
+                        data-testid="catalog-card-available"
+                      >
+                        {card.available === null ? "Sem controle" : card.available === 0 ? "0 · sem estoque" : card.available}
                       </dd>
                     </div>
                     <div>
@@ -299,7 +317,127 @@ export function CatalogGrid({ cards, canEdit }: { cards: CatalogCard[]; canEdit:
             </GridListItem>
           )}
         </GridList>
+        <DeleteProductDialog
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={(name) => {
+            setNotice(`"${name}" foi excluído.`);
+            if (deleteTarget) setSelected((prev) => (prev === "all" ? new Set(allIds.filter((id) => id !== deleteTarget.id)) : new Set([...prev].filter((id) => id !== deleteTarget.id))));
+            router.refresh();
+          }}
+          target={deleteTarget}
+        />
       </div>
     </RouterProvider>
+  );
+}
+
+/**
+ * Confirmação de exclusão aberta pelo menu do card. Um único `<dialog>` para a
+ * grade inteira; ao fechar, o foco volta ao botão de menu do card de origem.
+ */
+function DeleteProductDialog({
+  target,
+  onClose,
+  onDeleted,
+}: {
+  target: { id: string; name: string } | null;
+  onClose: () => void;
+  onDeleted: (name: string) => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const running = useRef(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (target && !dialog.open) {
+      setError(null);
+      dialog.showModal();
+    }
+  }, [target]);
+
+  function restoreFocus(productId: string | undefined) {
+    if (!productId) return;
+    const button = document.querySelector<HTMLElement>(`[data-product-id="${productId}"] [data-testid="catalog-card-menu"]`);
+    (button ?? document.querySelector<HTMLElement>('[data-testid="catalog-grid"]'))?.focus();
+  }
+
+  function close() {
+    const id = target?.id;
+    dialogRef.current?.close();
+    onClose();
+    requestAnimationFrame(() => restoreFocus(id));
+  }
+
+  function confirm() {
+    if (!target || running.current) return;
+    running.current = true;
+    setError(null);
+    const { id, name } = target;
+    startTransition(async () => {
+      try {
+        const result = await deleteProductAction(id);
+        if (result.status === "error") {
+          setError(result.message ?? "Não foi possível excluir o produto.");
+          return;
+        }
+        dialogRef.current?.close();
+        onClose();
+        onDeleted(name);
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="catalog-grid"]')?.focus());
+      } catch {
+        setError("Sem resposta do servidor. Verifique a conexão.");
+      } finally {
+        running.current = false;
+      }
+    });
+  }
+
+  return (
+    <dialog
+      aria-labelledby="catalog-delete-title"
+      className="w-full max-w-[420px] rounded-xl border border-surface-container-highest bg-surface-container-low p-0 text-on-surface backdrop:bg-black/60"
+      data-testid="catalog-delete-dialog"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!pending) close();
+      }}
+      ref={dialogRef}
+    >
+      <div className="flex flex-col gap-4 p-6">
+        <h2 className="font-headline text-headline-sm text-on-surface" id="catalog-delete-title">
+          Excluir produto
+        </h2>
+        <p className="font-body text-body-sm text-on-surface-variant">
+          Tem certeza que deseja excluir &quot;{target?.name}&quot;? Essa ação não pode ser desfeita.
+        </p>
+        {error ? (
+          <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">
+            {error} Você pode tentar de novo.
+          </p>
+        ) : null}
+        <div className="mt-2 flex justify-end gap-3">
+          <button
+            className="min-h-11 rounded-lg px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:text-on-surface"
+            disabled={pending}
+            onClick={close}
+            type="button"
+          >
+            Cancelar
+          </button>
+          <button
+            className="min-h-11 rounded-lg bg-error px-4 py-2 font-label text-label-md text-on-error transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            data-testid="catalog-delete-confirm"
+            disabled={pending}
+            onClick={confirm}
+            type="button"
+          >
+            {pending ? "Excluindo…" : "Excluir"}
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }
