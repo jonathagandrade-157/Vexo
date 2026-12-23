@@ -185,6 +185,75 @@ test("controles do carrinho funcionam por formulário sem JavaScript",async({pag
   } finally { await context.close(); }
 });
 
+test("sem JavaScript: adiciona item com quantidade e mantém após navegar e recarregar",async({browser},info)=>{
+  test.skip(process.env.E2E_ISOLATED_SUPABASE!=="1","Only disposable loopback services.");
+  const item=await seedBuyerProduct(5);
+  const context=await browser.newContext({baseURL:"http://127.0.0.1:3100",javaScriptEnabled:false,viewport:info.project.use.viewport});
+  try {
+    const plain=await context.newPage(); const errors=watchErrors(plain);
+    await plain.goto("/loja/"+slug+"/produto/"+item.productSlug);
+    await plain.getByLabel("Quantidade",{exact:true}).fill("3");
+    const posted=plain.waitForResponse(response=>response.request().method()==="POST");
+    await plain.getByRole("button",{name:/adicionar ao carrinho/i}).click({noWaitAfter:true});
+    const response=await posted;
+    // Envio nativo termina em 303 para o carrinho (nunca fica pendurado na página do produto).
+    expect(response.status()).toBe(303);
+    await expect(plain).toHaveURL("/loja/"+slug+"/carrinho");
+    const cookie=(await context.cookies()).find(value=>value.name==="vexo_cart_"+slug);
+    expect(cookie?.httpOnly).toBe(true);
+    const cartId=cookie!.value.split(".")[1]!;
+    expect((await query("select product_id,variant_id,quantity from public.cart_items where cart_id=$1",[cartId])).rows).toEqual([{product_id:item.productId,variant_id:null,quantity:3}]);
+    await expect(plain.getByText(item.name,{exact:true})).toBeVisible();
+    await expect(plain.getByText(/R\$\s*360,00/).first()).toBeVisible();
+    await plain.goto("/loja/"+slug);
+    await plain.locator('header a[href="/loja/'+slug+'/carrinho"]').click();
+    await expect(plain).toHaveURL("/loja/"+slug+"/carrinho");
+    await expect(plain.getByText(item.name,{exact:true})).toBeVisible();
+    await plain.reload();
+    await expect(plain.getByText(item.name,{exact:true})).toBeVisible();
+    await expect(plain.getByText(/R\$\s*360,00/).first()).toBeVisible();
+    expect((await query("select quantity from public.cart_items where cart_id=$1",[cartId])).rows).toEqual([{quantity:3}]);
+    await visual(plain,info,"carrinho-sem-js");
+    expect(errors).toEqual([]);
+  } finally { await context.close(); }
+});
+
+test("resposta perdida depois de o servidor gravar o pedido: reenvio abre o mesmo pedido com uma baixa",async({page},info)=>{
+  test.skip(process.env.E2E_ISOLATED_SUPABASE!=="1","Only disposable loopback services.");
+  await resetCheckoutRateLimit();
+  const item=await seedBuyerProduct(3);
+  await addBuyerProduct(page,item.productSlug); await fillCheckout(page);
+  const cartId=(await page.context().cookies()).find(value=>value.name==="vexo_cart_"+slug)!.value.split(".")[1]!;
+  let dropped=0;
+  await page.route("**/loja/"+slug+"/checkout",async route=>{
+    if(route.request().method()!=="POST"||dropped>0) return route.fallback();
+    dropped++;
+    // O servidor processa de verdade; só a resposta nunca chega ao navegador.
+    const delivered=await route.fetch({maxRedirects:0});
+    console.log("VEXO_LOST_RESPONSE:"+JSON.stringify({status:delivered.status(),redirect:delivered.headers()["x-action-redirect"]??null}));
+    await route.abort("connectionreset");
+  });
+  await page.getByRole("button",{name:"Continuar no WhatsApp",exact:true}).click();
+  await expect.poll(async()=>(await query("select checkout_order_id from public.carts where id=$1",[cartId])).rows[0].checkout_order_id,{timeout:15000}).not.toBeNull();
+  const orderId=(await query("select checkout_order_id from public.carts where id=$1",[cartId])).rows[0].checkout_order_id as string;
+  expect((await query("select stock_quantity from public.product_inventory where product_id=$1",[item.productId])).rows[0].stock_quantity).toBe(2);
+  // O comprador fica no formulário, com aviso em linha e os dados preservados.
+  const alert=page.locator("form").getByRole("alert").filter({hasText:/não recebemos a resposta da loja/i});
+  await expect(alert).toBeVisible();
+  await expect(page.getByRole("heading",{name:/tivemos um problema/i})).toHaveCount(0);
+  await expect(page.getByLabel("Nome completo",{exact:true})).not.toHaveValue("");
+  await expect(page.getByLabel("Endereço",{exact:true})).toHaveValue("Rua Sintética");
+  await alert.scrollIntoViewIfNeeded();
+  await visual(page,info,"checkout-resposta-perdida");
+  await page.getByRole("button",{name:"Continuar no WhatsApp",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Pedido criado com sucesso!"})).toBeVisible();
+  expect(new URL(page.url()).pathname.endsWith("/pedido/"+orderId)).toBe(true);
+  expect(dropped).toBe(1);
+  expect((await query("select count(*)::int as total from public.order_items where product_id=$1",[item.productId])).rows[0].total).toBe(1);
+  expect((await query("select count(*)::int as total from public.orders o join public.order_items oi on oi.order_id=o.id where oi.product_id=$1",[item.productId])).rows[0].total).toBe(1);
+  expect((await query("select stock_quantity from public.product_inventory where product_id=$1",[item.productId])).rows[0].stock_quantity).toBe(2);
+});
+
 test.afterEach(async({page},info)=>{
   if(info.status!==info.expectedStatus && info.project.name==="mobile-360") {
     const credentials=(await page.context().cookies()).find(value=>value.name==="vexo_cart_"+slug);

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { type FormEvent, startTransition, useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 
 import { OrderSummary, type OrderSummaryLine } from "@/components/storefront/order-summary";
 import { createOrderAction } from "@/features/checkout/actions";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
+import { withConnectionRecovery } from "@/features/checkout/connection-recovery";
 import { BRAZILIAN_STATES, initialCheckoutState } from "@/features/checkout/schema";
 import type { StorePixSettings } from "@/features/checkout/pix-settings";
 import type { StoreAddress } from "@/features/checkout/store-address";
@@ -61,10 +62,15 @@ type CepAutofillResponse =
  * "error" só liga um aviso amigável, os campos continuam exatamente como
  * estavam (edição manual sempre possível, em qualquer estado).
  */
+const subscribeNever = () => () => {};
+
 type CepAutofillState = "idle" | "loading" | "error" | "done";
 
-function SubmitButton({ disabled, label }: { disabled: boolean; label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ disabled, label, submitting }: { disabled: boolean; label: string; submitting: boolean }) {
+  // `useFormStatus` cobre o envio nativo (antes de hidratar); `submitting`
+  // cobre o envio direto à Action feito depois da hidratação (JON-222).
+  const { pending: nativePending } = useFormStatus();
+  const pending = submitting || nativePending;
   return (
     <button
       className="w-full rounded-lg bg-primary-container px-6 py-3.5 text-center font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
@@ -453,14 +459,38 @@ export function CheckoutForm({
 
   const [selectedPath, setSelectedPath] = useState<"online" | "whatsapp">(onlineAllowed ? "online" : "whatsapp");
 
-  const onlineAction = createOrderAction.bind(null, storeSlug);
-  const [onlineState, onlineFormAction] = useActionState(onlineAction, initialCheckoutState);
+  // JON-222 — o HTML do servidor mantém a Server Action pura (o formulário
+  // continua enviando sem JavaScript); depois de hidratar, a mesma Action
+  // passa por `withConnectionRecovery`, que troca a tela genérica de erro
+  // por um aviso em linha quando a resposta se perde, mantendo os dados.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
 
-  const whatsappAction = createOrderForWhatsappAction.bind(null, storeSlug);
-  const [whatsappState, whatsappFormAction] = useActionState(whatsappAction, initialCheckoutWhatsappState);
+  const onlineAction = useMemo(() => createOrderAction.bind(null, storeSlug), [storeSlug]);
+  const guardedOnlineAction = useMemo(() => withConnectionRecovery(onlineAction), [onlineAction]);
+  const [onlineState, onlineFormAction, onlinePending] = useActionState(hydrated ? guardedOnlineAction : onlineAction, initialCheckoutState);
+
+  const whatsappAction = useMemo(() => createOrderForWhatsappAction.bind(null, storeSlug), [storeSlug]);
+  const guardedWhatsappAction = useMemo(() => withConnectionRecovery(whatsappAction), [whatsappAction]);
+  const [whatsappState, whatsappFormAction, whatsappPending] = useActionState(
+    hydrated ? guardedWhatsappAction : whatsappAction,
+    initialCheckoutWhatsappState,
+  );
 
   const activeState = selectedPath === "online" ? onlineState : whatsappState;
   const activeFormAction = selectedPath === "online" ? onlineFormAction : whatsappFormAction;
+  const submitting = selectedPath === "online" ? onlinePending : whatsappPending;
+
+  // JON-222 — com JavaScript, o envio chama a Action direto numa transição
+  // em vez de passar pela Action de formulário do React 19, que limpa os
+  // campos não controlados ao terminar. Assim, num erro (estoque, validação
+  // ou resposta perdida) o comprador mantém tudo o que digitou e pode
+  // reenviar. Sem JavaScript, o `<form action>` nativo segue igual.
+  function handleHydratedSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => activeFormAction(formData));
+  }
 
   const [quote, setQuote] = useState<ShippingQuoteState>({ kind: "idle" });
   const [selectedOption, setSelectedOption] = useState<ShippingOption | null>(null);
@@ -544,7 +574,7 @@ export function CheckoutForm({
   const submitDisabled = hasUnavailableItems || shippingBlocksSubmit;
 
   return (
-    <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+    <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3" onSubmit={hydrated ? handleHydratedSubmit : undefined}>
       <div className="flex flex-col gap-6 lg:col-span-2">
         {/*
           D14.1 — só aparece quando o WhatsApp está sendo oferecido como
@@ -773,7 +803,7 @@ export function CheckoutForm({
           </p>
         ) : null}
 
-        <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} />
+        <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} submitting={submitting} />
       </div>
     </form>
   );
