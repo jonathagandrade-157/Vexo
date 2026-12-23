@@ -95,6 +95,35 @@ devolução ao fornecedor e motivo do movimento; fora da garantia e recusa;
 venda do site pendente; rastreio não desligável; item legado sem saldo por
 depósito.
 
+### Simulação local para os pilotos: produto comum × série (JON-222, etapa 4)
+
+Roda em `tests/integration/serial-vs-quantity-return.test.ts`, com loja
+descartável e dados sintéticos. Não substitui o ensaio com o lojista nem o
+aparelho físico. A sequência:
+
+1. **Compra:** o mesmo pedido traz 10 cabos (por quantidade) e 2 celulares
+   (por série); um único recebimento. O cabo não aceita série.
+2. **Venda:** uma venda no PDV leva 3 cabos e os 2 celulares (séries A e B).
+   Cabos ficam em 7, celulares em 0.
+3. **Devolução:** a cliente devolve 1 celular (R$ 1.500 restituídos). Até a
+   peça voltar pelo pós-venda, a série B **não** volta. Depois, só dono ou
+   gerente escolhe qual série voltou (B). Uma peça física aceita uma série só:
+   a A não pode voltar junto.
+4. **Rastreio individual:**
+   - A: entrada e venda, ainda com a cliente;
+   - B: entrada, venda e devolução, depois revendida a outro cliente (a
+     história continua);
+   - no estoque: compra, venda, atendimento e revenda, cada um com o seu
+     documento.
+5. **Cabos:** continuam em 7, sem efeito da devolução do celular.
+
+**Para o piloto:** a devolução comum de um item com série tem **dois
+passos**. Primeiro o pós-venda (a peça volta ao estoque), depois *Números de
+série*, consulta da série → **Voltou ao estoque (pós-venda)**. Se o segundo passo ficar
+para trás, a série aparece como vendida embora a peça esteja na loja. O
+saldo continua certo e a série não pode ser vendida. No ensaio, confirmar se
+o lojista acha o segundo passo sem ajuda.
+
 ---
 
 ## 2. Móveis — orçamento, encomenda e entrega agendada (roteiro)
