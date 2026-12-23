@@ -265,6 +265,16 @@ executado nas rodadas abaixo.
   **Asaas (JON-145):** inalterado; os testes do gateway e do webhook passam
   (50/50).
 
+  **Deadlock entre PDV e pedido externo na última unidade** (achado na
+  validação da candidata, preexistente). A corrida falhava em cerca de
+  metade das execuções: o canal numerava o título financeiro antes de
+  baixar o saldo, e o PDV fazia o contrário. O estoque ficava certo, mas o
+  pedido terminava 'error' (`db_40P01`). A migration
+  `20261222390000_channel_order_finance_after_stock.sql` (152) adia esse
+  gatilho para o commit. Um teste determinístico com duas conexões falhava
+  3/3 antes e passa depois; a corrida original passou de 13/25 para 0/25
+  falhas.
+
   **Dependem de conta sandbox ou homologação (não validado):**
   - se `/checkout/preferences` do Mercado Pago devolve a mesma preference
     para a chave repetida ou responde 409. Com 409, nada duplica, mas o

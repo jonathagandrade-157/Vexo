@@ -454,6 +454,61 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Estoque dos canais de venda
     expect(await stockOf(shirt.productId, shirt.variantG)).toBe(5);
   });
 
+  it("ordem das travas: o pedido do canal não segura o contador financeiro antes do saldo (sem deadlock com o PDV)", async () => {
+    // Reproduz de forma determinística a corrida acima. O PDV trava o saldo e
+    // depois numera o título financeiro (finance_counters). Se a importação
+    // do canal numerasse o título ao inserir o pedido, antes de baixar o
+    // saldo, as duas transações esperariam uma pela outra (40P01).
+    const store = await newStore("travas");
+    const shirt = await createShirt(store.tenantId, 1, 5);
+    await seedLink(store, "MLB320", "V-M", shirt.productId, shirt.variantM);
+    await setStockSync(store, true);
+    const order: OrderInput = {
+      id: `ORD-LOCK-${runId}`,
+      status: "paid",
+      closedAt: await closedAfterActivation(store),
+      updatedAt: nextUpdate(),
+      items: [{ item: "MLB320", variation: "V-M", quantity: 1 }],
+    };
+
+    const pdv = await pool.connect();
+    try {
+      await pdv.query("begin");
+      await pdv.query("select 1 from public.product_inventory where variant_id = $1 for update", [shirt.variantM]);
+      const imported = importOrder(store, order);
+      await expect
+        .poll(
+          async () =>
+            (
+              await withSuperuser((c) =>
+                c.query<{ n: number }>(
+                  "select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query like '%sales_channel_upsert_order%'",
+                ),
+              )
+            ).rows[0]!.n,
+          { timeout: 10000 },
+        )
+        .toBe(1);
+      // O PDV vende a última unidade e numera o título enquanto a importação espera o saldo.
+      await pdv.query("update public.product_inventory set stock_quantity = 0 where variant_id = $1", [shirt.variantM]);
+      await pdv.query("select private.finance_title_code($1)", [store.tenantId]);
+      await pdv.query("commit");
+      expect(await imported).toBe("inserted");
+    } finally {
+      pdv.release();
+    }
+    expect(await orderState(store, order.id)).toMatchObject({ external_status: "paid", stock_status: "pending", stock_reason: "insufficient_stock" });
+    expect(await movements(store, order.id)).toHaveLength(0);
+    // O título do repasse continua sendo criado, uma vez, depois do saldo.
+    const titles = await withSuperuser((c) =>
+      c.query<{ n: number }>(
+        "select count(*)::int as n from public.finance_titles t join public.sales_channel_orders o on o.id = t.source_id where t.source_type = 'channel_order' and o.external_order_id = $1",
+        [order.id],
+      ),
+    );
+    expect(titles.rows[0]!.n).toBe(1);
+  });
+
   it("sem saldo: o pedido fica pendente e o reprocessamento depois da reposição baixa uma vez", async () => {
     const store = await newStore("saldo");
     const shirt = await createShirt(store.tenantId, 1, 5);
