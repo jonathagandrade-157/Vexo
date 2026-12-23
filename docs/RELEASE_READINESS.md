@@ -206,6 +206,19 @@ homologação não existe.
   sucesso, com replace para não empilhar alterações de quantidade no histórico.
   Esse ajuste ainda precisa passar no CI. Erros da ação continuam exibidos no
   fluxo com JavaScript; não declarar validados todos os erros sem JavaScript.
+- **JON-222 — adicionar sem JavaScript e resposta perdida no checkout:**
+  o POST nativo de "Adicionar ao carrinho" gravava o item, mas a resposta
+  (página do produto renderizada de novo) nunca chegava ao navegador; o mesmo
+  vale para qualquer ação de formulário da vitrine que devolva só estado,
+  inclusive erros sem JavaScript. O envio nativo agora termina em 303 para o
+  carrinho. No checkout, uma resposta perdida depois de o servidor gravar o
+  pedido levava à tela genérica de erro; agora o formulário fica na tela com
+  aviso em linha, sem o reset automático do React 19 (que também apagava nome,
+  e-mail e telefone em qualquer erro do servidor), e o reenvio abre o mesmo
+  pedido com uma única baixa. Testes em `buyer-resilience.spec.ts` e
+  `tests/unit/checkout-resend-resilience.test.ts`. A causa do travamento da
+  renderização após a ação continua sem diagnóstico; os erros sem JavaScript
+  seguem não validados.
 - A concorrência da última unidade está comprovada no laboratório em f53da03:
   dois carrinhos reais bloqueados na entrada da RPC, liberação conjunta,
   apenas um pedido, estoque zero e negativa para o segundo comprador.
