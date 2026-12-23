@@ -51,6 +51,11 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
   const inFlight = useRef(false);
 
   const allIds = useMemo(() => cards.map((c) => c.id), [cards]);
+  // Nomes vistos nesta tela, mantidos mesmo depois que um produto sai da lista (falha parcial e nova tentativa).
+  const seenNames = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const c of cards) seenNames.current.set(c.id, c.name);
+  }, [cards]);
   const selectedIds = selected === "all" ? allIds : allIds.filter((id) => selected.has(id));
 
   function run(ids: string[], verb: Verb) {
@@ -64,7 +69,8 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
           setResult({ text: response.error, failedIds: ids, verb, ok: false });
           return;
         }
-        const results: BatchItemResult[] = response.results;
+        // O servidor não lê o nome de um produto que já sumiu; a tela ainda sabe qual era.
+        const results: BatchItemResult[] = response.results.map((r) => ({ ...r, name: seenNames.current.get(r.id) ?? r.name }));
         const failedIds = results.filter((r) => !r.ok).map((r) => r.id);
         setResult({ text: describeBatchResult(results, VERB_TEXT[verb]), failedIds, verb, ok: failedIds.length === 0 });
         // Só o que falhou continua selecionado, pronto para tentar de novo.
