@@ -131,6 +131,8 @@ test.describe("Filiais, caixas, orçamentos e comissões", () => {
       await expect(page.getByTestId("quote-converted")).toContainText(/Venda PDV\d{6} registrada/);
       await page.reload();
       await expect(page.getByTestId("quote-status")).toHaveText("Convertido em venda");
+      // O aviso com o número da venda continua depois de recarregar (vem do servidor, não do estado do formulário).
+      await expect(page.getByTestId("quote-converted")).toContainText(/Venda PDV\d{6} registrada/);
       await expect(page.getByTestId("quote-sale-link")).toBeVisible();
       const sales = (await query("select count(*)::int as n from public.pos_sales where tenant_id = $1 and idempotency_key = $2", [tid, quoteId])).rows[0].n as number;
       expect(sales).toBe(1);
