@@ -71,6 +71,22 @@ test.describe("Compras e recebimento parcial", () => {
     await page.reload();
     await expect(page.getByTestId("purchase-receipts").locator("li")).toHaveCount(2);
     expect(await stock()).toBe(20);
+
+    // Na tela do item, cada entrada diz de qual compra veio (JON-222, etapa 3).
+    const purchaseNumber = (await query(
+      "select po.number from public.purchase_orders po join public.purchase_order_items i on i.purchase_order_id = po.id where i.variant_id = $1",
+      [product.variantId],
+    )).rows[0].number as number;
+    const sku = (await query("select sku from public.product_variants where id = $1", [product.variantId])).rows[0].sku as string;
+    await page.goto("/painel/estoque");
+    await page.getByTestId("inventory-search").fill(sku);
+    await page.getByTestId("inventory-search").press("Enter");
+    await page.getByTestId("inventory-table").getByRole("link", { name: new RegExp(product.name) }).click();
+    await expect(page.getByTestId("inventory-item-title")).toContainText(product.name);
+    const receipts = page.getByTestId("movement-list").locator('li[data-reason="purchase_receipt"]');
+    await expect(receipts).toHaveCount(2);
+    for (const item of await receipts.all()) await expect(item).toContainText(`Origem: Compra #${purchaseNumber}`);
+    await visual(page, info, "estoque-item-origem");
     expect(errors).toEqual([]);
   });
 });

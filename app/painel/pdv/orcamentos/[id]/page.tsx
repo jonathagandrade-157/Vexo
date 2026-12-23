@@ -30,6 +30,17 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   const expired = quote.status === "open" && quote.validUntil < today;
   const sessions = registers.filter((r) => r.sessionId).map((r) => ({ id: r.sessionId!, label: `${r.branchName} · ${r.registerName}`, branchId: r.branchId }));
+  // Depois da conversão a página deixa de mostrar o formulário (e o aviso de sucesso que vivia nele).
+  // O número da venda e o código de retirada vêm do servidor para não se perderem no recarregamento.
+  const converted = quote.convertedSaleId
+    ? await Promise.all([
+        supabase.from("pos_sales").select("sale_number").eq("tenant_id", tenant.id).eq("id", quote.convertedSaleId).maybeSingle(),
+        supabase.from("branch_pickups").select("pickup_code").eq("tenant_id", tenant.id).eq("pos_sale_id", quote.convertedSaleId).maybeSingle(),
+      ]).then(([sale, pickup]) => ({
+        saleNumber: (sale.data as { sale_number?: string } | null)?.sale_number ?? null,
+        pickupCode: (pickup.data as { pickup_code?: string } | null)?.pickup_code ?? null,
+      }))
+    : null;
 
   return (
     <div className="mx-auto flex max-w-[900px] flex-col gap-6">
@@ -98,6 +109,17 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
           ) : null}
         </div>
       </article>
+
+      {converted?.saleNumber ? (
+        <section className="flex flex-col gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 print:hidden" data-testid="quote-converted" role="status">
+          <p className="font-label text-label-md text-on-surface">Venda {converted.saleNumber} registrada a partir do orçamento.</p>
+          {converted.pickupCode ? (
+            <p className="font-body text-body-sm text-on-surface">
+              Código de retirada para o cliente: <strong className="tracking-widest">{converted.pickupCode}</strong>
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {quote.status === "open" && !expired ? (
         <section aria-labelledby="converter" className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4 md:p-6 print:hidden">

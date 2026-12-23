@@ -90,6 +90,9 @@ test.describe("Números de série e garantia", () => {
       await unit.getByTestId("warranty-complaint").fill("Não liga depois de carregar");
       await unit.getByTestId("warranty-open").click();
       await expect(page.getByTestId("warranty-open-message")).toContainText(/Atendimento GAR-\d{6} aberto dentro da garantia/);
+      // O aviso vem do servidor: continua depois de recarregar.
+      await page.reload();
+      await expect(page.getByTestId("warranty-open-message")).toContainText(/Atendimento GAR-\d{6} aberto dentro da garantia/);
       const claim = page.getByTestId("warranty-claim").filter({ hasText: snA });
       await expect(claim.getByTestId("warranty-claim-status")).toHaveText("Aberto");
       await claim.getByTestId("warranty-diagnosis").fill("Placa sem energia, defeito de fábrica");
