@@ -65,12 +65,36 @@ export interface WebhookEvent {
   paymentExternalId: string | null;
 }
 
+/**
+ * JON-222 — o gateway recusou a criação porque a chave de idempotência já foi
+ * usada (Mercado Pago responde 409 em APIs que documentam esse caso). Nunca
+ * trocar a chave para contornar: uma chave nova pode gerar cobrança em dobro.
+ */
+export class PaymentConflictError extends Error {
+  constructor() {
+    super("payment gateway: idempotency key already used (409)");
+    this.name = "PaymentConflictError";
+  }
+}
+
 export interface PaymentGateway {
   readonly provider: PaymentProvider;
   getAuthorizeUrl(state: string, redirectUri: string, codeChallenge?: string): string;
   exchangeCodeForTokens(code: string, redirectUri: string, codeVerifier?: string): Promise<OAuthTokens>;
   createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult>;
   getPayment(accessToken: string, externalId: string): Promise<PaymentDetails>;
+  /**
+   * JON-222 — link de pagamento de uma cobrança já criada (preference do
+   * Mercado Pago), para o cliente pagar um pedido pendente sem criar outra.
+   * `null` quando a cobrança não existe ou não pertence a este pedido.
+   */
+  getCheckoutUrl(accessToken: string, externalId: string, expectedReference: string): Promise<string | null>;
+  /**
+   * JON-222 — status de TODAS as tentativas de pagamento do pedido
+   * (`external_reference`), para não abrir uma segunda tentativa enquanto um
+   * Pix ou boleto já emitido ainda está em processamento.
+   */
+  listPaymentStatuses(accessToken: string, externalReference: string): Promise<NormalizedPaymentStatus[]>;
   /**
    * JON-15 — busca um pagamento pelo `external_reference` (sempre
    * `order_id`, arquitetura §12.1), não pelo id do pagamento em si.

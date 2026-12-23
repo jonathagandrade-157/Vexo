@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { OrderSummary } from "@/components/storefront/order-summary";
+import { PayNowButton } from "@/components/storefront/pay-now-button";
 import { PixPaymentPanel } from "@/components/storefront/pix-payment-panel";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
-import { verifyOrderAccess } from "@/features/checkout/order-access";
+import { normalizeOrderAccessToken, verifyOrderAccess } from "@/features/checkout/order-access";
 import { getOrderConfirmation } from "@/features/checkout/order-confirmation";
 import { getPixPaymentDetails } from "@/features/checkout/pix-payment";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
+import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
@@ -186,6 +188,15 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const isWhatsappOrder = order.orderSource === "whatsapp";
   const whatsappLink = isWhatsappOrder ? await getWhatsappOrderLink(tenant.id, orderId) : null;
   const paymentCopy = PAYMENT_STATUS_COPY[order.paymentStatus];
+  // JON-222 — pedido online ainda a pagar (pendente ou recusado) ganha "Pagar agora".
+  // Aprovado, reembolsado, cancelado e pedidos do WhatsApp nunca mostram a ação.
+  const accessToken = normalizeOrderAccessToken(query[ORDER_ACCESS_QUERY_PARAM]);
+  const canPayNow =
+    !isWhatsappOrder &&
+    order.status !== "CANCELLED" &&
+    (order.paymentStatus === "PENDING" || order.paymentStatus === "REJECTED") &&
+    Boolean(accessToken) &&
+    (await isPaymentGatewayConnected(tenant.id));
 
   // Fase D2-B.2 — QR Code/Copia-e-Cola só fazem sentido para o caminho
   // PIX externo; para outros métodos (dinheiro/cartão) ou o checkout
@@ -243,9 +254,20 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
               )}
             </>
           ) : (
-            <p className="font-label text-label-md text-on-surface">
-              {paymentCopy.label} — {paymentCopy.description}
-            </p>
+            <>
+              <p className="font-label text-label-md text-on-surface">
+                {paymentCopy.label} — {paymentCopy.description}
+              </p>
+              {canPayNow && accessToken ? (
+                <PayNowButton
+                  accessToken={accessToken}
+                  contactEmail={tenant.contact_email}
+                  orderId={orderId}
+                  storeSlug={tenant.slug}
+                  whatsappPhone={tenant.whatsapp_phone}
+                />
+              ) : null}
+            </>
           )}
         </div>
 
