@@ -144,6 +144,15 @@ export default async function SeriesPage({ searchParams }: { searchParams: Promi
               ))}
             </ol>
             {warranty && u.status === "sold" && !u.claims.some((c) => c.status !== "resolved") ? <OpenWarrantyForm serialId={u.id} /> : null}
+            {/* Com atendimento aberto o formulário sai da tela; o aviso vem do servidor para não sumir no recarregamento. */}
+            {u.claims
+              .filter((c) => c.status !== "resolved")
+              .slice(0, 1)
+              .map((c) => (
+                <p className="font-body text-body-sm text-primary" data-testid="warranty-open-message" key={c.id} role="status">
+                  Atendimento {c.code} aberto {c.withinWarranty ? "dentro da garantia" : "fora da garantia"}.
+                </p>
+              ))}
             {manage ? <SerialUnitActions serialId={u.id} status={u.status} /> : null}
           </article>
         ))}
