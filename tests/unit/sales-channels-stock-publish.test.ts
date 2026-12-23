@@ -105,7 +105,7 @@ describe("worker", () => {
         lose = false;
         throw new TypeError("fetch failed");
       }
-      return { ok: true };
+      return { ok: true as const };
     });
     const finish = vi.fn().mockResolvedValue(undefined);
     const deps = { enabled: true, finish, loadConnection: vi.fn().mockResolvedValue(connection), publishers: { shopee, mercadolivre: vi.fn(), tiktokshop: vi.fn() } };

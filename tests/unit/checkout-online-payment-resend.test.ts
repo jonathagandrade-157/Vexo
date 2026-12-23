@@ -92,7 +92,7 @@ function simulatedGateway() {
 
 function serviceClient() {
   return {
-    rpc: vi.fn(async (name: string, args: Record<string, string>) => {
+    rpc: vi.fn(async (name: string, args: { p_order_id: string; p_external_id: string }) => {
       if (name === "create_payment_for_order") {
         const order = db.orders.get(args.p_order_id)!;
         const existing = db.payments.get(args.p_order_id);
