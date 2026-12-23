@@ -34,7 +34,7 @@ export interface InventoryItemState {
   available: number;
   locations: Array<{ location_id: string; name: string; quantity: number; is_default: boolean }>;
   reservations: Array<{ id: string; quantity: number; reason: string; reference: string | null; created_at: string }>;
-  movements: Array<{ created_at: string; reason: string; delta: number; available_delta: number; balance_after: number; location: string | null; note: string | null }>;
+  movements: Array<{ created_at: string; reason: string; delta: number; available_delta: number; balance_after: number; location: string | null; note: string | null; document?: string | null }>;
 }
 
 export interface StockCountDetail {

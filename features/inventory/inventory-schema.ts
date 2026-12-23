@@ -10,7 +10,9 @@ export type InventoryActionResult<T = undefined> = { ok: true; data: T } | { ok:
 /** Explicação de cada movimento, na língua do lojista. */
 export const MOVEMENT_EXPLANATIONS: Record<string, string> = {
   opening_balance: "Saldo de abertura: o estoque que o item já tinha passou a ser controlado por depósito.",
-  external: "Venda, cancelamento ou ajuste feito no produto (site, PDV ou canal de venda).",
+  external: "Cancelamento ou ajuste feito no produto (site, PDV ou canal de venda).",
+  sale: "Venda: a peça saiu para o cliente.",
+  sale_reversal: "Venda estornada: a peça voltou ao estoque.",
   purchase_receipt: "Entrada de compra recebida do fornecedor.",
   purchase_return: "Devolução ao fornecedor.",
   reservation: "Reserva: a peça continua no depósito, mas não fica à venda.",
@@ -21,6 +23,9 @@ export const MOVEMENT_EXPLANATIONS: Record<string, string> = {
   transfer_out: "Transferência: saiu deste depósito para outro (o total não muda).",
   transfer_in: "Transferência: chegou de outro depósito (o total não muda).",
   count_adjustment: "Ajuste de contagem aprovado: diferença entre o contado e o sistema.",
+  after_sales_exchange: "Troca: a peça nova saiu para o cliente.",
+  after_sales_restock: "Devolução de cliente: a peça apta voltou à venda.",
+  warranty_replacement: "Troca em garantia: a peça de reposição saiu do estoque.",
 };
 
 export const COUNT_STATUS_LABELS: Record<string, string> = {

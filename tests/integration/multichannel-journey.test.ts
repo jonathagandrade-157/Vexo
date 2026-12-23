@@ -358,6 +358,29 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Jornada multicanal: 10 M / 
     await expectCode(asOwner("select public.sales_channel_resolve_stock_review($1, $2, 'restock')", [tenantId, state.id]), "P0001");
     expect(await stocks()).toEqual([6, 4]);
     await deliverAll();
+
+    // Rastreabilidade (JON-222): cada baixa e estorno no estoque central aponta para o seu pedido.
+    const { rows: moves } = await withSuperuser((c) =>
+      c.query<{ variant: string; reason: string; delta: number; reference_type: string | null; document: string | null }>(
+        `select case m.variant_id when $2 then 'M' else 'G' end as variant, m.reason, m.delta, m.reference_type,
+                private.inventory_movement_document(m.reference_type, m.reference_id) as document
+           from public.inventory_movements m
+          where m.tenant_id = $1 and m.reason in ('sale', 'sale_reversal', 'external')
+          order by m.created_at, m.id`,
+        [tenantId, variantM],
+      ),
+    );
+    const site = (await withSuperuser((c) => c.query<{ n: string }>("select order_number::text as n from public.orders where tenant_id = $1", [tenantId]))).rows[0]!.n;
+    expect(moves.map((m) => [m.variant, m.reason, m.delta, m.reference_type, m.document?.replace(/PDV \S+$/, "PDV <n>")])).toEqual([
+      ["M", "sale", -1, "sales_channel_order", `Mercado Livre · pedido mercadolivre-1-${runId}`],
+      ["M", "sale", -1, "sales_channel_order", `Shopee · pedido shopee-1-${runId}`],
+      ["M", "sale", -1, "sales_channel_order", `TikTok Shop · pedido tiktokshop-1-${runId}`],
+      ["M", "sale", -1, "order", `Pedido do site #${site}`],
+      ["M", "sale", -1, "pos_sale", "Venda no PDV <n>"],
+      ["M", "sale_reversal", 1, "sales_channel_order", `Shopee · pedido shopee-1-${runId}`],
+      ["G", "sale", -1, "sales_channel_order", `Mercado Livre · pedido mercadolivre-ret-${runId}`],
+      ["G", "sale_reversal", 1, "sales_channel_order", `Mercado Livre · pedido mercadolivre-ret-${runId}`],
+    ]);
   });
 
   it("ajuste manual e canal indisponível: o envio espera, tenta de novo e converge", async () => {

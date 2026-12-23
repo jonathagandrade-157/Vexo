@@ -134,6 +134,7 @@ export default async function EstoqueItemPage({ searchParams }: { searchParams: 
                 {MOVEMENT_EXPLANATIONS[m.reason] ?? m.reason}
                 {m.note ? ` — ${m.note}` : ""}
               </span>
+              {m.document ? <span className="font-label text-label-md text-on-surface">Origem: {m.document}</span> : null}
             </li>
           ))}
         </ul>

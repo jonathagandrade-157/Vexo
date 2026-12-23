@@ -210,6 +210,32 @@ executado nas rodadas abaixo.
   coluna de custo. `tests/integration/anon-column-exposure.test.ts` falha se
   surgir coluna sensível legível pelo anon. Fica para decisão:
   `shipping_settings.origin_zip`, legível pelo anon desde antes.
+- Origem de cada movimento do estoque (JON-222, etapa 3, branch
+  `claude/erp-serials`). Migration `20261222370000_inventory_movement_sources.sql`,
+  150 no total. Antes, a venda no PDV, no site e nos canais entrava no
+  histórico como `external`, sem documento, e a troca ou reposição do
+  pós-venda só tinha o protocolo na nota. Agora:
+  - a venda vira `sale` (o estorno no canal, `sale_reversal`), com a venda do
+    PDV, o pedido do site ou o pedido do canal;
+  - o pós-venda aponta para o atendimento;
+  - a tela do item mostra "Origem: …".
+
+  A ligação acontece na mesma transação da baixa, por gatilho na linha do
+  documento, e não altera o que já foi confirmado.
+
+  Prova: `tests/integration/erp-purchase-return-margin.test.ts` faz a compra
+  em 6 + 4, vende 3 e devolve 1, conferindo:
+  - estoque 10 → 7 → 8;
+  - custo médio de R$ 10,10 com o frete;
+  - restituição de R$ 50;
+  - na margem, custo de 2 unidades depois da devolução;
+  - documento de cada movimento.
+
+  A jornada multicanal confere o documento das cinco vendas e dos dois
+  estornos.
+
+  Continuam como `external`, sem documento: cancelamento de pedido do site,
+  edição manual do saldo e reposição de troca em garantia.
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
