@@ -1,0 +1,91 @@
+/**
+ * JON-222 etapa 5 — conciliação do Mercado Pago com notificação atrasada.
+ *
+ * Sequência no banco real: o webhook de aprovação se perde, a conciliação
+ * (cron) encontra o pagamento parado e aplica a aprovação. Depois chegam,
+ * atrasadas, a mesma aprovação, uma notificação antiga ainda "pendente" e
+ * a recusa de outra tentativa do mesmo pedido. Aceite: o pedido é pago uma
+ * vez, a data de pagamento não muda, aprovado não regride, sai da fila de
+ * conciliação e a auditoria registra uma aprovação só.
+ */
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { asActor, pool, withSuperuser } from "./helpers/db";
+import { buildFixtures, type Fixtures } from "./helpers/fixtures";
+
+const ADDRESS = { zip: "01310100", street: "Av. Paulista", number: "1000", neighborhood: "Bela Vista", city: "São Paulo", state: "SP" };
+
+describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Mercado Pago: conciliação e notificação atrasada (JON-222)", () => {
+  let fx: Fixtures;
+
+  const service = <T,>(sql: string, params: unknown[] = []) =>
+    asActor({ role: "service_role" }, (c) => c.query<T & Record<string, unknown>>(sql, params), { commit: true });
+  const apply = (orderId: string, externalId: string, status: string, amount: number) =>
+    service("select apply_payment_update($1, $2, 'mercadopago', $3, $4, 'pix', $5)", [fx.tenantA, orderId, externalId, status, amount]);
+  const stale = async () =>
+    (await service<{ order_id: string }>("select order_id from list_stale_pending_gateway_payments(now() - interval '30 minutes', 500)")).rows.map((r) => r.order_id);
+  async function state(orderId: string) {
+    const { rows } = await withSuperuser((c) =>
+      c.query<{ status: string; payment_status: string; pay_status: string; external_id: string; paid_at: Date | null; payments: number }>(
+        `select o.status, o.payment_status, p.status as pay_status, p.external_id, p.paid_at,
+                (select count(*)::int from public.payments where order_id = o.id) as payments
+           from public.orders o join public.payments p on p.order_id = o.id where o.id = $1`,
+        [orderId],
+      ),
+    );
+    return rows[0]!;
+  }
+
+  beforeAll(async () => {
+    fx = await buildFixtures();
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it("aprovação perdida → conciliação aplica; notificações atrasadas não duplicam nem regridem", async () => {
+    const orderId = await withSuperuser(async (c) => {
+      const { rows } = await c.query<{ id: string }>(
+        `insert into public.orders (tenant_id, order_number, customer_name, customer_email, customer_phone, shipping_address, subtotal, total)
+         values ($1, $2, 'Cliente Sintético', 'cliente@example.test', '11912345678', $3, 120, 120) returning id`,
+        [fx.tenantA, `PED${randomUUID()}`, ADDRESS],
+      );
+      return rows[0]!.id;
+    });
+    await service("select create_payment_for_order($1, $2, 'mercadopago')", [fx.tenantA, orderId]);
+    await service("select attach_payment_preference($1, $2, 'pref-sintetica-1')", [fx.tenantA, orderId]);
+    // O webhook de aprovação nunca chegou: 45 minutos depois o pagamento continua pendente.
+    await withSuperuser((c) => c.query("update public.payments set created_at = now() - interval '45 minutes' where order_id = $1", [orderId]));
+    expect(await stale()).toContain(orderId);
+
+    // Conciliação: buscou pelo external_reference e achou o pagamento aprovado.
+    await apply(orderId, "mp-pay-late-1", "APPROVED", 120);
+    const reconciled = await state(orderId);
+    expect(reconciled).toMatchObject({ status: "PAID", payment_status: "APPROVED", pay_status: "APPROVED", external_id: "mp-pay-late-1", payments: 1 });
+    expect(reconciled.paid_at).not.toBeNull();
+    expect(await stale()).not.toContain(orderId);
+
+    // Atrasadas: a mesma aprovação, uma notificação antiga "pendente" e a recusa de outra tentativa.
+    await apply(orderId, "mp-pay-late-1", "APPROVED", 120);
+    await apply(orderId, "mp-pay-late-1", "PENDING", 120);
+    await apply(orderId, "mp-pay-late-0", "REJECTED", 120);
+
+    const after = await state(orderId);
+    expect(after).toMatchObject({ status: "PAID", payment_status: "APPROVED", pay_status: "APPROVED", external_id: "mp-pay-late-1", payments: 1 });
+    expect(after.paid_at!.getTime()).toBe(reconciled.paid_at!.getTime());
+    expect(await stale()).not.toContain(orderId);
+
+    // Auditoria por pagamento, só quando o status muda: uma aprovação, nenhuma regressão.
+    const { rows: audit } = await withSuperuser((c) =>
+      c.query<{ action: string }>(
+        `select action from public.audit_logs
+          where tenant_id = $1 and resource_type = 'payment' and resource_id = (select id::text from public.payments where order_id = $2)
+          order by created_at`,
+        [fx.tenantA, orderId],
+      ),
+    );
+    expect(audit.map((a) => a.action)).toEqual(["PAYMENT_CREATED", "PAYMENT_APPROVED"]);
+  });
+});

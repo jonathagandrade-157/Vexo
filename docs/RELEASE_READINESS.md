@@ -236,6 +236,42 @@ executado nas rodadas abaixo.
 
   Continuam como `external`, sem documento: cancelamento de pedido do site,
   edição manual do saldo e reposição de troca em garantia.
+- Conectores e pagamentos com resposta perdida (JON-222, etapa 5, branch
+  `claude/erp-serials`). Migration
+  `20261222380000_payment_paid_at_first_confirmation.sql`, 151 no total.
+
+  **Pagamento online:** quando o cliente reenvia o checkout depois de perder
+  a resposta, o resultado é 1 pedido, 1 baixa, a mesma chave
+  `vexo-order-<id>` e 1 cobrança. O teste
+  `tests/unit/checkout-online-payment-resend.test.ts` usa gateway simulado e
+  cobre três casos: o redirecionamento perdido, a resposta do gateway
+  perdida depois de criar a cobrança, e dois reenvios ao mesmo tempo.
+
+  **Estoque no canal, resposta perdida depois de o canal aplicar:** o
+  envio volta à fila e o reenvio manda o mesmo saldo absoluto pelo mesmo
+  vínculo, sem somar. A conferência agora mostra ao lojista o motivo de
+  cada envio falho ou recusado.
+
+  **Zero no TikTok Shop:** continua bloqueado sem chamar a API, porque a
+  documentação não confirma desativar ou reativar o SKU. O lojista vê o que
+  fazer, e a reposição volta a enviar sozinha.
+
+  **Conciliação do Mercado Pago com notificação atrasada:** depois da
+  conciliação, a aprovação repetida, a notificação antiga "pendente" e a
+  recusa de outra tentativa não duplicam nem regridem. A auditoria registra
+  uma aprovação. Corrigido: a aprovação atrasada regravava `paid_at`, que
+  agora guarda a primeira confirmação.
+
+  **Asaas (JON-145):** inalterado; os testes do gateway e do webhook passam
+  (50/50).
+
+  **Dependem de conta sandbox ou homologação (não validado):**
+  - se `/checkout/preferences` do Mercado Pago devolve a mesma preference
+    para a chave repetida ou responde 409. Com 409, nada duplica, mas o
+    cliente fica no pedido pendente sem link de pagamento, e a página do
+    pedido não oferece "pagar novamente";
+  - a resposta real dos canais a reenvios;
+  - zerar ou desativar um SKU no TikTok Shop.
 
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
