@@ -22,7 +22,7 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
   const error = quantityState.status === "error" ? quantityState.message : removeState.status === "error" ? removeState.message : null;
 
   return (
-    <div className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-outline-variant/20 py-4 last:border-b-0 md:flex md:gap-4">
+    <div data-testid="cart-item" className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-outline-variant/20 py-4 last:border-b-0 md:flex md:gap-4">
       <div className="relative row-span-2 h-16 w-16 flex-shrink-0 self-start overflow-hidden rounded-lg border border-outline-variant/20 bg-surface-container-low md:self-auto">
         {item.product.main_image ? (
           <Image alt={item.product.name} className="object-cover" fill sizes="64px" src={getProductImagePublicUrl(item.product.main_image)} />
@@ -56,7 +56,10 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
           >
             <span aria-hidden className="material-symbols-outlined text-[16px]">remove</span>
           </button>
-          <span className="w-8 shrink-0 text-center font-label text-label-sm text-on-surface">{item.quantity}</span>
+          <span className="w-8 shrink-0 text-center font-label text-label-sm text-on-surface" data-testid="cart-item-quantity">
+            <span className="sr-only">Quantidade: </span>
+            {item.quantity}
+          </span>
           <button
             aria-label="Aumentar quantidade"
             className="flex h-9 w-8 shrink-0 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
