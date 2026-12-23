@@ -78,11 +78,12 @@ describe("adicionar ao carrinho: chamada do navegador x envio nativo", () => {
 });
 
 describe("withConnectionRecovery", () => {
-  const previous = { status: "idle" as const };
+  type State = { status: "idle" | "error" | "success"; message?: string };
+  const previous: State = { status: "idle" };
 
   it("repassa o resultado da Action", async () => {
     const action = vi.fn(async () => ({ status: "error" as const, message: "Estoque insuficiente." }));
-    await expect(withConnectionRecovery(action)(previous, new FormData())).resolves.toEqual({
+    await expect(withConnectionRecovery<State>(action)(previous, new FormData())).resolves.toEqual({
       status: "error",
       message: "Estoque insuficiente.",
     });
@@ -92,7 +93,7 @@ describe("withConnectionRecovery", () => {
     const action = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    await expect(withConnectionRecovery(action)(previous, new FormData())).resolves.toEqual({
+    await expect(withConnectionRecovery<State>(action)(previous, new FormData())).resolves.toEqual({
       status: "error",
       message: CHECKOUT_CONNECTION_LOST_MESSAGE,
     });
@@ -108,6 +109,6 @@ describe("withConnectionRecovery", () => {
     const action = vi.fn(async () => {
       throw redirectError;
     });
-    await expect(withConnectionRecovery(action)(previous, new FormData())).rejects.toBe(redirectError);
+    await expect(withConnectionRecovery<State>(action)(previous, new FormData())).rejects.toBe(redirectError);
   });
 });
