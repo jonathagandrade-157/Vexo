@@ -400,6 +400,54 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Jornada multicanal: 10 M / 
     expect(await channelQuantities()).toEqual(everyListing(12, 4));
   });
 
+  it("envio aceito pelo canal com resposta perdida e zero recusado pelo TikTok: pendência visível ao lojista, vínculo intacto, sem duplicar (JON-222)", async () => {
+    const reconciliation = async (channel: Channel) =>
+      (
+        await asOwner<{ external_variation_id: string; vexo_quantity: number; publish_status: string; last_error_code: string | null }>(
+          "select external_variation_id, vexo_quantity, publish_status, last_error_code from public.sales_channel_stock_reconciliation($1, $2, true)",
+          [tenantId, conns[channel].connectionId],
+        )
+      ).rows;
+    const links = async () =>
+      (await withSuperuser((c) => c.query<{ n: number }>("select count(*)::int as n from public.sales_channel_listing_links where tenant_id = $1", [tenantId]))).rows[0]!.n;
+    const linksBefore = await links();
+
+    // 1. Mercado Livre aplicou 8, mas a resposta caiu: o worker grava como nova tentativa.
+    await withSuperuser((c) => c.query("update public.product_inventory set stock_quantity = 8 where variant_id = $1", [variantM]));
+    const jobs = await claimMine();
+    expect(jobs.map((j) => j.desired_quantity)).toEqual([8, 8, 8]);
+    const ml = jobs.find((j) => j.connection_id === conns.mercadolivre.connectionId)!;
+    for (const job of jobs) {
+      if (job === ml) expect(await finish(job, 8, "retry", "unexpected_error")).toBe("failed");
+      else await finish(job, 8, "confirmed");
+    }
+    expect(await reconciliation("mercadolivre")).toEqual([
+      { external_variation_id: conns.mercadolivre.m, vexo_quantity: 8, publish_status: "failed", last_error_code: "unexpected_error" },
+    ]);
+    // Na retomada: o mesmo vínculo recebe o mesmo saldo absoluto; nenhum anúncio ou vínculo novo.
+    await withSuperuser((c) => c.query("update public.sales_channel_stock_publications set next_attempt_at = now() where id = $1", [ml.id]));
+    const [again] = await claimMine();
+    expect(again).toMatchObject({ connection_id: conns.mercadolivre.connectionId, external_variation_id: conns.mercadolivre.m, desired_quantity: 8 });
+    expect(await finish(again!, 8, "confirmed")).toBe("confirmed");
+    expect(await channelQuantities()).toEqual(everyListing(8, 4));
+    expect(await links()).toBe(linksBefore);
+
+    // 2. G zera: o TikTok Shop não aceita zero pela API (o worker bloqueia sem chamar); fica visível com o motivo.
+    await withSuperuser((c) => c.query("update public.product_inventory set stock_quantity = 0 where variant_id = $1", [variantG]));
+    for (const job of await claimMine()) {
+      if (job.connection_id === conns.tiktokshop.connectionId) await finish(job, 0, "blocked", "zero_not_supported");
+      else await finish(job, 0, "confirmed");
+    }
+    expect(await reconciliation("tiktokshop")).toEqual(
+      expect.arrayContaining([{ external_variation_id: conns.tiktokshop.g, vexo_quantity: 0, publish_status: "blocked", last_error_code: "zero_not_supported" }]),
+    );
+    // Reposição: o TikTok volta a receber o saldo sem ação extra; tudo converge.
+    await withSuperuser((c) => c.query("update public.product_inventory set stock_quantity = 4 where variant_id = $1", [variantG]));
+    await deliverAll();
+    expect(await channelQuantities()).toEqual(everyListing(8, 4));
+    expect(await links()).toBe(linksBefore);
+  });
+
   it("última unidade vendida em dois canais: uma baixa, o outro pedido fica visível sem saldo negativo; zero sai primeiro", async () => {
     await withSuperuser((c) => c.query("update public.product_inventory set stock_quantity = 1 where variant_id = $1", [variantG]));
     await deliverAll();

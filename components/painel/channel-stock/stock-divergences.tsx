@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
+import { describePublishError } from "@/features/sales-channels/stock-schema";
 import { resolveStockDivergenceAction } from "@/features/sales-channels/stock-actions";
 import type { StockDivergenceView } from "@/features/sales-channels/stock-data";
 import type { SalesChannel } from "@/lib/sales-channels/types";
@@ -66,6 +67,11 @@ export function StockDivergences({
                   {item.publishStatus ? ` · envio ${PUBLISH_LABEL[item.publishStatus] ?? item.publishStatus}` : ""}
                   {item.confirmedAt ? ` · último confirmado ${item.confirmedQuantity} em ${formatDateTime(item.confirmedAt)}` : ""}
                 </p>
+                {item.publishStatus === "failed" || item.publishStatus === "blocked" ? (
+                  <p className="font-body text-body-sm text-amber-300" data-testid="stock-divergence-reason">
+                    {describePublishError(item.lastErrorCode)}
+                  </p>
+                ) : null}
               </div>
               {canManage ? (
                 <div className="flex flex-wrap gap-2">

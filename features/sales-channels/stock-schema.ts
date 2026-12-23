@@ -211,3 +211,33 @@ export const SHIPMENT_STATUS_LABELS: Record<string, string> = {
   COMPLETED: "Entregue",
   CANCELLED: "Pacote cancelado",
 };
+
+/**
+ * Por que o envio de estoque de um anúncio não foi confirmado, na língua do
+ * lojista (códigos gravados pela fila de publicação, JON-178). Resposta
+ * perdida e falhas temporárias voltam sozinhas; as recusas pedem ação.
+ */
+const PUBLISH_ERROR_HINTS: Record<string, string> = {
+  zero_not_supported: "O TikTok Shop não aceita estoque zero pela API. Ajuste este anúncio direto no painel do TikTok Shop até repor; quando houver estoque, a VEXO envia o saldo de novo.",
+  fulfillment_managed: "Anúncio no estoque do marketplace (Full): o saldo é controlado pelo canal.",
+  sku_required: "O anúncio precisa de SKU vinculado para receber o estoque.",
+  variation_required: "Vincule a variação certa do anúncio para enviar o estoque.",
+  variation_not_found: "A variação não existe mais no anúncio. Refaça o vínculo.",
+  item_rejected: "O canal recusou a atualização deste anúncio. Confira o anúncio no canal.",
+  model_rejected: "O canal recusou a atualização desta variação. Confira o anúncio no canal.",
+  unexpected_error: "O canal não confirmou o envio (resposta perdida). Vamos reenviar o mesmo saldo; nada é somado em dobro.",
+  timeout: "O canal não respondeu a tempo. Vamos reenviar o mesmo saldo; nada é somado em dobro.",
+  network_error: "A conexão com o canal caiu. Vamos reenviar o mesmo saldo; nada é somado em dobro.",
+  server_error: "O canal está instável. Nova tentativa agendada.",
+  rate_limited: "O canal pediu para esperar. Nova tentativa agendada.",
+  time_budget_exceeded: "Fila longa: este anúncio fica para a próxima rodada.",
+  not_connected: "A conexão com o canal não está ativa. Reconecte para retomar os envios.",
+  needs_reconnection: "A autorização do canal expirou. Reconecte para retomar os envios.",
+  unauthorized: "A autorização do canal expirou. Vamos tentar renovar; se continuar, reconecte.",
+  forbidden: "O canal não permite esta atualização para a sua conta. Confira as permissões no canal.",
+};
+
+export function describePublishError(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return PUBLISH_ERROR_HINTS[code] ?? "O canal recusou o envio. Confira o anúncio no canal.";
+}

@@ -17,6 +17,7 @@ import { classifyPublishOutcome, isStockPublishEnabled, runStockPublish, type St
 import { updateTikTokShopInventory } from "@/lib/sales-channels/tiktokshop/api";
 import { ConnectionUnavailableError } from "@/lib/sales-channels/tokens";
 import { ChannelApiError } from "@/lib/sales-channels/types";
+import { describePublishError } from "@/features/sales-channels/stock-schema";
 
 const fetchMock = vi.fn();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -92,6 +93,43 @@ describe("worker", () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(finish).toHaveBeenCalledWith("j1", "tok-1", 0, "blocked", "zero_not_supported");
+  });
+
+  it("canal aceitou mas a resposta se perdeu: volta à fila e o reenvio manda o mesmo saldo absoluto, sem somar (JON-222)", async () => {
+    // Canal simulado: grava a quantidade absoluta; na primeira chamada a resposta cai depois de gravar.
+    const channel = new Map<string, number>([["800#11", 9]]);
+    let lose = true;
+    const shopee: StockPublisher = vi.fn(async (_c, j) => {
+      channel.set(`${j.external_item_id}#${j.external_variation_id}`, j.desired_quantity);
+      if (lose) {
+        lose = false;
+        throw new TypeError("fetch failed");
+      }
+      return { ok: true };
+    });
+    const finish = vi.fn().mockResolvedValue(undefined);
+    const deps = { enabled: true, finish, loadConnection: vi.fn().mockResolvedValue(connection), publishers: { shopee, mercadolivre: vi.fn(), tiktokshop: vi.fn() } };
+
+    const first = await runStockPublish(Date.now() + 10_000, { ...deps, claim: vi.fn().mockResolvedValueOnce([job()]).mockResolvedValueOnce([]) });
+    expect(first).toEqual({ claimed: 1, confirmed: 0, retry: 1, blocked: 0 });
+    expect(finish).toHaveBeenLastCalledWith("j1", "tok-1", 4, "retry", "unexpected_error");
+    expect(channel.get("800#11")).toBe(4); // o canal já tinha aplicado
+
+    const second = await runStockPublish(Date.now() + 10_000, { ...deps, claim: vi.fn().mockResolvedValueOnce([job({ claim_token: "tok-2", attempts: 1 })]).mockResolvedValueOnce([]) });
+    expect(second).toEqual({ claimed: 1, confirmed: 1, retry: 0, blocked: 0 });
+    expect(finish).toHaveBeenLastCalledWith("j1", "tok-2", 4, "confirmed", null);
+    expect(vi.mocked(shopee).mock.calls.map(([, j]) => [j.external_item_id, j.external_variation_id, j.desired_quantity])).toEqual([
+      ["800", "11", 4],
+      ["800", "11", 4],
+    ]);
+    expect(channel.get("800#11")).toBe(4); // mesmo vínculo, mesmo valor: nada duplicado
+  });
+
+  it("explica ao lojista por que o envio não foi confirmado", () => {
+    expect(describePublishError("zero_not_supported")).toMatch(/TikTok Shop não aceita estoque zero/);
+    expect(describePublishError("unexpected_error")).toMatch(/resposta perdida.*nada é somado em dobro/);
+    expect(describePublishError("algo_novo")).toBe("O canal recusou o envio. Confira o anúncio no canal.");
+    expect(describePublishError(null)).toBeNull();
   });
 
   it("conexão desconectada ou de outro canal não envia", async () => {
