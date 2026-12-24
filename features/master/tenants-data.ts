@@ -1,5 +1,6 @@
 import "server-only";
 
+import { effectiveTrialStatus, expiredTrialFilter } from "@/features/master/trial-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const TENANT_STATUS_FILTERS = ["pending", "active", "suspended"] as const;
@@ -165,7 +166,11 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
     query = query.eq("status", opts.status);
   }
   if (opts.trial && opts.trial !== true) {
-    query = query.eq("trial_records.status", opts.trial);
+    // Situação efetiva (features/master/trial-status.ts): trial vencido segue 'active' no banco.
+    const nowIso = new Date().toISOString();
+    if (opts.trial === "expired") query = query.or(expiredTrialFilter(nowIso), { referencedTable: "trial_records" });
+    else if (opts.trial === "active") query = query.eq("trial_records.status", "active").gt("trial_records.ends_at", nowIso);
+    else query = query.eq("trial_records.status", opts.trial);
   }
 
   const search = opts.q?.trim();
@@ -234,7 +239,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
       ownerName: owner?.full_name ?? null,
       ownerEmail: owner?.email ?? null,
       planName: plan?.name ?? null,
-      trialStatus: trial?.status ?? null,
+      trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at) : null,
       trialEndsAt: trial?.ends_at ?? null,
     };
   });
@@ -344,7 +349,7 @@ export async function getTenantDetailForMaster(tenantId: string): Promise<Master
     ownerName: owner?.full_name ?? null,
     ownerEmail: owner?.email ?? null,
     planName: plan?.name ?? null,
-    trialStatus: trial?.status ?? null,
+    trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at) : null,
     trialEndsAt: trial?.ends_at ?? null,
     members: members.map((m) => ({
       userId: m.user_id,

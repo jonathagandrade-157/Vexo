@@ -387,6 +387,33 @@ executado nas rodadas abaixo.
   por minuto. O limitador continua ativo e coberto em
   `tests/unit/shipping-quote-route.test.ts`.
 
+- Cards e indicadores do MASTER (JON-222, etapa 8, branch
+  `claude/jon-222-master-cards`). Sem migration.
+
+  Achado: nada grava `trial_records.status = 'expired'`. O trial vencido
+  continuava 'active' com o prazo passado, então "Trials ativos" contava
+  trials vencidos e o filtro "Expirados" vinha vazio. O acesso da loja já
+  tratava certo (`status = 'active' and ends_at > now()`). Indicadores,
+  filtros e linhas agora usam essa mesma situação efetiva
+  (`features/master/trial-status.ts`).
+
+  - Cada indicador do dashboard abre a lista já filtrada.
+  - "Trials expirados" e "Lojas pendentes" são novos e ganham destaque
+    quando há algum.
+  - Na linha da loja, "Abrir loja" é a ação em destaque (o detalhe, com
+    volta à mesma lista, busca, filtro e foco).
+  - "Ver vitrine" e Ativar/Suspender/Reativar ficam no menu secundário
+    (React Aria), por teclado e toque. A confirmação, ao fechar, devolve o
+    foco ao botão do menu.
+  - SUPPORT_AGENT não vê a ação de status.
+  - A gaveta do celular continua igual; a barra lateral recolhível no
+    desktop segue como pendência à parte.
+
+  Testes: `tests/unit/master-trial-status.test.ts`,
+  `tests/unit/master-tenants-data.test.ts` (situação efetiva e filtros) e
+  `tests/e2e/master-cards.spec.ts` (desktop, Pixel 7 e 360 px). A
+  `master-motion.spec.ts` passa a mudar o status pelo menu.
+
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
 - Criada a partir de `claude/mercadolivre-webhook`. Migration

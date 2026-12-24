@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { updateTenantStatusAction, type TenantNextStatus } from "@/features/master/tenants-actions";
@@ -34,10 +36,32 @@ function nextStatusFor(status: string): { next: TenantNextStatus; label: string;
   return null;
 }
 
-/** Etapa 18 — linha da listagem `/master/lojas`. `canManage` só é `true` para MASTER (nunca SUPPORT_AGENT, que só visualiza) — decidido pela página, nunca por este componente. */
+const MENU_ITEM =
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-surface-container-highest";
+
+/**
+ * Etapa 18 — linha da listagem `/master/lojas`. `canManage` só é `true` para
+ * MASTER (nunca SUPPORT_AGENT, que só visualiza) — decidido pela página,
+ * nunca por este componente.
+ *
+ * JON-222 etapa 8 (referência shadcn/21st.dev) — "Abrir loja" é a ação em
+ * destaque (o detalhe, onde o MASTER administra a loja); ver a vitrine e
+ * mudar o status ficam no menu secundário. O status continua pedindo
+ * confirmação e, ao fechar, o foco volta ao botão do menu.
+ */
 export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTenantRow; canManage: boolean; detailHref?: string }) {
   const action = nextStatusFor(tenant.status);
   const href = detailHref ?? `/master/lojas/${tenant.id}`;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const trialLabel =
+    tenant.trialStatus === "active"
+      ? `Trial até ${tenant.trialEndsAt ? formatDate(tenant.trialEndsAt) : "—"}`
+      : tenant.trialStatus === "converted"
+        ? "Trial convertido"
+        : tenant.trialStatus === "expired"
+          ? `Trial vencido em ${tenant.trialEndsAt ? formatDate(tenant.trialEndsAt) : "—"}`
+          : "Sem trial";
 
   return (
     <div
@@ -56,13 +80,13 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
 
       <div className="col-span-12 sm:col-span-3">
         <div className="font-body text-body-sm text-on-surface">{tenant.ownerName ?? "—"}</div>
-        <div className="font-body text-body-sm text-on-surface-variant">{tenant.ownerEmail ?? "—"}</div>
+        <div className="break-all font-body text-body-sm text-on-surface-variant">{tenant.ownerEmail ?? "—"}</div>
       </div>
 
       <div className="col-span-6 sm:col-span-2">
         <div className="font-body text-body-sm text-on-surface">{tenant.planName ?? "Sem plano"}</div>
-        <div className="font-body text-body-sm text-on-surface-variant">
-          {tenant.trialStatus ? `Trial ${tenant.trialStatus === "active" ? "até" : "encerrado em"} ${tenant.trialEndsAt ? formatDate(tenant.trialEndsAt) : "—"}` : "Sem trial"}
+        <div className={`font-body text-body-sm ${tenant.trialStatus === "expired" ? "text-amber-300" : "text-on-surface-variant"}`} data-testid="master-row-trial">
+          {trialLabel}
         </div>
       </div>
 
@@ -74,22 +98,58 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
         </span>
       </div>
 
-      <div className="col-span-12 flex flex-wrap items-center justify-end gap-3 sm:col-span-3">
-        <Link className="font-label text-label-sm text-on-surface-variant transition-colors hover:text-tertiary" href={href}>
-          Ver detalhes
+      <div className="col-span-12 flex flex-wrap items-center justify-end gap-2 sm:col-span-3">
+        <Link
+          aria-label={`Abrir loja ${tenant.name}`}
+          className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 font-label text-label-md text-on-tertiary transition-colors hover:bg-tertiary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary"
+          data-testid="master-row-open"
+          href={href}
+        >
+          Abrir loja
         </Link>
+        <MenuTrigger>
+          <Button
+            aria-label={`Mais ações para ${tenant.name}`}
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant/50 text-on-surface-variant outline-none transition-colors hover:text-on-surface data-[focus-visible]:outline data-[focus-visible]:outline-2 data-[focus-visible]:outline-tertiary"
+            data-testid="master-row-menu"
+            ref={menuButton}
+          >
+            <span aria-hidden className="material-symbols-outlined text-[20px]">
+              more_vert
+            </span>
+          </Button>
+          <Popover className="min-w-52 rounded-xl border border-surface-container-highest bg-surface-container-low p-1 shadow-lg" placement="bottom end">
+            <Menu
+              aria-label={`Ações de ${tenant.name}`}
+              className="outline-none"
+              onAction={(key) => {
+                if (key === "status") setConfirmOpen(true);
+              }}
+            >
+              <MenuItem className={MENU_ITEM} href={`/loja/${tenant.slug}`} id="storefront" rel="noopener noreferrer" target="_blank">
+                Ver vitrine
+                <span aria-hidden className="material-symbols-outlined text-[16px] text-on-surface-variant">
+                  open_in_new
+                </span>
+              </MenuItem>
+              {canManage && action ? (
+                <MenuItem className={`${MENU_ITEM} ${action.next === "suspended" ? "text-error" : ""}`} data-testid="master-row-status" id="status">
+                  {action.label} loja
+                </MenuItem>
+              ) : null}
+            </Menu>
+          </Popover>
+        </MenuTrigger>
         {canManage && action ? (
           <ConfirmDialog
             confirmLabel={action.label}
             description={`Tem certeza que deseja ${action.label.toLowerCase()} a loja "${tenant.name}"?`}
+            onClose={() => setConfirmOpen(false)}
             onConfirm={() => updateTenantStatusAction(tenant.id, action.next)}
+            open={confirmOpen}
+            returnFocus={() => menuButton.current}
             successMessage={`Loja "${tenant.name}" ${action.done}.`}
             title={`${action.label} loja`}
-            trigger={
-              <span className="rounded-lg border border-outline-variant/50 px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:border-tertiary/50 hover:text-tertiary">
-                {action.label}
-              </span>
-            }
           />
         ) : null}
       </div>

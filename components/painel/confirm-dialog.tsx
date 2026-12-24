@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 /**
  * `<dialog>` nativo (sem dependência nova) — reutilizado por exclusão de
@@ -16,8 +16,12 @@ export function ConfirmDialog({
   onConfirm,
   onConfirmed,
   successMessage,
+  open,
+  onClose,
+  returnFocus,
 }: {
-  trigger: React.ReactNode;
+  /** Sem `trigger`, o diálogo é controlado por `open` (ex.: aberto por um item de menu). */
+  trigger?: React.ReactNode;
   title: string;
   description: string;
   confirmLabel?: string;
@@ -25,6 +29,12 @@ export function ConfirmDialog({
   onConfirmed?: () => void;
   /** JON-197 — confirmação em texto, exibida só depois da resposta real do servidor. */
   successMessage?: string;
+  /** JON-222 etapa 8 — modo controlado: abre quando passa a `true`. */
+  open?: boolean;
+  /** Chamado sempre que o diálogo fecha (cancelar, Esc ou depois de confirmar). */
+  onClose?: () => void;
+  /** Para onde o foco volta ao fechar (o item de menu que abriu o diálogo some junto com o menu). */
+  returnFocus?: () => HTMLElement | null;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isPending, startTransition] = useTransition();
@@ -32,6 +42,14 @@ export function ConfirmDialog({
   const [done, setDone] = useState<string | null>(null);
   // Dois toques rápidos chegam antes de `isPending` re-renderizar: a trava síncrona evita a ação duplicada.
   const running = useRef(false);
+
+  useEffect(() => {
+    if (open && dialogRef.current && !dialogRef.current.open) {
+      setDone(null);
+      setError(null);
+      dialogRef.current.showModal();
+    }
+  }, [open]);
 
   function handleConfirm() {
     if (running.current) return;
@@ -57,16 +75,18 @@ export function ConfirmDialog({
 
   return (
     <>
-      <button
-        onClick={() => {
-          setDone(null);
-          setError(null);
-          dialogRef.current?.showModal();
-        }}
-        type="button"
-      >
-        {trigger}
-      </button>
+      {trigger !== undefined ? (
+        <button
+          onClick={() => {
+            setDone(null);
+            setError(null);
+            dialogRef.current?.showModal();
+          }}
+          type="button"
+        >
+          {trigger}
+        </button>
+      ) : null}
       {done ? (
         <span className="font-body text-body-sm text-emerald-400" data-testid="confirm-dialog-success" role="status">
           {done}
@@ -74,6 +94,11 @@ export function ConfirmDialog({
       ) : null}
       <dialog
         className="w-full max-w-[420px] rounded-xl border border-surface-container-highest bg-surface-container-low p-0 text-on-surface backdrop:bg-black/60"
+        onClose={() => {
+          onClose?.();
+          const target = returnFocus?.();
+          if (target) requestAnimationFrame(() => target.focus());
+        }}
         ref={dialogRef}
       >
         <div className="flex flex-col gap-4 p-6">
