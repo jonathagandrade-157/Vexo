@@ -33,6 +33,8 @@ vi.mock("@/features/payments/checkout", () => ({ isPaymentGatewayConnected: vi.f
 vi.mock("@/features/checkout/whatsapp-link", () => ({
   getWhatsappOrderLink: vi.fn(),
 }));
+// JON-222 ordem visual 1: o menu da loja pergunta se há categoria (dado público do catálogo, não do pedido).
+vi.mock("@/features/storefront/catalog", () => ({ getStorefrontCategories: vi.fn(async () => []) }));
 
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
