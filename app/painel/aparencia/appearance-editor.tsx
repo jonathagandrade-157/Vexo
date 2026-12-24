@@ -7,10 +7,12 @@ import { updateStoreAppearanceAction } from "@/features/settings/appearance-acti
 import { initialStoreAppearanceState, type StorefrontTemplate } from "@/features/settings/appearance-schema";
 import type { StaffBanner } from "@/features/settings/banner-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
+import type { StoreFormat } from "@/features/settings/store-formats";
 import type { PublicBanner } from "@/features/storefront/banners";
 import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
 import { DEFAULT_STORE_PRIMARY_COLOR, DEFAULT_STORE_SECONDARY_COLOR } from "@/lib/color/store-theme";
 import { BannerManager } from "./banner-manager";
+import { FormatCatalog } from "./format-catalog";
 import { LivePreviewFrame } from "./live-preview-frame";
 import { LogoUploader } from "./logo-uploader";
 import { TemplateSelector } from "./template-selector";
@@ -83,6 +85,8 @@ export function AppearanceEditor({
   const [secondaryColor, setSecondaryColor] = useState(initialSecondaryColor ?? DEFAULT_STORE_SECONDARY_COLOR);
   const [template, setTemplate] = useState<StorefrontTemplate>(initialTemplate);
   const [suggestedPalette, setSuggestedPalette] = useState<string[]>([]);
+  // JON-222 visual 3 — formato na prévia e o que estava antes dele (para "Desfazer").
+  const [pendingFormat, setPendingFormat] = useState<{ format: StoreFormat; previous: { primaryColor: string; secondaryColor: string; template: StorefrontTemplate } } | null>(null);
   const [saveState, setSaveState] = useState<{ status: "idle" | "saving" | "success" | "error"; message?: string }>({
     status: "idle",
   });
@@ -93,7 +97,7 @@ export function AppearanceEditor({
     if (suggestedPalette[1]) setSecondaryColor(suggestedPalette[1]);
   }
 
-  async function handleSave() {
+  async function handleSave(successMessage = "Alterações salvas.") {
     setSaveState({ status: "saving" });
 
     const appearanceForm = new FormData();
@@ -103,10 +107,34 @@ export function AppearanceEditor({
     const appearanceResult = await updateStoreAppearanceAction(initialStoreAppearanceState, appearanceForm);
     if (appearanceResult.status === "error") {
       setSaveState({ status: "error", message: appearanceResult.message ?? "Não foi possível salvar a aparência." });
-      return;
+      return false;
     }
 
-    setSaveState({ status: "success", message: "Alterações salvas." });
+    setSaveState({ status: "success", message: successMessage });
+    setPendingFormat(null);
+    return true;
+  }
+
+  function previewFormat(format: StoreFormat) {
+    // Guarda o estado de antes só na primeira prévia; trocar de formato na prévia não perde o original.
+    setPendingFormat((current) => ({ format, previous: current?.previous ?? { primaryColor, secondaryColor, template } }));
+    setPrimaryColor(format.primaryColor);
+    setSecondaryColor(format.secondaryColor);
+    setTemplate(format.template);
+    setSaveState({ status: "idle" });
+  }
+
+  function cancelFormat() {
+    if (!pendingFormat) return;
+    setPrimaryColor(pendingFormat.previous.primaryColor);
+    setSecondaryColor(pendingFormat.previous.secondaryColor);
+    setTemplate(pendingFormat.previous.template);
+    setPendingFormat(null);
+  }
+
+  async function confirmFormat() {
+    if (!pendingFormat) return;
+    await handleSave(`Formato ${pendingFormat.format.name} aplicado.`);
   }
 
   const previewPayload = useMemo(
@@ -209,6 +237,21 @@ export function AppearanceEditor({
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
+          <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Formatos prontos</h2>
+          <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
+            Combinações dos 5 modelos acima com cores pensadas para cada segmento. Veja na prévia e só aplique se gostar: nada muda na loja antes de você confirmar.
+          </p>
+          <FormatCatalog
+            canEdit={canEdit}
+            onCancel={cancelFormat}
+            onConfirm={confirmFormat}
+            onPreview={previewFormat}
+            pending={pendingFormat?.format ?? null}
+            saving={saveState.status === "saving"}
+          />
+        </section>
+
+        <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
           <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Banners</h2>
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
             Carrossel de imagens no topo da loja — até 5 banners.
@@ -228,7 +271,7 @@ export function AppearanceEditor({
         ) : null}
 
         <div>
-          <SaveButton canEdit={canEdit} onClick={handleSave} saving={saveState.status === "saving"} />
+          <SaveButton canEdit={canEdit} onClick={() => void handleSave()} saving={saveState.status === "saving"} />
         </div>
       </div>
 
