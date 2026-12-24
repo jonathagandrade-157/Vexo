@@ -34,9 +34,14 @@ test.describe("MASTER: cards, indicadores e ações da loja (JON-222 etapa 8)", 
     const otherTid = (await query("select id, status from public.tenants where slug=$1", [otherSlug])).rows[0].id as string;
     const otherStatus = (await query("select status from public.tenants where id=$1", [otherTid])).rows[0].status as string;
 
+    // As duas lojas vencem o trial. A outra fica sem assinatura que dê acesso (trialing): é "trial expirado".
+    // A principal mantém a assinatura 'active' atribuída sem webhook: tem acesso, então NÃO é trial expirado.
+    const otherSub = (await query("select status from public.subscriptions where tenant_id = $1", [otherTid])).rows[0]?.status as string | undefined;
+    await query("update public.subscriptions set status = 'trialing' where tenant_id = $1", [otherTid]);
+    expect((await query("select status from public.subscriptions where tenant_id = $1", [tid])).rows[0]?.status).toBe("active");
     await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]);
     await query(
-      "insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, now() - interval '5 days', now() + interval '25 days', 'active'), ($2, now() - interval '40 days', now() - interval '10 days', 'active')",
+      "insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, now() - interval '40 days', now() - interval '10 days', 'active'), ($2, now() - interval '40 days', now() - interval '10 days', 'active')",
       [tid, otherTid],
     );
 
@@ -48,7 +53,15 @@ test.describe("MASTER: cards, indicadores e ações da loja (JON-222 etapa 8)", 
       // Indicador: o trial vencido (ainda 'active' no banco) conta como expirado e ganha destaque.
       const expiredCard = await statCard(page, "Trials expirados");
       const expiredCount = Number((await expiredCard.locator("p").first().textContent())!.trim());
-      const dbExpired = Number((await query("select count(*)::int as n from public.trial_records where status = 'expired' or (status = 'active' and ends_at <= now())")).rows[0].n);
+      const dbExpired = Number(
+        (
+          await query(
+            `select count(*)::int as n from public.trial_records r
+              where (r.status = 'expired' or (r.status = 'active' and r.ends_at <= now()))
+                and not exists (select 1 from public.subscriptions s where s.tenant_id = r.tenant_id and s.status in ('active', 'past_due'))`,
+          )
+        ).rows[0].n,
+      );
       expect(expiredCount).toBe(dbExpired);
       expect(expiredCount).toBeGreaterThanOrEqual(1);
       await expect(expiredCard).toHaveClass(/border-amber/);
@@ -121,7 +134,11 @@ test.describe("MASTER: cards, indicadores e ações da loja (JON-222 etapa 8)", 
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       expect(errors).toEqual([]);
+      // A loja com assinatura ativa e trial vencido aparece como convertida na lista de lojas (tem acesso).
+      await page.goto(`/master/lojas?q=${slug}`);
+      await expect(page.getByTestId("master-tenant-row").filter({ has: page.locator(`a[href*="${tid}"]`) }).getByTestId("master-row-trial")).toHaveText(/^Trial convertido/);
     } finally {
+      if (otherSub) await query("update public.subscriptions set status = $2 where tenant_id = $1", [otherTid, otherSub]).catch(() => undefined);
       await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]).catch(() => undefined);
       await query("delete from public.platform_admins where user_id = $1", [managerId]);
     }

@@ -32,3 +32,18 @@ describe("expiredTrialFilter", () => {
     expect(expiredTrialFilter(NOW.toISOString())).toBe("status.eq.expired,and(status.eq.active,ends_at.lte.2026-12-24T12:00:00.000Z)");
   });
 });
+
+describe("effectiveTrialStatus com assinatura (JON-222 etapa 8)", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+  it("assinatura active ou past_due com trial vencido: convertida (tem acesso, como em tenant_access_status)", () => {
+    expect(effectiveTrialStatus("active", "2026-12-01T00:00:00Z", now, "active")).toBe("converted");
+    expect(effectiveTrialStatus("active", "2026-12-01T00:00:00Z", now, "past_due")).toBe("converted");
+    expect(effectiveTrialStatus("expired", null, now, "active")).toBe("converted");
+  });
+  it("assinatura trialing, suspensa ou cancelada não dá acesso: continua expirado", () => {
+    for (const sub of ["trialing", "suspended", "cancelled", null]) expect(effectiveTrialStatus("active", "2026-12-01T00:00:00Z", now, sub)).toBe("expired");
+  });
+  it("trial em andamento continua em andamento, com ou sem assinatura", () => {
+    expect(effectiveTrialStatus("active", "2027-01-10T00:00:00Z", now, "active")).toBe("active");
+  });
+});

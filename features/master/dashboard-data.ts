@@ -1,6 +1,8 @@
 import "server-only";
 
-import { expiredTrialFilter } from "@/features/master/trial-status";
+import { PAYING_SUBSCRIPTION_EMBED, withExpiredTrialFilter, type TenantTrialQuery } from "@/features/master/trial-status";
+
+type CountQuery = TenantTrialQuery<CountQuery> & PromiseLike<{ count: number | null }>;
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface MasterDashboardStats {
@@ -33,7 +35,12 @@ export async function getMasterDashboardStats(): Promise<MasterDashboardStats> {
     supabase.from("tenants").select("id", { count: "exact", head: true }).eq("status", "suspended"),
     supabase.from("tenants").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("trial_records").select("id", { count: "exact", head: true }).eq("status", "active").gt("ends_at", nowIso),
-    supabase.from("trial_records").select("id", { count: "exact", head: true }).or(expiredTrialFilter(nowIso)),
+    // Mesma consulta do filtro "Expirados" (sem as lojas cuja assinatura já dá acesso), para o card bater com a lista.
+    withExpiredTrialFilter(
+      // Tipagem mínima: o tipo gerado do supabase-js estoura a inferência com embed por alias.
+      supabase.from("tenants").select(`id, trial_records!inner(status, ends_at), ${PAYING_SUBSCRIPTION_EMBED}`, { count: "exact", head: true }) as unknown as CountQuery,
+      nowIso,
+    ),
     supabase.from("plans").select("id", { count: "exact", head: true }),
     supabase.from("subscriptions").select("id", { count: "exact", head: true }),
   ]);

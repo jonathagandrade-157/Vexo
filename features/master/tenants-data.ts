@@ -1,6 +1,6 @@
 import "server-only";
 
-import { effectiveTrialStatus, expiredTrialFilter } from "@/features/master/trial-status";
+import { effectiveTrialStatus, PAYING_SUBSCRIPTION_EMBED, withExpiredTrialFilter } from "@/features/master/trial-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const TENANT_STATUS_FILTERS = ["pending", "active", "suspended"] as const;
@@ -41,8 +41,8 @@ interface TenantJoinRow {
   created_at: string;
   trial_records: { status: string; ends_at: string }[] | { status: string; ends_at: string } | null;
   subscriptions:
-    | { plans: { name: string } | { name: string }[] | null }
-    | { plans: { name: string } | { name: string }[] | null }[]
+    | { status?: string; plans: { name: string } | { name: string }[] | null }
+    | { status?: string; plans: { name: string } | { name: string }[] | null }[]
     | null;
 }
 
@@ -156,7 +156,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   let query = supabase
     .from("tenants")
     .select(
-      `id, name, slug, segment, status, created_at, trial_records${opts.trial ? "!inner" : ""}(status, ends_at), subscriptions(plans!subscriptions_plan_id_fkey(name))`,
+      `id, name, slug, segment, status, created_at, trial_records${opts.trial ? "!inner" : ""}(status, ends_at), subscriptions(status, plans!subscriptions_plan_id_fkey(name))${opts.trial === "expired" ? `, ${PAYING_SUBSCRIPTION_EMBED}` : ""}`,
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -168,7 +168,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   if (opts.trial && opts.trial !== true) {
     // Situação efetiva (features/master/trial-status.ts): trial vencido segue 'active' no banco.
     const nowIso = new Date().toISOString();
-    if (opts.trial === "expired") query = query.or(expiredTrialFilter(nowIso), { referencedTable: "trial_records" });
+    if (opts.trial === "expired") query = withExpiredTrialFilter(query, nowIso);
     else if (opts.trial === "active") query = query.eq("trial_records.status", "active").gt("trial_records.ends_at", nowIso);
     else query = query.eq("trial_records.status", opts.trial);
   }
@@ -239,7 +239,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
       ownerName: owner?.full_name ?? null,
       ownerEmail: owner?.email ?? null,
       planName: plan?.name ?? null,
-      trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at) : null,
+      trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at, new Date(), subscription?.status ?? null) : null,
       trialEndsAt: trial?.ends_at ?? null,
     };
   });
@@ -349,7 +349,7 @@ export async function getTenantDetailForMaster(tenantId: string): Promise<Master
     ownerName: owner?.full_name ?? null,
     ownerEmail: owner?.email ?? null,
     planName: plan?.name ?? null,
-    trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at) : null,
+    trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at, new Date(), subscription?.status ?? null) : null,
     trialEndsAt: trial?.ends_at ?? null,
     members: members.map((m) => ({
       userId: m.user_id,
