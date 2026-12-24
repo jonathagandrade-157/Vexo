@@ -7,6 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getPurchaseOrder } from "@/features/purchases/purchase-data";
 import { formatCents, PURCHASE_STATUS_LABELS } from "@/features/purchases/purchase-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Pedido de compra — VEXO" };
 
@@ -15,7 +16,7 @@ interface PageProps {
 }
 
 function formatDate(value: string) {
-  return new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString("pt-BR");
+  return formatBrasilia(value, "date");
 }
 
 export default async function PedidoCompraPage({ params }: PageProps) {
@@ -108,7 +109,7 @@ export default async function PedidoCompraPage({ params }: PageProps) {
             {order.receipts.map((r) => (
               <li className="flex flex-col gap-1 p-3 font-body text-body-sm" key={r.id}>
                 <span className="font-label text-label-md text-on-surface">
-                  {r.kind === "receipt" ? "Recebimento" : "Devolução"} em {new Date(r.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                  {r.kind === "receipt" ? "Recebimento" : "Devolução"} em {formatBrasilia(r.createdAt, "dateTime")}
                   {r.kind === "receipt" ? ` · ${r.location}` : ""} · {formatCents(r.totalCents)}
                 </span>
                 <span className="text-on-surface-variant">

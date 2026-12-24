@@ -1,5 +1,5 @@
 /**
- * JON-222 rev4 — pagamento recebido em pedido cancelado.
+ * JON-222 rev4/4b — pagamento aprovado em pedido cancelado.
  *
  * Um pedido cancelado pode ficar com o pagamento aprovado por dois
  * caminhos: a aprovação chega depois do cancelamento (o cliente pagou
@@ -7,25 +7,38 @@
  * nunca mexe em `payment_status`). Nos dois o dinheiro está com a loja e
  * o pedido não vai ser entregue, então os dois precisam de aviso.
  *
- * A decisão atual continua: o pedido não reabre, o estoque não baixa e o
- * título financeiro não é liquidado. Nada aqui grava; só lê.
+ * O que o banco faz (e os textos dizem, nada além disso):
+ * - o pedido não reabre: `apply_payment_update` só leva PENDING a PAID;
+ * - `update_order_status` devolve ao estoque, no cancelamento, as unidades
+ *   que o pedido tinha reservado (nos dois caminhos);
+ * - o financeiro segue o título do pedido, não a ordem dos fatos:
+ *   `finance_from_site_order` liquida o título aberto quando o pagamento é
+ *   aprovado (antes ou depois do cancelamento) e só estorna em REFUNDED; o
+ *   título fica sem liquidação apenas se já tinha sido cancelado por
+ *   pagamento recusado/cancelado. Por isso a frase do financeiro vem do
+ *   título real (`SiteOrderFinanceState`), não do momento.
  *
  * Regra única (lista, filtro e card do painel usam a mesma):
  * `orders.status = 'CANCELLED'` e `orders.payment_status = 'APPROVED'`.
  * Um reembolso posterior troca `payment_status` para `REFUNDED`, que é
- * final, e o aviso some.
+ * final, e o aviso some. Os nomes `PAID_AFTER_CANCEL_*` são históricos: a
+ * regra cobre os dois caminhos, e o texto na tela diz "Cancelado com
+ * pagamento".
  */
 
 /** Valor do parâmetro `alerta` da lista de pedidos. */
-export const PAID_AFTER_CANCEL_ALERT = "pago-apos-cancelamento";
+export const PAID_AFTER_CANCEL_ALERT = "cancelado-com-pagamento";
 
 export const PAID_AFTER_CANCEL_HREF = `/painel/pedidos?alerta=${PAID_AFTER_CANCEL_ALERT}`;
 
 export const PAID_AFTER_CANCEL_ORDER_STATUS = "CANCELLED";
 export const PAID_AFTER_CANCEL_PAYMENT_STATUS = "APPROVED";
 
-/** Rótulo curto da marcação na lista (texto, não só cor). */
-export const PAID_AFTER_CANCEL_BADGE = "Pago após cancelar";
+/** Rótulo curto da marcação na lista (texto, não só cor). Vale para os dois caminhos (pago antes ou depois de cancelar). */
+export const PAID_AFTER_CANCEL_BADGE = "Cancelado com pagamento";
+
+/** Rótulo do filtro da lista. */
+export const PAID_AFTER_CANCEL_FILTER_LABEL = "Só cancelados com pagamento";
 
 export function isPaidAfterCancel(order: { status: string; payment_status: string }): boolean {
   return order.status === PAID_AFTER_CANCEL_ORDER_STATUS && order.payment_status === PAID_AFTER_CANCEL_PAYMENT_STATUS;
@@ -79,16 +92,44 @@ export interface PaidAfterCancelCopy {
   clears: string;
 }
 
-export function paidAfterCancelCopy(timing: PaidAfterCancelTiming, viaGateway: boolean): PaidAfterCancelCopy {
+/**
+ * Estado do título a receber do pedido no financeiro: `received` = tem
+ * liquidação (o valor está como recebido); `not_received` = sem liquidação;
+ * `null` = não deu para ler (sem permissão `finance.view` ou erro), e o
+ * texto não fala do financeiro.
+ */
+export type SiteOrderFinanceState = "received" | "not_received" | null;
+
+const TIMING_FACTS: Record<PaidAfterCancelTiming, string> = {
+  after_cancel: "O pagamento foi aprovado depois que o pedido foi cancelado. O pedido continua cancelado e não foi reaberto.",
+  before_cancel: "O pedido já estava pago quando foi cancelado. Ele continua cancelado e não foi reaberto.",
+  // Sem saber a ordem, só o que vale sempre.
+  unknown: "O pagamento está aprovado e o pedido está cancelado.",
+};
+
+const STOCK_FACT = "As unidades que o pedido reservou voltaram ao estoque no cancelamento.";
+
+const FINANCE_FACTS: Record<Exclude<SiteOrderFinanceState, null>, string> = {
+  received: "No financeiro, o valor está registrado como recebido.",
+  not_received: "No financeiro, o valor não está registrado como recebido.",
+};
+
+export function paidAfterCancelFacts(timing: PaidAfterCancelTiming, finance: SiteOrderFinanceState): string {
+  if (timing === "unknown") return TIMING_FACTS.unknown;
+  return [TIMING_FACTS[timing], STOCK_FACT, finance ? FINANCE_FACTS[finance] : null].filter(Boolean).join(" ");
+}
+
+export function paidAfterCancelCopy(timing: PaidAfterCancelTiming, viaGateway: boolean, finance: SiteOrderFinanceState = null): PaidAfterCancelCopy {
   return {
     title: TITLES[timing],
-    facts:
-      "O pagamento está aprovado, mas o pedido continua cancelado: ele não foi reaberto, o estoque não foi baixado e o valor não entrou no financeiro.",
+    facts: paidAfterCancelFacts(timing, finance),
     action: viaGateway
       ? "Confira o pagamento no provedor e devolva o valor ao cliente, ou combine com ele como seguir (por exemplo, um novo pedido)."
       : "Confira o pagamento recebido e devolva o valor ao cliente, ou combine com ele como seguir (por exemplo, um novo pedido).",
     clears: viaGateway
-      ? "Este aviso some quando o provedor confirmar o reembolso."
+      ? finance === "received"
+        ? "Quando o provedor confirmar o reembolso, o VEXO registra o estorno no financeiro e este aviso some."
+        : "Este aviso some quando o provedor confirmar o reembolso."
       : "Pagamento confirmado pela loja: o VEXO ainda não registra a devolução, então este aviso continua aqui como lembrete.",
   };
 }

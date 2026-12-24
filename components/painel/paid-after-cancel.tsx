@@ -6,10 +6,12 @@ import {
   paidAfterCancelCopy,
   paidAfterCancelSummary,
   type PaidAfterCancelTiming,
+  type SiteOrderFinanceState,
 } from "@/features/orders/paid-after-cancel";
 
 /**
- * JON-222 rev4 — avisos de pagamento recebido em pedido cancelado.
+ * JON-222 rev4/4b — avisos de pedido cancelado com pagamento aprovado
+ * (pago antes ou depois de cancelar).
  * Componentes de servidor, sem estado: texto e ícone dizem o que é (não só
  * a cor), e as cores vêm dos tokens `error-container`, que acompanham o
  * tema claro e o escuro com contraste alto.
@@ -35,12 +37,14 @@ export function PaidAfterCancelAlert({
   timing,
   viaGateway,
   amountLabel,
+  finance,
 }: {
   timing: PaidAfterCancelTiming;
   viaGateway: boolean;
   amountLabel: string;
+  finance: SiteOrderFinanceState;
 }) {
-  const copy = paidAfterCancelCopy(timing, viaGateway);
+  const copy = paidAfterCancelCopy(timing, viaGateway, finance);
   return (
     <section
       aria-labelledby="paid-after-cancel-title"

@@ -9,6 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getCommissionStatement, getDefaultCommissionBps, listTeamMembers } from "@/features/sales-team/sales-team-data";
 import { formatPercentBps, validPeriod } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Comissões — VEXO" };
 
@@ -32,7 +33,7 @@ export default async function ComissoesPage({ searchParams }: { searchParams: Pr
   if (!canView && !canSell) return <PanelEmptyState description="Sua função não tem comissões." icon="lock" title="Sem permissão" />;
 
   const params = await searchParams;
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const today = brasiliaDateISO();
   const period = validPeriod(params.de, params.ate, today);
   const [statement, team, defaultBps] = await Promise.all([
     getCommissionStatement(supabase, tenant.id, period.from, period.to),

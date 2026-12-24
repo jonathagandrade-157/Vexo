@@ -11,6 +11,7 @@ import { returnHref, safeMasterReturnPath } from "@/features/master/list-nav";
 import { updateTenantStatusAction, type TenantNextStatus } from "@/features/master/tenants-actions";
 import { getTenantDetailForMaster } from "@/features/master/tenants-data";
 import { segmentLabel } from "@/features/settings/segments";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Detalhe da loja — VEXO Master" };
 
@@ -33,7 +34,7 @@ const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+  return formatBrasilia(iso, "dateLong");
 }
 
 const TRIAL_STATUS_LABELS: Record<string, string> = { active: "Em andamento", expired: "Expirado", converted: "Convertido" };

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { AuditLogRow as AuditLogRowData } from "@/features/master/audit-data";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 /**
  * D11.2 — rótulo legível para cada `action` (mesmo princípio de
@@ -73,7 +74,7 @@ const ACTOR_TYPE_LABELS: Record<string, string> = {
 };
 
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
+  return formatBrasilia(iso, "dateTimeSeconds");
 }
 
 /** Só leitura — nenhuma ação de editar/excluir existe neste componente nem em nenhum outro lugar da tela (prompt D11.2 §2/§4: `audit_logs` é append-only, esta interface é exclusivamente de consulta). */

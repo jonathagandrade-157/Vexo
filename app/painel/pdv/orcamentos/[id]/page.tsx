@@ -10,6 +10,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getMyRegisters, getQuote, listBranches } from "@/features/sales-team/sales-team-data";
 import { isUuid, QUOTE_STATUS_LABELS } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Orçamento — VEXO" };
 
@@ -27,7 +28,7 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
   const [quote, branches, registers] = await Promise.all([getQuote(supabase, tenant.id, id), listBranches(supabase, tenant.id), getMyRegisters(supabase, tenant.id)]);
   if (!quote) notFound();
   const branchName = branches.find((b) => b.id === quote.branchId)?.name ?? "Filial";
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const today = brasiliaDateISO();
   const expired = quote.status === "open" && quote.validUntil < today;
   const sessions = registers.filter((r) => r.sessionId).map((r) => ({ id: r.sessionId!, label: `${r.branchName} · ${r.registerName}`, branchId: r.branchId }));
   // Depois da conversão a página deixa de mostrar o formulário (e o aviso de sucesso que vivia nele).
@@ -54,7 +55,7 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
           <div>
             <h1 className="font-headline text-headline-md text-on-surface">Orçamento {quote.code}</h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              {tenant.name} · {branchName} · emitido em {new Date(quote.createdAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+              {tenant.name} · {branchName} · emitido em {formatBrasilia(quote.createdAt, "date")}
             </p>
           </div>
           <span className="rounded-full border border-outline-variant/50 px-3 py-1 font-label text-label-md text-on-surface" data-testid="quote-status">
@@ -72,7 +73,7 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
           </div>
           <div>
             <dt className="font-label text-label-md text-on-surface-variant">Válido até</dt>
-            <dd className="text-on-surface">{new Date(`${quote.validUntil}T12:00:00`).toLocaleDateString("pt-BR")}</dd>
+            <dd className="text-on-surface">{formatBrasilia(quote.validUntil, "date")}</dd>
           </div>
         </dl>
         <table className="w-full text-left font-body text-body-md">

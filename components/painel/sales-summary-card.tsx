@@ -10,6 +10,7 @@ import {
   type SalesChannelKey,
   type SalesSummary,
 } from "@/features/painel/sales-summary-logic";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 const CHANNEL_LINKS: Record<SalesChannelKey, string> = {
   online: "/painel/pedidos",
@@ -19,13 +20,6 @@ const CHANNEL_LINKS: Record<SalesChannelKey, string> = {
   tiktokshop: "/painel/canais/pedidos?channel=tiktokshop",
 };
 
-const DATE_TIME = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 function salesCount(count: number): string {
   return count === 1 ? "1 venda" : `${count} vendas`;
@@ -55,7 +49,7 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
           </p>
           <p className="mt-1 font-body text-body-md text-on-surface-variant" data-testid="sales-total-count">
             {salesCount(summary.totalCount)} · {SALES_PERIOD_LABELS[summary.period].toLowerCase()}
-            {summary.lastSaleAt ? ` · última às ${DATE_TIME.format(new Date(summary.lastSaleAt))}` : ""}
+            {summary.lastSaleAt ? ` · última em ${formatBrasilia(summary.lastSaleAt)}` : ""}
           </p>
           {live ? <div className="mt-2">{live}</div> : null}
         </div>

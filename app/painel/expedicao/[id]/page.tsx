@@ -7,6 +7,7 @@ import { getFulfillment } from "@/features/fulfillment/fulfillment-data";
 import { EVENT_LABELS, FULFILLMENT_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Expedição do pedido — VEXO" };
 
@@ -91,7 +92,7 @@ export default async function FulfillmentPage({ params }: { params: Promise<{ id
                 {e.code ? ` · ${e.code}` : ""}
               </span>
               <span className="block font-body text-body-sm text-on-surface-variant">
-                {new Date(e.createdAt).toLocaleString("pt-BR")}
+                {formatBrasilia(e.createdAt, "dateTime")}
                 {e.actorName ? ` · ${e.actorName}` : ""}
               </span>
             </li>

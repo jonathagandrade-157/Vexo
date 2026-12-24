@@ -22,7 +22,8 @@ import {
 } from "@/features/orders/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PaidAfterCancelBadge } from "@/components/painel/paid-after-cancel";
-import { isPaidAfterCancel, PAID_AFTER_CANCEL_ALERT } from "@/features/orders/paid-after-cancel";
+import { isPaidAfterCancel, PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_FILTER_LABEL } from "@/features/orders/paid-after-cancel";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Pedidos — VEXO" };
 
@@ -242,7 +243,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               type="checkbox"
               value={PAID_AFTER_CANCEL_ALERT}
             />
-            Só pagos após cancelar
+            {PAID_AFTER_CANCEL_FILTER_LABEL}
           </label>
           <div className="flex gap-3">
             <button
@@ -316,7 +317,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                       ) : null}
                     </td>
                     <td className="p-4 font-body text-body-sm text-on-surface-variant">
-                      {new Date(order.created_at).toLocaleDateString("pt-BR")}
+                      {formatBrasilia(order.created_at, "date")}
                     </td>
                     <td className="p-4 font-label text-label-md text-on-surface">{formatPrice(order.total)}</td>
                     <td className="p-4">
@@ -368,7 +369,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 ) : null}
                 <div className="flex items-center justify-between">
                   <span className="font-body text-body-sm text-on-surface-variant">
-                    {new Date(order.created_at).toLocaleDateString("pt-BR")}
+                    {formatBrasilia(order.created_at, "date")}
                   </span>
                   <span className="font-label text-label-md text-on-surface">{formatPrice(order.total)}</span>
                 </div>

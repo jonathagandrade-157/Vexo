@@ -7,6 +7,7 @@ import { getFiscalDocument } from "@/features/fiscal/fiscal-data";
 import { ENVIRONMENT_LABELS, EVENT_LABELS, formatAccessKey, KIND_LABELS, maskTaxDocument, SOURCE_LABELS, STATUS_LABELS } from "@/features/fiscal/fiscal-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Documento fiscal — VEXO" };
 
@@ -115,7 +116,7 @@ export default async function FiscalDocumentPage({ params }: { params: Promise<{
         <ol className="flex flex-col gap-1" data-testid="fiscal-events">
           {d.events.map((e, i) => (
             <li className="font-body text-body-sm text-on-surface" key={i}>
-              {new Date(e.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium", timeZone: "America/Sao_Paulo" })} · {EVENT_LABELS[e.kind]}
+              {formatBrasilia(e.createdAt, "dateTimeSeconds")} · {EVENT_LABELS[e.kind]}
               {e.attempt ? ` (envio ${e.attempt})` : ""}
               {e.code ? ` · ${e.code}` : ""}
               {e.message ? ` — ${e.message}` : ""}

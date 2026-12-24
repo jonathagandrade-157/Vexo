@@ -9,6 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getCashSessionSummary } from "@/features/pos/data";
 import { describeCashDifference, formatCents } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Fechamento de caixa — VEXO" };
 
@@ -19,7 +20,7 @@ interface PageProps {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return formatBrasilia(value, "dateTime");
 }
 
 export default async function CashSessionReportPage({ params }: PageProps) {

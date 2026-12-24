@@ -9,13 +9,14 @@ import { listStockLocations } from "@/features/inventory/inventory-data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { formatCents } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Atendimento — VEXO" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function when(value: string) {
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+  return formatBrasilia(value, "dateTime");
 }
 
 export default async function AtendimentoDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -7,13 +7,14 @@ import { getFinanceTitle } from "@/features/finance/finance-data";
 import { DIRECTION_LABELS, formatCents, METHOD_LABELS, RESOLUTION_LABELS, SOURCE_LABELS, TITLE_STATUS_LABELS } from "@/features/finance/finance-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Título financeiro — VEXO" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function br(day: string) {
-  return new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR");
+  return formatBrasilia(day, "date");
 }
 
 export default async function FinanceTitlePage({ params }: { params: Promise<{ id: string }> }) {

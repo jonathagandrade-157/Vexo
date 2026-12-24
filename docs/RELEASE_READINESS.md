@@ -86,19 +86,19 @@ testado é o de `e425cfc`; os commits seguintes mudam só documentação
 ### Revisão 4 — avisos ao lojista (branch `claude/jon-222-rev4`, fora da candidata)
 
 Resolve no painel as duas pendências acima, **sem migration** e sem mudar
-a decisão atual (o pedido não reabre, o estoque não baixa, o título não é
-liquidado, não há estorno automático):
+o que o banco faz (o pedido não reabre e não há estorno automático):
 
 1. **Pagamento recebido em pedido cancelado.** Regra única em
    `features/orders/paid-after-cancel.ts`: `status = CANCELLED` e
    `payment_status = APPROVED` (cobre a aprovação que chega depois do
    cancelamento e o cancelamento de um pedido já pago). A lista filtrada
-   (`/painel/pedidos?alerta=pago-apos-cancelamento`) e o item no resumo do
+   (`/painel/pedidos?alerta=cancelado-com-pagamento`) e o item no resumo do
    painel usam a mesma função (`withPaidAfterCancel` em
    `features/orders/data.ts`). O pedido mostra um aviso no topo que diz o
    que fazer (conferir e devolver o valor ou combinar com o cliente); a
-   lista mostra a marcação "Pago após cancelar" em texto e ícone. O
-   reembolso confirmado pelo provedor (`REFUNDED`, final) tira o aviso.
+   lista mostra a marcação "Cancelado com pagamento" em texto e ícone
+   (filtro "Só cancelados com pagamento"). O reembolso confirmado pelo
+   provedor (`REFUNDED`, final) tira o aviso.
    Limite conhecido: pagamento externo/manual confirmado pelo lojista não
    tem caminho de estorno no VEXO, então o aviso dele só some com uma
    decisão do proprietário sobre como registrar a devolução (exigiria
@@ -118,6 +118,44 @@ liquidado, não há estorno automático):
 | E2E completo | navegador local, 3 perfis | **210 aprovados, 0 falhas** (13,0 min) |
 
 Capturas antes/depois: [docs/visual/jon-222-rev4](visual/jon-222-rev4/README.md).
+
+#### Revisão 4b — texto fiel ao banco, datas de Brasília, erro registrado
+
+1. **O aviso só afirma o que o banco faz.** O texto anterior dizia que o
+   estoque não tinha sido baixado e que o valor não tinha entrado no
+   financeiro; os dois estavam errados. O que acontece de fato:
+   `update_order_status` devolve ao estoque, no cancelamento, as unidades
+   reservadas pelo pedido (nos dois caminhos); `finance_from_site_order`
+   liquida o título aberto quando o pagamento é aprovado, **antes ou
+   depois** do cancelamento, e só estorna em `REFUNDED`. O título só fica
+   sem liquidação quando um pagamento recusado ou cancelado já o tinha
+   cancelado. Por isso a frase do financeiro vem do título real
+   (`getSiteOrderFinanceState`, com a sessão do lojista: sem
+   `finance.view` a RLS não devolve a linha e o aviso não fala do
+   financeiro). Quando a ordem dos fatos é desconhecida, o aviso diz só
+   "o pagamento está aprovado e o pedido está cancelado". A marcação virou
+   "Cancelado com pagamento", que vale para os dois caminhos.
+2. **Datas em Brasília em todo o produto.** O servidor roda em UTC e 39
+   pontos em 31 telas e componentes formatavam data sem fuso: a hora saía
+   3 h adiantada e, das 21 h à meia-noite, no dia seguinte. Todos, inclusive os 18
+   que já usavam o fuso, passam agora por um formatador único
+   (`formatBrasilia` em `lib/date/brasilia.ts`; `dateTime` = "24/12/2026
+   às 22:30"). Datas puras (vencimento, validade) não mudam de dia. Os
+   filtros "Hoje / 7 dias / 30 dias" de pedidos, histórico e auditoria
+   começam à meia-noite de Brasília (`brasiliaPeriodStartISO`, mesma janela
+   do `sales_summary`). Uma regra do lint e o teste
+   `brasilia-date-guard` impedem data formatada fora do formatador.
+3. **Erro não some em silêncio.** Se a contagem de pedidos cancelados com
+   pagamento falhar, o erro é registrado no log do servidor (mesmo padrão
+   `console.error` das outras leituras) e o painel continua sem o item.
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint (com a regra nova) | local | 0 erros |
+| Unitários + integração (banco novo) | Postgres local | **2815 aprovados**, 17 pulados, 0 falhas |
+| Integração nova | Postgres local | pago e depois cancelado pelo painel: estoque volta de 8 para 10 e o título continua liquidado; cancelado pelo painel e aprovado depois: estoque volta no cancelamento e a aprovação liquida o título aberto: **8/8** no arquivo |
+| E2E completo | navegador local, 3 perfis | **210 aprovados, 0 falhas** (13,9 min) |
+| Datas com o processo em UTC | unitário | `2026-12-25T01:30:00Z` → "24/12/2026 às 22:30"; "hoje" às 22:30 de 24/12 começa em 24/12 00:00 de Brasília |
 
 ### Ordem visual 1 — identidade da loja na compra (branch `claude/jon-222-visual-1`, fora da candidata)
 

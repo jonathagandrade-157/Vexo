@@ -8,6 +8,7 @@ import { getMarginReport, listFeeRules } from "@/features/margin/margin-data";
 import { CHANNEL_LABELS, formatBps, isMarginChannel, MARGIN_CHANNELS, MARGIN_STATUS_LABELS, marginPercent, validPeriod } from "@/features/margin/margin-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Margem e rentabilidade — VEXO" };
 
@@ -31,7 +32,7 @@ export default async function MargemPage({ searchParams }: { searchParams: Promi
   if (!canView) return <p className="font-body text-body-md text-on-surface-variant">Você não tem permissão para ver a margem desta loja.</p>;
 
   const params = await searchParams;
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const today = brasiliaDateISO();
   const period = validPeriod(params.de, params.ate, today);
   const channel = isMarginChannel(params.canal) ? params.canal : null;
   const view = params.visao === "produto" ? "produto" : params.visao === "pedido" ? "pedido" : "canal";
@@ -272,7 +273,7 @@ export default async function MargemPage({ searchParams }: { searchParams: Promi
                     refundOnReturn: r ? r.refundOnReturn : true,
                   }}
                   key={c}
-                  label={`${CHANNEL_LABELS[c]}${r ? ` · desde ${new Date(r.validFrom).toLocaleDateString("pt-BR")}` : " · sem regra"}`}
+                  label={`${CHANNEL_LABELS[c]}${r ? ` · desde ${formatBrasilia(r.validFrom, "date")}` : " · sem regra"}`}
                 />
               );
             })}
@@ -283,7 +284,7 @@ export default async function MargemPage({ searchParams }: { searchParams: Promi
               <ul className="mt-2 flex flex-col gap-1 font-body text-body-sm text-on-surface-variant" data-testid="fee-history">
                 {rules.history.map((h) => (
                   <li key={h.id}>
-                    {new Date(h.validFrom).toLocaleString("pt-BR")} · {CHANNEL_LABELS[h.channel]} · comissão {formatBps(h.commissionBps)} · taxa {cents(h.fixedFeeCents)} · frete{" "}
+                    {formatBrasilia(h.validFrom, "dateTime")} · {CHANNEL_LABELS[h.channel]} · comissão {formatBps(h.commissionBps)} · taxa {cents(h.fixedFeeCents)} · frete{" "}
                     {cents(h.shippingCostCents)}
                     {h.createdByName ? ` · ${h.createdByName}` : ""}
                   </li>

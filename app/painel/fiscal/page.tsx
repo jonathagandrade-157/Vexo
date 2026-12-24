@@ -7,6 +7,7 @@ import { getFiscalSettings, listAccountantGrants, listFiscalDocuments } from "@/
 import { ENVIRONMENT_LABELS, KIND_LABELS, maskTaxDocument, SOURCE_LABELS, STATUS_LABELS } from "@/features/fiscal/fiscal-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Fiscal — VEXO" };
 
@@ -26,7 +27,7 @@ export default async function FiscalPage() {
   ]);
   if (!canView) return <p className="font-body text-body-md text-on-surface-variant">Você não tem permissão para ver o fiscal desta loja.</p>;
   const [settings, documents, grants] = await Promise.all([getFiscalSettings(tenant.id), listFiscalDocuments(tenant.id), canManage ? listAccountantGrants(tenant.id) : Promise.resolve([])]);
-  const month = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
+  const month = brasiliaDateISO().slice(0, 7);
 
   const levels = [
     { label: "Teste simulado", state: "Disponível", detail: "Simulador local: autoriza, rejeita, perde resposta e cancela. Sem valor fiscal.", tone: "ok", id: "level-simulated" },

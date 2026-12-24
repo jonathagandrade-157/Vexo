@@ -7,6 +7,7 @@ import { getInventoryItem, listStockLocations } from "@/features/inventory/inven
 import { MOVEMENT_EXPLANATIONS } from "@/features/inventory/inventory-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Estoque do item — VEXO" };
 
@@ -127,7 +128,7 @@ export default async function EstoqueItemPage({ searchParams }: { searchParams: 
                   {m.available_delta !== 0 ? ` · disponível ${signed(m.available_delta)}` : ""}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant">
-                  {new Date(m.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}
+                  {formatBrasilia(m.created_at, "dateTime")}
                 </span>
               </span>
               <span className="font-body text-body-sm text-on-surface-variant">

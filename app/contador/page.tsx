@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Área do contador — VEXO", robots: { index: false } };
 
@@ -17,7 +18,7 @@ export default async function ContadorPage() {
   if (!user) redirect("/login");
   const { data } = await supabase.rpc("fiscal_accountant_stores");
   const stores = (data ?? []) as Array<{ tenant_id: string; store_name: string; expires_at: string }>;
-  const month = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
+  const month = brasiliaDateISO().slice(0, 7);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-[760px] flex-col gap-6 bg-background px-4 py-10">
@@ -35,7 +36,7 @@ export default async function ContadorPage() {
             <li className="flex flex-col gap-3 rounded-lg border border-surface-container-highest p-4" key={s.tenant_id}>
               <div>
                 <p className="font-label text-label-md text-on-surface">{s.store_name}</p>
-                <p className="font-body text-body-sm text-on-surface-variant">Acesso até {new Date(s.expires_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
+                <p className="font-body text-body-sm text-on-surface-variant">Acesso até {formatBrasilia(s.expires_at, "date")}</p>
               </div>
               <form action="/contador/exportar" className="flex flex-wrap items-end gap-2" method="get">
                 <input name="loja" type="hidden" value={s.tenant_id} />
