@@ -1,5 +1,6 @@
 import type { PublicBanner } from "@/features/storefront/banners";
 import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
+import type { SortOrder } from "@/features/storefront/listing-sort";
 import type { PublicTenant } from "@/features/storefront/resolve-tenant";
 
 /**
@@ -19,4 +20,6 @@ export interface StorefrontHomeProps {
   banners: PublicBanner[];
   activeCategorySlug?: string;
   searchQuery?: string;
+  /** JON-222 visual 3 — ordem já aplicada em `products` (`?ordem=`); o modelo só mostra o seletor. */
+  sortOrder?: SortOrder;
 }

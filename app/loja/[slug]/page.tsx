@@ -5,6 +5,7 @@ import { StorefrontNotFound } from "@/components/storefront/storefront-not-found
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
+import { parseSortOrder, sortProducts } from "@/features/storefront/listing-sort";
 import { getStorefrontBanners } from "@/features/storefront/banners";
 import { getStorefrontCategories, getStorefrontProducts } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
@@ -25,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ categoria?: string; q?: string }>;
+  searchParams: Promise<{ categoria?: string; q?: string; ordem?: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -69,7 +70,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function StorefrontPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const { categoria, q } = await searchParams;
+  const { categoria, q, ordem } = await searchParams;
+  const sortOrder = parseSortOrder(ordem);
   const resolution = await resolveStorefrontTenant(slug);
 
   if (resolution.status === "not_found") {
@@ -102,6 +104,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     getCart(tenant.slug),
   ]);
   const store = storefrontStoreFromTenant(tenant, categories.length > 0);
+  const sortedProducts = sortProducts(products, sortOrder);
 
   // Sprint 1 — Fase B2 §3: a Home nunca sabe QUAL template está ativo por
   // um `if` espalhado pela página — o registry decide, esta página só
@@ -117,9 +120,10 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
         activeCategorySlug={categoria}
         banners={banners}
         categories={categories}
-        products={products}
+        products={sortedProducts}
         promotions={promotions}
         searchQuery={q}
+        sortOrder={sortOrder}
         tenant={tenant}
       />
     </StorefrontShell>

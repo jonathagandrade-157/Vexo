@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
+import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
@@ -15,7 +16,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * sempre presente) — o carrossel só entra ATRÁS dele quando há banners;
  * sem banners, nada muda (`bg-neutral-900` sólido continua sendo o fundo).
  */
-export function EditorialHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
+export function EditorialHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
   const [firstCategory, ...restCategories] = categories;
 
   return (
@@ -79,11 +80,20 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
               {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-              {products.map((product) => (
-                <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="editorial" />
-              ))}
-            </div>
+            <>
+              <StorefrontListingToolbar
+                categorySlug={activeCategorySlug}
+                count={products.length}
+                searchQuery={searchQuery}
+                sortOrder={sortOrder ?? "recentes"}
+                storeSlug={tenant.slug}
+              />
+              <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+                {products.map((product) => (
+                  <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="editorial" />
+                ))}
+              </div>
+            </>
           )}
         </section>
 

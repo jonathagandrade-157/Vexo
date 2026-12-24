@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
+import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
@@ -14,7 +15,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * entra como camada extra por cima quando há banners; texto já é branco
  * de origem, então nenhuma cor muda.
  */
-export function PremiumHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
+export function PremiumHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
   return (
     <div className="bg-white text-neutral-900">
       <section
@@ -66,11 +67,20 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
               {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-4">
-              {products.map((product) => (
-                <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="premium" />
-              ))}
-            </div>
+            <>
+              <StorefrontListingToolbar
+                categorySlug={activeCategorySlug}
+                count={products.length}
+                searchQuery={searchQuery}
+                sortOrder={sortOrder ?? "recentes"}
+                storeSlug={tenant.slug}
+              />
+              <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-4">
+                {products.map((product) => (
+                  <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="premium" />
+                ))}
+              </div>
+            </>
           )}
         </section>
 

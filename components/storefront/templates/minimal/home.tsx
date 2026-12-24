@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
@@ -13,7 +14,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * C1 §7/decisão confirmada) — `banners` chega em `StorefrontHomeProps`
  * como qualquer outro template, mas este nunca o desestrutura/usa.
  */
-export function MinimalHome({ tenant, categories, products, promotions, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
+export function MinimalHome({ tenant, categories, products, promotions, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
   return (
     <div className="bg-white text-neutral-900">
       <section className="flex flex-col items-center gap-3 px-margin-mobile py-16 text-center md:px-margin-desktop" data-testid="storefront-hero">
@@ -50,11 +51,20 @@ export function MinimalHome({ tenant, categories, products, promotions, activeCa
               {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3">
-              {products.map((product) => (
-                <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="minimal" />
-              ))}
-            </div>
+            <>
+              <StorefrontListingToolbar
+                categorySlug={activeCategorySlug}
+                count={products.length}
+                searchQuery={searchQuery}
+                sortOrder={sortOrder ?? "recentes"}
+                storeSlug={tenant.slug}
+              />
+              <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3">
+                {products.map((product) => (
+                  <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="minimal" />
+                ))}
+              </div>
+            </>
           )}
         </section>
 

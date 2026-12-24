@@ -54,13 +54,9 @@ test.describe("hero da vitrine", () => {
           const card = shell(page).locator("#produtos").getByTestId("storefront-card").first();
           const media = (await card.getByTestId("storefront-card-media").boundingBox())!;
           const price = (await card.getByTestId("storefront-card-price").boundingBox())!;
-          if (template === "commerce") {
-            // Commerce usa uma coluna no celular (aceito na ordem visual 1): o primeiro produto começa na primeira tela.
-            expect(media.y, `${template} ${size.width}px`).toBeLessThan(size.height);
-          } else {
-            expect(media.y + media.height, `${template} ${size.width}px: foto inteira`).toBeLessThanOrEqual(size.height);
-            expect(price.y + price.height, `${template} ${size.width}px: preço inteiro`).toBeLessThanOrEqual(size.height);
-          }
+          // JON-222 visual 3: duas colunas no celular em todos os modelos (o commerce deixou de ser exceção).
+          expect(media.y + media.height, `${template} ${size.width}px: foto inteira`).toBeLessThanOrEqual(size.height);
+          expect(price.y + price.height, `${template} ${size.width}px: preço inteiro`).toBeLessThanOrEqual(size.height);
           await noHorizontalScroll(page);
         }
 

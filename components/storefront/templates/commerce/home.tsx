@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
+import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import { segmentLabel } from "@/features/settings/segments";
@@ -18,7 +19,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * IDÊNTICO ao de antes (mesmo gradiente colorido, mesmo texto escuro) —
  * zero regressão para lojas que não configurarem banner.
  */
-export function CommerceHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
+export function CommerceHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
   const hasBanners = banners.length > 0;
 
   return (
@@ -87,18 +88,27 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
               {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {products.map((product) => (
-                <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="commerce" />
-              ))}
-            </div>
+            <>
+              <StorefrontListingToolbar
+                categorySlug={activeCategorySlug}
+                count={products.length}
+                searchQuery={searchQuery}
+                sortOrder={sortOrder ?? "recentes"}
+                storeSlug={tenant.slug}
+              />
+              <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+                {products.map((product) => (
+                  <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="commerce" />
+                ))}
+              </div>
+            </>
           )}
         </section>
 
         {promotions.length > 0 ? (
           <section id="promocoes">
             <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">Ofertas Imperdíveis</h2>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
               {promotions.map((product) => (
                 <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="commerce" />
               ))}
