@@ -153,6 +153,8 @@ export default async function CheckoutPage({ params }: PageProps) {
             // (a partir do carrinho ao vivo) nunca os preenchia até agora.
             variantLabel: item.variant?.label ?? null,
             variantId: item.variantId,
+            // JON-222 visual 2 — a mesma foto que o carrinho já lê, sem consulta extra por item.
+            imagePath: item.product.main_image,
           }))}
           storeSlug={tenant.slug}
           subtotal={cart.subtotal}
