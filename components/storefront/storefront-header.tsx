@@ -70,8 +70,9 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
   },
   premium: {
     wrapper: "border-b border-neutral-200 bg-white",
-    bar: "flex-col items-center gap-4 py-5 md:flex-row md:justify-between md:py-6",
-    logo: "font-display text-xl font-semibold uppercase tracking-[0.3em] text-neutral-900",
+    // Uma linha também no celular: o nome em caixa alta e espaçado continua sendo a assinatura do modelo.
+    bar: "flex-row items-center justify-between gap-3 py-4 md:py-6",
+    logo: "font-display text-lg font-semibold uppercase tracking-[0.2em] text-neutral-900 md:text-xl md:tracking-[0.3em]",
     nav: "hidden items-center gap-8 md:flex",
     navLink:
       "font-label text-label-sm uppercase tracking-widest text-neutral-500 transition-colors hover:text-[var(--store-primary-text)]",
@@ -87,7 +88,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     navLink: "font-label text-label-sm uppercase tracking-wide text-neutral-500 transition-colors hover:text-neutral-900",
     searchWrap: "hidden sm:block",
     searchInput:
-      "w-40 border-0 border-b border-neutral-200 bg-transparent py-1.5 pl-6 pr-2 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
+      "w-48 border-0 border-b border-neutral-200 bg-transparent py-1.5 pl-9 pr-2 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
     icon: "text-neutral-500",
   },
   editorial: {
@@ -98,7 +99,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
     searchWrap: "hidden flex-1 max-w-xs sm:block",
     searchInput:
-      "w-full rounded-none border-0 border-b border-neutral-300 bg-transparent py-1.5 pl-1 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
+      "w-full rounded-none border-0 border-b border-neutral-300 bg-transparent py-1.5 pl-9 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
     icon: "text-neutral-700",
   },
   fashion: {
@@ -137,9 +138,10 @@ export function StorefrontHeader({
   const homeHref = `/loja/${storeSlug}`;
 
   return (
-    <header className={`fixed top-0 z-50 w-full ${style.wrapper}`}>
+    // sticky (não fixed): o cabeçalho ocupa o próprio espaço, então a página começa sempre abaixo dele, qualquer que seja a altura do modelo, do nome da loja ou da largura.
+    <header className={`sticky top-0 z-50 w-full ${style.wrapper}`}>
       <div className={`mx-auto flex max-w-container-max px-margin-mobile md:px-margin-desktop ${style.bar}`}>
-        <Link className={style.logo} href={homeHref}>
+        <Link className={`min-w-0 truncate ${style.logo}`} href={homeHref}>
           {/* Fallback obrigatório (Sprint 1 Fase B2 §12): sem logo, o nome da loja em texto continua sendo a identidade — nunca um espaço em branco. */}
           {logoUrl ? (
             <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
@@ -177,7 +179,7 @@ export function StorefrontHeader({
 
         <Link
           aria-label={`Carrinho${cartCount > 0 ? ` — ${cartCount} ${cartCount === 1 ? "item" : "itens"}` : ""}`}
-          className={`relative rounded-full p-2 transition-opacity hover:opacity-70 ${style.icon}`}
+          className={`relative inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-70 ${style.icon}`}
           href={`${homeHref}/carrinho`}
         >
           <span className="material-symbols-outlined text-2xl">shopping_cart</span>

@@ -52,7 +52,8 @@ export function StorefrontShell({
         storeSlug={store.slug}
         variant={store.template}
       />
-      <main className="flex-1 pt-16">{children}</main>
+      {/* Sem recuo fixo: o cabeçalho é sticky e já reserva a própria altura. */}
+      <main className="flex-1">{children}</main>
       <StorefrontFooter
         contactEmail={store.footer.contactEmail}
         description={store.footer.description}

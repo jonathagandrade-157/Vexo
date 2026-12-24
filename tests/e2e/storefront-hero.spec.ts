@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { query, seedBuyerProduct, slug, tenantId } from "./local-commerce";
+import { addBuyerProduct, query, seedBuyerProduct, slug, tenantId } from "./local-commerce";
 
 /**
  * JON-222 ordem visual 2 (A) — sem banner, o hero tem só nome, descrição e botão e
@@ -10,6 +10,20 @@ const TEMPLATES = ["fashion", "editorial", "premium", "minimal", "commerce"] as 
 
 function shell(page: Page) {
   return page.locator("[data-storefront-template]");
+}
+
+/** Borda inferior do cabeçalho fixo da loja, no topo da página. */
+async function headerBottom(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const box = (await shell(page).locator("header").first().boundingBox())!;
+  return box.y + box.height;
+}
+
+/** boundingBox, não toBeVisible: um elemento coberto pelo cabeçalho fixo continua "visível". */
+async function expectBelowHeader(page: Page, target: ReturnType<Page["locator"]>, label: string) {
+  const bottom = await headerBottom(page);
+  const box = (await target.boundingBox())!;
+  expect(box.y, `${label}: começa abaixo do cabeçalho (${bottom.toFixed(0)} px)`).toBeGreaterThanOrEqual(bottom - 0.5);
 }
 
 async function noHorizontalScroll(page: Page) {
@@ -86,6 +100,60 @@ test.describe("hero da vitrine", () => {
       await query("update public.categories set status = 'active' where id = any($1::uuid[])", [categories]);
       await query("update public.storefront_banners set status = 'active' where id = any($1::uuid[])", [banners]);
       await query("update public.tenants set storefront_template = $2 where id = $1", [tid, before]);
+    }
+  });
+
+  test("o cabeçalho não cobre o título nem o botão do hero, nem o primeiro título das páginas do Premium", async ({ page }) => {
+    const tid = await tenantId();
+    const before = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
+    const name = (await query("select name from public.tenants where id = $1", [tid])).rows[0].name as string;
+    const banners = (await query("select id from public.storefront_banners where tenant_id = $1 and status = 'active'", [tid])).rows.map((r) => r.id as string);
+    const product = await seedBuyerProduct(5);
+    try {
+      await query("update public.storefront_banners set status = 'inactive' where id = any($1::uuid[])", [banners]);
+      for (const template of TEMPLATES) {
+        await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
+        for (const size of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1280, height: 720 }]) {
+          await page.setViewportSize(size);
+          await page.goto("/loja/" + slug);
+          await expect(shell(page)).toHaveAttribute("data-storefront-template", template);
+          const hero = shell(page).getByTestId("storefront-hero");
+          await expectBelowHeader(page, hero.getByRole("heading", { level: 1 }), `${template} ${size.width}px: título do hero`);
+          await expectBelowHeader(page, hero.getByRole("link").first(), `${template} ${size.width}px: botão do hero`);
+        }
+      }
+
+      await query("update public.tenants set storefront_template = 'premium' where id = $1", [tid]);
+      // Premium no celular: uma linha, nome longo truncado, menu e carrinho com alvo de 44 px.
+      await query("update public.tenants set name = $2 where id = $1", [tid, "Ateliê de Moda Sustentável e Acessórios Exclusivos " + name]);
+      for (const size of [{ width: 360, height: 800 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(size);
+        await page.goto("/loja/" + slug);
+        const header = shell(page).locator("header").first();
+        const headerBox = (await header.boundingBox())!;
+        expect(headerBox.height, `premium ${size.width}px: cabeçalho em uma linha`).toBeLessThanOrEqual(80);
+        const logo = header.getByRole("link").first();
+        expect(await logo.evaluate((n) => n.scrollWidth > n.clientWidth), `premium ${size.width}px: nome longo truncado`).toBe(true);
+        for (const target of [header.getByRole("button", { name: "Abrir menu" }), header.getByRole("link", { name: /^Carrinho/ })]) {
+          const box = (await target.boundingBox())!;
+          expect(Math.min(box.width, box.height), `premium ${size.width}px: alvo de toque`).toBeGreaterThanOrEqual(44);
+          expect(box.y + box.height, `premium ${size.width}px: na mesma linha`).toBeLessThanOrEqual(headerBox.y + headerBox.height);
+        }
+        await expectBelowHeader(page, shell(page).getByTestId("storefront-hero").getByRole("heading", { level: 1 }), `premium nome longo ${size.width}px`);
+        await noHorizontalScroll(page);
+      }
+      await query("update public.tenants set name = $2 where id = $1", [tid, name]);
+      await addBuyerProduct(page, product.productSlug);
+      for (const size of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1280, height: 720 }]) {
+        await page.setViewportSize(size);
+        for (const [name, path] of [["produto", `/produto/${product.productSlug}`], ["carrinho", "/carrinho"], ["checkout", "/checkout"]] as const) {
+          await page.goto(`/loja/${slug}${path}`);
+          await expectBelowHeader(page, shell(page).locator("main h1").first(), `premium ${name} ${size.width}px: primeiro título`);
+        }
+      }
+    } finally {
+      await query("update public.storefront_banners set status = 'active' where id = any($1::uuid[])", [banners]);
+      await query("update public.tenants set storefront_template = $2, name = $3 where id = $1", [tid, before, name]);
     }
   });
 
