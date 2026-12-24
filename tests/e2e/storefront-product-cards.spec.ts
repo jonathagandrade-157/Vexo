@@ -45,6 +45,23 @@ async function cartItems(productId: string) {
 
 test.describe("cards da vitrine (JON-222 etapa 7)", () => {
   test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
+  test("produto só com variantes inativas: Esgotado no card, sem botão de adicionar", async ({ page }) => {
+    const tid = await tenantId();
+    const s = unique();
+    const p = (await query("insert into public.products(tenant_id,name,slug,price,status) values($1,$2,$3,90,'active') returning id", [tid, `Regata inativa ${s}`, "cards-" + unique()])).rows[0].id as string;
+    const option = (await query("insert into public.product_options(tenant_id,product_id,name,position) values($1,$2,'Tamanho',0) returning id", [tid, p])).rows[0].id;
+    const value = (await query("insert into public.product_option_values(tenant_id,product_option_id,value,position) values($1,$2,'M',0) returning id", [tid, option])).rows[0].id;
+    const variant = (await query("insert into public.product_variants(tenant_id,product_id,sku,price,option_value_ids,is_active) values($1,$2,$3,90,array[$4]::uuid[],false) returning id", [tid, p, "SKU-INAT-" + s, value])).rows[0].id as string;
+    await query("insert into public.product_inventory(tenant_id,product_id,variant_id,stock_quantity) values($1,$2,$3,4)", [tid, p, variant]);
+
+    await page.goto(`/loja/${slug}?q=${s}`);
+    const c = card(page, `Regata inativa ${s}`);
+    await expect(c).toHaveAttribute("data-state", "sold_out");
+    await expect(c.getByText("Esgotado", { exact: true }).first()).toBeVisible();
+    await expect(c.getByRole("button", { name: new RegExp(`^Adicionar`) })).toHaveCount(0);
+    expect(await cartItems(p)).toEqual([]);
+  });
+
   test("estados do card e layout a 360 e 390 px", async ({ page }) => {
     const errors = watchErrors(page);
     const data = await seed();

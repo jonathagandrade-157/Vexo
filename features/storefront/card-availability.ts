@@ -3,6 +3,12 @@
  * dados públicos já lidos pela listagem (RLS anon: só variantes ativas e
  * estoque delas). Mesmo critério da página do produto: sem linha em
  * product_inventory = estoque não controlado = disponível.
+ *
+ * Produto com variantes todas inativas: a RLS anon esconde as variantes,
+ * mas não as opções (product_options). Sem esta regra o card tratava o
+ * produto como simples e mostrava "Adicionar", e o banco recusava (produto
+ * com variante cadastrada exige a escolha). Com opções e nenhuma variante
+ * ativa visível, o card mostra "Esgotado".
  */
 export interface CardStockRow {
   stock_quantity: number;
@@ -24,9 +30,11 @@ function asArray<T>(value: T | T[] | null | undefined): T[] {
 export function cardAvailability(
   inventory: CardStockRow | CardStockRow[] | null | undefined,
   variants: { id: string } | { id: string }[] | null | undefined,
+  options?: { id: string } | { id: string }[] | null,
 ): CardAvailability {
   const rows = asArray(inventory);
   const activeVariants = asArray(variants);
+  if (activeVariants.length === 0 && asArray(options).length > 0) return { hasVariants: true, inStock: false };
   if (activeVariants.length > 0) {
     const inStock = activeVariants.some((variant) => {
       const row = rows.find((r) => r.variant_id === variant.id);

@@ -37,6 +37,12 @@ describe("cardAvailability", () => {
     expect(cardAvailability([{ stock_quantity: 0, variant_id: "v1" }], variants)).toEqual({ hasVariants: true, inStock: true });
     expect(cardAvailability([{ stock_quantity: 0, variant_id: "v1" }, { stock_quantity: 0, variant_id: "v2" }], variants)).toEqual({ hasVariants: true, inStock: false });
   });
+  it("só variantes inativas (opções visíveis, nenhuma variante ativa): Esgotado, não Adicionar", () => {
+    expect(cardAvailability(null, [], [{ id: "o1" }])).toEqual({ hasVariants: true, inStock: false });
+    expect(cardAvailability([{ stock_quantity: 5, variant_id: null }], null, [{ id: "o1" }])).toEqual({ hasVariants: true, inStock: false });
+    // Com variante ativa, as opções não mudam nada.
+    expect(cardAvailability(null, [{ id: "v1" }], [{ id: "o1" }])).toEqual({ hasVariants: true, inStock: true });
+  });
   it("com variantes, a linha do produto não decide (a compra é sempre por variante)", () => {
     expect(cardAvailability([{ stock_quantity: 9, variant_id: null }, { stock_quantity: 0, variant_id: "v1" }], [{ id: "v1" }])).toEqual({ hasVariants: true, inStock: false });
   });

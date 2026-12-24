@@ -68,19 +68,19 @@ export const getStorefrontProducts = cache(
     const { data } = await supabase
       .from("products")
       .select(
-        "id, name, slug, price, promotional_price, main_image, category:categories(id, name, slug), product_inventory(stock_quantity, variant_id), product_variants(id)",
+        "id, name, slug, price, promotional_price, main_image, category:categories(id, name, slug), product_inventory(stock_quantity, variant_id), product_variants(id), product_options(id)",
       )
       .eq("tenant_id", tenantId)
       .eq("status", "active")
       .order("created_at", { ascending: false });
 
     type ListingRow = Omit<PublicProductSummary, "category" | "inStock" | "hasVariants"> &
-      CategoryJoinRow & { product_inventory: CardStockRow | CardStockRow[] | null; product_variants: { id: string }[] | null };
+      CategoryJoinRow & { product_inventory: CardStockRow | CardStockRow[] | null; product_variants: { id: string }[] | null; product_options: { id: string }[] | null };
     const rows = (data ?? []) as unknown as ListingRow[];
-    let products: PublicProductSummary[] = rows.map(({ product_inventory, product_variants, ...row }) => ({
+    let products: PublicProductSummary[] = rows.map(({ product_inventory, product_variants, product_options, ...row }) => ({
       ...row,
       category: firstCategory(row.category),
-      ...cardAvailability(product_inventory, product_variants),
+      ...cardAvailability(product_inventory, product_variants, product_options),
     }));
 
     // Filtro por categoria em memória, não via PostgREST embedded filter

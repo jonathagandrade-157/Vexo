@@ -69,6 +69,13 @@ describe("adicionar ao carrinho: chamada do navegador x envio nativo", () => {
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
+  it("produto com variantes todas inativas: o banco recusa e a mensagem diz esgotado, sem 'tente novamente'", async () => {
+    requestHeaders.current = new Headers({ "next-action": "abc123" });
+    rpc.mockResolvedValueOnce({ error: { code: "23514", message: "this product requires selecting a variant" } } as never);
+    const state = await addToCartAction("loja", initialCartActionState, form("1"));
+    expect(state).toEqual({ status: "error", message: "Este produto está esgotado no momento." });
+  });
+
   it("erro de validação no envio nativo não grava nem redireciona", async () => {
     requestHeaders.current = new Headers();
     const state = await addToCartAction("loja", initialCartActionState, form("0"));

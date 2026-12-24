@@ -131,6 +131,10 @@ export async function addToCartAction(
     p_variant_id: variantId,
   });
   if (error) {
+    // Variantes todas inativas: o público não as vê, mas o banco exige a escolha. Tentar de novo não resolve.
+    if (error.message?.includes("requires selecting a variant")) {
+      return { status: "error", message: "Este produto está esgotado no momento." };
+    }
     return { status: "error", message: "Não foi possível adicionar ao carrinho. Tente novamente." };
   }
 
