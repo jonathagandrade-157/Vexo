@@ -119,6 +119,49 @@ liquidado, não há estorno automático):
 
 Capturas antes/depois: [docs/visual/jon-222-rev4](visual/jon-222-rev4/README.md).
 
+### Ordem visual 1 — identidade da loja na compra (branch `claude/jon-222-visual-1`, fora da candidata)
+
+Sem migration. Parte de `8ba31d0` (revisão 4).
+
+1. **Tema pelo modelo, num lugar só.** `features/storefront/store-identity.ts`:
+   commerce, editorial, minimal e premium são claros; fashion é escuro. O
+   `StorefrontShell` recebe a loja resolvida (`store`) como prop
+   obrigatória e põe `data-theme` e `data-storefront-template` na moldura;
+   home, produto, carrinho, checkout, pedido e a prévia da aparência usam o
+   mesmo `storefrontStoreFromTenant`. Antes, produto, checkout e pedido
+   não recebiam o modelo e caíam no tema escuro do VEXO.
+2. **Cor da loja legível.** `--store-primary-text` (em
+   `lib/color/store-theme.ts`) é a cor da loja usada como texto, escurecida
+   ou clareada só o necessário para 4,5:1 sobre os fundos do tema;
+   `--store-primary` e `--store-on-primary` não mudam. Nas páginas da
+   compra o roxo fixo do VEXO deu lugar à cor da loja. Aviso do Pix e
+   botão do WhatsApp do pedido ficaram legíveis nos dois temas.
+3. **Entrega e pagamento no produto.** Bloco junto do botão de comprar,
+   só com dado cadastrado: modalidades ativas de `shipping_methods` (com
+   frete ligado), no texto do checkout; pagamento pela mesma
+   `resolveCheckoutAvailability` do checkout (Mercado Pago conectado e/ou
+   WhatsApp com PIX, dinheiro ou cartão). Sem dado, sem linha. Não há
+   linha de troca/devolução porque o VEXO não guarda essa política.
+4. **Seções vazias e primeira tela.** Sem categoria ativa, a seção de
+   categorias some das homes (commerce, editorial, fashion, premium) e o
+   menu (desktop e gaveta) deixa de oferecer "Categorias"
+   (`StorefrontStore.hasCategories`, obrigatório). No commerce sem banner,
+   o hero fica mais baixo no celular e o primeiro produto começa em 360×800.
+5. **Fonte de texto na vitrine.** Uma regra em `app/globals.css` limitada a
+   `[data-storefront]` troca a monoespaçada de `font-label` pela Inter; o
+   painel e o Master não mudam.
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Unitários | local | **1894 aprovados** (30 novos: tema por modelo, loja resolvida, contraste 5 modelos × cor padrão/clara/escura, entrega e pagamento) |
+| Unitários + integração (banco novo) | Postgres local | **2827 aprovados**, 17 pulados, 0 falhas |
+| E2E focado (identidade, vitrine, comprador, ações) | navegador local, 3 perfis | **78/78** |
+| E2E completo | navegador local, 3 perfis | **222 aprovados, 0 falhas** (16,2 min) |
+| E2E novo (`storefront-identity.spec.ts`) | navegador local, 3 perfis | tema em home → produto → carrinho → checkout → pedido (commerce claro, fashion escuro), sem rolagem lateral, fonte de texto, foco visível; entrega e pagamento só com dado; bloco não refeito no cliente; categorias somem nos 5 modelos; primeiro produto na primeira tela em 360×800 |
+
+Capturas antes/depois: [docs/visual/jon-222-visual-1](visual/jon-222-visual-1/README.md).
+
 ## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
 
 - Criada a partir de `claude/tiktokshop-channel`. Migration
