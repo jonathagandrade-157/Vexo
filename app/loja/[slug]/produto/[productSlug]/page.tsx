@@ -13,6 +13,7 @@ import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts } from "@/features/storefront/catalog";
 import { productBreadcrumb } from "@/features/storefront/product-page";
+import { productPageLayout } from "@/features/storefront/product-page-layout";
 import { productStructuredData, serializeJsonLd } from "@/features/storefront/product-structured-data";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
@@ -127,6 +128,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
         ? [{ id: product.id, url: getProductImagePublicUrl(product.main_image) }]
         : [];
   const breadcrumb = productBreadcrumb(tenant.slug, product);
+  const layout = productPageLayout(store.template);
   const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
   const structuredData = productStructuredData({
     url: `${NEXT_PUBLIC_SITE_URL}/loja/${slug}/produto/${productSlug}`,
@@ -137,6 +139,19 @@ export default async function StorefrontProductPage({ params }: PageProps) {
     images: galleryImages.map((image) => image.url),
     breadcrumb,
   });
+
+  // Um só bloco de descrição; o modelo decide onde ele fica (na coluna de compra ou, no editorial, em destaque ao lado).
+  const description = (
+    <details className={layout.description} data-testid="product-description" open>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-body text-body-md font-semibold text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
+        Descrição
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">
+          expand_more
+        </span>
+      </summary>
+      <p className={layout.descriptionText}>{product.description}</p>
+    </details>
+  );
 
   return (
     <StorefrontShell cartCount={cart.itemCount} store={store}>
@@ -166,11 +181,13 @@ export default async function StorefrontProductPage({ params }: PageProps) {
           </ol>
         </nav>
 
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10">
-          <ProductGallery images={galleryImages} productName={product.name} />
+        <div className={layout.grid} data-product-layout={store.template}>
+          <div className={layout.galleryCell}>
+            <ProductGallery images={galleryImages} layout={layout.gallery} productName={product.name} />
+          </div>
 
           {/* JON-222 visual 3 — no computador a coluna de compra acompanha a rolagem enquanto a galeria for mais alta. */}
-          <div className="flex min-w-0 flex-col gap-4 md:sticky md:top-24 md:self-start" data-testid="product-purchase-column">
+          <div className={layout.column} data-testid="product-purchase-column">
             {product.category ? (
               <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">{product.category.name}</span>
             ) : null}
@@ -180,22 +197,15 @@ export default async function StorefrontProductPage({ params }: PageProps) {
               product={{ price: product.price, promotional_price: product.promotional_price, inStock: product.inStock }}
               productId={product.id}
               productName={product.name}
+              centered={layout.centered}
               storeSlug={tenant.slug}
               variants={variantsData.variants}
             />
-            {product.description ? (
-              <details className="group rounded-xl border border-outline-variant/40" data-testid="product-description" open>
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-body text-body-md font-semibold text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
-                  Descrição
-                  <span aria-hidden="true" className="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">
-                    expand_more
-                  </span>
-                </summary>
-                <p className="whitespace-pre-line px-4 pb-4 font-body text-body-lg text-on-surface-variant">{product.description}</p>
-              </details>
-            ) : null}
+            {product.description && !layout.descriptionCell ? description : null}
             <ProductPurchaseInfo info={purchaseInfo} />
           </div>
+          {/* Editorial: descrição em destaque, na largura toda, abaixo da foto e da compra. */}
+          {product.description && layout.descriptionCell ? <div className={layout.descriptionCell}>{description}</div> : null}
         </div>
 
         {/* Mesma categoria, sem o atual e sem esgotados; a seção some se não houver. */}

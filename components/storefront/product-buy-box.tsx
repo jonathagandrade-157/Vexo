@@ -33,6 +33,7 @@ export function ProductBuyBox({
   product,
   options,
   variants,
+  centered = false,
 }: {
   productId: string;
   productName: string;
@@ -40,6 +41,8 @@ export function ProductBuyBox({
   product: { price: number; promotional_price: number | null; inStock: boolean };
   options: PublicProductOption[];
   variants: PublicProductVariant[];
+  /** JON-222 visual 3 (Premium): preço e opções centralizados. */
+  centered?: boolean;
 }) {
   const [selected, setSelected] = useState<Record<string, string>>({});
   const formId = useId();
@@ -73,8 +76,8 @@ export function ProductBuyBox({
     .join(" · ");
 
   return (
-    <div className="flex flex-col gap-4" data-testid="product-buy-box" id="comprar">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <div className="flex w-full flex-col gap-4" data-testid="product-buy-box" id="comprar">
+      <div className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${centered ? "justify-center" : ""}`}>
         <span className="font-headline text-headline-md text-on-surface" data-testid="product-price">
           {formatPrice(effective)}
         </span>
@@ -93,8 +96,8 @@ export function ProductBuyBox({
 
       {sortedOptions.map((option) => (
         <fieldset className="flex min-w-0 flex-col gap-2" key={option.id}>
-          <legend className="mb-2 font-label text-label-md uppercase text-on-surface-variant">{option.name}</legend>
-          <div className="flex flex-wrap gap-2">
+          <legend className={`mb-2 font-label text-label-md uppercase text-on-surface-variant ${centered ? "w-full text-center" : ""}`}>{option.name}</legend>
+          <div className={`flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}>
             {option.values.map((value) => {
               const isSelected = selected[option.id] === value.id;
               const isSoldOut = soldOut.has(value.id);

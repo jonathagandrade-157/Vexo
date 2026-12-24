@@ -224,6 +224,82 @@ test.describe("página do produto", () => {
     expect(after[0].offers.availability).toBe("https://schema.org/OutOfStock");
   });
 
+  test("cada modelo com sua disposição: miniaturas, foto grande centralizada, carrossel, foto larga e fotos lado a lado", async ({ page }) => {
+    const errors = watchErrors(page);
+    const tid = await tenantId();
+    const many = await seedBuyerProduct(5);
+    const single = await seedBuyerProduct(5);
+    await query("update public.products set description = $2 where id = $1", [many.productId, "Texto da descrição sintética."]);
+    await addPhotos(tid, many.productId, 3);
+    await addPhotos(tid, single.productId, 1);
+    const original = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
+    const gallery = page.getByTestId("product-gallery");
+    try {
+      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion"] as const) {
+        await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
+
+        // Celular: carrossel com contador em todos.
+        for (const width of [360, 390]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(`/loja/${slug}/produto/${many.productSlug}`);
+          await expect(page.getByTestId("product-carousel-counter").filter({ visible: true })).toHaveText("1 / 3");
+          await noHorizontalScroll(page);
+        }
+
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(`/loja/${slug}/produto/${many.productSlug}`);
+        const galleryBox = (await gallery.boundingBox())!;
+        const column = (await page.getByTestId("product-purchase-column").boundingBox())!;
+        if (template === "commerce" || template === "premium") {
+          const thumbs = (await page.getByTestId("product-gallery-thumbs").boundingBox())!;
+          expect(thumbs.y, template).toBeGreaterThan(galleryBox.y + 100);
+          await expect(page.getByRole("button", { name: "Ver imagem 2 de 3" })).toBeVisible();
+        }
+        if (template === "premium") {
+          expect(galleryBox.width, "premium: foto maior que a coluna").toBeGreaterThan(column.width * 1.3);
+          expect(await page.locator("main h1").evaluate((el) => getComputedStyle(el).textAlign)).toBe("center");
+        }
+        if (template === "minimal") {
+          const counter = page.getByTestId("product-carousel-counter").filter({ visible: true });
+          await expect(counter).toHaveText("1 / 3");
+          await expect(page.getByRole("button", { name: "Foto anterior" })).toBeDisabled();
+          await page.getByRole("button", { name: "Próxima foto" }).click();
+          await expect(counter).toHaveText("2 / 3");
+        }
+        if (template === "editorial") {
+          expect(galleryBox.width, "editorial: coluna da foto mais larga").toBeGreaterThan(column.width * 1.3);
+          const photo = (await gallery.locator("img").filter({ visible: true }).first().boundingBox())!;
+          expect(photo.width, "editorial: foto em paisagem").toBeGreaterThan(photo.height * 1.2);
+          const desc = (await page.getByTestId("product-description").boundingBox())!;
+          expect(desc.y, "editorial: descrição abaixo").toBeGreaterThan(galleryBox.y + galleryBox.height - 1);
+          expect(desc.width, "editorial: descrição na largura toda").toBeGreaterThan(galleryBox.width + column.width);
+          expect(await page.getByTestId("product-description").locator("p").evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+          // A foto larga não empurra preço nem botão para fora da primeira tela.
+          const buy = (await page.getByRole("button", { name: /adicionar ao carrinho/i }).boundingBox())!;
+          expect(buy.y + buy.height, "editorial: botão na primeira tela a 1280x900").toBeLessThanOrEqual(900);
+        }
+        if (template === "fashion") {
+          const photos = page.getByTestId("product-gallery-pair").locator("> div");
+          const a = (await photos.nth(0).boundingBox())!;
+          const b = (await photos.nth(1).boundingBox())!;
+          expect(Math.abs(a.y - b.y), "fashion: duas fotos lado a lado").toBeLessThanOrEqual(1);
+          expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+        }
+        await noHorizontalScroll(page);
+
+        // Uma foto só ocupa a largura da sua célula.
+        await page.goto(`/loja/${slug}/produto/${single.productSlug}`);
+        const one = (await gallery.boundingBox())!;
+        const cell = (await gallery.locator("xpath=..").boundingBox())!;
+        expect(Math.abs(one.width - cell.width), `${template}: uma foto na largura`).toBeLessThanOrEqual(1);
+        await expect(page.getByTestId("product-carousel-counter")).toHaveCount(0);
+      }
+      expect(errors).toEqual([]);
+    } finally {
+      await query("update public.tenants set storefront_template = $2 where id = $1", [tid, original]);
+    }
+  });
+
   test("sem JavaScript: fotos deslizam, blocos abrem e fecham e o caminho funciona", async ({ browser }) => {
     const tid = await tenantId();
     const product = await seedBuyerProduct(5);
