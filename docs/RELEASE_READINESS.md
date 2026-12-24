@@ -7,9 +7,13 @@ executado nas rodadas abaixo.
 
 ## Release candidata `claude/vexo-candidate` (JON-222) — 24/12 (sem PR, merge, deploy nem migration remota)
 
-Branch `claude/vexo-candidate`, SHA final em "Revisão 3" abaixo. `main` e
-produção seguem em `1630a29` (`dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8`). Banco
-de produção: 128 migrations (catálogo lido em 24/12). Roteiro, ordem e
+Branch `claude/vexo-candidate`, avançada por fast-forward de `ea8da78` até
+a ponta de `claude/jon-222-visual-1` (revisão 4b + ordem visual 1, abaixo).
+O código testado é o de `e1245ce`; o commit seguinte muda só este
+documento. `main` e produção seguem em `1630a29`
+(`dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8`). Banco de produção: 128 migrations
+(catálogo lido em 24/12). A release segue com **28 migrations novas, 156
+no total**: nenhuma migration nova desde `ea8da78`. Roteiro, ordem e
 recuperação: [controlled-release.md](runbooks/controlled-release.md),
 seção "Release atual". **Testes automatizados não declaram o VEXO pronto**:
 faltam homologação hospedada (JON-181), aparelho físico e piloto (JON-150).
@@ -83,7 +87,7 @@ testado é o de `e425cfc`; os commits seguintes mudam só documentação
    lojista de que o produto, embora ativo, não pode ser vendido. Pendente:
    aviso no card/edição do produto ("ative ao menos uma variante").
 
-### Revisão 4 — avisos ao lojista (branch `claude/jon-222-rev4`, fora da candidata)
+### Revisão 4 — avisos ao lojista (branch `claude/jon-222-rev4`, na candidata pela ordem visual 1)
 
 Resolve no painel as duas pendências acima, **sem migration** e sem mudar
 o que o banco faz (o pedido não reabre e não há estorno automático):
@@ -157,7 +161,7 @@ Capturas antes/depois: [docs/visual/jon-222-rev4](visual/jon-222-rev4/README.md)
 | E2E completo | navegador local, 3 perfis | **210 aprovados, 0 falhas** (13,9 min) |
 | Datas com o processo em UTC | unitário | `2026-12-25T01:30:00Z` → "24/12/2026 às 22:30"; "hoje" às 22:30 de 24/12 começa em 24/12 00:00 de Brasília |
 
-### Ordem visual 1 — identidade da loja na compra (branch `claude/jon-222-visual-1`, fora da candidata)
+### Ordem visual 1 — identidade da loja na compra (branch `claude/jon-222-visual-1`, na candidata)
 
 Sem migration. Parte de `8ba31d0` (revisão 4).
 
@@ -224,14 +228,24 @@ Sem migration. Parte de `8ba31d0` (revisão 4).
     (`paid-after-cancel-alert` no desktop, `master-row-trial` a 360 px);
     os dois localizadores agora filtram só o visível.
 
-**No SHA final `965fd62`** (visual 1 + revisão 4b + itens 6 a 10):
+**No SHA final `e1245ce`** (visual 1 + revisão 4b + itens 6 a 12):
 
 | Verificação | Onde | Resultado |
 | --- | --- | --- |
 | `tsc` e lint | local | 0 erros |
-| Unitários + integração (banco novo) | Postgres local | **2858 aprovados**, 17 pulados, 0 falhas |
-| E2E de identidade (`storefront-identity.spec.ts`) | navegador local, 3 perfis | **15/15**; inclui loja com frete de R$ 19,90 (sem CEP "Informe o CEP" e "Total sem frete"; com CEP R$ 19,90 e "Total"; retirada "Grátis"; frete desligado "A combinar com a loja"), contraste do placeholder ≥ 4,5:1 e respiro ≥ 32 px abaixo do hero |
-| E2E completo | navegador local, 3 perfis | E2E_FINAL |
+| Build de produção (`next build`) | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2866 aprovados** (1931 unitários + 935 integração), 17 pulados, 0 falhas |
+| E2E de identidade (`storefront-identity.spec.ts`) | navegador local, 3 perfis | **15/15**; loja com frete de R$ 19,90 (sem CEP "Informe o CEP" e "Total sem frete"; com CEP R$ 19,90 e "Total"; retirada "Grátis"; frete desligado "A combinar com a loja", e o pedido gravado diz o mesmo na confirmação e no painel), contraste do placeholder ≥ 4,5:1 e respiro ≥ 32 px abaixo do hero |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **225 aprovados, 0 falhas** (22,2 min) |
+
+Risco conhecido, sem relação com esta rodada: rodando só a integração,
+`tenant-domains-verification` falhou uma vez porque conta domínios
+`active` na tabela inteira enquanto `audit-pix-and-domain-changes` cria e
+apaga um em paralelo. Os dois arquivos e as migrations não mudaram desde
+`ea8da78`; duas novas rodadas em banco novo deram 935/935.
+
+Em `965fd62`: unitários + integração 2858 aprovados; E2E completo 223
+aprovados e 2 falhas de localizador (item 12).
 
 Antes do merge (em `e678a03`):
 
