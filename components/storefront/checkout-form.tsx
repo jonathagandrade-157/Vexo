@@ -18,6 +18,7 @@ import { PIX_KEY_TYPE_LABELS } from "@/features/settings/pix-schema";
 import { REQUESTED_PAYMENT_METHODS, REQUESTED_PAYMENT_METHOD_LABELS, type RequestedPaymentMethod } from "@/lib/whatsapp/message";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
+import { businessDaysLabel } from "@/lib/br/business-days";
 
 const STATE_OPTIONS = BRAZILIAN_STATES.map((uf) => ({ value: uf, label: uf }));
 
@@ -170,7 +171,7 @@ function ShippingSection({
               {option.type === "pickup" ? (
                 <span className="font-body text-body-sm text-on-surface-variant">Retirada em: endereço da loja</span>
               ) : option.estimatedDays ? (
-                <span className="font-body text-body-sm text-on-surface-variant">Até {option.estimatedDays} dia(s) útil(eis)</span>
+                <span className="font-body text-body-sm text-on-surface-variant">Até {businessDaysLabel(option.estimatedDays)}</span>
               ) : null}
             </span>
           </span>

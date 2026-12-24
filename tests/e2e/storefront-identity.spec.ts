@@ -93,7 +93,7 @@ test.describe("identidade da loja na compra", () => {
       await page.reload();
       const delivery = block.getByTestId("product-purchase-delivery");
       await expect(delivery).toContainText("Entrega ou retirada");
-      await expect(delivery).toContainText(new RegExp(`Correio ${suffix}: R\\$\\s?19,90 · até 5 dia\\(s\\) útil\\(eis\\)`));
+      await expect(delivery).toContainText(new RegExp(`Correio ${suffix}: R\\$\\s?19,90 · até 5 dias úteis`));
       await expect(delivery).toContainText(`Retirada ${suffix}: grátis`);
       await expect(delivery).not.toContainText("Inativa " + suffix);
 

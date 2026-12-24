@@ -17,7 +17,7 @@ const base: PurchaseInfoInput = {
 describe("entrega", () => {
   it("modalidades ativas com preço e prazo, na escrita do checkout", () => {
     expect(deliveryLine({ name: "Retirada na loja", price: 0, estimatedDays: null })).toBe("Retirada na loja: grátis");
-    expect(deliveryLine({ name: "Motoboy", price: 12.5, estimatedDays: 2 })).toMatch(/^Motoboy: R\$\s?12,50 · até 2 dia\(s\) útil\(eis\)$/);
+    expect(deliveryLine({ name: "Motoboy", price: 12.5, estimatedDays: 2 })).toMatch(/^Motoboy: R\$\s?12,50 · até 2 dias úteis$/);
   });
 
   it("no máximo 3 linhas, o resto vira contagem", () => {

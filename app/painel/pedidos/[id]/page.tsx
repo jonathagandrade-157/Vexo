@@ -25,6 +25,7 @@ import {
 import { formatPrice } from "@/features/products/format-price";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { upToBusinessDays } from "@/lib/br/business-days";
 
 export const metadata: Metadata = { title: "Detalhe do pedido — VEXO" };
 
@@ -223,7 +224,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                 <dt className="text-on-surface-variant">Modalidade de frete</dt>
                 <dd className="text-on-surface">
                   {order.shipping_method
-                    ? `${isPickupOrder ? "Retirada na loja" : "Entrega"}: ${order.shipping_method}${order.shipping_estimated_days ? ` — até ${order.shipping_estimated_days} dia(s)` : ""}`
+                    ? `${isPickupOrder ? "Retirada na loja" : "Entrega"}: ${order.shipping_method}${order.shipping_estimated_days ? ` — ${upToBusinessDays(order.shipping_estimated_days)}` : ""}`
                     : "Não informada"}
                 </dd>
               </div>

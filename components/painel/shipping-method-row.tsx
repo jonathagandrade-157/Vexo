@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { ShippingMethodFormDialog } from "@/components/painel/shipping-method-form-dialog";
 import { formatPrice } from "@/features/products/format-price";
 import { deleteShippingMethodAction, toggleShippingMethodStatusAction } from "@/features/shipping/actions";
+import { businessDaysLabel } from "@/lib/br/business-days";
 
 export interface ShippingMethodRowData {
   id: string;
@@ -32,7 +33,7 @@ export function ShippingMethodRow({ method, canManage }: { method: ShippingMetho
         {method.price === 0 ? "Grátis" : formatPrice(method.price)}
       </div>
       <div className="col-span-2 text-center font-label text-label-md text-on-surface-variant">
-        {method.estimated_days ? `${method.estimated_days} dia(s)` : "—"}
+        {method.estimated_days ? businessDaysLabel(method.estimated_days) : "—"}
       </div>
       <div className="col-span-2 flex justify-center md:col-span-1">
         <span

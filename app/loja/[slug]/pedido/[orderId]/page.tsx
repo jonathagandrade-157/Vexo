@@ -19,6 +19,7 @@ import { getStorefrontCategories } from "@/features/storefront/catalog";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
+import { upToBusinessDays } from "@/lib/br/business-days";
 
 export const dynamic = "force-dynamic";
 
@@ -292,7 +293,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             {order.shippingMethod ? (
               <p className="mb-2 font-body text-body-sm text-on-surface">
                 Modalidade: <strong>{order.shippingMethod}</strong>
-                {order.shippingEstimatedDays ? ` — até ${order.shippingEstimatedDays} dia(s) útil(eis)` : ""}
+                {order.shippingEstimatedDays ? ` — ${upToBusinessDays(order.shippingEstimatedDays)}` : ""}
               </p>
             ) : null}
             {isPickupOrder ? (

@@ -2,6 +2,7 @@ import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availa
 import { formatPrice } from "@/features/products/format-price";
 import type { CheckoutMode } from "@/features/settings/checkout-schema";
 import { REQUESTED_PAYMENT_METHOD_LABELS, REQUESTED_PAYMENT_METHODS } from "@/lib/whatsapp/message";
+import { upToBusinessDays } from "@/lib/br/business-days";
 
 /**
  * JON-222 ordem visual 1 — "como recebo e como pago", junto do botão de
@@ -47,7 +48,7 @@ export interface PurchaseInfo {
 
 export function deliveryLine(method: PurchaseShippingMethod): string {
   const price = method.price === 0 ? "grátis" : formatPrice(method.price);
-  const days = method.estimatedDays ? ` · até ${method.estimatedDays} dia(s) útil(eis)` : "";
+  const days = method.estimatedDays ? ` · ${upToBusinessDays(method.estimatedDays)}` : "";
   return `${method.name}: ${price}${days}`;
 }
 
