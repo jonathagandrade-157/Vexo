@@ -17,6 +17,7 @@ export type ChannelCardState =
   | "blocked"
   | "unknown"
   | "not_linked"
+  | "not_verified"
   | "publish_off"
   | "reconnect"
   | "no_access";
@@ -79,14 +80,18 @@ export function channelStatusFor(productId: string, conn: ChannelConnectionInfo)
   }
   const rows = conn.rows.filter((r) => r.productId === productId);
   if (rows.length === 0) {
-    return {
-      ...base,
-      state: "not_linked",
-      label: "Sem anúncio",
-      detail: conn.truncated ? "Lista do canal incompleta (mais de 200 anúncios): confira em Canais." : null,
-      attention: false,
-      links: 0,
-    };
+    // Lista do canal cortada em 200 vínculos: o produto pode ter anúncio fora dela. Não afirma "Sem anúncio".
+    if (conn.truncated) {
+      return {
+        ...base,
+        state: "not_verified",
+        label: "Não verificado",
+        detail: "Lista do canal incompleta (mais de 200 anúncios): confira em Canais.",
+        attention: false,
+        links: 0,
+      };
+    }
+    return { ...base, state: "not_linked", label: "Sem anúncio", detail: null, attention: false, links: 0 };
   }
   if (conn.status === "needs_reconnection") {
     return { ...base, state: "reconnect", label: "Reconectar", detail: "O canal pediu nova autorização.", attention: true, links: rows.length };
@@ -94,7 +99,7 @@ export function channelStatusFor(productId: string, conn: ChannelConnectionInfo)
   const state = worst(rows.map((r) => stateOfRow(r, conn.publishEnabled)));
   const pick = rows.find((r) => stateOfRow(r, conn.publishEnabled) === state)!;
   const quantities = (r: ChannelLinkRow) => `VEXO ${r.vexoQuantity ?? "—"} · canal ${r.channelQuantity ?? "—"}`;
-  const text: Record<Exclude<ChannelCardState, "not_linked" | "reconnect" | "no_access">, { label: string; detail: string | null }> = {
+  const text: Record<Exclude<ChannelCardState, "not_linked" | "not_verified" | "reconnect" | "no_access">, { label: string; detail: string | null }> = {
     blocked: { label: "Envio recusado", detail: describePublishError(pick.lastErrorCode) },
     failed: { label: "Envio falhou", detail: describePublishError(pick.lastErrorCode) },
     divergent: { label: "Saldo diferente", detail: quantities(pick) },

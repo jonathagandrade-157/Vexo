@@ -41,9 +41,13 @@ describe("channelStatusFor", () => {
     expect(channelStatusFor(P, conn({ rows: null }))).toMatchObject({ state: "no_access", label: "Sem acesso", attention: false });
   });
 
-  it("produto sem anúncio no canal; com a lista cortada em 200, avisa que pode estar incompleta", () => {
-    expect(channelStatusFor("outro", conn())).toMatchObject({ state: "not_linked", detail: null });
-    expect(channelStatusFor("outro", conn({ truncated: true })).detail).toMatch(/incompleta/);
+  it("produto sem anúncio no canal; com a lista cortada em 200, diz 'Não verificado' em vez de 'Sem anúncio'", () => {
+    expect(channelStatusFor("outro", conn())).toMatchObject({ state: "not_linked", label: "Sem anúncio", detail: null });
+    const cut = channelStatusFor("outro", conn({ truncated: true }));
+    expect(cut).toMatchObject({ state: "not_verified", label: "Não verificado", attention: false });
+    expect(cut.detail).toMatch(/incompleta/);
+    // Produto que está na lista cortada continua com o estado real.
+    expect(channelStatusFor(P, conn({ truncated: true }))).toMatchObject({ state: "synced" });
   });
 
   it("canal que pede reautorização vira pendência", () => {

@@ -3,6 +3,7 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ConnectionStatus, SalesChannel } from "@/lib/sales-channels/types";
 
+import { fetchActiveReservations, type ReservationsClient } from "./catalog-reservations";
 import { channelStatusFor, primaryActionFor, type ChannelCardStatus, type ChannelConnectionInfo, type ChannelLinkRow, type PrimaryAction } from "./catalog-cards-logic";
 
 const RECONCILIATION_LIMIT = 200;
@@ -90,22 +91,16 @@ export async function listCatalogCards(tenantId: string): Promise<CatalogCard[]>
 
   // Reservas ativas por linha de estoque. Sem inventory.view a RLS devolve erro ou nada: reservado fica "—".
   const inventoryIds = products.flatMap((p) => (p.product_inventory ?? []).map((i) => i.id));
-  const reservedByInventory = new Map<string, number>();
+  let reservedByInventory = new Map<string, number>();
   let reservationsVisible = false;
   if (inventoryIds.length > 0) {
     const { data: canSee } = await supabase.rpc("has_permission", { p_tenant_id: tenantId, p_permission_key: "inventory.view" });
     if (canSee) {
-      const { data: reservations, error } = await supabase
-        .from("stock_reservations")
-        .select("inventory_id, quantity")
-        .eq("tenant_id", tenantId)
-        .eq("status", "active")
-        .in("inventory_id", inventoryIds);
-      if (!error) {
+      // Em lotes e paginado: catálogo grande não estoura a URL nem perde linhas no limite de 1000.
+      const totals = await fetchActiveReservations(supabase as unknown as ReservationsClient, tenantId, inventoryIds);
+      if (totals) {
         reservationsVisible = true;
-        for (const r of (reservations ?? []) as Array<{ inventory_id: string; quantity: number }>) {
-          reservedByInventory.set(r.inventory_id, (reservedByInventory.get(r.inventory_id) ?? 0) + r.quantity);
-        }
+        reservedByInventory = totals;
       }
     }
   }

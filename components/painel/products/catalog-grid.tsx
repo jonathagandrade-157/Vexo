@@ -32,6 +32,7 @@ const CHIP: Record<ChannelCardState, string> = {
   reconnect: "bg-error-container/20 text-error",
   unknown: "bg-surface-container-highest text-on-surface-variant",
   not_linked: "bg-surface-container-highest text-on-surface-variant",
+  not_verified: "bg-surface-container-highest text-on-surface-variant",
   publish_off: "bg-surface-container-highest text-on-surface-variant",
   no_access: "bg-surface-container-highest text-on-surface-variant",
 };
