@@ -6,6 +6,88 @@ em produção. Cada etapa marcada com 🔒 exige o GO específico do proprietár
 registrado antes da execução. GO técnico (hotfix), beta e comercial são
 decisões distintas.
 
+## Release atual — candidata `claude/vexo-candidate` (JON-222)
+
+Atualizado em 24/12/2026. Substitui, para este release, as seções abaixo
+(mantidas como histórico do hotfix de novembro). Os 🔒 continuam valendo.
+
+| Item | Valor |
+| --- | --- |
+| Branch candidata | `claude/vexo-candidate`; SHA integral em `docs/RELEASE_READINESS.md` (etapa 10) |
+| Código em produção | `main` `1630a29` |
+| Banco de produção (lido em 24/12, só catálogo) | `vqbiurnfqkjkrenigxzv`, **128** migrations, última `20261107123000` |
+| Migrations do release | **27**, de `20261222120000` a `20261222420000`; `node scripts/operations/release-migrations.mjs list` |
+| Conferência automática | `release-migrations.mjs` confere a contagem (128) **e** a última versão aplicada; a réplica de rollout compara a sequência inteira de versões antes e depois |
+
+### Ordem: banco antes do código
+
+1. 🔒 Backup da janela (gate 2 abaixo) e lista remota: exatamente 128,
+   última `20261107123000`. Qualquer diferença → interromper.
+2. 🔒 Aplicar as 27 migrations, na ordem da tabela, com o código da `main`
+   ainda no ar.
+3. Conferir: 155 migrations, última `20261222420000`; smoke de leitura.
+4. 🔒 Promover o código da candidata.
+
+**O código da `main` funciona sobre o banco migrado** (evidência local,
+24/12/2026): `main` `1630a29` contra o banco com as 155 migrations —
+testes HTTP 17/17 e E2E completo 108/108 aprovados. Então a janela entre o
+passo 2 e o passo 4 não quebra a loja. O contrário (código novo sobre o
+banco antigo) **não** é suportado: nunca promover o código antes do passo 3.
+
+A homologação de rollout (`tests/homologation/production-replica.mjs`)
+ensaia exatamente isto numa réplica descartável: base de 128 com dados
+sintéticos, conferências "antes" (24/24), `migration up` das 27,
+conferências "depois" (24/24, 155 versões, impressão digital dos dados
+intacta).
+
+| # | Versão | Efeito |
+| --- | --- | --- |
+| 1 | `20261222120000_sales_channels` | Canais de venda (conexões, anúncios, vínculos) |
+| 2 | `20261222150000_pdv_balcao` | PDV de balcão |
+| 3 | `20261222180000_sales_channel_stock` | Estoque por canal e reserva |
+| 4 | `20261222190000_shopee_channel` | Shopee |
+| 5 | `20261222200000_sales_summary` | Resumo de vendas do painel e `live_signals` |
+| 6 | `20261222210000_tiktokshop_channel` | TikTok Shop |
+| 7 | `20261222220000_channel_stock_publish` | Publicação de saldo nos canais |
+| 8 | `20261222230000_channel_stock_reconcile` | Conciliação de saldo do canal |
+| 9 | `20261222240000_channel_listing_import` | Importação de anúncios |
+| 10 | `20261222250000_erp_modes` | Modos de operação (ERP) |
+| 11 | `20261222260000_purchases` | Compras |
+| 12 | `20261222270000_inventory_control` | Controle de estoque (inventário, ajustes) |
+| 13 | `20261222280000_after_sales` | Pós-venda (troca e devolução, inclusive parcial) |
+| 14 | `20261222290000_finance` | Financeiro (títulos, baixas, `finance_today()` em Brasília) |
+| 15 | `20261222300000_fiscal` | Fiscal |
+| 16 | `20261222310000_fulfillment` | Separação e expedição |
+| 17 | `20261222320000_erp_connector` | Conector de ERP |
+| 18 | `20261222330000_profitability` | Margem e rentabilidade |
+| 19 | `20261222340000_branches_sales_team` | Filiais, caixas, equipe de vendas |
+| 20 | `20261222350000_serials_warranty` | Número de série e garantia (datas de Brasília) |
+| 21 | `20261222360000_anon_inventory_columns` | Colunas de estoque visíveis ao anônimo (vitrine) |
+| 22 | `20261222370000_inventory_movement_sources` | Origem dos movimentos de estoque |
+| 23 | `20261222380000_payment_paid_at_first_confirmation` | `paid_at` na primeira confirmação |
+| 24 | `20261222390000_channel_order_finance_after_stock` | Pedido de canal gera financeiro depois do estoque |
+| 25 | `20261222400000_payment_refund_is_final` | Reembolso é final |
+| 26 | `20261222410000_payment_preference_id` | Preferência de pagamento ("Pagar agora") |
+| 27 | `20261222420000_finance_site_order_paid_after_retry` | Pedido recusado/cancelado e pago depois: título reabre (inclusive via PENDING) |
+
+### Recuperação
+
+- **Código:** rollback para o deployment anterior (a `main` roda sobre o
+  banco migrado; ver evidência acima). Não exige mexer no banco.
+- **Banco:** as 27 migrations criam tabelas, funções e grants novos; não
+  apagam colunas nem dados existentes. Não há "down" automático: desfazer
+  é uma nova migration de compensação, com GO próprio, ou restauração do
+  backup da janela conforme [backup-recovery.md](backup-recovery.md)
+  (restauração **nunca** aponta para produção sem GO específico).
+- Se qualquer migration falhar, interromper antes do passo 4: o código no
+  ar continua o da `main`. A compatibilidade da `main` foi provada com as
+  27 aplicadas, não com um estado parcial: conferir a lista remota e
+  decidir, com GO, entre completar a sequência ou restaurar o backup.
+
+---
+
+## Histórico — hotfix de novembro (PR #3 + PR #4)
+
 ## Candidato
 
 | Item | Valor |
