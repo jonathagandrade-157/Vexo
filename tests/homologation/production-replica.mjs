@@ -8,11 +8,16 @@
  *
  *   seed          dados sintéticos realistas criados pelas APIs reais
  *                 (Auth admin, checkout_cart_secure via PostgREST)
- *   assert-before prova que a réplica reproduz os defeitos de produção
+ *   assert-before prova que a réplica está no estado ATUAL da produção:
+ *                 a mesma sequência de versões dos arquivos já aplicados
+ *                 (release-migrations.mjs, não um número fixo), as
+ *                 correções que a produção já tem presentes e nada do
+ *                 release ainda aplicado
  *   (migrations pendentes aplicadas na ordem, pelo CLI)
- *   assert-after  prova que os defeitos sumiram, que a chave pública não
- *                 lê campos restritos nem pedidos, e que nenhum dado
- *                 sintético anterior foi alterado
+ *   assert-after  prova a sequência inteira de versões dos arquivos, que as
+ *                 correções continuam, que a chave pública não lê campos
+ *                 restritos nem pedidos, e que nenhum dado sintético
+ *                 anterior foi alterado
  *
  * Recusa qualquer endpoint que não seja loopback e qualquer arquivo .env:
  * nunca toca produção, Preview ou serviços externos.
@@ -23,6 +28,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import pg from "pg";
+
+import { migrationVersions, PRODUCTION_APPLIED_COUNT, PRODUCTION_LAST_APPLIED, splitMigrations } from "../../scripts/operations/release-migrations.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 for (const filename of [".env", ".env.local", ".env.production", ".env.production.local"]) {
@@ -84,6 +91,8 @@ async function privileges() {
       has_column_privilege('authenticated', 'public.tenant_members', 'role_id', 'UPDATE') as auth_role_update,
       has_column_privilege('authenticated', 'public.tenant_members', 'status', 'UPDATE') as auth_status_update,
       has_table_privilege('authenticated', 'public.tenant_members', 'DELETE') as auth_member_delete,
+      to_regclass('public.finance_titles') is not null as has_release_finance,
+      (select coalesce(array_agg(version::text order by version), '{}') from supabase_migrations.schema_migrations) as versions,
       (select max(version) from supabase_migrations.schema_migrations) as last_migration,
       (select count(*)::int from supabase_migrations.schema_migrations) as migration_count`)).rows[0]);
 }
@@ -179,61 +188,69 @@ function loadState() {
 const confirmationBody = (state) => ({ p_tenant_id: state.tenantId, p_order_id: state.orderId });
 const cartEmbed = (state) => `/rest/v1/cart_items?select=quantity,products(name)&cart_id=eq.${state.openCartId}`;
 
+/** Compara a sequência inteira de versões, não só a contagem; aponta a primeira divergência. */
+function checkSequence(label, actual, expected) {
+  const first = expected.findIndex((version, index) => actual[index] !== version);
+  const divergence = first >= 0 ? first : actual.length !== expected.length ? expected.length : -1;
+  check(label, divergence === -1, divergence === -1 ? `${actual.length} versões, última ${actual.at(-1)}` : `posição ${divergence + 1}: esperado ${expected[divergence] ?? "(fim)"}, encontrado ${actual[divergence] ?? "(fim)"}; ${actual.length} aplicadas, ${expected.length} esperadas`);
+}
+
 async function assertBefore() {
   const state = loadState();
   const p = await privileges();
   console.log(`Replica migration state: ${p.migration_count} applied, last ${p.last_migration}.`);
-  check("réplica parte da linha de base da produção", p.last_migration === "20261026210716" && p.migration_count === 123);
-  // Defeitos que a produção apresenta hoje (inventário somente leitura 07–08/11).
-  check("reproduz: servidor sem leitura de products (carrinho vazio)", p.svc_products === false);
-  const cart = await rest(cartEmbed(state), { key: secretKey });
-  check("reproduz: leitura do carrinho pelo servidor falha", cart.status >= 400, `HTTP ${cart.status}`);
-  check("reproduz: confirmação de pedido executável pela chave pública", p.anon_confirmation === true);
-  const exposed = await rest("/rest/v1/rpc/get_order_confirmation", { key: publishableKey, method: "POST", body: confirmationBody(state) });
-  check("reproduz: chave pública lê o pedido pela RPC", exposed.status === 200 && Boolean(exposed.json?.customerName), `HTTP ${exposed.status}`);
-  const pix = await rest(`/rest/v1/tenants?select=pix_key,created_by&id=eq.${state.tenantId}`, { key: publishableKey });
-  check("reproduz: chave pública lê PIX e dono da loja", pix.status === 200 && pix.json?.[0]?.pix_key === "homolog-pix@example.test", `HTTP ${pix.status}`);
-  check("reproduz: servidor sem privilégio para convite", p.svc_roles === false && p.svc_member_insert === false);
-  check("reproduz: sessão sem UPDATE/DELETE em tenant_members", p.auth_role_update === false && p.auth_member_delete === false);
+  const expected = migrationVersions(splitMigrations().applied);
+  check("linha de base da produção conferida nos arquivos", expected.length === PRODUCTION_APPLIED_COUNT && expected.at(-1) === PRODUCTION_LAST_APPLIED);
+  checkSequence("réplica parte da sequência exata da produção", p.versions, expected);
+  check("release ainda não aplicado na réplica (sem financeiro)", p.has_release_finance === false);
+  // A produção já tem as correções de 27/10 e 07/11 (carrinho, confirmação, colunas da chave pública, equipe).
+  await assertProductionFixes(state, p, "antes");
 }
 
 async function assertAfter() {
   const state = loadState();
   const p = await privileges();
   console.log(`Replica migration state: ${p.migration_count} applied, last ${p.last_migration}.`);
-  check("todas as migrations pendentes aplicadas", p.migration_count === 149 && p.last_migration === "20261222360000");
-
-  check("carrinho: servidor lê products", p.svc_products === true);
-  const cart = await rest(cartEmbed(state), { key: secretKey });
-  check("carrinho: leitura do carrinho aberto com produto", cart.status === 200 && cart.json?.[0]?.products?.name === "Produto Homologação", `HTTP ${cart.status}`);
-
-  check("confirmação: RPC fora do alcance de anon", p.anon_confirmation === false && p.svc_confirmation === true);
-  const publicRpc = await rest("/rest/v1/rpc/get_order_confirmation", { key: publishableKey, method: "POST", body: confirmationBody(state) });
-  check("confirmação: chave pública negada", denied(publicRpc), `HTTP ${publicRpc.status}`);
-  const serverRpc = await rest("/rest/v1/rpc/get_order_confirmation", { key: secretKey, method: "POST", body: confirmationBody(state) });
-  check("confirmação: servidor lê o pedido existente", serverRpc.status === 200 && serverRpc.json?.customerName === "Comprador Sintetico", `HTTP ${serverRpc.status}`);
-
-  for (const column of ["pix_key", "pix_recipient_name", "address_street", "created_by"]) {
-    const result = await rest(`/rest/v1/tenants?select=${column}&id=eq.${state.tenantId}`, { key: publishableKey });
-    check(`dados: chave pública negada em tenants.${column}`, denied(result), `HTTP ${result.status}`);
-  }
-  const hash = await rest(`/rest/v1/tenant_domains?select=verification_token_hash&tenant_id=eq.${state.tenantId}`, { key: publishableKey });
-  check("dados: chave pública negada no hash de verificação de domínio", denied(hash), `HTTP ${hash.status}`);
-  for (const table of ["orders", "order_items", "customers", "carts", "cart_items", "payments"]) {
-    const result = await rest(`/rest/v1/${table}?select=*&limit=1`, { key: publishableKey });
-    check(`dados: chave pública negada em ${table}`, denied(result), `HTTP ${result.status}`);
-  }
-  const storefront = await rest(`/rest/v1/tenants?select=id,name,slug,checkout_mode&id=eq.${state.tenantId}`, { key: publishableKey });
-  check("vitrine: chave pública ainda lê os campos da vitrine", storefront.status === 200 && storefront.json?.[0]?.name === "Loja Homologação", `HTTP ${storefront.status}`);
-  const write = await rest(`/rest/v1/product_inventory?product_id=eq.${state.productId}`, { key: publishableKey, method: "PATCH", body: { stock_quantity: 999 } });
-  check("dados: chave pública não altera estoque", denied(write), `HTTP ${write.status}`);
-  check("dados: sem DML anônimo no estoque", p.anon_inventory_update === false);
-
-  check("equipe: convite com privilégio mínimo", p.svc_roles === true && p.svc_member_insert === true);
-  check("equipe: sessão altera só role_id e pode remover", p.auth_role_update === true && p.auth_status_update === false && p.auth_member_delete === true);
+  checkSequence("todas as migrations do release aplicadas, na ordem dos arquivos", p.versions, migrationVersions());
+  check("release aplicado (financeiro presente)", p.has_release_finance === true);
+  await assertProductionFixes(state, p, "depois");
 
   const after = await fingerprint(state);
   check("dados sintéticos anteriores intactos", JSON.stringify(after) === JSON.stringify(state.before), JSON.stringify({ before: state.before, after }));
+}
+
+/** Correções que a produção já tem e que o release precisa manter. */
+async function assertProductionFixes(state, p, phase) {
+  const label = (text) => `${phase}: ${text}`;
+  check(label("carrinho: servidor lê products"), p.svc_products === true);
+  const cart = await rest(cartEmbed(state), { key: secretKey });
+  check(label("carrinho: leitura do carrinho aberto com produto"), cart.status === 200 && cart.json?.[0]?.products?.name === "Produto Homologação", `HTTP ${cart.status}`);
+
+  check(label("confirmação: RPC fora do alcance de anon"), p.anon_confirmation === false && p.svc_confirmation === true);
+  const publicRpc = await rest("/rest/v1/rpc/get_order_confirmation", { key: publishableKey, method: "POST", body: confirmationBody(state) });
+  check(label("confirmação: chave pública negada"), denied(publicRpc), `HTTP ${publicRpc.status}`);
+  const serverRpc = await rest("/rest/v1/rpc/get_order_confirmation", { key: secretKey, method: "POST", body: confirmationBody(state) });
+  check(label("confirmação: servidor lê o pedido existente"), serverRpc.status === 200 && serverRpc.json?.customerName === "Comprador Sintetico", `HTTP ${serverRpc.status}`);
+
+  for (const column of ["pix_key", "pix_recipient_name", "address_street", "created_by"]) {
+    const result = await rest(`/rest/v1/tenants?select=${column}&id=eq.${state.tenantId}`, { key: publishableKey });
+    check(label(`dados: chave pública negada em tenants.${column}`), denied(result), `HTTP ${result.status}`);
+  }
+  const hash = await rest(`/rest/v1/tenant_domains?select=verification_token_hash&tenant_id=eq.${state.tenantId}`, { key: publishableKey });
+  check(label("dados: chave pública negada no hash de verificação de domínio"), denied(hash), `HTTP ${hash.status}`);
+  for (const table of ["orders", "order_items", "customers", "carts", "cart_items", "payments"]) {
+    const result = await rest(`/rest/v1/${table}?select=*&limit=1`, { key: publishableKey });
+    check(label(`dados: chave pública negada em ${table}`), denied(result), `HTTP ${result.status}`);
+  }
+  const storefront = await rest(`/rest/v1/tenants?select=id,name,slug,checkout_mode&id=eq.${state.tenantId}`, { key: publishableKey });
+  check(label("vitrine: chave pública ainda lê os campos da vitrine"), storefront.status === 200 && storefront.json?.[0]?.name === "Loja Homologação", `HTTP ${storefront.status}`);
+  const write = await rest(`/rest/v1/product_inventory?product_id=eq.${state.productId}`, { key: publishableKey, method: "PATCH", body: { stock_quantity: 999 } });
+  check(label("dados: chave pública não altera estoque"), denied(write), `HTTP ${write.status}`);
+  check(label("dados: sem DML anônimo no estoque"), p.anon_inventory_update === false);
+
+  check(label("equipe: convite com privilégio mínimo"), p.svc_roles === true && p.svc_member_insert === true);
+  check(label("equipe: sessão altera só role_id e pode remover"), p.auth_role_update === true && p.auth_status_update === false && p.auth_member_delete === true);
+
 }
 
 const command = process.argv[2];

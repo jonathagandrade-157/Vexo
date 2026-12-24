@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
  * Fronteira entre as migrations que a produção JÁ tem e as que o release
- * aplicará. A linha de base foi conferida somente leitura em
- * supabase_migrations.schema_migrations do projeto de produção
- * (vqbiurnfqkjkrenigxzv) em 2026-11-07 e 2026-11-08: 123 registros, último
- * `20261026210716`. Reconfirme antes do GO (runbook controlled-release.md):
- * se a produção tiver mudado, este valor e o roteiro precisam ser revistos.
+ * aplicará. A linha de base foi conferida somente leitura na lista de
+ * migrations do projeto de produção (vqbiurnfqkjkrenigxzv) em 2026-12-23 e
+ * 2026-12-24: 128 registros, último `20261107123000`, na mesma sequência
+ * dos 128 primeiros arquivos de supabase/migrations. (A base anterior, 123
+ * até `20261026210716`, ficou velha quando as cinco correções de 27/10 e
+ * 07/11 foram aplicadas.) Reconfirme antes do GO (runbook
+ * controlled-release.md): se a produção tiver mudado, este valor e o
+ * roteiro precisam ser revistos.
  *
  * Uso:
  *   node scripts/operations/release-migrations.mjs list
@@ -18,13 +21,18 @@ import { mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const PRODUCTION_LAST_APPLIED = "20261026210716";
-export const PRODUCTION_APPLIED_COUNT = 123;
+export const PRODUCTION_LAST_APPLIED = "20261107123000";
+export const PRODUCTION_APPLIED_COUNT = 128;
 
 const migrationsDir = fileURLToPath(new URL("../../supabase/migrations/", import.meta.url));
 
 export function migrationFiles(dir = migrationsDir) {
   return readdirSync(dir).filter((name) => /^\d{14}_.+\.sql$/.test(name)).sort();
+}
+
+/** Versões (14 dígitos), na ordem de aplicação. */
+export function migrationVersions(files = migrationFiles()) {
+  return files.map((name) => name.slice(0, 14));
 }
 
 export function splitMigrations(files = migrationFiles()) {
@@ -36,8 +44,8 @@ export function splitMigrations(files = migrationFiles()) {
 function main() {
   const [command, target] = process.argv.slice(2);
   const { applied, pending } = splitMigrations();
-  if (applied.length !== PRODUCTION_APPLIED_COUNT) {
-    throw new Error(`Expected ${PRODUCTION_APPLIED_COUNT} migrations already in production, found ${applied.length} locally.`);
+  if (applied.length !== PRODUCTION_APPLIED_COUNT || applied.at(-1)?.slice(0, 14) !== PRODUCTION_LAST_APPLIED) {
+    throw new Error(`Expected ${PRODUCTION_APPLIED_COUNT} migrations already in production ending at ${PRODUCTION_LAST_APPLIED}, found ${applied.length} locally.`);
   }
   if (command === "list") {
     console.log(`Production baseline: ${applied.length} migrations, last ${PRODUCTION_LAST_APPLIED}.`);
