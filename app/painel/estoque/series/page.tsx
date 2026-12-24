@@ -8,11 +8,12 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listPendingSerials, listWarrantyClaims, lookupSerial } from "@/features/serials/serials-data";
 import { SERIAL_EVENT_LABELS, SERIAL_STATUS_LABELS, WARRANTY_RESOLUTION_LABELS, WARRANTY_STATUS_LABELS, warrantyLabel } from "@/features/serials/serials-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Números de série e garantia — VEXO" };
 
 const card = "flex flex-col gap-3 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4";
-const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+const when = (iso: string) => formatBrasilia(iso, "dateTime");
 
 /**
  * Extensão eletrônicos (JON-196): consulta pela série (venda, cliente,

@@ -9,6 +9,7 @@ import { setStockPublishAction, setStockSyncAction } from "@/features/sales-chan
 import type { StockDivergenceView, StockPublishView } from "@/features/sales-channels/stock-data";
 import { StockDivergences } from "./stock-divergences";
 import type { SalesChannel } from "@/lib/sales-channels/types";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export interface StockSyncPanelProps {
   channel: SalesChannel;
@@ -27,7 +28,7 @@ export interface StockSyncPanelProps {
 
 function formatDateTime(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return formatBrasilia(value, "dateTime");
 }
 
 /**

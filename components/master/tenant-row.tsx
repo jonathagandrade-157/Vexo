@@ -9,6 +9,7 @@ import { updateTenantStatusAction, type TenantNextStatus } from "@/features/mast
 import { segmentLabel } from "@/features/settings/segments";
 import { tenantRowAnchor } from "@/features/master/list-nav";
 import type { MasterTenantRow } from "@/features/master/tenants-data";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Ativa",
@@ -25,7 +26,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR");
+  return formatBrasilia(iso, "date");
 }
 
 /** Único próximo status válido a partir do atual (espelha a máquina de estados de `public.update_tenant_status`) — `null` quando não há ação disponível (ex.: `deleted`). */

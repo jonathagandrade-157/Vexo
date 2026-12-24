@@ -7,6 +7,7 @@ import { listStatementImports } from "@/features/finance/finance-data";
 import { formatCents, LINE_STATUS_LABELS, RESOLUTION_LABELS } from "@/features/finance/finance-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Conciliação — VEXO" };
 
@@ -51,7 +52,7 @@ export default async function ConciliacaoPage() {
           <article className="flex flex-col gap-2" data-file={imp.fileName} key={imp.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-label text-label-md text-on-surface">
-                {imp.kind === "payout" ? "Repasse" : "Extrato"} · {imp.fileName} · {new Date(imp.importedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}
+                {imp.kind === "payout" ? "Repasse" : "Extrato"} · {imp.fileName} · {formatBrasilia(imp.importedAt, "dateTime")}
               </h3>
               {canManage && imp.lines.some((l) => l.status === "unmatched") ? <ReprocessImport importId={imp.id} /> : null}
             </div>

@@ -7,6 +7,7 @@ import { listInventoryOverview, listStockCounts, listStockLocations } from "@/fe
 import { COUNT_STATUS_LABELS } from "@/features/inventory/inventory-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Estoque — VEXO" };
 
@@ -95,7 +96,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
               <li key={c.id}>
                 <Link className="flex flex-col gap-1 p-3 hover:bg-surface-container-low sm:flex-row sm:justify-between" href={`/painel/estoque/contagem/${c.id}`}>
                   <span className="font-label text-label-md text-on-surface">
-                    {c.locationName} · {new Date(c.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}
+                    {c.locationName} · {formatBrasilia(c.createdAt, "dateTime")}
                   </span>
                   <span className="font-body text-body-sm text-on-surface-variant">
                     {COUNT_STATUS_LABELS[c.status] ?? c.status} · {c.lines} item(ns)

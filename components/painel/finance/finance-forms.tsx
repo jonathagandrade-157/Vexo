@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { createTitleAction, importStatementAction, reprocessImportAction, resolveDifferenceAction, reverseSettlementAction, settleTitleAction } from "@/features/finance/finance-actions";
 import { formatCents, METHOD_LABELS } from "@/features/finance/finance-schema";
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 
 const input = "w-full min-w-0 rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface";
 const primary = "rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-60";
@@ -31,7 +32,7 @@ function useOperationKey() {
 }
 
 function today() {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  return brasiliaDateISO();
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

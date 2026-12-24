@@ -8,6 +8,7 @@ import { CASE_STATUS_LABELS } from "@/features/after-sales/after-sales-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { formatCents, POS_PAYMENT_LABELS, type PosPaymentMethod } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Novo atendimento — VEXO" };
 
@@ -34,7 +35,7 @@ export default async function NovoAtendimentoPage({ searchParams }: { searchPara
           Venda {sale.saleNumber}
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          {new Date(sale.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })} · {formatCents(sale.totalCents)}
+          {formatBrasilia(sale.createdAt, "dateTime")} · {formatCents(sale.totalCents)}
           {sale.paymentMethod ? ` · ${POS_PAYMENT_LABELS[sale.paymentMethod as PosPaymentMethod] ?? sale.paymentMethod}` : ""}
           {sale.operatorName ? ` · vendida por ${sale.operatorName}` : ""}
         </p>

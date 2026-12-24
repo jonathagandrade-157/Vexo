@@ -8,10 +8,11 @@ import { describePublishError } from "@/features/sales-channels/stock-schema";
 import { resolveStockDivergenceAction } from "@/features/sales-channels/stock-actions";
 import type { StockDivergenceView } from "@/features/sales-channels/stock-data";
 import type { SalesChannel } from "@/lib/sales-channels/types";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 function formatDateTime(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return formatBrasilia(value, "dateTime");
 }
 
 const PUBLISH_LABEL: Record<string, string> = {

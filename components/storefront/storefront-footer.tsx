@@ -1,9 +1,10 @@
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { StorefrontContact } from "./storefront-contact";
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 
 /** Fora do componente de propósito: `new Date()` é impura, a regra de pureza do react-compiler barra isso dentro do corpo de um componente. */
 function currentYear(): number {
-  return new Date().getFullYear();
+  return Number(brasiliaDateISO().slice(0, 4));
 }
 
 interface FooterVariantStyle {

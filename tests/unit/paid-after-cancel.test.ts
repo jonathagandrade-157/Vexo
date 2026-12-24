@@ -15,6 +15,8 @@ import {
   cancelledAt,
   isPaidAfterCancel,
   PAID_AFTER_CANCEL_ALERT,
+  PAID_AFTER_CANCEL_BADGE,
+  PAID_AFTER_CANCEL_FILTER_LABEL,
   PAID_AFTER_CANCEL_HREF,
   paidAfterCancelCopy,
   paidAfterCancelSummary,
@@ -64,12 +66,46 @@ describe("textos", () => {
     expect(paidAfterCancelCopy("before_cancel", true).title).toBe("Pedido cancelado com pagamento recebido");
     expect(paidAfterCancelCopy("unknown", true).title).toBe("Pagamento recebido em pedido cancelado");
     const copy = paidAfterCancelCopy("after_cancel", true);
-    expect(copy.facts).toMatch(/não foi reaberto.*estoque não foi baixado.*não entrou no financeiro/);
     expect(copy.action).toMatch(/devolva o valor ao cliente, ou combine com ele/);
     expect(copy.clears).toMatch(/reembolso/);
     expect(paidAfterCancelCopy("unknown", false).action).not.toMatch(/provedor/);
     // Pagamento externo não tem estorno no VEXO (constraint: EXTERNAL ou APPROVED): o texto não promete que o aviso some.
     expect(paidAfterCancelCopy("unknown", false).clears).toMatch(/ainda não registra a devolução/);
+  });
+
+  // JON-222 rev4b: cada caso diz só o que o banco faz (ver o cabeçalho de features/orders/paid-after-cancel.ts).
+  it("pago depois de cancelar: estoque reservado voltou; financeiro conforme o título real", () => {
+    const received = paidAfterCancelCopy("after_cancel", true, "received").facts;
+    expect(received).toBe(
+      "O pagamento foi aprovado depois que o pedido foi cancelado. O pedido continua cancelado e não foi reaberto. " +
+        "As unidades que o pedido reservou voltaram ao estoque no cancelamento. No financeiro, o valor está registrado como recebido.",
+    );
+    expect(paidAfterCancelCopy("after_cancel", true, "not_received").facts).toMatch(/não está registrado como recebido\.$/);
+  });
+
+  it("pago antes de cancelar: diz que já estava pago e que o valor está no financeiro", () => {
+    const facts = paidAfterCancelCopy("before_cancel", true, "received").facts;
+    expect(facts).toMatch(/^O pedido já estava pago quando foi cancelado\./);
+    expect(facts).toContain("voltaram ao estoque no cancelamento");
+    expect(facts).toContain("está registrado como recebido");
+    expect(facts).not.toMatch(/não entrou no financeiro|estoque não foi baixado/);
+    expect(paidAfterCancelCopy("before_cancel", true, "received").clears).toMatch(/registra o estorno no financeiro/);
+  });
+
+  it("sem saber a ordem: só pagamento aprovado e pedido cancelado", () => {
+    for (const finance of ["received", "not_received", null] as const) {
+      expect(paidAfterCancelCopy("unknown", true, finance).facts).toBe("O pagamento está aprovado e o pedido está cancelado.");
+    }
+  });
+
+  it("sem acesso ao financeiro, o texto não fala do financeiro", () => {
+    expect(paidAfterCancelCopy("before_cancel", true, null).facts).not.toMatch(/financeiro/);
+  });
+
+  it("marcação e filtro valem para os dois caminhos", () => {
+    expect(PAID_AFTER_CANCEL_BADGE).toBe("Cancelado com pagamento");
+    expect(PAID_AFTER_CANCEL_FILTER_LABEL).toBe("Só cancelados com pagamento");
+    expect(PAID_AFTER_CANCEL_ALERT).toBe("cancelado-com-pagamento");
   });
 
   it("resumo no singular e no plural", () => {
@@ -127,8 +163,11 @@ describe("lista filtrada e card do painel usam a mesma condição", () => {
     }
   });
 
-  it("erro de leitura na contagem vira 0 (o card não aparece)", async () => {
+  it("erro de leitura na contagem: registra o erro e o painel segue (card não aparece)", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     recordingClient({ count: null, error: { message: "permission denied" } });
     await expect(countPaidAfterCancelOrders(TENANT)).resolves.toBe(0);
+    expect(log).toHaveBeenCalledWith("[countPaidAfterCancelOrders] failed", { tenantId: TENANT, error: "permission denied" });
+    log.mockRestore();
   });
 });

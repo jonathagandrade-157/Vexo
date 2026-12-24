@@ -15,7 +15,7 @@ import { isPaidAfterCancel, paidAfterCancelTiming } from "@/features/orders/paid
 import { FULFILLMENT_STATUS_LABELS, METHOD_LABELS, ORDER_HISTORY_LABELS, PACKAGE_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getCustomerWhatsappLink } from "@/features/orders/customer-whatsapp-link";
-import { getOrderDetail } from "@/features/orders/data";
+import { getOrderDetail, getSiteOrderFinanceState } from "@/features/orders/data";
 import {
   getPaymentMethodLabel,
   ORDER_SOURCE_LABELS,
@@ -24,6 +24,7 @@ import {
 } from "@/features/orders/schema";
 import { formatPrice } from "@/features/products/format-price";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Detalhe do pedido — VEXO" };
 
@@ -89,7 +90,8 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   // JON-222 rev4 (vercel react-best-practices, async-parallel): pagamento,
   // endereço da loja e pacotes não dependem um do outro; antes eram três
   // esperas em série.
-  const [payment, storeAddress, shipment] = await Promise.all([
+  const paidAfterCancel = isPaidAfterCancel(order);
+  const [payment, storeAddress, shipment, financeState] = await Promise.all([
     canViewPayment && order.payment_channel === "gateway"
       ? supabase
           .from("payments")
@@ -101,8 +103,9 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
       : Promise.resolve(null),
     isPickupOrder ? getStoreAddress(tenant.id) : Promise.resolve(null),
     getOrderPackages(tenant.id, id),
+    // JON-222 rev4b: o aviso diz o que está no financeiro pelo título real, não pela ordem dos fatos.
+    paidAfterCancel ? getSiteOrderFinanceState(tenant.id, id) : Promise.resolve(null),
   ]);
-  const paidAfterCancel = isPaidAfterCancel(order);
 
   // Fase D2-B.3 §1 — decisão de produto: interseção orders.update E
   // payments.view, nunca uma OU outra sozinha. O botão só aparece quando
@@ -123,7 +126,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
           <div>
             <h1 className="font-headline text-headline-md text-on-surface">Pedido {order.order_number}</h1>
             <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-              {new Date(order.created_at).toLocaleString("pt-BR")}
+              {formatBrasilia(order.created_at, "dateTime")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -136,6 +139,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
       {paidAfterCancel ? (
         <PaidAfterCancelAlert
           amountLabel={formatPrice(order.total)}
+          finance={financeState}
           timing={paidAfterCancelTiming(order.history, payment?.paid_at)}
           viaGateway={order.payment_channel === "gateway"}
         />
@@ -288,7 +292,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                       {entry.after && typeof entry.after.status === "string" ? ` — ${entry.after.status}` : ""}
                     </span>
                     <span className="font-body text-body-sm text-on-surface-variant">
-                      {new Date(entry.created_at).toLocaleString("pt-BR")}
+                      {formatBrasilia(entry.created_at, "dateTime")}
                     </span>
                     {entry.after && typeof entry.after.package === "number" ? (
                       <span className="font-body text-body-sm text-on-surface-variant">
@@ -379,7 +383,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                   {payment.paid_at ? (
                     <div className="flex items-center justify-between">
                       <dt className="text-on-surface-variant">Pago em</dt>
-                      <dd className="text-on-surface">{new Date(payment.paid_at).toLocaleString("pt-BR")}</dd>
+                      <dd className="text-on-surface">{formatBrasilia(payment.paid_at, "dateTime")}</dd>
                     </div>
                   ) : null}
                 </>

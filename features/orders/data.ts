@@ -9,6 +9,8 @@ import {
   type RequestedPaymentMethod,
 } from "./schema";
 import { PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_ORDER_STATUS, PAID_AFTER_CANCEL_PAYMENT_STATUS } from "./paid-after-cancel";
+import { brasiliaPeriodStartISO } from "@/lib/date/brasilia";
+import type { SiteOrderFinanceState } from "@/features/orders/paid-after-cancel";
 
 const PAGE_SIZE = 20;
 
@@ -60,7 +62,7 @@ export interface ListOrdersOptions {
   origin?: string;
   payment?: string;
   period?: string;
-  /** `pago-apos-cancelamento`: só pedidos cancelados com pagamento aprovado (JON-222 rev4). */
+  /** `cancelado-com-pagamento`: só pedidos cancelados com pagamento aprovado (JON-222 rev4/4b). */
   alert?: string;
   page?: number;
 }
@@ -92,10 +94,39 @@ export async function countPaidAfterCancelOrders(tenantId: string): Promise<numb
   const supabase = await createSupabaseServerClient();
   const base = supabase.from("orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId);
   const { count, error } = await withPaidAfterCancel(base);
-  return error ? 0 : (count ?? 0);
+  if (error) {
+    // O aviso de dinheiro não pode sumir em silêncio: registra e segue com o painel.
+    console.error("[countPaidAfterCancelOrders] failed", { tenantId, error: error.message });
+    return 0;
+  }
+  return count ?? 0;
 }
 
-const PERIOD_TO_DAYS: Record<string, number> = { today: 0, "7d": 7, "30d": 30 };
+/**
+ * Título a receber do pedido do site no financeiro (parcela 1, criado na
+ * inserção do pedido). Lido com a sessão do lojista: sem `finance.view` a
+ * RLS não devolve a linha e o resultado é `null` (o aviso não fala do
+ * financeiro).
+ */
+export async function getSiteOrderFinanceState(tenantId: string, orderId: string): Promise<SiteOrderFinanceState> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("finance_titles")
+    .select("paid_cents")
+    .eq("tenant_id", tenantId)
+    .eq("source_type", "site_order")
+    .eq("source_id", orderId)
+    .eq("installment", 1)
+    .maybeSingle();
+  if (error) {
+    console.error("[getSiteOrderFinanceState] failed", { tenantId, orderId, error: error.message });
+    return null;
+  }
+  if (!data) return null;
+  return Number(data.paid_cents) > 0 ? "received" : "not_received";
+}
+
+const PERIOD_TO_DAYS: Record<string, number> = { today: 1, "7d": 7, "30d": 30 };
 
 /**
  * Traduz o filtro de "Pagamento" (um único menu, do jeito que o lojista
@@ -153,10 +184,8 @@ export async function listOrders(tenantId: string, opts: ListOrdersOptions): Pro
 
   const periodDays = opts.period ? PERIOD_TO_DAYS[opts.period] : undefined;
   if (periodDays !== undefined) {
-    const since = new Date();
-    since.setHours(0, 0, 0, 0);
-    since.setDate(since.getDate() - periodDays);
-    query = query.gte("created_at", since.toISOString());
+    // Início em 00:00 de Brasília (o servidor roda em UTC); mesma janela do sales_summary.
+    query = query.gte("created_at", brasiliaPeriodStartISO(periodDays));
   }
 
   const search = opts.search?.trim();

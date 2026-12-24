@@ -7,6 +7,7 @@ import { getFulfillmentQueue } from "@/features/fulfillment/fulfillment-data";
 import { FULFILLMENT_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Expedição — VEXO" };
 
@@ -53,7 +54,7 @@ export default async function FulfillmentQueuePage() {
                         {q.customer ? ` · ${q.customer}` : ""}
                       </span>
                       <span className="font-body text-body-sm text-on-surface-variant">
-                        {q.items} {q.items === 1 ? "item" : "itens"} · {new Date(q.ordered_at).toLocaleString("pt-BR")}
+                        {q.items} {q.items === 1 ? "item" : "itens"} · {formatBrasilia(q.ordered_at, "dateTime")}
                         {q.fulfillment_status ? ` · ${FULFILLMENT_STATUS_LABELS[q.fulfillment_status]}` : ""}
                       </span>
                     </div>

@@ -17,6 +17,7 @@ import {
 } from "@/features/sales-channels/actions";
 import { describeSalesChannelError, initialSalesChannelActionState } from "@/features/sales-channels/schema";
 import type { ConnectionStatus, ConnectionSyncStatus } from "@/lib/sales-channels/types";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 type CardChannel = "mercadolivre" | "shopee" | "tiktokshop";
 
@@ -78,7 +79,7 @@ export interface SalesChannelCardProps {
 
 function formatDateTime(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return formatBrasilia(value, "dateTime");
 }
 
 const SYNC_STATUS_LABEL: Record<ConnectionSyncStatus, string> = {

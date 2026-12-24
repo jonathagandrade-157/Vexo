@@ -10,11 +10,12 @@ import { getCashSessionSummary, listPosSales } from "@/features/pos/data";
 import { getMyRegisters, listBranches, listTeamMembers, type PdvRegister } from "@/features/sales-team/sales-team-data";
 import { formatCents, POS_PAYMENT_LABELS } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "PDV de balcão — VEXO" };
 
 function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return formatBrasilia(value, "dateTime");
 }
 
 /**

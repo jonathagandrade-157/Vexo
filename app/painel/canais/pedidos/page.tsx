@@ -22,6 +22,7 @@ import { MERCADO_LIVRE_STATUS_LABELS } from "@/lib/sales-channels/mercadolivre/m
 import { SHOPEE_STATUS_LABELS } from "@/lib/sales-channels/shopee/mapper";
 import { SALES_CHANNELS, VEXO_ORDER_STATUSES, type VexoOrderStatus } from "@/lib/sales-channels/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Pedidos dos canais — VEXO" };
 
@@ -113,7 +114,7 @@ function ConnectionHealth({ connections }: { connections: SalesChannelConnection
             : c.syncStatus === "never"
               ? "Ainda não sincronizado. Os pedidos aparecem depois da primeira sincronização."
               : c.lastSuccessfulSyncAt
-                ? `Sincronizado em ${new Date(c.lastSuccessfulSyncAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.`
+                ? `Sincronizado em ${formatBrasilia(c.lastSuccessfulSyncAt, "dateTime")}.`
                 : "Sincronizando…";
         return (
           <li className={`flex flex-col gap-1 rounded-lg border p-3 font-body text-body-sm sm:flex-row sm:items-center sm:justify-between ${tone}`} key={c.id}>
@@ -283,7 +284,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
                       </Link>
                       {order.externalPackId ? <div className="font-body text-body-sm text-on-surface-variant">Pacote {order.externalPackId}</div> : null}
                     </td>
-                    <td className="p-4 font-body text-body-sm text-on-surface-variant">{new Date(order.orderedAt).toLocaleDateString("pt-BR")}</td>
+                    <td className="p-4 font-body text-body-sm text-on-surface-variant">{formatBrasilia(order.orderedAt, "date")}</td>
                     <td className="max-w-xs p-4 font-body text-body-sm text-on-surface">{itemsSummary(order)}</td>
                     <td className="p-4 font-label text-label-md text-on-surface">{amount(order)}</td>
                     <td className="p-4">
@@ -316,7 +317,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
                 <StockBadge status={order.stockStatus} />
                 <div className="flex items-end justify-between gap-2">
                   <StatusCell order={order} />
-                  <span className="font-body text-body-sm text-on-surface-variant">{new Date(order.orderedAt).toLocaleDateString("pt-BR")}</span>
+                  <span className="font-body text-body-sm text-on-surface-variant">{formatBrasilia(order.orderedAt, "date")}</span>
                 </div>
               </li>
             ))}

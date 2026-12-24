@@ -15,9 +15,10 @@ import {
   type ErpPreview,
   type ErpSettings,
 } from "@/features/erp/erp-schema";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return formatBrasilia(value, "dateTime");
 }
 
 const MODE_LABEL: Record<ErpMode, string> = { native: "VEXO como ERP principal", connected: "ERP conectado" };

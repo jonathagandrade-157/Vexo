@@ -7,16 +7,17 @@ import { getCashFlow, listFinanceTitles } from "@/features/finance/finance-data"
 import { DIRECTION_LABELS, formatCents, SOURCE_LABELS, TITLE_STATUS_LABELS } from "@/features/finance/finance-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Financeiro — VEXO" };
 
 function isoDay(offset: number) {
   const d = new Date(Date.now() + offset * 86_400_000);
-  return d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  return brasiliaDateISO(d);
 }
 
 function br(day: string) {
-  return new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR");
+  return formatBrasilia(day, "date");
 }
 
 /** Financeiro da loja (JON-189): a pagar, a receber, previsão x realizado. A assinatura do VEXO fica em Configurações → Plano. */

@@ -9,6 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getBranchOverview, listTeamMembers } from "@/features/sales-team/sales-team-data";
 import { ROLE_LABELS, validPeriod } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Filiais e caixas — VEXO" };
 
@@ -29,7 +30,7 @@ export default async function FiliaisPage({ searchParams }: { searchParams: Prom
   ]);
   if (!canView) return <PanelEmptyState description="Sua função não vê a visão por filial." icon="lock" title="Sem permissão" />;
   const params = await searchParams;
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const today = brasiliaDateISO();
   const period = validPeriod(params.de, params.ate, today);
   const [overview, team] = await Promise.all([getBranchOverview(supabase, tenant.id, period.from, period.to), canManage ? listTeamMembers(supabase, tenant.id) : Promise.resolve([])]);
   const branches = overview ?? [];

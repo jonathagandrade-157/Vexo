@@ -9,6 +9,7 @@ import { getErpSettings } from "@/features/erp/erp-data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Conector de ERP — VEXO" };
 
@@ -34,7 +35,7 @@ export default async function ErpConnectorPage({ searchParams }: { searchParams:
   const [connection, settings] = await Promise.all([getErpConnection(tenant.id), getErpSettings(tenant.id)]);
   const [{ records, counts }, reconciliation] = connection ? await Promise.all([listErpRecords(tenant.id, filter), getErpReconciliation(tenant.id)]) : [{ records: [], counts: {} as Record<string, number> }, []];
   const callbackBase = `${getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/api/webhooks/erp`;
-  const when = (v: string | null) => (v ? new Date(v).toLocaleString("pt-BR") : "nunca");
+  const when = (v: string | null) => (v ? formatBrasilia(v, "dateTime") : "nunca");
 
   return (
     <div className="mx-auto flex max-w-[1024px] flex-col gap-8">
@@ -135,7 +136,7 @@ export default async function ErpConnectorPage({ searchParams }: { searchParams:
                     <span className="font-body text-body-sm text-on-surface-variant">
                       {r.attempts} tentativa(s)
                       {r.externalId ? ` · id no ERP ${r.externalId}` : ""}
-                      {r.status === "failed" ? ` · próxima ${new Date(r.nextAttemptAt).toLocaleTimeString("pt-BR")}` : ""}
+                      {r.status === "failed" ? ` · próxima ${formatBrasilia(r.nextAttemptAt, "time")}` : ""}
                     </span>
                     {r.errorCode ? (
                       <span className="font-body text-body-sm text-error" data-testid="erp-record-error">

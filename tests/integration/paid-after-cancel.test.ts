@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PAID_AFTER_CANCEL_ORDER_STATUS, PAID_AFTER_CANCEL_PAYMENT_STATUS } from "@/features/orders/paid-after-cancel";
 
 import { asActor, pool, withSuperuser } from "./helpers/db";
-import { buildFixtures, type Fixtures } from "./helpers/fixtures";
+import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
 
 const ADDRESS = { zip: "01310100", street: "Av. Paulista", number: "1000", neighborhood: "Bela Vista", city: "São Paulo", state: "SP" };
 
@@ -65,6 +65,43 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Pagamento recebido em pedid
     return rows[0];
   }
 
+  /**
+   * Pedido com 2 unidades reservadas de um produto (estoque 10 → 8), como o
+   * checkout deixa: o cancelamento pelo caminho real (`update_order_status`)
+   * tem o que devolver.
+   */
+  async function reserveStock(orderId: string, tenantId = fx.tenantA) {
+    return withSuperuser(async (c) => {
+      const slug = `sintetico-${randomUUID()}`;
+      const { rows } = await c.query<{ id: string }>(
+        "insert into public.products (tenant_id, name, slug, price) values ($1, 'Produto Sintético', $2, 60) returning id",
+        [tenantId, slug],
+      );
+      const productId = rows[0]!.id;
+      await c.query("insert into public.product_inventory (tenant_id, product_id, stock_quantity) values ($1, $2, 8)", [tenantId, productId]);
+      await c.query(
+        `insert into public.order_items (tenant_id, order_id, product_id, product_name, product_slug, quantity, unit_price, subtotal, stock_reserved)
+         values ($1, $2, $3, 'Produto Sintético', $4, 2, 60, 120, true)`,
+        [tenantId, orderId, productId, slug],
+      );
+      return productId;
+    });
+  }
+
+  async function stockOf(productId: string) {
+    const { rows } = await withSuperuser((c) =>
+      c.query<{ stock_quantity: number }>("select stock_quantity from public.product_inventory where product_id = $1 and variant_id is null", [productId]),
+    );
+    return rows[0]!.stock_quantity;
+  }
+
+  /** Cancelamento pelo lojista, pelo mesmo caminho do painel (devolve o estoque reservado). */
+  const merchantCancel = (orderId: string) =>
+    asActor({ role: "authenticated", userId: fx.userAOwner }, (c) =>
+      c.query("select update_order_status($1, $2, 'CANCELLED', null)", [fx.tenantA, orderId]),
+      { commit: true },
+    );
+
   async function order(orderId: string) {
     const { rows } = await withSuperuser((c) =>
       c.query<{ status: string; payment_status: string; payments: number }>(
@@ -78,13 +115,15 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Pagamento recebido em pedid
 
   beforeAll(async () => {
     fx = await buildFixtures();
+    // Os casos de estoque criam um produto sintético; a loja A precisa de plano com limite de produtos.
+    await withSuperuser((c) => giveUnlimitedPlan(c, [fx.tenantA]));
   });
 
   afterAll(async () => {
     await pool.end();
   });
 
-  it("cancelado e depois aprovado: aparece para o lojista; pedido, estoque e financeiro não mudam", async () => {
+  it("pagamento recusado, cancelado e depois aprovado: aparece para o lojista; o título já cancelado não é liquidado", async () => {
     const id = await newOrder();
     await apply(id, `mp-${randomUUID()}`, "CANCELLED");
     await cancel(id);
@@ -158,5 +197,32 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Pagamento recebido em pedid
     await apply(id, `mp-${randomUUID()}`, "APPROVED");
     await cancel(id);
     expect(await flaggedFor(fx.userAOwner, fx.tenantA)).toContain(id);
+  });
+
+  // JON-222 rev4b — o que o aviso afirma, provado no banco: estoque e financeiro.
+  it("pago e depois cancelado pelo painel: estoque reservado volta e o título segue liquidado (valor recebido)", async () => {
+    const id = await newOrder();
+    const productId = await reserveStock(id);
+    await apply(id, `mp-${randomUUID()}`, "APPROVED");
+    expect(await finance(id)).toMatchObject({ status: "paid", paid_cents: "12000", settlements: 1 });
+
+    await merchantCancel(id);
+    expect(await order(id)).toMatchObject({ status: "CANCELLED", payment_status: "APPROVED" });
+    expect(await flaggedFor(fx.userAOwner, fx.tenantA)).toContain(id);
+    expect(await stockOf(productId)).toBe(10);
+    expect(await finance(id)).toMatchObject({ status: "paid", paid_cents: "12000", settlements: 1 });
+  });
+
+  it("cancelado pelo painel e aprovado depois: estoque volta no cancelamento e a aprovação liquida o título aberto", async () => {
+    const id = await newOrder();
+    const productId = await reserveStock(id);
+    await merchantCancel(id);
+    expect(await stockOf(productId)).toBe(10);
+    expect(await finance(id)).toMatchObject({ status: "open", paid_cents: "0", settlements: 0 });
+
+    await apply(id, `mp-${randomUUID()}`, "APPROVED");
+    expect(await order(id)).toMatchObject({ status: "CANCELLED", payment_status: "APPROVED" });
+    expect(await stockOf(productId)).toBe(10); // a aprovação não baixa de novo
+    expect(await finance(id)).toMatchObject({ status: "paid", paid_cents: "12000", settlements: 1 });
   });
 });

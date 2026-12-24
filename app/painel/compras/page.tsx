@@ -7,6 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listPurchaseOrders, listSuppliers } from "@/features/purchases/purchase-data";
 import { formatCents, PURCHASE_STATUS_LABELS } from "@/features/purchases/purchase-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Compras — VEXO" };
 
@@ -54,7 +55,7 @@ export default async function ComprasPage() {
                     </span>
                     <span className="font-body text-body-sm text-on-surface-variant">
                       {PURCHASE_STATUS_LABELS[o.status]} · {o.ordered} peça(s){o.pending > 0 && !["closed", "cancelled"].includes(o.status) ? ` · faltam ${o.pending}` : ""}
-                      {o.expectedAt ? ` · previsão ${new Date(`${o.expectedAt}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}
+                      {o.expectedAt ? ` · previsão ${formatBrasilia(o.expectedAt, "date")}` : ""}
                     </span>
                   </span>
                   <span className="font-label text-label-md text-on-surface">{formatCents(o.totalCents)}</span>

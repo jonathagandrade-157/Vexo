@@ -8,6 +8,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getMyRegisters, listBranches, listPickups } from "@/features/sales-team/sales-team-data";
 import { PICKUP_STATUS_LABELS } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Retiradas em outra filial — VEXO" };
 
@@ -75,7 +76,7 @@ export default async function RetiradasPage({ searchParams }: { searchParams: Pr
               ) : null}
               {p.status === "picked_up" ? (
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Retirado {p.pickedUpAt ? `em ${new Date(p.pickedUpAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}` : ""}
+                  Retirado {p.pickedUpAt ? `em ${formatBrasilia(p.pickedUpAt, "dateTime")}` : ""}
                   {p.pickedUpByName ? ` por ${p.pickedUpByName}` : ""}.
                 </p>
               ) : null}

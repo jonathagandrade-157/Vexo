@@ -9,6 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getMyRegisters, listBranches, listQuotes, listTeamMembers } from "@/features/sales-team/sales-team-data";
 import { QUOTE_STATUS_LABELS } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Orçamentos — VEXO" };
 
@@ -88,7 +89,7 @@ export default async function OrcamentosPage({ searchParams }: { searchParams: P
                   </Link>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {q.customerName ?? "Sem cliente"} · {branchName.get(q.branchId) ?? "Filial"} · {QUOTE_STATUS_LABELS[q.status] ?? q.status}
-                    {q.status === "open" ? ` · válido até ${new Date(`${q.validUntil}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}
+                    {q.status === "open" ? ` · válido até ${formatBrasilia(q.validUntil, "date")}` : ""}
                   </p>
                 </div>
                 <span className="font-label text-label-md text-on-surface">{money(q.total)}</span>

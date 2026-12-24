@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { connectMercadoPagoAction, disconnectMercadoPagoAction } from "@/features/payments/actions";
 import { initialPaymentConnectionState } from "@/features/payments/schema";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 function ConnectButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -57,7 +58,7 @@ export function PaymentConnectionCard({
           {connectedAt ? (
             <>
               <dt>Conectado em</dt>
-              <dd className="text-right text-on-surface">{new Date(connectedAt).toLocaleDateString("pt-BR")}</dd>
+              <dd className="text-right text-on-surface">{formatBrasilia(connectedAt, "date")}</dd>
             </>
           ) : null}
         </dl>

@@ -10,6 +10,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getPosSale } from "@/features/pos/data";
 import { formatCents, POS_PAYMENT_LABELS } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Comprovante do PDV — VEXO" };
 
@@ -62,7 +63,7 @@ export default async function PdvReceiptPage({ params }: PageProps) {
           <p className="font-headline text-headline-sm">{tenant.name}</p>
           <p className="font-label text-label-md uppercase tracking-wide">Comprovante não fiscal</p>
           <p className="text-on-surface-variant">Venda de balcão {sale.saleNumber}</p>
-          <p className="text-on-surface-variant">{new Date(sale.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" })}</p>
+          <p className="text-on-surface-variant">{formatBrasilia(sale.createdAt, "dateTimeSeconds")}</p>
           {sale.operatorName ? <p className="text-on-surface-variant">Operador: {sale.operatorName}</p> : null}
         </header>
 

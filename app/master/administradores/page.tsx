@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { countMasters, listPlatformAdmins } from "@/features/master/admins-data";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Administradores — VEXO Master" };
 
@@ -11,7 +12,7 @@ const ROLE_STYLES: Record<string, string> = {
 };
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+  return formatBrasilia(iso, "dateLong");
 }
 
 /**
