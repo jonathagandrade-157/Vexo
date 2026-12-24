@@ -13,6 +13,7 @@ import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts } from "@/features/storefront/catalog";
 import { productBreadcrumb } from "@/features/storefront/product-page";
+import { productStructuredData, serializeJsonLd } from "@/features/storefront/product-structured-data";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
@@ -43,12 +44,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const canonical = `${NEXT_PUBLIC_SITE_URL}/loja/${slug}/produto/${productSlug}`;
   const description = product.description ?? `${product.name} — disponível em ${resolution.tenant.name}.`;
+  // JON-222 visual 3 — foto real no compartilhamento (mesma ordem da galeria; leitura deduplicada por `cache`).
+  const gallery = await getStorefrontProductImages(resolution.tenant.id, product.id);
+  const imagePath = gallery[0]?.path ?? product.main_image;
+  const images = imagePath ? [{ url: getProductImagePublicUrl(imagePath), alt: product.name }] : undefined;
 
   return {
     title: `${product.name} — ${resolution.tenant.name}`,
     description,
     alternates: { canonical },
-    openGraph: { title: product.name, description, url: canonical, type: "website" },
+    openGraph: { title: product.name, description, url: canonical, type: "website", siteName: resolution.tenant.name, images },
+    twitter: { card: images ? "summary_large_image" : "summary", title: product.name, description, images: images?.map((image) => image.url) },
   };
 }
 
@@ -121,9 +127,21 @@ export default async function StorefrontProductPage({ params }: PageProps) {
         ? [{ id: product.id, url: getProductImagePublicUrl(product.main_image) }]
         : [];
   const breadcrumb = productBreadcrumb(tenant.slug, product);
+  const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
+  const structuredData = productStructuredData({
+    url: `${NEXT_PUBLIC_SITE_URL}/loja/${slug}/produto/${productSlug}`,
+    siteUrl: NEXT_PUBLIC_SITE_URL,
+    storeName: tenant.name,
+    product,
+    variants: variantsData.variants,
+    images: galleryImages.map((image) => image.url),
+    breadcrumb,
+  });
 
   return (
     <StorefrontShell cartCount={cart.itemCount} store={store}>
+      {/* JON-222 visual 3 — Product/Offer e BreadcrumbList só com dados reais; JSON escapado para não fechar a tag. */}
+      <script dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} type="application/ld+json" />
       <div className="mx-auto flex max-w-container-max flex-col gap-6 px-margin-mobile py-6 md:gap-8 md:px-margin-desktop md:py-10">
         <nav aria-label="Caminho" data-testid="product-breadcrumb">
           <ol className="flex min-w-0 flex-wrap items-center gap-1 font-body text-body-sm text-on-surface-variant">

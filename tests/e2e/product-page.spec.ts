@@ -189,6 +189,41 @@ test.describe("página do produto", () => {
     }
   });
 
+  test("dados estruturados e imagem de compartilhamento com dados reais e JSON escapado", async ({ page }) => {
+    const tid = await tenantId();
+    const product = await seedBuyerProduct(4);
+    const name = `Caneca </script><b id="injetado">x</b> ${unique()}`;
+    await query("update public.products set name = $2, promotional_price = 99.9 where id = $1", [product.productId, name]);
+    await addPhotos(tid, product.productId, 2);
+    await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
+
+    // O nome com "</script>" não fecha a tag nem injeta HTML.
+    await expect(page.locator("#injetado")).toHaveCount(0);
+    const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).not.toContain("</script>");
+    const [data, crumbs] = JSON.parse(blocks[0]!) as [Record<string, any>, Record<string, any>];
+    expect(data).toMatchObject({
+      "@type": "Product",
+      name,
+      offers: { "@type": "Offer", price: "99.90", priceCurrency: "BRL", availability: "https://schema.org/InStock" },
+    });
+    expect(data.image).toHaveLength(2);
+    expect(data).not.toHaveProperty("aggregateRating");
+    expect(crumbs["@type"]).toBe("BreadcrumbList");
+    expect(crumbs.itemListElement.map((i: { name: string }) => i.name)).toEqual(["Início", name]);
+
+    const ogImage = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+    expect(ogImage).toContain(`/products/${product.productId}/e2e-foto-0.png`);
+    await expect(page).toHaveTitle(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+    // Esgotado: o estoque real chega aos dados estruturados.
+    await query("update public.product_inventory set stock_quantity = 0 where product_id = $1", [product.productId]);
+    await page.reload();
+    const after = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!) as [Record<string, any>];
+    expect(after[0].offers.availability).toBe("https://schema.org/OutOfStock");
+  });
+
   test("sem JavaScript: fotos deslizam, blocos abrem e fecham e o caminho funciona", async ({ browser }) => {
     const tid = await tenantId();
     const product = await seedBuyerProduct(5);
