@@ -36,11 +36,9 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
       </section>
 
       <div className="mx-auto flex max-w-container-max flex-col gap-24 px-margin-mobile py-20 md:px-margin-desktop">
-        <section className="text-center" id="categorias">
-          <h2 className="mb-10 font-label text-label-sm uppercase tracking-[0.3em] text-neutral-400">Categorias</h2>
-          {categories.length === 0 ? (
-            <p className="font-body text-body-sm text-neutral-400">Em breve, categorias por aqui.</p>
-          ) : (
+        {categories.length > 0 ? (
+          <section className="text-center" id="categorias">
+            <h2 className="mb-10 font-label text-label-sm uppercase tracking-[0.3em] text-neutral-400">Categorias</h2>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               {categories.map((category) => (
                 <Link
@@ -52,8 +50,8 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
                 </Link>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        ) : null}
 
         <section className="text-center" id="produtos">
           <h2 className="mb-10 font-label text-label-sm uppercase tracking-[0.3em] text-neutral-400">
@@ -74,7 +72,7 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
 
         {promotions.length > 0 ? (
           <section className="bg-neutral-50 px-6 py-16 text-center" id="promocoes">
-            <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary)]">Oferta exclusiva</p>
+            <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">Oferta exclusiva</p>
             <h2 className="mb-8 font-display text-2xl text-neutral-900">Peças selecionadas com condição especial</h2>
             <div className="mx-auto grid max-w-4xl grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-4">
               {promotions.map((product) => (

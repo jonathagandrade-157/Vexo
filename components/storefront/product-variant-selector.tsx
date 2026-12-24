@@ -94,8 +94,8 @@ export function ProductVariantSelector({
                     aria-pressed={isSelected}
                     className={
                       isSelected
-                        ? "rounded-lg border border-primary bg-primary-container px-4 py-2 font-label text-label-sm text-on-primary-container"
-                        : "rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface transition-colors hover:border-primary/50"
+                        ? "rounded-lg border border-[var(--store-primary)] bg-[var(--store-primary)] px-4 py-2 font-label text-label-sm text-[var(--store-on-primary)]"
+                        : "rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
                     }
                     key={value.id}
                     onClick={() => handleSelect(option.id, value.id)}

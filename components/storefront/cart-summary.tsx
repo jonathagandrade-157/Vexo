@@ -25,7 +25,7 @@ export function CartSummary({
 
       <div className="flex flex-col gap-2">
         <Link
-          className="w-full rounded-lg bg-primary-container px-6 py-3 text-center font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6]"
+          className="w-full rounded-lg bg-[var(--store-primary)] px-6 py-3 text-center font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95"
           href={`/loja/${storeSlug}/checkout`}
         >
           Finalizar compra
@@ -33,7 +33,7 @@ export function CartSummary({
 
         <div className="flex items-center justify-between gap-3">
           <Link
-            className="font-label text-label-sm text-on-surface-variant transition-colors hover:text-primary"
+            className="font-label text-label-sm text-on-surface-variant transition-colors hover:text-[var(--store-primary-text)]"
             href={`/loja/${storeSlug}`}
           >
             Continuar comprando

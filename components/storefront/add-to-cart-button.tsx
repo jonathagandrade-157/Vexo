@@ -13,7 +13,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <button
-      className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={pending}
       type="submit"
     >
@@ -134,7 +134,7 @@ function AddToCartForm({
         <SubmitButton />
       </div>
       {state.status === "success" ? (
-        <p className="font-body text-body-sm text-primary" role="status">
+        <p className="font-body text-body-sm text-[var(--store-primary-text)]" role="status">
           {state.message}
         </p>
       ) : null}

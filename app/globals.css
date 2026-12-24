@@ -168,3 +168,15 @@ body {
     animation: none;
   }
 }
+
+/*
+ * JON-222 ordem visual 1 — na loja pública, botões, menus e textos usam a
+ * fonte de texto (Inter), nunca a monoespaçada de `font-label`. Escopo
+ * só em `[data-storefront]` (atributo do StorefrontShell): painel e Master
+ * continuam como estão. Fora de camada, vence o utilitário `font-label`
+ * sem `!important`, e cobre também os campos compartilhados com o painel
+ * (TextField/SelectField) quando aparecem no checkout.
+ */
+[data-storefront] .font-label {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}

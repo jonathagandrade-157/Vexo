@@ -49,7 +49,7 @@ export function PayNowButton({
     <div className="flex w-full max-w-sm flex-col items-center gap-2" data-testid="pay-now">
       <button
         aria-busy={pending}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
         data-testid="pay-now-button"
         disabled={pending}
         onClick={pay}
@@ -76,12 +76,12 @@ export function PayNowButton({
             <p className="font-body text-body-sm text-on-surface">{state.message}</p>
             <div className="flex flex-wrap justify-center gap-3">
               {whatsappPhone ? (
-                <a className="font-label text-label-md text-primary underline" href={whatsappLink(whatsappPhone)} rel="noopener noreferrer" target="_blank">
+                <a className="font-label text-label-md text-[var(--store-primary-text)] underline" href={whatsappLink(whatsappPhone)} rel="noopener noreferrer" target="_blank">
                   WhatsApp da loja
                 </a>
               ) : null}
               {contactEmail ? (
-                <a className="font-label text-label-md text-primary underline" href={emailLink(contactEmail)}>
+                <a className="font-label text-label-md text-[var(--store-primary-text)] underline" href={emailLink(contactEmail)}>
                   E-mail da loja
                 </a>
               ) : null}

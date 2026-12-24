@@ -73,7 +73,7 @@ function SubmitButton({ disabled, label, submitting }: { disabled: boolean; labe
   const pending = submitting || nativePending;
   return (
     <button
-      className="w-full rounded-lg bg-primary-container px-6 py-3.5 text-center font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+      className="w-full rounded-lg bg-[var(--store-primary)] px-6 py-3.5 text-center font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={disabled || pending}
       type="submit"
     >
@@ -151,14 +151,14 @@ function ShippingSection({
       {result.options.map((option) => (
         <label
           className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors ${
-            selectedId === option.id ? "border-primary/50 bg-primary/10" : "border-outline-variant/40 bg-surface-container-lowest"
+            selectedId === option.id ? "border-[var(--store-primary)]/50 bg-[var(--store-primary)]/10" : "border-outline-variant/40 bg-surface-container-lowest"
           }`}
           key={option.id}
         >
           <span className="flex items-center gap-3">
             <input
               checked={selectedId === option.id}
-              className="h-4 w-4 accent-primary"
+              className="h-4 w-4 accent-[var(--store-primary)]"
               name="shippingOption"
               onChange={() => onSelect(option)}
               type="radio"
@@ -204,7 +204,7 @@ function CopyPixKeyButton({ pixKey }: { pixKey: string }) {
 
   return (
     <button
-      className="flex items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+      className="flex items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-md text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
       onClick={() => {
         navigator.clipboard
           .writeText(pixKey)
@@ -281,7 +281,7 @@ function CashChangeSection({ total, error }: { total: number; error?: string }) 
         <label className="flex items-center gap-2">
           <input
             checked={wantsChange === "no"}
-            className="h-4 w-4 accent-primary"
+            className="h-4 w-4 accent-[var(--store-primary)]"
             onChange={() => setWantsChange("no")}
             type="radio"
           />
@@ -290,7 +290,7 @@ function CashChangeSection({ total, error }: { total: number; error?: string }) 
         <label className="flex items-center gap-2">
           <input
             checked={wantsChange === "yes"}
-            className="h-4 w-4 accent-primary"
+            className="h-4 w-4 accent-[var(--store-primary)]"
             onChange={() => setWantsChange("yes")}
             type="radio"
           />
@@ -347,23 +347,23 @@ function PaymentPreferenceSection({
   return (
     <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
       <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-primary">payments</span>
+        <span className="material-symbols-outlined text-[var(--store-primary-text)]">payments</span>
         Como deseja pagar?
       </h2>
       <div className="flex flex-col gap-2">
         {REQUESTED_PAYMENT_METHODS.map((method) => (
           <label
-            className="flex cursor-pointer items-center gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 transition-colors has-[:checked]:border-primary/50 has-[:checked]:bg-primary/10"
+            className="flex cursor-pointer items-center gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 transition-colors has-[:checked]:border-[var(--store-primary)]/50 has-[:checked]:bg-[var(--store-primary)]/10"
             key={method}
           >
             <input
-              className="h-4 w-4 accent-primary"
+              className="h-4 w-4 accent-[var(--store-primary)]"
               name="paymentPreference"
               onChange={() => setSelected(method)}
               type="radio"
               value={method}
             />
-            <span className="material-symbols-outlined text-[20px] text-primary">{PAYMENT_METHOD_ICON[method]}</span>
+            <span className="material-symbols-outlined text-[20px] text-[var(--store-primary-text)]">{PAYMENT_METHOD_ICON[method]}</span>
             <span className="font-body text-body-sm text-on-surface">{REQUESTED_PAYMENT_METHOD_LABELS[method]}</span>
           </label>
         ))}
@@ -404,14 +404,14 @@ function PathToggle({ selected, onSelect }: { selected: "online" | "whatsapp"; o
       ).map((option) => (
         <button
           className={`flex flex-col items-start gap-1 rounded-xl border px-4 py-3 text-left transition-colors ${
-            selected === option.path ? "border-primary/50 bg-primary/10" : "border-outline-variant/40 bg-surface-container-lowest"
+            selected === option.path ? "border-[var(--store-primary)]/50 bg-[var(--store-primary)]/10" : "border-outline-variant/40 bg-surface-container-lowest"
           }`}
           key={option.path}
           onClick={() => onSelect(option.path)}
           type="button"
         >
           <span className="flex items-center gap-2 font-label text-label-md text-on-surface">
-            <span className="material-symbols-outlined text-[20px] text-primary">{option.icon}</span>
+            <span className="material-symbols-outlined text-[20px] text-[var(--store-primary-text)]">{option.icon}</span>
             {option.title}
           </span>
           <span className="font-body text-body-sm text-on-surface-variant">{option.description}</span>
@@ -595,7 +595,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">person</span>
+            <span className="material-symbols-outlined text-[var(--store-primary-text)]">person</span>
             Identificação
           </h2>
           <div className="flex flex-col gap-4">
@@ -633,7 +633,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">local_shipping</span>
+            <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
             {isPickupSelected ? "Endereço de retirada" : "Endereço de entrega"}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -761,7 +761,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">local_shipping</span>
+            <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
             Entrega
           </h2>
           <ShippingSection onSelect={setSelectedOption} quote={quote} selectedId={selectedOption?.id ?? null} />

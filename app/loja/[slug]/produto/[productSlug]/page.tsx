@@ -14,6 +14,9 @@ import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { getStorefrontProduct, getStorefrontProductImages } from "@/features/storefront/catalog";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
+import { ProductPurchaseInfo } from "@/components/storefront/product-purchase-info";
+import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getPublicEnv } from "@/lib/env";
 
 /** Etapa 9: "Adicionar ao carrinho" depende de `cookies()` (via `getCart`) — a rota deixa de ser elegível a ISR (mesma mudança feita na home do storefront). */
@@ -64,11 +67,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
 
   if (resolution.status === "not_configured") {
     return (
-      <StorefrontShell
-        footer={{ description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null }}
-        storeName={resolution.name}
-        storeSlug={slug}
-      >
+      <StorefrontShell store={unconfiguredStorefrontStore(resolution.name, slug)}>
         <StorefrontEmptyState
           description="O proprietário ainda está configurando esta loja. Volte em breve."
           icon="storefront"
@@ -81,25 +80,11 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   const { tenant } = resolution;
   const [product, cart] = await Promise.all([getStorefrontProduct(tenant.id, productSlug), getCart(tenant.slug)]);
 
-  const shellFooter = {
-    description: tenant.description,
-    instagramHandle: tenant.instagram_handle,
-    whatsappPhone: tenant.whatsapp_phone,
-    contactEmail: tenant.contact_email,
-  };
+  const store = storefrontStoreFromTenant(tenant);
 
   if (!product) {
     return (
-      <StorefrontShell
-        cartCount={cart.itemCount}
-        footer={shellFooter}
-        logoUrl={tenant.logo_url}
-        primaryColor={tenant.primary_color}
-        secondaryColor={tenant.secondary_color}
-        storefrontTemplate={tenant.storefront_template}
-        storeName={tenant.name}
-        storeSlug={tenant.slug}
-      >
+      <StorefrontShell cartCount={cart.itemCount} store={store}>
         <StorefrontEmptyState
           description="Este produto não existe ou não está mais disponível."
           icon="search_off"
@@ -116,9 +101,11 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   // principal) — nunca "some" a imagem que o storefront já mostrava.
   // D20.6 Fase 3.4 — opções/valores/variantes públicas deste produto,
   // buscadas junto (mesma regra: só na página de detalhe, nunca na grade).
-  const [galleryRows, variantsData] = await Promise.all([
+  // JON-222 ordem visual 1 — "Entrega e pagamento" entra no mesmo Promise.all (leituras independentes).
+  const [galleryRows, variantsData, purchaseInfo] = await Promise.all([
     getStorefrontProductImages(tenant.id, product.id),
     getStorefrontProductVariantsData(tenant.id, product.id),
+    getStorefrontPurchaseInfo(tenant),
   ]);
   const galleryImages =
     galleryRows.length > 0
@@ -128,10 +115,10 @@ export default async function StorefrontProductPage({ params }: PageProps) {
         : [];
 
   return (
-    <StorefrontShell cartCount={cart.itemCount} footer={shellFooter} storeName={tenant.name} storeSlug={tenant.slug}>
+    <StorefrontShell cartCount={cart.itemCount} store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <Link
-          className="flex w-fit items-center gap-1 font-label text-label-sm text-on-surface-variant transition-colors hover:text-primary"
+          className="flex w-fit items-center gap-1 font-label text-label-sm text-on-surface-variant transition-colors hover:text-[var(--store-primary-text)]"
           href={`/loja/${tenant.slug}`}
         >
           <span className="material-symbols-outlined text-[18px]">arrow_back</span>
@@ -189,6 +176,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
             ) : (
               <AddToCartButton inStock={product.inStock} productId={product.id} storeSlug={tenant.slug} />
             )}
+            <ProductPurchaseInfo info={purchaseInfo} />
           </div>
         </div>
       </div>

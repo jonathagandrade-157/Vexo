@@ -35,11 +35,9 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
       </section>
 
       <div className="mx-auto flex max-w-container-max flex-col gap-20 px-margin-mobile py-20 md:px-margin-desktop">
-        <section id="categorias">
-          <h2 className="mb-6 font-display text-xl italic text-neutral-900">Explorar Categorias</h2>
-          {categories.length === 0 ? (
-            <p className="font-body text-body-sm text-neutral-500">Em breve, categorias por aqui.</p>
-          ) : (
+        {categories.length > 0 ? (
+          <section id="categorias">
+            <h2 className="mb-6 font-display text-xl italic text-neutral-900">Explorar Categorias</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Link
                 className="flex aspect-[4/3] items-end bg-neutral-100 p-6 transition-opacity hover:opacity-90 md:aspect-auto md:row-span-2"
@@ -63,8 +61,8 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
                 ))}
               </div>
             </div>
-          )}
-        </section>
+          </section>
+        ) : null}
 
         <section id="produtos">
           <div className="mb-6 flex items-center justify-between">

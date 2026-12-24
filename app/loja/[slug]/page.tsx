@@ -9,6 +9,7 @@ import { getStorefrontBanners } from "@/features/storefront/banners";
 import { getStorefrontCategories, getStorefrontProducts } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getStorefrontHomeComponent } from "@/features/storefront/templates/registry";
 import { getPublicEnv } from "@/lib/env";
 
@@ -82,11 +83,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
 
   if (resolution.status === "not_configured") {
     return (
-      <StorefrontShell
-        footer={{ description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null }}
-        storeName={resolution.name}
-        storeSlug={slug}
-      >
+      <StorefrontShell store={unconfiguredStorefrontStore(resolution.name, slug)}>
         <StorefrontEmptyState
           description="O proprietário ainda está configurando esta loja. Volte em breve."
           icon="storefront"
@@ -97,6 +94,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
   }
 
   const { tenant } = resolution;
+  const store = storefrontStoreFromTenant(tenant);
   const [categories, products, promotions, banners, cart] = await Promise.all([
     getStorefrontCategories(tenant.id),
     getStorefrontProducts(tenant.id, categoria, q),
@@ -112,22 +110,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
   const StorefrontHome = getStorefrontHomeComponent(tenant.storefront_template);
 
   return (
-    <StorefrontShell
-      cartCount={cart.itemCount}
-      footer={{
-        description: tenant.description,
-        instagramHandle: tenant.instagram_handle,
-        whatsappPhone: tenant.whatsapp_phone,
-        contactEmail: tenant.contact_email,
-      }}
-      logoUrl={tenant.logo_url}
-      primaryColor={tenant.primary_color}
-      searchQuery={q}
-      secondaryColor={tenant.secondary_color}
-      storefrontTemplate={tenant.storefront_template}
-      storeName={tenant.name}
-      storeSlug={tenant.slug}
-    >
+    <StorefrontShell cartCount={cart.itemCount} searchQuery={q} store={store}>
       {/* Sem produtos/categorias: cada template já mostra seu próprio estado vazio, consistente com a própria cor/tipografia — nunca o StorefrontEmptyState genérico (tokens escuros do app), que quebraria visualmente os 4 templates de fundo claro. */}
       {/* eslint-disable-next-line react-hooks/static-components -- falso positivo: Server Component sem hooks; `StorefrontHome` é sempre uma das 5 referências já existentes no mapa estático de registry.ts, nunca uma definição nova por render. */}
       <StorefrontHome

@@ -61,7 +61,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     bar: "flex-row items-center justify-between gap-4 py-3",
     logo: "font-display text-lg font-bold tracking-tight text-neutral-900",
     nav: "hidden items-center gap-6 md:flex",
-    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary)]",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
     searchWrap: "hidden flex-1 max-w-sm sm:block",
     searchInput:
       "w-full rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/30",
@@ -73,7 +73,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     logo: "font-display text-xl font-semibold uppercase tracking-[0.3em] text-neutral-900",
     nav: "hidden items-center gap-8 md:flex",
     navLink:
-      "font-label text-label-sm uppercase tracking-widest text-neutral-500 transition-colors hover:text-[var(--store-primary)]",
+      "font-label text-label-sm uppercase tracking-widest text-neutral-500 transition-colors hover:text-[var(--store-primary-text)]",
     searchWrap: "hidden",
     searchInput: "hidden",
     icon: "text-neutral-800",
@@ -94,7 +94,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     bar: "flex-row items-center justify-between gap-4 py-4",
     logo: "font-display text-lg italic tracking-tight text-neutral-900",
     nav: "hidden items-center gap-6 md:flex",
-    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary)]",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
     searchWrap: "hidden flex-1 max-w-xs sm:block",
     searchInput:
       "w-full rounded-none border-0 border-b border-neutral-300 bg-transparent py-1.5 pl-1 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
@@ -103,7 +103,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
   fashion: {
     wrapper: "border-b border-white/10 bg-neutral-950",
     bar: "flex-row items-center justify-between gap-4 py-3",
-    logo: "font-display text-lg font-black uppercase tracking-tight text-[var(--store-primary)]",
+    logo: "font-display text-lg font-black uppercase tracking-tight text-[var(--store-primary-text)]",
     nav: "hidden items-center gap-6 md:flex",
     navLink: "font-label text-label-md uppercase tracking-wide text-white/70 transition-colors hover:text-white",
     searchWrap: "hidden flex-1 max-w-sm sm:block",

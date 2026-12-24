@@ -10,7 +10,7 @@ export function StorefrontContact({
   instagramHandle,
   whatsappPhone,
   contactEmail,
-  linkClassName = "text-on-surface-variant hover:text-primary",
+  linkClassName = "text-on-surface-variant hover:text-[var(--store-primary-text)]",
 }: {
   instagramHandle: string | null;
   whatsappPhone: string | null;

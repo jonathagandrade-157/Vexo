@@ -14,7 +14,7 @@ function CopyButton({ value, label, copiedLabel }: { value: string; label: strin
 
   return (
     <button
-      className="flex items-center justify-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+      className="flex items-center justify-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
       onClick={() => {
         if (!navigator.clipboard) return;
         navigator.clipboard
@@ -62,7 +62,7 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
       <h2 className="flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-primary">bolt</span>
+        <span className="material-symbols-outlined text-[var(--store-primary-text)]">bolt</span>
         Pagamento via PIX
       </h2>
 
@@ -98,7 +98,7 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
         </div>
       </div>
 
-      <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3 font-body text-body-sm text-amber-200">
+      <p className="rounded-lg border border-tertiary/40 bg-tertiary-container px-4 py-3 font-body text-body-sm text-on-tertiary-container">
         Após realizar o pagamento, envie o comprovante pelo WhatsApp para a loja confirmar. O pagamento não é aprovado
         automaticamente pela VEXO.
       </p>

@@ -39,7 +39,7 @@ export function ProductGallery({ images, productName }: { images: { id: string; 
               aria-label={`Ver imagem ${index + 1} de ${images.length}`}
               className={
                 index === selectedIndex
-                  ? "relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 border-primary"
+                  ? "relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 border-[var(--store-primary)]"
                   : "relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-outline-variant/30 opacity-70 transition-opacity hover:opacity-100"
               }
               key={image.id}
