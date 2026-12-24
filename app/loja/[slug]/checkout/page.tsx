@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info";
 import { CheckoutForm } from "@/components/storefront/checkout-form";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
@@ -47,7 +48,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   }
 
   const { tenant } = resolution;
-  const [cart, gatewayConnected, storeAddress, categories] = await Promise.all([
+  const [cart, gatewayConnected, storeAddress, categories, shippingConfigured] = await Promise.all([
     getCart(tenant.slug),
     isPaymentGatewayConnected(tenant.id),
     // D3.1: endereço da loja para exibir quando o cliente escolher
@@ -56,6 +57,7 @@ export default async function CheckoutPage({ params }: PageProps) {
     // com `null` é o CheckoutForm).
     getStoreAddress(tenant.id),
     getStorefrontCategories(tenant.id),
+    isStorefrontShippingEnabled(tenant.id),
   ]);
 
   // D14.1 — única fonte de verdade de "o que esta loja oferece agora"
@@ -138,6 +140,7 @@ export default async function CheckoutPage({ params }: PageProps) {
           gatewayConnected={gatewayConnected}
           hasUnavailableItems={cart.items.length !== availableItems.length}
           pixSettings={pixSettings}
+          shippingConfigured={shippingConfigured}
           storeAddress={storeAddress}
           whatsappPhone={tenant.whatsapp_phone}
           items={availableItems.map((item) => ({

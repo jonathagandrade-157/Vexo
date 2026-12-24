@@ -180,3 +180,14 @@ body {
 [data-storefront] .font-label {
   font-family: var(--font-inter), system-ui, sans-serif;
 }
+
+/* JON-222 visual 1 — texto de exemplo dos campos legível na loja pública
+   (4,83:1 no tema claro, 6,06:1 no escuro), bem mais claro que o valor
+   digitado (on-surface), para não parecer campo preenchido. Fora de
+   camada de propósito: vence o `placeholder:text-outline-variant` dos
+   campos compartilhados só dentro da vitrine; painel e Master não mudam. */
+[data-storefront] input::placeholder,
+[data-storefront] textarea::placeholder {
+  color: rgb(var(--color-outline));
+  opacity: 1;
+}

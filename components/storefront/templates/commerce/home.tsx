@@ -58,7 +58,7 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
         </div>
       </section>
 
-      <div className="mx-auto flex max-w-container-max flex-col gap-16 px-margin-mobile pb-20 md:px-margin-desktop">
+      <div className="mx-auto flex max-w-container-max flex-col gap-16 px-margin-mobile pb-20 pt-10 md:px-margin-desktop md:pt-16">
         {categories.length > 0 ? (
           <section id="categorias">
             <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">Compre por Categoria</h2>

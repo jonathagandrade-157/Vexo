@@ -12,6 +12,17 @@ import { buildPurchaseInfo, type PurchaseInfo } from "./purchase-info-logic";
  * (`shipping_settings`, `shipping_methods` ativas) e a mesma checagem de
  * Mercado Pago conectado. Leituras independentes, em paralelo.
  */
+/**
+ * Frete ligado no checkout (`shipping_settings.enabled`), a mesma
+ * condição de `createFlatRateProvider` para responder "disabled". Usado
+ * pelo resumo do checkout para dizer "A combinar com a loja" já antes do
+ * CEP, em vez de prometer frete grátis.
+ */
+export async function isStorefrontShippingEnabled(tenantId: string): Promise<boolean> {
+  const { data } = await createSupabasePublicClient().from("shipping_settings").select("enabled").eq("tenant_id", tenantId).maybeSingle();
+  return Boolean(data?.enabled);
+}
+
 export async function getStorefrontPurchaseInfo(tenant: Pick<PublicTenant, "id" | "checkout_mode" | "whatsapp_phone">): Promise<PurchaseInfo> {
   const supabase = createSupabasePublicClient();
   const [{ data: settings }, { data: methods }, gatewayConnected] = await Promise.all([

@@ -19,6 +19,8 @@ import { REQUESTED_PAYMENT_METHODS, REQUESTED_PAYMENT_METHOD_LABELS, type Reques
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { businessDaysLabel } from "@/lib/br/business-days";
+import { formatPrice } from "@/features/products/format-price";
+import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
 
 const STATE_OPTIONS = BRAZILIAN_STATES.map((uf) => ({ value: uf, label: uf }));
 
@@ -45,6 +47,17 @@ type ShippingQuoteState =
   | { kind: "loading" }
   | { kind: "error" }
   | { kind: "loaded"; result: ShippingQuoteResponse };
+
+function checkoutShippingStatus(shippingConfigured: boolean, quote: ShippingQuoteState, selected: ShippingOption | null): CheckoutShippingStatus {
+  if (!shippingConfigured) return { kind: "not_configured" };
+  if (quote.kind === "idle") return { kind: "no_zip" };
+  if (quote.kind === "loading") return { kind: "calculating" };
+  if (quote.kind === "error") return { kind: "unavailable" };
+  const { result } = quote;
+  if (result.status === "disabled") return { kind: "not_configured" };
+  if (result.status !== "ok" || result.options.length === 0) return { kind: "unavailable" };
+  return selected ? { kind: "chosen", price: selected.price } : { kind: "needs_choice" };
+}
 
 /**
  * D3.2-A — espelha a resposta de `/api/address/cep` (que só repassa
@@ -433,6 +446,7 @@ export function CheckoutForm({
   pixSettings,
   storeAddress,
   whatsappPhone,
+  shippingConfigured,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -444,6 +458,8 @@ export function CheckoutForm({
   storeAddress: StoreAddress | null;
   /** D14.1 — mesmo dado já público no rodapé da loja (link de contato `wa.me`), usado aqui só para decidir, junto com `resolveCheckoutAvailability`, se o fallback WhatsApp existe. */
   whatsappPhone: string | null;
+  /** Frete ligado no checkout (`shipping_settings.enabled`); desligado = "A combinar com a loja" no resumo. */
+  shippingConfigured: boolean;
 }) {
   // D14.1 — o que a loja realmente oferece AGORA, sempre pela mesma
   // função pura da página de checkout (features/checkout/
@@ -570,8 +586,9 @@ export function CheckoutForm({
     quote.kind === "loading" ||
     (quote.kind === "loaded" &&
       (quote.result.status === "unavailable" || (quote.result.status === "ok" && !selectedOption)));
-  const shippingTotal = selectedOption?.price ?? 0;
-  const total = subtotal + shippingTotal;
+  // JON-222 visual 1: o resumo só afirma o frete que se sabe (ver checkout-shipping-summary.ts).
+  const shippingSummary = checkoutShippingSummary(checkoutShippingStatus(shippingConfigured, quote, selectedOption), formatPrice);
+  const total = subtotal + shippingSummary.shippingTotal;
   const submitDisabled = hasUnavailableItems || shippingBlocksSubmit;
 
   return (
@@ -792,7 +809,15 @@ export function CheckoutForm({
       </div>
 
       <div className="flex flex-col gap-4">
-        <OrderSummary discountTotal={0} items={items} shippingTotal={shippingTotal} subtotal={subtotal} total={total} />
+        <OrderSummary
+          discountTotal={0}
+          items={items}
+          shippingText={shippingSummary.shippingText}
+          shippingTotal={shippingSummary.shippingTotal}
+          subtotal={subtotal}
+          total={total}
+          totalLabel={shippingSummary.totalLabel}
+        />
 
         {hasUnavailableItems ? (
           <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error">
