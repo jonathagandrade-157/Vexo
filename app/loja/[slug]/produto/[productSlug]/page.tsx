@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
+import { ProductBuyBox } from "@/components/storefront/product-buy-box";
 import { ProductGallery } from "@/components/storefront/product-gallery";
-import { ProductVariantSelector } from "@/components/storefront/product-variant-selector";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
@@ -12,6 +11,7 @@ import { getCart } from "@/features/cart/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages } from "@/features/storefront/catalog";
+import { productBreadcrumb } from "@/features/storefront/product-page";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
@@ -117,69 +117,62 @@ export default async function StorefrontProductPage({ params }: PageProps) {
       : product.main_image
         ? [{ id: product.id, url: getProductImagePublicUrl(product.main_image) }]
         : [];
+  const breadcrumb = productBreadcrumb(tenant.slug, product);
 
   return (
     <StorefrontShell cartCount={cart.itemCount} store={store}>
-      <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
-        <Link
-          className="flex w-fit items-center gap-1 font-label text-label-sm text-on-surface-variant transition-colors hover:text-[var(--store-primary-text)]"
-          href={`/loja/${tenant.slug}`}
-        >
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-          Voltar para a loja
-        </Link>
-
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-          <ProductGallery images={galleryImages} productName={product.name} />
-
-          <div className="flex flex-col gap-4">
-            {product.category ? (
-              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                {product.category.name}
-              </span>
-            ) : null}
-            <h1 className="font-display text-display-lg-mobile text-on-surface md:text-display-lg">
-              {product.name}
-            </h1>
-            {variantsData.options.length === 0 ? (
-              <div className="flex items-center gap-3">
-                {product.promotional_price !== null ? (
-                  <>
-                    <span className="font-headline text-headline-md text-on-surface">
-                      {formatPrice(product.promotional_price)}
-                    </span>
-                    <span className="font-body text-body-lg text-on-surface-variant line-through">
-                      {formatPrice(product.price)}
-                    </span>
-                  </>
+      <div className="mx-auto flex max-w-container-max flex-col gap-6 px-margin-mobile py-6 md:gap-8 md:px-margin-desktop md:py-10">
+        <nav aria-label="Caminho" data-testid="product-breadcrumb">
+          <ol className="flex min-w-0 flex-wrap items-center gap-1 font-body text-body-sm text-on-surface-variant">
+            {breadcrumb.map((item, index) => (
+              <li className="flex min-w-0 items-center gap-1" key={item.name + index}>
+                {index > 0 ? (
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
+                    chevron_right
+                  </span>
+                ) : null}
+                {item.href ? (
+                  <Link className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-[var(--store-primary-text)] hover:underline" href={item.href}>
+                    {item.name}
+                  </Link>
                 ) : (
-                  <span className="font-headline text-headline-md text-on-surface">
-                    {formatPrice(product.price)}
+                  <span aria-current="page" className="truncate text-on-surface">
+                    {item.name}
                   </span>
                 )}
-              </div>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10">
+          <ProductGallery images={galleryImages} productName={product.name} />
+
+          {/* JON-222 visual 3 — no computador a coluna de compra acompanha a rolagem enquanto a galeria for mais alta. */}
+          <div className="flex min-w-0 flex-col gap-4 md:sticky md:top-24 md:self-start" data-testid="product-purchase-column">
+            {product.category ? (
+              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">{product.category.name}</span>
             ) : null}
+            <h1 className="font-display text-display-lg-mobile text-on-surface md:text-display-lg">{product.name}</h1>
+            <ProductBuyBox
+              options={variantsData.options}
+              product={{ price: product.price, promotional_price: product.promotional_price, inStock: product.inStock }}
+              productId={product.id}
+              productName={product.name}
+              storeSlug={tenant.slug}
+              variants={variantsData.variants}
+            />
             {product.description ? (
-              <p className="font-body text-body-lg text-on-surface-variant">{product.description}</p>
+              <details className="group rounded-xl border border-outline-variant/40" data-testid="product-description" open>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-body text-body-md font-semibold text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
+                  Descrição
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">
+                    expand_more
+                  </span>
+                </summary>
+                <p className="whitespace-pre-line px-4 pb-4 font-body text-body-lg text-on-surface-variant">{product.description}</p>
+              </details>
             ) : null}
-            {/*
-              D20.6 Fase 3.4 — produto sem nenhuma opção cadastrada: mesmo
-              AddToCartButton de sempre (Etapa 9/D20.4), comportamento
-              intocado. Produto com opções: ProductVariantSelector assume o
-              preço (variante resolvida prevalece, D20 §H) + seleção +
-              adicionar ao carrinho, nunca os dois ao mesmo tempo.
-            */}
-            {variantsData.options.length > 0 ? (
-              <ProductVariantSelector
-                options={variantsData.options}
-                product={{ price: product.price, promotional_price: product.promotional_price }}
-                productId={product.id}
-                storeSlug={tenant.slug}
-                variants={variantsData.variants}
-              />
-            ) : (
-              <AddToCartButton inStock={product.inStock} productId={product.id} storeSlug={tenant.slug} />
-            )}
             <ProductPurchaseInfo info={purchaseInfo} />
           </div>
         </div>

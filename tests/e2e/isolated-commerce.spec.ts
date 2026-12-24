@@ -116,8 +116,8 @@ test.describe("comércio com Supabase descartável", () => {
     await expect(page.getByRole("button", { name: "Indisponível", exact: true })).toBeDisabled();
     await page.goto(`/loja/${slug}/produto/variantes`);
     await expect(page.getByRole("button", { name: "Selecione: Cor", exact: true })).toBeDisabled();
-    await page.getByRole("button", { name: "Branco", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Indisponível", exact: true })).toBeDisabled();
+    // JON-222 visual 3: valor esgotado fica riscado e não selecionável.
+    await expect(page.getByRole("button", { name: "Branco (esgotado)", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Azul", exact: true }).click();
     await expect(page.getByRole("button", { name: "Esta combinação não está disponível", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Preto", exact: true }).focus();

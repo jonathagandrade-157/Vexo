@@ -40,6 +40,8 @@ function AddToCartForm({
   variantId,
   disabled = false,
   disabledLabel,
+  formId,
+  onResult,
 }: {
   productId: string;
   storeSlug: string;
@@ -47,7 +49,7 @@ function AddToCartForm({
   inStock?: boolean;
   /**
    * D20.6 Fase 3.4 — variante já resolvida pela seleção do cliente
-   * (ProductVariantSelector). `undefined`/omitido preserva 100% o
+   * (ProductBuyBox). `undefined`/omitido preserva 100% o
    * comportamento de produto simples (Etapa 9/D20.4) — nenhum input
    * `variantId` é renderizado no form, exatamente como antes desta fase.
    * Nunca confiado como está: `addToCartAction` (D20.4) já revalida que a
@@ -62,6 +64,10 @@ function AddToCartForm({
    */
   disabled?: boolean;
   disabledLabel?: string;
+  /** JON-222 visual 3 — id do formulário, para a barra de compra do celular enviar este mesmo formulário (atributo `form`, sem JavaScript). */
+  formId?: string;
+  /** Avisa quem está fora do formulário (a barra de compra) do resultado do envio. */
+  onResult?: (state: { status: string; message?: string }) => void;
 }) {
   const action = addToCartAction.bind(null, storeSlug);
   const [state, formAction] = useActionState(action, initialCartActionState);
@@ -70,7 +76,8 @@ function AddToCartForm({
   const busy = useRef(false);
   useEffect(() => {
     busy.current = false;
-  }, [state]);
+    if (state.status !== "idle") onResult?.(state);
+  }, [state, onResult]);
 
   if (!inStock || disabled) {
     return (
@@ -90,6 +97,7 @@ function AddToCartForm({
     <form
       action={formAction}
       className="flex flex-col gap-3"
+      id={formId}
       onSubmit={(event) => {
         if (busy.current) event.preventDefault();
         busy.current = true;

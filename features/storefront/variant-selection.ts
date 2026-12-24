@@ -2,7 +2,7 @@
  * D20.6 Fase 3.4 — lógica pura (sem I/O, sem React) de resolução da
  * variante selecionada pelo cliente no storefront. Mesmo princípio de
  * features/products/gallery-logic.ts/variant-combinations.ts:
- * `ProductVariantSelector` só orquestra estado/UI em cima destas funções,
+ * `ProductBuyBox` só orquestra estado/UI em cima destas funções,
  * nunca decide "qual variante é essa?"/"pode comprar?" inline — o que
  * torna a regra testável sem DOM (este projeto roda vitest em
  * `environment: "node"`, sem jsdom/@testing-library/react).
@@ -83,4 +83,27 @@ export function resolveAddToCartOutcome(params: {
     return { disabled: false, inStock: false };
   }
   return { disabled: false, inStock: true };
+}
+
+/**
+ * JON-222 ordem visual 3 — valores esgotados dada a seleção atual das OUTRAS
+ * opções: um valor fica esgotado quando existe ao menos uma variante ativa com
+ * ele (compatível com o que já foi escolhido nas outras opções) e nenhuma delas
+ * tem estoque. Combinação que nunca existiu não é "esgotada": continua com a
+ * mensagem de combinação indisponível de `resolveAddToCartOutcome`.
+ */
+export function soldOutValueIds(
+  options: readonly { id: string; values: readonly { id: string }[] }[],
+  variants: readonly SelectableVariant[],
+  selected: Readonly<Record<string, string>>,
+): Set<string> {
+  const soldOut = new Set<string>();
+  for (const option of options) {
+    const others = options.filter((o) => o.id !== option.id && selected[o.id]).map((o) => selected[o.id]!);
+    for (const value of option.values) {
+      const candidates = variants.filter((v) => v.optionValueIds.includes(value.id) && others.every((id) => v.optionValueIds.includes(id)));
+      if (candidates.length > 0 && candidates.every((v) => !v.inStock)) soldOut.add(value.id);
+    }
+  }
+  return soldOut;
 }
