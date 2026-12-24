@@ -44,6 +44,7 @@ async function cartItems(productId: string) {
 }
 
 test.describe("cards da vitrine (JON-222 etapa 7)", () => {
+  test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
   test("estados do card e layout a 360 e 390 px", async ({ page }) => {
     const errors = watchErrors(page);
     const data = await seed();
