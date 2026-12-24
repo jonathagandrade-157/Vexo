@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { ProductGalleryUploader } from "@/components/painel/product-gallery-uploader";
 import { ProductOptionsEditor } from "@/components/painel/product-options-editor";
 import { VariantsTable } from "@/components/painel/variants-table";
+import { VARIANTS_SECTION_ID, variantGap, variantGapCopy } from "@/features/products/variant-coverage";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TextareaField } from "@/components/ui/textarea-field";
@@ -107,6 +108,10 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
   // vazio depois (a edição usa `initialVariants`, sem mudança).
   const [options, setOptions] = useState<ProductOptionWithValues[]>(initialOptions ?? []);
   const [stagedVariants, setStagedVariants] = useState<ProductVariantRow[]>([]);
+  // JON-222 rev4 — lista que a tabela mostra agora (edição e criação), para o aviso de "sem variante ativa".
+  const [currentVariants, setCurrentVariants] = useState<ProductVariantRow[]>(initialVariants ?? []);
+  const gap = product ? variantGap(options.length, currentVariants) : null;
+  const gapCopy = gap ? variantGapCopy(gap, currentVariants.length) : null;
 
   // D20.8 — preço do produto precisa estar disponível em JS (não só no
   // DOM) para semear o preço-padrão de uma variante staged recém-gerada
@@ -299,6 +304,27 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           <p className="font-body text-body-sm text-on-surface-variant">
             Salvando produto — imagens, opções e variantes ainda estão sendo configuradas. Não feche nem saia desta página.
           </p>
+        </div>
+      ) : null}
+
+      {gapCopy ? (
+        <div
+          className="mb-6 flex flex-col gap-2 rounded-lg border-2 border-error/50 bg-error-container p-4 text-on-error-container sm:flex-row sm:items-center sm:justify-between"
+          data-gap={gap ?? undefined}
+          data-testid="product-variant-gap"
+          role="status"
+        >
+          <div className="flex min-w-0 items-start gap-2">
+            <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0">
+              warning
+            </span>
+            <p className="min-w-0 font-body text-body-md">
+              <strong>{gapCopy.label}.</strong> {gapCopy.detail}
+            </p>
+          </div>
+          <a className="shrink-0 rounded-lg border border-current px-4 py-2 text-center font-label text-label-md" href={`#${VARIANTS_SECTION_ID}`}>
+            {gapCopy.action}
+          </a>
         </div>
       ) : null}
 
@@ -626,11 +652,12 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
         />
       </section>
 
-      <section className="mt-6 rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
+      <section className="mt-6 scroll-mt-24 rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6" id={VARIANTS_SECTION_ID}>
         <VariantsTable
           defaultPrice={defaultVariantPrice}
           initialOptions={options}
           initialVariants={initialVariants ?? []}
+          onCurrentVariantsChange={setCurrentVariants}
           onVariantsChange={setStagedVariants}
           productId={product?.id}
           variants={stagedVariants}

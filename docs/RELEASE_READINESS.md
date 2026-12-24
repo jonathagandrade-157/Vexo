@@ -83,6 +83,42 @@ testado é o de `e425cfc`; os commits seguintes mudam só documentação
    lojista de que o produto, embora ativo, não pode ser vendido. Pendente:
    aviso no card/edição do produto ("ative ao menos uma variante").
 
+### Revisão 4 — avisos ao lojista (branch `claude/jon-222-rev4`, fora da candidata)
+
+Resolve no painel as duas pendências acima, **sem migration** e sem mudar
+a decisão atual (o pedido não reabre, o estoque não baixa, o título não é
+liquidado, não há estorno automático):
+
+1. **Pagamento recebido em pedido cancelado.** Regra única em
+   `features/orders/paid-after-cancel.ts`: `status = CANCELLED` e
+   `payment_status = APPROVED` (cobre a aprovação que chega depois do
+   cancelamento e o cancelamento de um pedido já pago). A lista filtrada
+   (`/painel/pedidos?alerta=pago-apos-cancelamento`) e o item no resumo do
+   painel usam a mesma função (`withPaidAfterCancel` em
+   `features/orders/data.ts`). O pedido mostra um aviso no topo que diz o
+   que fazer (conferir e devolver o valor ou combinar com o cliente); a
+   lista mostra a marcação "Pago após cancelar" em texto e ícone. O
+   reembolso confirmado pelo provedor (`REFUNDED`, final) tira o aviso.
+   Limite conhecido: pagamento externo/manual confirmado pelo lojista não
+   tem caminho de estorno no VEXO, então o aviso dele só some com uma
+   decisão do proprietário sobre como registrar a devolução (exigiria
+   gravar algo novo).
+2. **Produto com opções e nenhuma variante ativa.** Regra em
+   `features/products/variant-coverage.ts`, com dois casos: "Sem
+   variantes" (gerar) e "Variantes inativas" (ativar). Aviso no card do
+   catálogo e no topo da edição, com link para a seção `#variacoes`; na
+   edição o aviso acompanha a tabela (some ao ativar, sem recarregar).
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Unitários + integração (banco novo, 156 migrations) | Postgres local | **2797 aprovados**, 17 pulados, 0 falhas (21 novos) |
+| Integração nova (`paid-after-cancel`) | Postgres local, sessão do lojista sob RLS | cancelado → aprovado; notificação repetida; reembolso posterior; isolamento entre lojas; pedido pago normal e cancelado sem pagamento sem aviso; pago e depois cancelado também avisa: **6/6** |
+| E2E focado (aviso de pagamento + variantes) | navegador local, 3 perfis | **6/6**, sem rolagem horizontal em 360 px |
+| E2E completo | navegador local, 3 perfis | **210 aprovados, 0 falhas** (13,0 min) |
+
+Capturas antes/depois: [docs/visual/jon-222-rev4](visual/jon-222-rev4/README.md).
+
 ## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
 
 - Criada a partir de `claude/tiktokshop-channel`. Migration

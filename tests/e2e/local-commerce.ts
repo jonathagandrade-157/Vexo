@@ -135,3 +135,41 @@ export async function lockCheckoutCarts(cartIds: string[]) {
   const pid=Number((await db.query("select pg_backend_pid() as pid")).rows[0].pid);
   return { pid, release: async () => { await db.query("commit"); await db.end(); } };
 }
+
+/**
+ * JON-222 rev4 — pedido cancelado pelo lojista que recebe aprovação depois,
+ * pelo mesmo caminho do webhook (`apply_payment_update`), como em
+ * `tests/integration/payments-late-notification.test.ts`.
+ */
+export async function seedPaidAfterCancelOrder(targetSlug = slug) {
+  const tid = (await query("select id from public.tenants where slug = $1", [targetSlug])).rows[0].id as string;
+  const orderNumber = "PED-CANC-" + unique().toUpperCase();
+  const address = { zip: "01310100", street: "Av. Paulista", number: "1000", neighborhood: "Bela Vista", city: "São Paulo", state: "SP" };
+  const orderId = (await query(
+    `insert into public.orders (tenant_id, order_number, customer_name, customer_email, customer_phone, shipping_address, subtotal, total)
+     values ($1, $2, 'Cliente sintético cancelado', 'cancelado-' || $3 || '@example.test', '11912345678', $4, 120, 120) returning id`,
+    [tid, orderNumber, unique(), address],
+  )).rows[0].id as string;
+  const preference = "pref-e2e-" + unique();
+  await query("select create_payment_for_order($1, $2, 'mercadopago')", [tid, orderId]);
+  await query("select attach_payment_preference($1, $2, $3)", [tid, orderId, preference]);
+  await query("select apply_payment_update($1, $2, 'mercadopago', $3, 'CANCELLED', 'pix', 120)", [tid, orderId, "mp-" + unique()]);
+  await query("update public.orders set status = 'CANCELLED' where id = $1", [orderId]);
+  const paymentId = "mp-" + unique();
+  await query("select apply_payment_update($1, $2, 'mercadopago', $3, 'APPROVED', 'pix', 120)", [tid, orderId, paymentId]);
+  return { tenantId: tid, orderId, orderNumber, paymentId };
+}
+
+/** Produto ativo com opção "Cor" e variantes: nenhuma (`none`) ou todas inativas (`inactive`). */
+export async function seedProductWithoutActiveVariant(kind: "none" | "inactive") {
+  const tid = await tenantId(); const suffix = unique();
+  const name = (kind === "none" ? "Produto sem variantes " : "Produto variantes inativas ") + suffix;
+  const product = (await query("insert into public.products(tenant_id,name,slug,price,status) values($1,$2,$3,120,'active') returning id", [tid, name, "sem-var-" + suffix])).rows[0].id as string;
+  const option = (await query("insert into public.product_options(tenant_id,product_id,name,position) values($1,$2,'Cor',0) returning id", [tid, product])).rows[0].id;
+  const value = (await query("insert into public.product_option_values(tenant_id,product_option_id,value,position) values($1,$2,'Preto',0) returning id", [tid, option])).rows[0].id;
+  if (kind === "inactive") {
+    const variant = (await query("insert into public.product_variants(tenant_id,product_id,sku,price,option_value_ids,is_active) values($1,$2,$3,120,array[$4]::uuid[],false) returning id", [tid, product, "SKU-" + suffix, value])).rows[0].id;
+    await query("insert into public.product_inventory(tenant_id,product_id,variant_id,stock_quantity) values($1,$2,$3,5)", [tid, product, variant]);
+  }
+  return { tenantId: tid, productId: product, name };
+}

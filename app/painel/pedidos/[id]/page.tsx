@@ -10,6 +10,8 @@ import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PaymentStatusBadge } from "@/components/painel/payment-status-badge";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { getOrderPackages } from "@/features/fulfillment/fulfillment-data";
+import { PaidAfterCancelAlert } from "@/components/painel/paid-after-cancel";
+import { isPaidAfterCancel, paidAfterCancelTiming } from "@/features/orders/paid-after-cancel";
 import { FULFILLMENT_STATUS_LABELS, METHOD_LABELS, ORDER_HISTORY_LABELS, PACKAGE_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getCustomerWhatsappLink } from "@/features/orders/customer-whatsapp-link";
@@ -80,16 +82,27 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   const order = await getOrderDetail(tenant.id, id);
   if (!order) notFound();
 
-  let payment: { provider: string; status: string; method: string | null; paid_at: string | null } | null = null;
-  if (canViewPayment && order.payment_channel === "gateway") {
-    const { data } = await supabase
-      .from("payments")
-      .select("provider, status, method, paid_at")
-      .eq("tenant_id", tenant.id)
-      .eq("order_id", id)
-      .maybeSingle();
-    payment = data;
-  }
+  type PaymentRow = { provider: string; status: string; method: string | null; paid_at: string | null };
+  // D3.1 §10: modalidade snapshotada no pedido decide o que mostrar —
+  // nunca reconstruído a partir da configuração atual da loja.
+  const isPickupOrder = order.shipping_provider === "pickup";
+  // JON-222 rev4 (vercel react-best-practices, async-parallel): pagamento,
+  // endereço da loja e pacotes não dependem um do outro; antes eram três
+  // esperas em série.
+  const [payment, storeAddress, shipment] = await Promise.all([
+    canViewPayment && order.payment_channel === "gateway"
+      ? supabase
+          .from("payments")
+          .select("provider, status, method, paid_at")
+          .eq("tenant_id", tenant.id)
+          .eq("order_id", id)
+          .maybeSingle()
+          .then(({ data }) => data as PaymentRow | null)
+      : Promise.resolve(null),
+    isPickupOrder ? getStoreAddress(tenant.id) : Promise.resolve(null),
+    getOrderPackages(tenant.id, id),
+  ]);
+  const paidAfterCancel = isPaidAfterCancel(order);
 
   // Fase D2-B.3 §1 — decisão de produto: interseção orders.update E
   // payments.view, nunca uma OU outra sozinha. O botão só aparece quando
@@ -99,12 +112,6 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   const showConfirmButton = order.payment_channel === "external" && order.payment_status === "EXTERNAL" && canConfirmPayment;
 
   const whatsappLink = getCustomerWhatsappLink(order.order_number, order.customer_name, order.customer_phone);
-
-  // D3.1 §10: modalidade snapshotada no pedido decide o que mostrar —
-  // nunca reconstruído a partir da configuração atual da loja.
-  const isPickupOrder = order.shipping_provider === "pickup";
-  const storeAddress = isPickupOrder ? await getStoreAddress(tenant.id) : null;
-  const shipment = await getOrderPackages(tenant.id, id);
 
   return (
     <div className="mx-auto flex max-w-[960px] flex-col gap-8">
@@ -125,6 +132,14 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
           </div>
         </div>
       </div>
+
+      {paidAfterCancel ? (
+        <PaidAfterCancelAlert
+          amountLabel={formatPrice(order.total)}
+          timing={paidAfterCancelTiming(order.history, payment?.paid_at)}
+          viaGateway={order.payment_channel === "gateway"}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">

@@ -13,6 +13,8 @@ import { SalesSummaryCard } from "@/components/painel/sales-summary-card";
 import { getSalesSummary } from "@/features/painel/sales-summary";
 import { parseSalesPeriod } from "@/features/painel/sales-summary-logic";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { countPaidAfterCancelOrders } from "@/features/orders/data";
+import { PaidAfterCancelDashboardCard } from "@/components/painel/paid-after-cancel";
 
 export const metadata: Metadata = {
   title: "Painel — VEXO",
@@ -55,7 +57,8 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
 
-  const [{ data: trial }, { count: memberCount }, setupChecklist, salesSummary] = await Promise.all([
+  // JON-222 rev4: a contagem de "pago após cancelar" entra no mesmo Promise.all (sem nova espera em série).
+  const [{ data: trial }, { count: memberCount }, setupChecklist, salesSummary, paidAfterCancel] = await Promise.all([
     supabase
       .from("trial_records")
       .select("started_at, ends_at, status")
@@ -68,6 +71,7 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
       .eq("status", "active"),
     resolveStoreSetupChecklist(supabase, tenant.id, isBusinessType(tenant.business_type) ? tenant.business_type : null),
     getSalesSummary(tenant.id, period),
+    countPaidAfterCancelOrders(tenant.id),
   ]);
   const hasSales = Boolean(salesSummary && (salesSummary.totalCount > 0 || salesSummary.lastSaleAt));
 
@@ -102,6 +106,8 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
           Veja o resumo da sua loja.
         </p>
       </div>
+
+      {paidAfterCancel > 0 ? <PaidAfterCancelDashboardCard count={paidAfterCancel} /> : null}
 
       {salesSummary ? (
         <SalesSummaryCard live={<LiveRefresh tenantId={tenant.id} topics={["sales"]} />} summary={salesSummary} />

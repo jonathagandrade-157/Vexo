@@ -8,6 +8,7 @@ import {
   type PaymentChannel,
   type RequestedPaymentMethod,
 } from "./schema";
+import { PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_ORDER_STATUS, PAID_AFTER_CANCEL_PAYMENT_STATUS } from "./paid-after-cancel";
 
 const PAGE_SIZE = 20;
 
@@ -59,7 +60,39 @@ export interface ListOrdersOptions {
   origin?: string;
   payment?: string;
   period?: string;
+  /** `pago-apos-cancelamento`: só pedidos cancelados com pagamento aprovado (JON-222 rev4). */
+  alert?: string;
   page?: number;
+}
+
+/**
+ * JON-222 rev4 — a mesma condição para o filtro da lista e para o card do
+ * painel: pedido cancelado com pagamento aprovado. Genérico para servir
+ * às duas consultas (lista com `range` e contagem com `head`).
+ */
+export interface EqFilterable {
+  eq(column: string, value: string): EqFilterable;
+}
+
+export function withPaidAfterCancel<Q>(query: Q): Q {
+  // Tipo mínimo: os tipos do PostgREST estouram a inferência (TS2589) num helper genérico.
+  const filtered = (query as unknown as EqFilterable)
+    .eq("status", PAID_AFTER_CANCEL_ORDER_STATUS)
+    .eq("payment_status", PAID_AFTER_CANCEL_PAYMENT_STATUS);
+  return filtered as unknown as Q;
+}
+
+/**
+ * Quantos pedidos da loja estão cancelados com pagamento aprovado. A RLS de
+ * `orders` (orders.view) vale aqui: quem não vê pedidos recebe 0 e o card
+ * não aparece. Erro de leitura também vira 0 (o card some, a lista segue
+ * sendo a fonte).
+ */
+export async function countPaidAfterCancelOrders(tenantId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const base = supabase.from("orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId);
+  const { count, error } = await withPaidAfterCancel(base);
+  return error ? 0 : (count ?? 0);
 }
 
 const PERIOD_TO_DAYS: Record<string, number> = { today: 0, "7d": 7, "30d": 30 };
@@ -115,6 +148,8 @@ export async function listOrders(tenantId: string, opts: ListOrdersOptions): Pro
   }
 
   query = applyPaymentFilter(query, opts.payment);
+
+  if (opts.alert === PAID_AFTER_CANCEL_ALERT) query = withPaidAfterCancel(query);
 
   const periodDays = opts.period ? PERIOD_TO_DAYS[opts.period] : undefined;
   if (periodDays !== undefined) {

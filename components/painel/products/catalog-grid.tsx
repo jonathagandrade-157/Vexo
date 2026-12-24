@@ -20,6 +20,7 @@ import {
 import { deleteProductAction, setProductsStatusAction } from "@/features/products/actions";
 import { describeBatchResult, type BatchItemResult, type ChannelCardState } from "@/features/products/catalog-cards-logic";
 import type { CatalogCard } from "@/features/products/catalog-cards";
+import { variantGapCopy, variantsHref, type VariantGap } from "@/features/products/variant-coverage";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 
@@ -285,6 +286,8 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                     </div>
                   </dl>
 
+                  {card.variantGap ? <VariantGapNotice count={card.variantCount} gap={card.variantGap} productId={card.id} /> : null}
+
                   {card.channels.length > 0 ? (
                     <ul aria-label="Canais de venda" className="flex flex-col gap-1" data-testid="catalog-card-channels">
                       {card.channels.map((ch) => (
@@ -335,6 +338,29 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
         />
       </div>
     </RouterProvider>
+  );
+}
+
+/** JON-222 rev4 — opções sem variante ativa: na loja aparece como Esgotado. Texto + ícone + link, não só cor. */
+function VariantGapNotice({ gap, count, productId }: { gap: VariantGap; count: number; productId: string }) {
+  const copy = variantGapCopy(gap, count);
+  return (
+    <div
+      className="flex flex-col gap-1 rounded-lg border border-error/40 bg-error-container p-2 text-on-error-container"
+      data-gap={gap}
+      data-testid="catalog-card-variant-gap"
+    >
+      <p className="flex items-center gap-1 font-label text-label-md">
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+          warning
+        </span>
+        {copy.label}
+      </p>
+      <p className="font-body text-body-sm">{copy.detail}</p>
+      <Link className={`min-h-11 w-fit content-center font-label text-label-md underline ${FOCUS_RING}`} href={variantsHref(productId)}>
+        {copy.action}
+      </Link>
+    </div>
   );
 }
 

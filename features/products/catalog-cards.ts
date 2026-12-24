@@ -5,6 +5,7 @@ import type { ConnectionStatus, SalesChannel } from "@/lib/sales-channels/types"
 
 import { fetchActiveReservations, type ReservationsClient } from "./catalog-reservations";
 import { channelStatusFor, primaryActionFor, type ChannelCardStatus, type ChannelConnectionInfo, type ChannelLinkRow, type PrimaryAction } from "./catalog-cards-logic";
+import { variantGap, type VariantGap } from "./variant-coverage";
 
 const RECONCILIATION_LIMIT = 200;
 
@@ -27,6 +28,9 @@ export interface CatalogCard {
   inventoryHref: string | null;
   channels: ChannelCardStatus[];
   primary: PrimaryAction;
+  /** JON-222 rev4: tem opções e nenhuma variante ativa (na loja aparece como Esgotado). */
+  variantGap: VariantGap | null;
+  variantCount: number;
 }
 
 interface ProductRow {
@@ -39,7 +43,8 @@ interface ProductRow {
   main_image: string | null;
   category: { name: string } | { name: string }[] | null;
   product_inventory: Array<{ id: string; variant_id: string | null; stock_quantity: number; low_stock_threshold: number | null }> | null;
-  product_variants: Array<{ sku: string | null }> | null;
+  product_variants: Array<{ sku: string | null; is_active: boolean }> | null;
+  product_options: Array<{ id: string }> | null;
 }
 
 async function loadChannels(tenantId: string): Promise<ChannelConnectionInfo[]> {
@@ -81,7 +86,7 @@ export async function listCatalogCards(tenantId: string): Promise<CatalogCard[]>
     supabase
       .from("products")
       .select(
-        "id, name, sku, price, promotional_price, status, main_image, category:categories(name), product_inventory(id, variant_id, stock_quantity, low_stock_threshold), product_variants(sku)",
+        "id, name, sku, price, promotional_price, status, main_image, category:categories(name), product_inventory(id, variant_id, stock_quantity, low_stock_threshold), product_variants(sku, is_active), product_options(id)",
       )
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false }),
@@ -129,6 +134,11 @@ export async function listCatalogCards(tenantId: string): Promise<CatalogCard[]>
       inventoryHref: first ? `/painel/estoque/item?produto=${p.id}${first.variant_id ? `&variacao=${first.variant_id}` : ""}` : null,
       channels: statuses,
       primary: primaryActionFor(statuses),
+      variantGap: variantGap(
+        (p.product_options ?? []).length,
+        (p.product_variants ?? []).map((v) => ({ isActive: v.is_active })),
+      ),
+      variantCount: (p.product_variants ?? []).length,
     };
   });
 }

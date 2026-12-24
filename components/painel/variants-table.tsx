@@ -49,6 +49,7 @@ export function VariantsTable({
   initialVariants,
   variants: stagedVariantsProp,
   onVariantsChange,
+  onCurrentVariantsChange,
   defaultPrice,
 }: {
   productId?: string;
@@ -57,6 +58,8 @@ export function VariantsTable({
   /** D20.8 — obrigatório junto com onVariantsChange quando productId é undefined. */
   variants?: ProductVariantRow[];
   onVariantsChange?: (variants: ProductVariantRow[]) => void;
+  /** JON-222 rev4 — avisa a lista atual nos dois modos (o formulário mostra "sem variante ativa" em sincronia com a tabela). */
+  onCurrentVariantsChange?: (variants: ProductVariantRow[]) => void;
   defaultPrice?: number;
 }) {
   const isStaged = !productId;
@@ -74,6 +77,7 @@ export function VariantsTable({
     } else {
       setInternalVariants(next);
     }
+    onCurrentVariantsChange?.(next);
   }
 
   /**
