@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { connectMelhorEnvioAction, disconnectMelhorEnvioAction } from "@/features/shipping-connections/actions";
 import { initialShippingConnectionState } from "@/features/shipping-connections/schema";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 function ConnectButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -60,7 +61,7 @@ export function ShippingConnectionCard({
           {connectedAt ? (
             <>
               <dt>Conectado em</dt>
-              <dd className="text-right text-on-surface">{new Date(connectedAt).toLocaleDateString("pt-BR")}</dd>
+              <dd className="text-right text-on-surface">{formatBrasilia(connectedAt, "date")}</dd>
             </>
           ) : null}
         </dl>

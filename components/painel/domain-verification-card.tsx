@@ -16,6 +16,7 @@ import {
   resolveVerificationMessage,
   resolveVerificationUiState,
 } from "@/features/settings/domain-verification-messages";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 const STATUS_LABELS: Record<TenantDomainRow["status"], string> = {
   pending: "Pendente",
@@ -141,7 +142,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
       <p className="font-body text-body-sm text-on-surface-variant">{message}</p>
 
       {status === "active" && domain.verifiedAt ? (
-        <p className="font-body text-body-sm text-on-surface-variant">Verificado em {new Date(domain.verifiedAt).toLocaleDateString("pt-BR")}</p>
+        <p className="font-body text-body-sm text-on-surface-variant">Verificado em {formatBrasilia(domain.verifiedAt, "date")}</p>
       ) : null}
 
       {status === "active" ? (

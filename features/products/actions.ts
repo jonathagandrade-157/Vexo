@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
+import { erpAuthorityMessage } from "@/features/erp/erp-schema";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils/slugify";
@@ -62,6 +63,7 @@ function parseProductForm(formData: FormData) {
     price: formData.get("price"),
     promotionalPrice: formData.get("promotionalPrice"),
     sku: formData.get("sku"),
+    barcode: formData.get("barcode"),
     categoryId: formData.get("categoryId"),
     weight: formData.get("weight"),
     height: formData.get("height"),
@@ -119,6 +121,7 @@ export async function createProductAction(
       price: parsed.data.price,
       promotional_price: parsed.data.promotionalPrice ?? null,
       sku: parsed.data.sku ?? null,
+      barcode: parsed.data.barcode ?? null,
       weight: parsed.data.weight ?? null,
       height: parsed.data.height ?? null,
       width: parsed.data.width ?? null,
@@ -128,6 +131,8 @@ export async function createProductAction(
     .single();
 
   if (error) {
+    const erpBlocked = erpAuthorityMessage(error.message);
+    if (erpBlocked) return { status: "error", message: erpBlocked };
     // Etapa 16 §7/§9: VX011/VX010 vêm do trigger de enforcement de limite
     // (migration 20260817220065) — verificado no servidor, atômico sob
     // concorrência, nunca confiado só na UI.
@@ -139,6 +144,13 @@ export async function createProductAction(
     }
     if (error.code === "VX010") {
       return { status: "error", message: "Não foi possível verificar o limite do seu plano. Tente novamente ou contate o suporte." };
+    }
+    if (error.code === "23505" && error.message?.includes("products_tenant_barcode_unique")) {
+      return {
+        status: "error",
+        fieldErrors: { barcode: "Já existe um produto com esse código de barras nesta loja." },
+        message: "Verifique os campos destacados.",
+      };
     }
     if (error.code === "23505") {
       return {
@@ -198,6 +210,7 @@ export async function updateProductAction(
         price: parsed.data.price,
         promotional_price: parsed.data.promotionalPrice ?? null,
         sku: parsed.data.sku ?? null,
+        barcode: parsed.data.barcode ?? null,
         weight: parsed.data.weight ?? null,
         height: parsed.data.height ?? null,
         width: parsed.data.width ?? null,
@@ -209,6 +222,15 @@ export async function updateProductAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
+    const erpBlocked = erpAuthorityMessage(error.message);
+    if (erpBlocked) return { status: "error", message: erpBlocked };
+    if (error.code === "23505" && error.message?.includes("products_tenant_barcode_unique")) {
+      return {
+        status: "error",
+        fieldErrors: { barcode: "Já existe um produto com esse código de barras nesta loja." },
+        message: "Verifique os campos destacados.",
+      };
+    }
     if (error.code === "23505") {
       return {
         status: "error",
@@ -271,7 +293,7 @@ export async function toggleProductStatusAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
-    return { status: "error", message: "Não foi possível atualizar o status. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível atualizar o status. Tente novamente." };
   }
   if (!count) {
     return { status: "error", message: "Produto não encontrado." };
@@ -279,6 +301,48 @@ export async function toggleProductStatusAction(
 
   revalidatePath("/painel/produtos");
   return { status: "success" };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type BatchStatusResult =
+  | { ok: true; results: Array<{ id: string; name: string; ok: boolean; message?: string }> }
+  | { ok: false; error: string };
+
+/**
+ * JON-222 etapa 6 — ativar/desativar vários produtos do catálogo de uma vez.
+ * A permissão é conferida uma vez; cada produto é gravado sozinho, para que
+ * a falha de um (ERP com autoridade, produto removido) não desfaça os outros
+ * e volte com o motivo para o lojista tentar de novo só o que falhou.
+ */
+export async function setProductsStatusAction(productIds: string[], nextStatus: "active" | "inactive"): Promise<BatchStatusResult> {
+  if (nextStatus !== "active" && nextStatus !== "inactive") return { ok: false, error: "Ação inválida." };
+  const ids = [...new Set(Array.isArray(productIds) ? productIds : [])].filter((id) => typeof id === "string" && UUID_RE.test(id));
+  if (ids.length === 0) return { ok: false, error: "Selecione ao menos um produto." };
+  if (ids.length > 100) return { ok: false, error: "Selecione no máximo 100 produtos por vez." };
+
+  const resolved = await resolveTenantAndPermission("products.update");
+  if ("error" in resolved) return { ok: false, error: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: found } = await supabase.from("products").select("id, name").eq("tenant_id", resolved.tenantId).in("id", ids);
+  const names = new Map(((found ?? []) as Array<{ id: string; name: string }>).map((p) => [p.id, p.name]));
+
+  const results: Array<{ id: string; name: string; ok: boolean; message?: string }> = [];
+  for (const id of ids) {
+    const name = names.get(id) ?? "Produto removido";
+    const { error, count } = await supabase
+      .from("products")
+      .update({ status: nextStatus }, { count: "exact" })
+      .eq("id", id)
+      .eq("tenant_id", resolved.tenantId);
+    if (error) results.push({ id, name, ok: false, message: erpAuthorityMessage(error.message) ?? "não foi possível atualizar" });
+    else if (!count) results.push({ id, name, ok: false, message: "produto não encontrado" });
+    else results.push({ id, name, ok: true });
+  }
+
+  revalidatePath("/painel/produtos");
+  return { ok: true, results };
 }
 
 /**
@@ -397,8 +461,9 @@ export async function prepareProductImageUploadAction(
  * em qualquer storage.objects.
  *
  * Confirma a existência real do objeto no Storage (client de sessão —
- * SELECT em product-media é público por design, migration
- * 20260817220028) antes de persistir a referência: se o upload direto
+ * desde a migration 20261214120000, SELECT em product-media vale só para
+ * a equipe da loja com permissão de produto, na pasta da própria loja;
+ * as imagens seguem públicas pela URL) antes de persistir a referência: se o upload direto
  * falhou ou foi interrompido no meio, o produto nunca passa a apontar
  * para um arquivo que não existe. Mesma ordem de segurança de sempre:
  * arquivo novo já confirmado no Storage → só então products.main_image

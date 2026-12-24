@@ -21,11 +21,14 @@ import {
   type OrderStatus,
 } from "@/features/orders/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { PaidAfterCancelBadge } from "@/components/painel/paid-after-cancel";
+import { isPaidAfterCancel, PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_FILTER_LABEL } from "@/features/orders/paid-after-cancel";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Pedidos — VEXO" };
 
 interface PageProps {
-  searchParams: Promise<{ q?: string; status?: string; origin?: string; payment?: string; period?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; origin?: string; payment?: string; period?: string; alerta?: string; page?: string }>;
 }
 
 interface HrefParams {
@@ -34,6 +37,7 @@ interface HrefParams {
   origin?: string;
   payment?: string;
   period?: string;
+  alerta?: string;
   page?: number;
 }
 
@@ -44,6 +48,7 @@ function buildHref(base: HrefParams): string {
   if (base.origin) params.set("origin", base.origin);
   if (base.payment) params.set("payment", base.payment);
   if (base.period) params.set("period", base.period);
+  if (base.alerta) params.set("alerta", base.alerta);
   if (base.page && base.page > 1) params.set("page", String(base.page));
   const qs = params.toString();
   return qs ? `/painel/pedidos?${qs}` : "/painel/pedidos";
@@ -71,7 +76,7 @@ function cashChangeSummary(total: number, cashChangeFor: number): string {
 
 /** Substitui o ComingSoon (Etapa 5) por dados reais — `/painel/pedidos` (Etapa 13), estendido na Fase D2-B.3 com origem/pagamento/filtros. */
 export default async function PedidosPage({ searchParams }: PageProps) {
-  const { q, status: statusParam, origin: originParam, payment: paymentParam, period: periodParam, page: pageParam } =
+  const { q, status: statusParam, origin: originParam, payment: paymentParam, period: periodParam, alerta: alertParam, page: pageParam } =
     await searchParams;
   const supabase = await createSupabaseServerClient();
 
@@ -98,6 +103,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
   const validPayment =
     paymentParam && (ORDER_PAYMENT_FILTERS as readonly string[]).includes(paymentParam) ? paymentParam : undefined;
   const validPeriod = periodParam && (ORDER_PERIOD_FILTERS as readonly string[]).includes(periodParam) ? periodParam : undefined;
+  const validAlert = alertParam === PAID_AFTER_CANCEL_ALERT ? PAID_AFTER_CANCEL_ALERT : undefined;
 
   const { orders, total, pageCount } = await listOrders(tenant.id, {
     search: q,
@@ -105,10 +111,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
     origin: validOrigin,
     payment: validPayment,
     period: validPeriod,
+    alert: validAlert,
     page: Number.isFinite(page) && page > 0 ? page : 1,
   });
 
-  const hasFilters = Boolean(q || statusParam || validOrigin || validPayment || validPeriod);
+  const hasFilters = Boolean(q || statusParam || validOrigin || validPayment || validPeriod || validAlert);
   const activeTabKey = STATUS_TABS.find((t) => t.status === statusParam)?.key ?? (statusParam ? undefined : "all");
 
   return (
@@ -129,7 +136,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 ? "bg-primary-container text-on-primary-container"
                 : "border border-outline-variant/50 text-on-surface-variant hover:border-primary/50"
             }`}
-            href={buildHref({ q, status: tab.status, origin: validOrigin, payment: validPayment, period: validPeriod })}
+            href={buildHref({ q, status: tab.status, origin: validOrigin, payment: validPayment, period: validPeriod, alerta: validAlert })}
             key={tab.key}
           >
             {tab.label}
@@ -227,6 +234,17 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               ))}
             </select>
           </div>
+          <label className="flex items-center gap-2 font-body text-body-sm text-on-surface sm:pb-2.5" htmlFor="alerta">
+            <input
+              className="h-4 w-4 accent-[rgb(var(--color-error))]"
+              defaultChecked={Boolean(validAlert)}
+              id="alerta"
+              name="alerta"
+              type="checkbox"
+              value={PAID_AFTER_CANCEL_ALERT}
+            />
+            {PAID_AFTER_CANCEL_FILTER_LABEL}
+          </label>
           <div className="flex gap-3">
             <button
               className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90"
@@ -245,6 +263,16 @@ export default async function PedidosPage({ searchParams }: PageProps) {
           </div>
         </div>
       </form>
+
+      {validAlert ? (
+        <p className="rounded-lg border border-error/40 bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container" role="status">
+          Mostrando só pedidos cancelados com pagamento recebido. Em cada um, confira o pagamento e devolva o valor ao cliente ou
+          combine com ele.{" "}
+          <Link className="font-semibold underline" href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod })}>
+            Mostrar todos
+          </Link>
+        </p>
+      ) : null}
 
       {orders.length === 0 ? (
         <PanelEmptyState
@@ -289,11 +317,14 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                       ) : null}
                     </td>
                     <td className="p-4 font-body text-body-sm text-on-surface-variant">
-                      {new Date(order.created_at).toLocaleDateString("pt-BR")}
+                      {formatBrasilia(order.created_at, "date")}
                     </td>
                     <td className="p-4 font-label text-label-md text-on-surface">{formatPrice(order.total)}</td>
                     <td className="p-4">
-                      <OrderStatusBadge status={order.status} />
+                      <div className="flex flex-col items-start gap-1">
+                        <OrderStatusBadge status={order.status} />
+                        {isPaidAfterCancel(order) ? <PaidAfterCancelBadge /> : null}
+                      </div>
                     </td>
                     <td className="p-4 text-right">
                       <Link
@@ -322,6 +353,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                   <OrderStatusBadge status={order.status} />
                 </div>
                 <div className="font-body text-body-sm text-on-surface-variant">{order.customer_name}</div>
+                {isPaidAfterCancel(order) ? (
+                  <div>
+                    <PaidAfterCancelBadge />
+                  </div>
+                ) : null}
                 <div className="flex flex-wrap items-center gap-2">
                   <OrderOriginBadge source={order.order_source} />
                   <span className="font-body text-body-sm text-on-surface-variant">{getPaymentMethodLabel(order)}</span>
@@ -333,7 +369,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 ) : null}
                 <div className="flex items-center justify-between">
                   <span className="font-body text-body-sm text-on-surface-variant">
-                    {new Date(order.created_at).toLocaleDateString("pt-BR")}
+                    {formatBrasilia(order.created_at, "date")}
                   </span>
                   <span className="font-label text-label-md text-on-surface">{formatPrice(order.total)}</span>
                 </div>
@@ -348,7 +384,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 className={`rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface-variant transition-colors ${
                   page <= 1 ? "pointer-events-none opacity-40" : "hover:border-primary/50"
                 }`}
-                href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod, page: page - 1 })}
+                href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod, alerta: validAlert, page: page - 1 })}
               >
                 ← Anterior
               </Link>
@@ -360,7 +396,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 className={`rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface-variant transition-colors ${
                   page >= pageCount ? "pointer-events-none opacity-40" : "hover:border-primary/50"
                 }`}
-                href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod, page: page + 1 })}
+                href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod, alerta: validAlert, page: page + 1 })}
               >
                 Próxima →
               </Link>

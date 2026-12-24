@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           node tests/e2e/configure-local-auth.mjs
           if ! supabase start \
-            --exclude studio,realtime,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor \
+            --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor \
             >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
             echo "The isolated Supabase stack failed to start. Output was withheld because the CLI includes local API keys."
             exit 1

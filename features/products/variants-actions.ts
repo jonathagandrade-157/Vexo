@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
+import { erpAuthorityMessage } from "@/features/erp/erp-schema";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { computeGallerySortOrder, isValidGalleryReorder } from "./gallery-logic";
@@ -93,7 +94,7 @@ export async function createProductOptionAction(productId: string, name: string)
     if (error.code === "23505") {
       return { status: "error", message: "Já existe uma opção com esse nome neste produto." };
     }
-    return { status: "error", message: "Não foi possível criar a opção. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível criar a opção. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${parsed.data.productId}/editar`);
@@ -125,7 +126,7 @@ export async function updateProductOptionAction(optionId: string, name: string):
     if (error.code === "23505") {
       return { status: "error", message: "Já existe uma opção com esse nome neste produto." };
     }
-    return { status: "error", message: "Não foi possível salvar a opção. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível salvar a opção. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${option.productId}/editar`);
@@ -160,7 +161,7 @@ export async function deleteProductOptionAction(optionId: string): Promise<Produ
         message: "Não é possível excluir: esta opção está em uso por uma ou mais variantes do produto.",
       };
     }
-    return { status: "error", message: "Não foi possível excluir a opção. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível excluir a opção. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${option.productId}/editar`);
@@ -246,7 +247,7 @@ export async function createProductOptionValueAction(
     if (error.code === "23505") {
       return { status: "error", message: "Já existe um valor igual a esse nesta opção." };
     }
-    return { status: "error", message: "Não foi possível criar o valor. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível criar o valor. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${option.productId}/editar`);
@@ -281,7 +282,7 @@ export async function updateProductOptionValueAction(
     if (error.code === "23505") {
       return { status: "error", message: "Já existe um valor igual a esse nesta opção." };
     }
-    return { status: "error", message: "Não foi possível salvar o valor. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível salvar o valor. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${optionValue.productId}/editar`);
@@ -316,7 +317,7 @@ export async function deleteProductOptionValueAction(valueId: string): Promise<P
         message: "Não é possível excluir: este valor está em uso por uma ou mais variantes do produto.",
       };
     }
-    return { status: "error", message: "Não foi possível excluir o valor. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível excluir o valor. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${optionValue.productId}/editar`);
@@ -449,7 +450,7 @@ export async function generateProductVariantsAction(productId: string): Promise<
         skippedExistingCount += 1;
         continue;
       }
-      return { status: "error", message: "Não foi possível gerar todas as combinações. Tente novamente." };
+      return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível gerar todas as combinações. Tente novamente." };
     }
     createdCount += 1;
   }
@@ -475,14 +476,14 @@ export async function generateProductVariantsAction(productId: string): Promise<
  */
 export async function updateProductVariantAction(
   variantId: string,
-  input: { sku?: string; price: number; promotionalPrice?: number },
+  input: { sku?: string; barcode?: string; price: number; promotionalPrice?: number },
 ): Promise<ProductVariantActionState> {
   const parsed = updateProductVariantSchema.safeParse({ variantId, ...input });
   if (!parsed.success) {
     const fieldErrors: ProductVariantActionState["fieldErrors"] = {};
     for (const issue of parsed.error.issues) {
       const key = issue.path[0];
-      if (key === "sku" || key === "price" || key === "promotionalPrice") fieldErrors[key] ??= issue.message;
+      if (key === "sku" || key === "barcode" || key === "price" || key === "promotionalPrice") fieldErrors[key] ??= issue.message;
     }
     return { status: "error", fieldErrors, message: "Verifique os campos destacados." };
   }
@@ -499,6 +500,7 @@ export async function updateProductVariantAction(
     .from("product_variants")
     .update({
       sku: parsed.data.sku ?? null,
+      ...(parsed.data.barcode !== undefined ? { barcode: parsed.data.barcode || null } : {}),
       price: parsed.data.price,
       promotional_price: parsed.data.promotionalPrice ?? null,
     })
@@ -506,6 +508,13 @@ export async function updateProductVariantAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
+    if (error.code === "23505" && error.message?.includes("product_variants_tenant_barcode_unique")) {
+      return {
+        status: "error",
+        fieldErrors: { barcode: "Já existe uma variante com esse código de barras nesta loja." },
+        message: "Verifique os campos destacados.",
+      };
+    }
     if (error.code === "23505") {
       return {
         status: "error",
@@ -513,7 +522,7 @@ export async function updateProductVariantAction(
         message: "Verifique os campos destacados.",
       };
     }
-    return { status: "error", message: "Não foi possível salvar a variante. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível salvar a variante. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${variant.productId}/editar`);
@@ -552,7 +561,7 @@ export async function toggleProductVariantStatusAction(
     .eq("tenant_id", resolved.tenantId);
 
   if (error) {
-    return { status: "error", message: "Não foi possível atualizar o status. Tente novamente." };
+    return { status: "error", message: erpAuthorityMessage(error.message) ?? "Não foi possível atualizar o status. Tente novamente." };
   }
 
   revalidatePath(`/painel/produtos/${variant.productId}/editar`);

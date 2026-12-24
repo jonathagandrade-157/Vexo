@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { getBillingEnv } from "@/lib/env";
+import { IntegrationNotConfiguredError, getBillingEnv } from "@/lib/env";
 import { processAsaasWebhookEvent } from "@/features/billing/webhook";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
@@ -28,7 +28,15 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
   const headerToken = request.headers.get("asaas-access-token");
-  const { ASAAS_WEBHOOK_TOKEN } = getBillingEnv();
+  let ASAAS_WEBHOOK_TOKEN: string;
+  try {
+    ({ ASAAS_WEBHOOK_TOKEN } = getBillingEnv());
+  } catch (err) {
+    // Billing sem variáveis neste ambiente: nada a validar nem processar.
+    // 503 em vez de 500, sem criar cliente do banco.
+    if (err instanceof IntegrationNotConfiguredError) return new NextResponse(null, { status: 503 });
+    throw err;
+  }
   const supabase = createSupabaseServiceRoleClient();
 
   const result = await processAsaasWebhookEvent({ supabase }, ASAAS_WEBHOOK_TOKEN, headerToken, rawBody);

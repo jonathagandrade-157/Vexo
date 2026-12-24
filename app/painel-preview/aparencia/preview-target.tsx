@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { storefrontStoreFromTenant } from "@/features/storefront/store-identity";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { getStorefrontHomeComponent } from "@/features/storefront/templates/registry";
 import {
@@ -61,21 +62,7 @@ export function PreviewTarget() {
     <div onClickCapture={(event) => {
       if (event.target instanceof Element && event.target.closest("a")) event.preventDefault();
     }}>
-      <StorefrontShell
-        cartCount={0}
-        footer={{
-          description: state.tenant.description,
-          instagramHandle: state.tenant.instagram_handle,
-          whatsappPhone: state.tenant.whatsapp_phone,
-          contactEmail: state.tenant.contact_email,
-        }}
-        logoUrl={state.tenant.logo_url}
-        primaryColor={state.tenant.primary_color}
-        secondaryColor={state.tenant.secondary_color}
-        storefrontTemplate={state.tenant.storefront_template}
-        storeName={state.tenant.name}
-        storeSlug={state.tenant.slug}
-      >
+      <StorefrontShell cartCount={0} store={storefrontStoreFromTenant(state.tenant, state.categories.length > 0)}>
         {/* eslint-disable-next-line react-hooks/static-components -- mesma justificativa de app/loja/[slug]/page.tsx: lookup estático de registry num Client Component sem estado, nunca recriado por render. */}
         <Home
           banners={state.banners}

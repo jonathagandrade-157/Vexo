@@ -1,16 +1,19 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { addToCartAction } from "@/features/cart/actions";
+import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
+
+import { ActionErrorBoundary } from "./action-error-boundary";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <button
-      className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={pending}
       type="submit"
     >
@@ -21,7 +24,16 @@ function SubmitButton() {
 }
 
 /** Formulário real (prompt Etapa 9 §9: "não criar botões meramente visuais") — quantidade + submit, confirmação inline, sem navegar (o contador do header atualiza via revalidatePath da própria action). */
-export function AddToCartButton({
+/** JON-222 etapa 9 — falha de conexão vira mensagem com nova tentativa, sem derrubar a página. */
+export function AddToCartButton(props: React.ComponentProps<typeof AddToCartForm>) {
+  return (
+    <ActionErrorBoundary message={ADD_CONNECTION_ERROR}>
+      <AddToCartForm {...props} />
+    </ActionErrorBoundary>
+  );
+}
+
+function AddToCartForm({
   productId,
   storeSlug,
   inStock = true,
@@ -54,6 +66,11 @@ export function AddToCartButton({
   const action = addToCartAction.bind(null, storeSlug);
   const [state, formAction] = useActionState(action, initialCartActionState);
   const [quantity, setQuantity] = useState(1);
+  // JON-222 etapa 9 — a Action enfileira envios: um segundo toque antes de o botão desabilitar somaria a quantidade de novo.
+  const busy = useRef(false);
+  useEffect(() => {
+    busy.current = false;
+  }, [state]);
 
   if (!inStock || disabled) {
     return (
@@ -70,7 +87,14 @@ export function AddToCartButton({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form
+      action={formAction}
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        if (busy.current) event.preventDefault();
+        busy.current = true;
+      }}
+    >
       <input name="productId" type="hidden" value={productId} />
       {variantId ? <input name="variantId" type="hidden" value={variantId} /> : null}
       <div className="flex items-center gap-3">
@@ -110,7 +134,7 @@ export function AddToCartButton({
         <SubmitButton />
       </div>
       {state.status === "success" ? (
-        <p className="font-body text-body-sm text-primary" role="status">
+        <p className="font-body text-body-sm text-[var(--store-primary-text)]" role="status">
           {state.message}
         </p>
       ) : null}

@@ -20,7 +20,7 @@ export function MinimalHome({ tenant, categories, products, promotions, activeCa
         <h1 className="font-display text-2xl font-medium text-neutral-900">{tenant.name}</h1>
         {tenant.description ? <p className="font-body text-body-md text-neutral-500">{tenant.description}</p> : null}
         <Link
-          className="mt-3 bg-[var(--store-primary)] px-5 py-2.5 font-label text-label-md text-white transition-opacity hover:opacity-90"
+          className="mt-3 bg-[var(--store-primary)] px-5 py-2.5 font-label text-label-md text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
           href="#produtos"
         >
           Ver produtos
@@ -60,7 +60,7 @@ export function MinimalHome({ tenant, categories, products, promotions, activeCa
 
         {promotions.length > 0 ? (
           <section className="border border-neutral-200 px-6 py-10 text-center" id="promocoes">
-            <p className="mb-1 font-label text-label-sm uppercase tracking-wide text-[var(--store-primary)]">Promoção</p>
+            <p className="mb-1 font-label text-label-sm uppercase tracking-wide text-[var(--store-primary-text)]">Promoção</p>
             <h2 className="mb-6 font-display text-lg text-neutral-900">Peças com condição especial</h2>
             <div className="mx-auto grid max-w-3xl grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-3">
               {promotions.map((product) => (

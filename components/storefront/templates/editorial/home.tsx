@@ -26,7 +26,7 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
           <h1 className="font-display text-3xl italic md:text-5xl">{tenant.name}</h1>
           {tenant.description ? <p className="font-body text-body-lg text-white/80">{tenant.description}</p> : null}
           <Link
-            className="mt-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-white transition-opacity hover:opacity-90"
+            className="mt-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Comprar agora
@@ -35,11 +35,9 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
       </section>
 
       <div className="mx-auto flex max-w-container-max flex-col gap-20 px-margin-mobile py-20 md:px-margin-desktop">
-        <section id="categorias">
-          <h2 className="mb-6 font-display text-xl italic text-neutral-900">Explorar Categorias</h2>
-          {categories.length === 0 ? (
-            <p className="font-body text-body-sm text-neutral-500">Em breve, categorias por aqui.</p>
-          ) : (
+        {categories.length > 0 ? (
+          <section id="categorias">
+            <h2 className="mb-6 font-display text-xl italic text-neutral-900">Explorar Categorias</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Link
                 className="flex aspect-[4/3] items-end bg-neutral-100 p-6 transition-opacity hover:opacity-90 md:aspect-auto md:row-span-2"
@@ -63,8 +61,8 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
                 ))}
               </div>
             </div>
-          )}
-        </section>
+          </section>
+        ) : null}
 
         <section id="produtos">
           <div className="mb-6 flex items-center justify-between">
@@ -86,10 +84,11 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
         </section>
 
         {promotions.length > 0 ? (
-          <section className="bg-[var(--store-primary)] px-8 py-12 text-white" id="promocoes">
+          <section className="bg-[var(--store-primary)] px-8 py-12 text-[var(--store-on-primary)]" id="promocoes">
             <h2 className="mb-2 font-display text-2xl italic">Sale Exclusiva</h2>
-            <p className="mb-6 max-w-md font-body text-body-md text-white/90">Peças selecionadas com condição especial por tempo limitado.</p>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+            <p className="mb-6 max-w-md font-body text-body-md">Peças selecionadas com condição especial por tempo limitado.</p>
+            {/* Os cards têm texto escuro: sobre a cor livre da loja ficavam ilegíveis (JON-222). Painel claro dentro da faixa colorida. */}
+            <div className="grid grid-cols-2 gap-6 bg-white p-4 md:grid-cols-4" data-testid="editorial-promotions-grid">
               {promotions.map((product) => (
                 <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="editorial" />
               ))}

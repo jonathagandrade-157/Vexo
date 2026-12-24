@@ -166,7 +166,8 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Pagamentos (Etapa 11)", () 
     );
     expect(read.rows[0]).toEqual({ access_token: "access-token-1", refresh_token: "refresh-token-1" });
 
-    const { rows: secretsBefore } = await withSuperuser((c) => c.query("select count(*)::int as n from vault.secrets"));
+    // Conta só os segredos desta loja: outros arquivos rodando em paralelo também gravam no vault.
+    const { rows: secretsBefore } = await withSuperuser((c) => c.query("select count(*)::int as n from vault.secrets where name like $1", [`${fx.tenantA}:%`]));
 
     // Reconectar (store de novo) não deixa os segredos antigos órfãos no vault.
     await asActor(
@@ -174,7 +175,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Pagamentos (Etapa 11)", () 
       (c) => c.query("select private.store_payment_credentials($1, 'mercadopago', 'access-token-2', 'refresh-token-2', null)", [fx.tenantA]),
       { commit: true },
     );
-    const { rows: secretsAfterReconnect } = await withSuperuser((c) => c.query("select count(*)::int as n from vault.secrets"));
+    const { rows: secretsAfterReconnect } = await withSuperuser((c) => c.query("select count(*)::int as n from vault.secrets where name like $1", [`${fx.tenantA}:%`]));
     expect(secretsAfterReconnect[0]!.n).toBe(secretsBefore[0]!.n); // 2 removidos, 2 criados — mesma contagem.
 
     const readAgain = await asActor({ role: "service_role" }, (c) =>
@@ -189,7 +190,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Pagamentos (Etapa 11)", () 
       c.query("select access_token from private.get_payment_credentials($1, 'mercadopago')", [fx.tenantA]),
     );
     expect(afterDelete.rows).toHaveLength(0);
-    const { rows: secretsAfterDelete } = await withSuperuser((c) => c.query("select count(*)::int as n from vault.secrets"));
+    const { rows: secretsAfterDelete } = await withSuperuser((c) => c.query("select count(*)::int as n from vault.secrets where name like $1", [`${fx.tenantA}:%`]));
     expect(secretsAfterDelete[0]!.n).toBe(secretsBefore[0]!.n - 2);
   });
 

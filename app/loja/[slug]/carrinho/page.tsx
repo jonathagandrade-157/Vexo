@@ -9,6 +9,8 @@ import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { getStorefrontCategories } from "@/features/storefront/catalog";
+import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 
 /** Depende de `cookies()` (getCart) — sempre dinâmica, mesma razão das outras rotas do storefront a partir da Etapa 9. */
 export const dynamic = "force-dynamic";
@@ -35,11 +37,7 @@ export default async function CartPage({ params }: PageProps) {
 
   if (resolution.status === "not_configured") {
     return (
-      <StorefrontShell
-        footer={{ description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null }}
-        storeName={resolution.name}
-        storeSlug={slug}
-      >
+      <StorefrontShell store={unconfiguredStorefrontStore(resolution.name, slug)}>
         <StorefrontEmptyState
           description="O proprietário ainda está configurando esta loja. Volte em breve."
           icon="storefront"
@@ -50,26 +48,12 @@ export default async function CartPage({ params }: PageProps) {
   }
 
   const { tenant } = resolution;
-  const cart = await getCart(tenant.slug);
+  const [cart, categories] = await Promise.all([getCart(tenant.slug), getStorefrontCategories(tenant.id)]);
 
-  const shellFooter = {
-    description: tenant.description,
-    instagramHandle: tenant.instagram_handle,
-    whatsappPhone: tenant.whatsapp_phone,
-    contactEmail: tenant.contact_email,
-  };
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
 
   return (
-    <StorefrontShell
-      cartCount={cart.itemCount}
-      footer={shellFooter}
-      logoUrl={tenant.logo_url}
-      primaryColor={tenant.primary_color}
-      secondaryColor={tenant.secondary_color}
-      storefrontTemplate={tenant.storefront_template}
-      storeName={tenant.name}
-      storeSlug={tenant.slug}
-    >
+    <StorefrontShell cartCount={cart.itemCount} store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <h1 className="font-headline text-headline-md text-on-surface">Seu carrinho</h1>
 
@@ -77,7 +61,7 @@ export default async function CartPage({ params }: PageProps) {
           <StorefrontEmptyState
             action={
               <Link
-                className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6]"
+                className="rounded-lg bg-[var(--store-primary)] px-5 py-2.5 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95"
                 href={`/loja/${tenant.slug}`}
               >
                 Continuar comprando

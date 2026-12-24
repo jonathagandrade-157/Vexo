@@ -26,6 +26,7 @@ const baseOrder: WhatsappOrderData = {
   ],
   subtotal: 113.9,
   shippingTotal: 10,
+  shippingMethod: "Motoboy",
   total: 123.9,
   delivery: { kind: "address", address: baseAddress },
   requestedPaymentMethod: "pix",

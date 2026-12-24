@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 
 import { createSupabasePublicClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
@@ -15,6 +16,15 @@ async function resolveReadyTenant(storeSlug: string) {
   const resolution = await resolveStorefrontTenant(storeSlug);
   if (resolution.status !== "ready") return null;
   return resolution.tenant;
+}
+
+/**
+ * Envio nativo do formulário, antes do JavaScript carregar ou sem ele: o
+ * cliente do Next marca toda chamada feita pelo navegador com o cabeçalho
+ * `Next-Action`; o POST nativo do `<form>` não leva esse cabeçalho.
+ */
+async function isNativeFormSubmission(): Promise<boolean> {
+  return !(await headers()).has("next-action");
 }
 
 function revalidateCartViews(storeSlug: string, productSlug?: string) {
@@ -121,10 +131,19 @@ export async function addToCartAction(
     p_variant_id: variantId,
   });
   if (error) {
+    // Variantes todas inativas: o público não as vê, mas o banco exige a escolha. Tentar de novo não resolve.
+    if (error.message?.includes("requires selecting a variant")) {
+      return { status: "error", message: "Este produto está esgotado no momento." };
+    }
     return { status: "error", message: "Não foi possível adicionar ao carrinho. Tente novamente." };
   }
 
   revalidateCartViews(storeSlug, product.slug);
+  // Sem JavaScript, devolver só o estado obriga o servidor a renderizar a
+  // página do produto como resposta do POST, e essa resposta nunca chegava
+  // ao navegador (JON-222). Como nos formulários do carrinho, o envio nativo
+  // termina em 303 para o carrinho, que já mostra o item e a quantidade.
+  if (await isNativeFormSubmission()) redirect(`/loja/${storeSlug}/carrinho`, RedirectType.push);
   return { status: "success", message: "Adicionado ao carrinho." };
 }
 

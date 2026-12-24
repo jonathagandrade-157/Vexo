@@ -8,10 +8,22 @@ import { removeCartItemFormAction, updateCartItemQuantityFormAction } from "@/fe
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { effectivePrice } from "@/features/cart/pricing";
+import { UPDATE_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
+import { ActionErrorBoundary } from "./action-error-boundary";
+
 /** Mobile uses two grid rows so the image, quantity and subtotal cannot shrink the product name to zero width. Desktop keeps the same single row. */
-export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug: string }) {
+export function CartItemRow(props: { item: CartItemView; storeSlug: string }) {
+  // JON-222 etapa 9 — quantidade e remoção enviam o valor final: repetir depois de uma falha de conexão é seguro.
+  return (
+    <ActionErrorBoundary message={UPDATE_CONNECTION_ERROR}>
+      <CartItemRowForm {...props} />
+    </ActionErrorBoundary>
+  );
+}
+
+function CartItemRowForm({ item, storeSlug }: { item: CartItemView; storeSlug: string }) {
   const [quantityState, quantityAction, quantityPending] = useActionState(
     updateCartItemQuantityFormAction.bind(null, storeSlug, item.id), initialCartActionState,
   );
@@ -22,7 +34,7 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
   const error = quantityState.status === "error" ? quantityState.message : removeState.status === "error" ? removeState.message : null;
 
   return (
-    <div className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-outline-variant/20 py-4 last:border-b-0 md:flex md:gap-4">
+    <div data-testid="cart-item" className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-outline-variant/20 py-4 last:border-b-0 md:flex md:gap-4">
       <div className="relative row-span-2 h-16 w-16 flex-shrink-0 self-start overflow-hidden rounded-lg border border-outline-variant/20 bg-surface-container-low md:self-auto">
         {item.product.main_image ? (
           <Image alt={item.product.name} className="object-cover" fill sizes="64px" src={getProductImagePublicUrl(item.product.main_image)} />
@@ -56,7 +68,10 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
           >
             <span aria-hidden className="material-symbols-outlined text-[16px]">remove</span>
           </button>
-          <span className="w-8 shrink-0 text-center font-label text-label-sm text-on-surface">{item.quantity}</span>
+          <span className="w-8 shrink-0 text-center font-label text-label-sm text-on-surface" data-testid="cart-item-quantity">
+            <span className="sr-only">Quantidade: </span>
+            {item.quantity}
+          </span>
           <button
             aria-label="Aumentar quantidade"
             className="flex h-9 w-8 shrink-0 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"

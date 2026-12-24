@@ -144,24 +144,31 @@ export default async function PainelLayout({ children }: { children: ReactNode }
 
   return (
     <div className="min-h-dvh bg-background">
-      <Sidebar
-        grantedPermissions={grantedPermissions}
-        tenantName={membership.tenant.name}
-        unlockedFeatures={Array.from(commercialContext.features)}
-      />
-      <Header
-        notifications={notifications}
-        unreadNotificationCount={unreadNotificationCount}
-        userInitial={userInitial}
-        userName={userName}
-      />
-      <main className="px-margin-mobile pb-24 pt-24 md:ml-[260px] md:px-margin-desktop md:pb-12">
+      {/* PDV — comprovante e fechamento imprimem só o conteúdo da página. */}
+      <div className="print:hidden">
+        <Sidebar
+          grantedPermissions={grantedPermissions}
+          tenantName={membership.tenant.name}
+          unlockedFeatures={Array.from(commercialContext.features)}
+        />
+        <Header
+          notifications={notifications}
+          unreadNotificationCount={unreadNotificationCount}
+          userInitial={userInitial}
+          userName={userName}
+        />
+      </div>
+      <main className="px-margin-mobile pb-24 pt-24 md:ml-[260px] md:px-margin-desktop md:pb-12 print:m-0 print:p-0">
         <div className="mx-auto max-w-[1440px]">
-          <BillingGraceBanner daysElapsed={billingGraceDays} status={billingGraceStatus} />
+          <div className="print:hidden">
+            <BillingGraceBanner daysElapsed={billingGraceDays} status={billingGraceStatus} />
+          </div>
           {children}
         </div>
       </main>
-      <MobileBottomNav />
+      <div className="print:hidden">
+        <MobileBottomNav />
+      </div>
     </div>
   );
 }

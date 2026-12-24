@@ -29,9 +29,12 @@ vi.mock("@/features/checkout/pix-payment", () => ({
 vi.mock("@/features/checkout/store-address", () => ({
   getStoreAddress: vi.fn(),
 }));
+vi.mock("@/features/payments/checkout", () => ({ isPaymentGatewayConnected: vi.fn(async () => true) }));
 vi.mock("@/features/checkout/whatsapp-link", () => ({
   getWhatsappOrderLink: vi.fn(),
 }));
+// JON-222 ordem visual 1: o menu da loja pergunta se há categoria (dado público do catálogo, não do pedido).
+vi.mock("@/features/storefront/catalog", () => ({ getStorefrontCategories: vi.fn(async () => []) }));
 
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
@@ -41,6 +44,8 @@ import { getOrderConfirmation, type OrderConfirmation } from "@/features/checkou
 import type { PublicTenant, StorefrontResolution } from "@/features/storefront/resolve-tenant";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import OrderConfirmationPage from "@/app/loja/[slug]/pedido/[orderId]/page";
+import { PayNowButton } from "@/components/storefront/pay-now-button";
+import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 
 const TENANT: PublicTenant = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -208,5 +213,88 @@ describe("OrderConfirmationPage — prova de posse assinada", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** Procura um elemento por tipo na árvore devolvida pelo Server Component (sem renderizar). */
+function findByType(node: unknown, type: unknown): { props: Record<string, unknown> } | null {
+  if (!node || typeof node !== "object") return null;
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findByType(child, type);
+      if (found) return found;
+    }
+    return null;
+  }
+  const element = node as { type?: unknown; props?: Record<string, unknown> };
+  if (element.type === type) return element as { props: Record<string, unknown> };
+  return element.props ? findByType(element.props.children, type) : null;
+}
+
+/** Texto visível da árvore devolvida pelo Server Component (só strings e números dos children). */
+function textOf(node: unknown): string {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  const element = node as { props?: { children?: unknown } };
+  return element.props ? textOf(element.props.children) : "";
+}
+
+describe("OrderConfirmationPage — Pagar agora (JON-222)", () => {
+  beforeEach(() => {
+    vi.mocked(isPaymentGatewayConnected).mockResolvedValue(true);
+  });
+
+  it("pedido online pendente mostra o botão com a mesma prova e o contato da loja", async () => {
+    const token = tokenFor(TENANT.id, ORDER_ID);
+    const element = await OrderConfirmationPage(paramsFor(ORDER_ID, token + "?collection_status=pending"));
+    const button = findByType(element, PayNowButton);
+    expect(button?.props).toMatchObject({ accessToken: token, orderId: ORDER_ID, storeSlug: TENANT.slug });
+    expect(button?.props).toHaveProperty("whatsappPhone");
+    expect(button?.props).toHaveProperty("contactEmail");
+  });
+
+  it("pagamento recusado ainda pode ser pago de novo", async () => {
+    vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, paymentStatus: "REJECTED" });
+    const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
+    expect(findByType(element, PayNowButton)).not.toBeNull();
+  });
+
+  it.each([
+    ["aprovado", { paymentStatus: "APPROVED", status: "PAID" }],
+    ["reembolsado", { paymentStatus: "REFUNDED", status: "PAID" }],
+    ["pedido cancelado", { status: "CANCELLED" }],
+    ["pagamento e pedido cancelados", { paymentStatus: "CANCELLED", status: "CANCELLED" }],
+    ["pedido do WhatsApp", { orderSource: "whatsapp", paymentStatus: "EXTERNAL", requestedPaymentMethod: "cash" }],
+  ] as const)("%s: não mostra o botão", async (_label, overrides) => {
+    vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, ...overrides } as OrderConfirmation);
+    const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
+    expect(findByType(element, PayNowButton)).toBeNull();
+  });
+
+  it("Pix ou boleto vencido (pagamento cancelado) com o pedido aberto: mostra o botão e diz que dá para pagar de novo", async () => {
+    vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, status: "PENDING", paymentStatus: "CANCELLED" } as OrderConfirmation);
+    const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
+    expect(findByType(element, PayNowButton)).not.toBeNull();
+    const text = textOf(element);
+    expect(text).toContain("Seu pedido continua aberto: você pode pagar de novo abaixo.");
+    expect(text).not.toContain("Pedido cancelado");
+  });
+
+  it("recusado sem o botão (loja sem gateway) mantém o texto antigo; com o botão, não manda ao carrinho", async () => {
+    vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, paymentStatus: "REJECTED" } as OrderConfirmation);
+    const withButton = textOf(await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID))));
+    expect(withButton).toContain("você pode pagar de novo abaixo");
+    expect(withButton).not.toContain("pelo carrinho");
+    vi.mocked(isPaymentGatewayConnected).mockResolvedValue(false);
+    const without = textOf(await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID))));
+    expect(without).toContain("O pagamento não foi aprovado.");
+    expect(without).not.toContain("pagar de novo abaixo");
+  });
+
+  it("loja sem Mercado Pago conectado: não mostra o botão", async () => {
+    vi.mocked(isPaymentGatewayConnected).mockResolvedValue(false);
+    const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
+    expect(findByType(element, PayNowButton)).toBeNull();
   });
 });

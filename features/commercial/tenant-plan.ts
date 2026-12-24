@@ -45,7 +45,10 @@ export const getTenantCommercialContext = cache(
       supabase.rpc("tenant_access_status", { p_tenant_id: tenantId }),
       supabase
         .from("subscriptions")
-        .select("plan_id, plans(slug, name)")
+        // Duas FKs para plans (plan_id e pending_plan_id): sem fixar a
+        // relação, o PostgREST recusa o embed (PGRST201) e o plano some,
+        // travando todo recurso do plano no painel.
+        .select("plan_id, plans!subscriptions_plan_id_fkey(slug, name)")
         .eq("tenant_id", tenantId)
         .maybeSingle(),
       supabase.rpc("tenant_plan_limit", { p_tenant_id: tenantId, p_limit_key: "products_limit" }),

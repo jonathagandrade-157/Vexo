@@ -8,7 +8,13 @@ import { resolveStoreSetupChecklist } from "@/features/painel/store-setup";
 import { storefrontHref } from "@/features/painel/store-setup-logic";
 import { isBusinessType } from "@/features/onboarding/step-definitions";
 import { StoreSetupChecklistCard } from "@/components/painel/store-setup-checklist";
+import { LiveRefresh } from "@/components/painel/live-refresh";
+import { SalesSummaryCard } from "@/components/painel/sales-summary-card";
+import { getSalesSummary } from "@/features/painel/sales-summary";
+import { parseSalesPeriod } from "@/features/painel/sales-summary-logic";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { countPaidAfterCancelOrders } from "@/features/orders/data";
+import { PaidAfterCancelDashboardCard } from "@/components/painel/paid-after-cancel";
 
 export const metadata: Metadata = {
   title: "Painel — VEXO",
@@ -37,18 +43,22 @@ function daysRemaining(endsAtIso: string): number {
  * clientes fictícios). Arquitetura §10 Etapa 5: "não inventar métricas...
  * se ainda não existirem dados, usar estados vazios apropriados."
  *
- * Os únicos indicadores mostrados são derivados de dados que já existem
- * de verdade (tenants, trial_records, tenant_members) — nenhum gráfico,
- * nenhuma métrica de vendas/pedidos/visitas.
+ * Indicadores derivados só de dados reais (tenants, trial_records,
+ * tenant_members) e o card "Vendas — todos os canais"
+ * (public.sales_summary: loja online, PDV e marketplaces, nunca valores
+ * fictícios). O estado vazio "Comece a vender" some quando há venda no
+ * período. Quem não tem reports.view não vê valores.
  */
-export default async function PainelHomePage() {
+export default async function PainelHomePage({ searchParams }: { searchParams: Promise<{ periodo?: string | string[] }> }) {
   const supabase = await createSupabaseServerClient();
+  const period = parseSalesPeriod((await searchParams).periodo);
 
   const membership = await getCurrentMembership();
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
 
-  const [{ data: trial }, { count: memberCount }, setupChecklist] = await Promise.all([
+  // JON-222 rev4: a contagem de "pago após cancelar" entra no mesmo Promise.all (sem nova espera em série).
+  const [{ data: trial }, { count: memberCount }, setupChecklist, salesSummary, paidAfterCancel] = await Promise.all([
     supabase
       .from("trial_records")
       .select("started_at, ends_at, status")
@@ -60,7 +70,10 @@ export default async function PainelHomePage() {
       .eq("tenant_id", tenant.id)
       .eq("status", "active"),
     resolveStoreSetupChecklist(supabase, tenant.id, isBusinessType(tenant.business_type) ? tenant.business_type : null),
+    getSalesSummary(tenant.id, period),
+    countPaidAfterCancelOrders(tenant.id),
   ]);
+  const hasSales = Boolean(salesSummary && (salesSummary.totalCount > 0 || salesSummary.lastSaleAt));
 
   const trialDaysLeft = trial ? daysRemaining(trial.ends_at as string) : null;
 
@@ -90,9 +103,15 @@ export default async function PainelHomePage() {
           {tenant.name}
         </h1>
         <p className="mt-2 font-body text-body-lg text-on-surface-variant">
-          Veja o resumo inicial da sua loja.
+          Veja o resumo da sua loja.
         </p>
       </div>
+
+      {paidAfterCancel > 0 ? <PaidAfterCancelDashboardCard count={paidAfterCancel} /> : null}
+
+      {salesSummary ? (
+        <SalesSummaryCard live={<LiveRefresh tenantId={tenant.id} topics={["sales"]} />} summary={salesSummary} />
+      ) : null}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <IndicatorCard icon="storefront" label="Status da loja" value={STATUS_LABELS[tenant.status] ?? tenant.status} />
@@ -107,6 +126,7 @@ export default async function PainelHomePage() {
 
       <StoreSetupChecklistCard checklist={setupChecklist} storefrontHref={storefrontHref(tenant.slug)} />
 
+      {hasSales ? null : (
       <div className="flex flex-col items-center rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-16 text-center">
         <div className="relative mb-6 flex h-24 w-24 items-center justify-center rounded-2xl border border-outline-variant bg-surface-container-low">
           <span className="material-symbols-outlined text-4xl text-on-surface-variant opacity-50">
@@ -130,6 +150,7 @@ export default async function PainelHomePage() {
           </span>
         </div>
       </div>
+      )}
     </div>
   );
 }

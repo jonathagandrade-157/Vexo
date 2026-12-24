@@ -2,18 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { OrderSummary } from "@/components/storefront/order-summary";
+import { isPayNowEligible } from "@/features/checkout/pay-now-eligibility";
+import { PayNowButton } from "@/components/storefront/pay-now-button";
 import { PixPaymentPanel } from "@/components/storefront/pix-payment-panel";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
-import { verifyOrderAccess } from "@/features/checkout/order-access";
+import { normalizeOrderAccessToken, verifyOrderAccess } from "@/features/checkout/order-access";
 import { getOrderConfirmation } from "@/features/checkout/order-confirmation";
+import { formatPrice } from "@/features/products/format-price";
 import { getPixPaymentDetails } from "@/features/checkout/pix-payment";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
+import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { getStorefrontCategories } from "@/features/storefront/catalog";
+import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
+import { upToBusinessDays } from "@/lib/br/business-days";
+import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +77,12 @@ const PAYMENT_STATUS_COPY: Record<
   },
 };
 
+/** JON-222 — texto quando o "Pagar agora" aparece para uma tentativa que não deu certo. */
+const RETRY_PAYMENT_COPY: Partial<Record<string, string>> = {
+  REJECTED: "O pagamento não foi aprovado. Seu pedido continua reservado: você pode pagar de novo abaixo.",
+  CANCELLED: "O prazo do pagamento venceu ou ele foi cancelado. Seu pedido continua aberto: você pode pagar de novo abaixo.",
+};
+
 /**
  * Fase D2-B (revisão final) — copy específica por forma de pagamento
  * (prompt §19): PIX pede o comprovante na conversa, dinheiro reforça o
@@ -108,11 +122,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // o acesso a ela criaria um impasse que a própria página resolveria.
   if (resolution.status === "not_configured") {
     return (
-      <StorefrontShell
-        footer={{ description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null }}
-        storeName={resolution.name}
-        storeSlug={slug}
-      >
+      <StorefrontShell store={unconfiguredStorefrontStore(resolution.name, slug)}>
         <StorefrontEmptyState
           description="O proprietário ainda está configurando esta loja. Volte em breve."
           icon="storefront"
@@ -129,26 +139,16 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // tem a chave consegue produzir um token "expirado" válido, então essa
   // distinção não revela nada a terceiros.
   const access = verifyOrderAccess(tenant.id, orderId, query[ORDER_ACCESS_QUERY_PARAM]);
-  const order = access === "valid" ? await getOrderConfirmation(tenant.id, orderId) : null;
+  const [order, categories] = await Promise.all([
+    access === "valid" ? getOrderConfirmation(tenant.id, orderId) : null,
+    getStorefrontCategories(tenant.id),
+  ]);
 
-  const shellFooter = {
-    description: tenant.description,
-    instagramHandle: tenant.instagram_handle,
-    whatsappPhone: tenant.whatsapp_phone,
-    contactEmail: tenant.contact_email,
-  };
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
 
   if (access === "expired") {
     return (
-      <StorefrontShell
-        footer={shellFooter}
-        logoUrl={tenant.logo_url}
-        primaryColor={tenant.primary_color}
-        secondaryColor={tenant.secondary_color}
-        storefrontTemplate={tenant.storefront_template}
-        storeName={tenant.name}
-        storeSlug={tenant.slug}
-      >
+      <StorefrontShell store={store}>
         <StorefrontEmptyState
           description="Por segurança, este link de acompanhamento expirou. Fale com a loja pelos contatos abaixo para consultar o pedido."
           icon="schedule"
@@ -160,15 +160,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
 
   if (!order) {
     return (
-      <StorefrontShell
-        footer={shellFooter}
-        logoUrl={tenant.logo_url}
-        primaryColor={tenant.primary_color}
-        secondaryColor={tenant.secondary_color}
-        storefrontTemplate={tenant.storefront_template}
-        storeName={tenant.name}
-        storeSlug={tenant.slug}
-      >
+      <StorefrontShell store={store}>
         <StorefrontEmptyState
           description="Não foi possível encontrar este pedido. Use o link completo recebido ao finalizar a compra ou por e-mail."
           icon="search_off"
@@ -186,6 +178,14 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const isWhatsappOrder = order.orderSource === "whatsapp";
   const whatsappLink = isWhatsappOrder ? await getWhatsappOrderLink(tenant.id, orderId) : null;
   const paymentCopy = PAYMENT_STATUS_COPY[order.paymentStatus];
+  // JON-222 — pedido online ainda a pagar ganha "Pagar agora" (regra em
+  // isPayNowEligible: pendente, recusado, ou pagamento cancelado/vencido com
+  // o pedido aberto). Pedido cancelado, aprovado, reembolsado e WhatsApp nunca.
+  const accessToken = normalizeOrderAccessToken(query[ORDER_ACCESS_QUERY_PARAM]);
+  const canPayNow =
+    isPayNowEligible(order) && Boolean(accessToken) && (await isPaymentGatewayConnected(tenant.id));
+  // Com o botão, recusado e cancelado dizem que dá para pagar de novo aqui (o carrinho já virou pedido).
+  const paymentDescription = canPayNow ? (RETRY_PAYMENT_COPY[order.paymentStatus] ?? paymentCopy.description) : paymentCopy.description;
 
   // Fase D2-B.2 — QR Code/Copia-e-Cola só fazem sentido para o caminho
   // PIX externo; para outros métodos (dinheiro/cartão) ou o checkout
@@ -201,11 +201,11 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const storeAddress = isPickupOrder ? await getStoreAddress(tenant.id) : null;
 
   return (
-    <StorefrontShell footer={shellFooter} storeName={tenant.name} storeSlug={tenant.slug}>
+    <StorefrontShell store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-container">
-            <span className="material-symbols-outlined text-3xl text-on-primary-container">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--store-primary)]">
+            <span className="material-symbols-outlined text-3xl text-[var(--store-on-primary)]">
               {isWhatsappOrder ? "chat" : paymentCopy.icon}
             </span>
           </div>
@@ -228,7 +228,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
               </p>
               {whatsappLink ? (
                 <a
-                  className="mt-2 flex items-center gap-2 rounded-lg bg-[#25D366] px-6 py-3 font-label text-label-md text-white transition-colors hover:bg-[#1FB855]"
+                  className="mt-2 flex items-center gap-2 rounded-lg bg-[#25D366] px-6 py-3 font-label text-label-md text-[#0B141A] transition-colors hover:bg-[#1FB855]"
                   href={whatsappLink}
                   rel="noopener noreferrer"
                   target="_blank"
@@ -243,9 +243,20 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
               )}
             </>
           ) : (
-            <p className="font-label text-label-md text-on-surface">
-              {paymentCopy.label} — {paymentCopy.description}
-            </p>
+            <>
+              <p className="font-label text-label-md text-on-surface">
+                {paymentCopy.label} — {paymentDescription}
+              </p>
+              {canPayNow && accessToken ? (
+                <PayNowButton
+                  accessToken={accessToken}
+                  contactEmail={tenant.contact_email}
+                  orderId={orderId}
+                  storeSlug={tenant.slug}
+                  whatsappPhone={tenant.whatsapp_phone}
+                />
+              ) : null}
+            </>
           )}
         </div>
 
@@ -274,17 +285,18 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             shippingTotal={order.shippingTotal}
             subtotal={order.subtotal}
             total={order.total}
+            {...recordedShippingDisplay(order, "buyer", formatPrice)}
           />
 
           <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
             <h2 className="mb-3 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">local_shipping</span>
+              <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
               {isPickupOrder ? "Retirada na loja" : "Endereço de entrega"}
             </h2>
             {order.shippingMethod ? (
               <p className="mb-2 font-body text-body-sm text-on-surface">
                 Modalidade: <strong>{order.shippingMethod}</strong>
-                {order.shippingEstimatedDays ? ` — até ${order.shippingEstimatedDays} dia(s) útil(eis)` : ""}
+                {order.shippingEstimatedDays ? ` — ${upToBusinessDays(order.shippingEstimatedDays)}` : ""}
               </p>
             ) : null}
             {isPickupOrder ? (
@@ -313,7 +325,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
           </div>
 
           <Link
-            className="mx-auto rounded-lg border border-outline-variant/50 px-5 py-2.5 font-label text-label-md text-on-surface-variant transition-colors hover:border-primary/50 hover:text-on-surface"
+            className="mx-auto rounded-lg border border-outline-variant/50 px-5 py-2.5 font-label text-label-md text-on-surface-variant transition-colors hover:border-[var(--store-primary)]/50 hover:text-on-surface"
             href={`/loja/${tenant.slug}`}
           >
             Voltar para a loja

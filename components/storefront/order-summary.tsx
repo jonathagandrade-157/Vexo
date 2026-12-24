@@ -30,12 +30,18 @@ export function OrderSummary({
   shippingTotal,
   discountTotal,
   total,
+  shippingText,
+  totalLabel = "Total",
 }: {
   items: OrderSummaryLine[];
   subtotal: number;
   shippingTotal: number;
   discountTotal: number;
   total: number;
+  /** Texto do frete: no checkout `checkoutShippingSummary`; no pedido gravado `recordedShippingDisplay`. */
+  shippingText?: string;
+  /** Checkout: "Total sem frete" enquanto o frete não é conhecido. */
+  totalLabel?: string;
 }) {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
@@ -65,7 +71,7 @@ export function OrderSummary({
         </div>
         <div className="flex items-center justify-between">
           <span>Frete</span>
-          <span>{shippingTotal === 0 ? "Grátis" : formatPrice(shippingTotal)}</span>
+          <span data-testid="order-summary-shipping">{shippingText ?? (shippingTotal === 0 ? "Grátis" : formatPrice(shippingTotal))}</span>
         </div>
         {discountTotal > 0 ? (
           <div className="flex items-center justify-between">
@@ -74,7 +80,7 @@ export function OrderSummary({
           </div>
         ) : null}
         <div className="flex items-center justify-between pt-2 font-label text-label-lg text-on-surface">
-          <span>Total</span>
+          <span data-testid="order-summary-total-label">{totalLabel}</span>
           <span>{formatPrice(total)}</span>
         </div>
       </div>

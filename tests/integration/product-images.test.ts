@@ -163,8 +163,9 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Storage de imagem de produt
     expect(deleteResult.rowCount).toBe(0);
   });
 
-  // 12/13 — leitura é pública por design (bucket público, arquitetura §9.1) — anon e qualquer autenticado leem.
-  it("SELECT on product-media is public by design (anon and any authenticated user)", async () => {
+  // 12/13 — 20261214120000: o bucket segue público (URL pública da vitrine),
+  // mas listar/consultar storage.objects é só da equipe da loja.
+  it("SELECT on product-media objects: anon and outsiders cannot list; tenant staff can", async () => {
     const objName = objectName(fx.tenantA, productA);
     await withSuperuser((c) =>
       c.query(
@@ -176,12 +177,26 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Storage de imagem de produt
     const asAnon = await asActor({ role: "anon" }, (c) =>
       c.query("select 1 from storage.objects where bucket_id = 'product-media' and name = $1", [objName]),
     );
-    expect(asAnon.rows).toHaveLength(1);
+    expect(asAnon.rows).toHaveLength(0);
 
     const asOutsider = await asActor({ role: "authenticated", userId: fx.userOutsider }, (c) =>
       c.query("select 1 from storage.objects where bucket_id = 'product-media' and name = $1", [objName]),
     );
-    expect(asOutsider.rows).toHaveLength(1);
+    expect(asOutsider.rows).toHaveLength(0);
+
+    const asOwner = await asActor({ role: "authenticated", userId: fx.userAOwner }, (c) =>
+      c.query("select 1 from storage.objects where bucket_id = 'product-media' and name = $1", [objName]),
+    );
+    expect(asOwner.rows).toHaveLength(1);
+
+    // Equipe de OUTRA loja (dona da loja B) também não lista a mídia da loja A.
+    const asOtherTenant = await asActor({ role: "authenticated", userId: fx.userBOwner }, (c) =>
+      c.query("select 1 from storage.objects where bucket_id = 'product-media' and name = $1", [objName]),
+    );
+    expect(asOtherTenant.rows).toHaveLength(0);
+    // A vitrine continua servindo a imagem pela URL pública: o bucket segue público.
+    const bucket = await withSuperuser((c) => c.query("select public from storage.buckets where id = 'product-media'"));
+    expect(bucket.rows[0]?.public).toBe(true);
   });
 
   // 20 — auditoria: upload/substituição/remoção de imagem geram os 3 eventos distintos do prompt §14.

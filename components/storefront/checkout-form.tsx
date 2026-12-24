@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { type FormEvent, startTransition, useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 
 import { OrderSummary, type OrderSummaryLine } from "@/components/storefront/order-summary";
 import { createOrderAction } from "@/features/checkout/actions";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
+import { withConnectionRecovery } from "@/features/checkout/connection-recovery";
 import { BRAZILIAN_STATES, initialCheckoutState } from "@/features/checkout/schema";
 import type { StorePixSettings } from "@/features/checkout/pix-settings";
 import type { StoreAddress } from "@/features/checkout/store-address";
@@ -17,6 +18,9 @@ import { PIX_KEY_TYPE_LABELS } from "@/features/settings/pix-schema";
 import { REQUESTED_PAYMENT_METHODS, REQUESTED_PAYMENT_METHOD_LABELS, type RequestedPaymentMethod } from "@/lib/whatsapp/message";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
+import { businessDaysLabel } from "@/lib/br/business-days";
+import { formatPrice } from "@/features/products/format-price";
+import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
 
 const STATE_OPTIONS = BRAZILIAN_STATES.map((uf) => ({ value: uf, label: uf }));
 
@@ -44,6 +48,17 @@ type ShippingQuoteState =
   | { kind: "error" }
   | { kind: "loaded"; result: ShippingQuoteResponse };
 
+function checkoutShippingStatus(shippingConfigured: boolean, quote: ShippingQuoteState, selected: ShippingOption | null): CheckoutShippingStatus {
+  if (!shippingConfigured) return { kind: "not_configured" };
+  if (quote.kind === "idle") return { kind: "no_zip" };
+  if (quote.kind === "loading") return { kind: "calculating" };
+  if (quote.kind === "error") return { kind: "unavailable" };
+  const { result } = quote;
+  if (result.status === "disabled") return { kind: "not_configured" };
+  if (result.status !== "ok" || result.options.length === 0) return { kind: "unavailable" };
+  return selected ? { kind: "chosen", price: selected.price } : { kind: "needs_choice" };
+}
+
 /**
  * D3.2-A — espelha a resposta de `/api/address/cep` (que só repassa
  * `CepLookupResult` de lib/address/cep-lookup.ts). D15-S.2: `rate_limited`
@@ -61,13 +76,18 @@ type CepAutofillResponse =
  * "error" só liga um aviso amigável, os campos continuam exatamente como
  * estavam (edição manual sempre possível, em qualquer estado).
  */
+const subscribeNever = () => () => {};
+
 type CepAutofillState = "idle" | "loading" | "error" | "done";
 
-function SubmitButton({ disabled, label }: { disabled: boolean; label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ disabled, label, submitting }: { disabled: boolean; label: string; submitting: boolean }) {
+  // `useFormStatus` cobre o envio nativo (antes de hidratar); `submitting`
+  // cobre o envio direto à Action feito depois da hidratação (JON-222).
+  const { pending: nativePending } = useFormStatus();
+  const pending = submitting || nativePending;
   return (
     <button
-      className="w-full rounded-lg bg-primary-container px-6 py-3.5 text-center font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+      className="w-full rounded-lg bg-[var(--store-primary)] px-6 py-3.5 text-center font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={disabled || pending}
       type="submit"
     >
@@ -145,14 +165,14 @@ function ShippingSection({
       {result.options.map((option) => (
         <label
           className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors ${
-            selectedId === option.id ? "border-primary/50 bg-primary/10" : "border-outline-variant/40 bg-surface-container-lowest"
+            selectedId === option.id ? "border-[var(--store-primary)]/50 bg-[var(--store-primary)]/10" : "border-outline-variant/40 bg-surface-container-lowest"
           }`}
           key={option.id}
         >
           <span className="flex items-center gap-3">
             <input
               checked={selectedId === option.id}
-              className="h-4 w-4 accent-primary"
+              className="h-4 w-4 accent-[var(--store-primary)]"
               name="shippingOption"
               onChange={() => onSelect(option)}
               type="radio"
@@ -164,7 +184,7 @@ function ShippingSection({
               {option.type === "pickup" ? (
                 <span className="font-body text-body-sm text-on-surface-variant">Retirada em: endereço da loja</span>
               ) : option.estimatedDays ? (
-                <span className="font-body text-body-sm text-on-surface-variant">Até {option.estimatedDays} dia(s) útil(eis)</span>
+                <span className="font-body text-body-sm text-on-surface-variant">Até {businessDaysLabel(option.estimatedDays)}</span>
               ) : null}
             </span>
           </span>
@@ -198,7 +218,7 @@ function CopyPixKeyButton({ pixKey }: { pixKey: string }) {
 
   return (
     <button
-      className="flex items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+      className="flex items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-md text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
       onClick={() => {
         navigator.clipboard
           .writeText(pixKey)
@@ -275,7 +295,7 @@ function CashChangeSection({ total, error }: { total: number; error?: string }) 
         <label className="flex items-center gap-2">
           <input
             checked={wantsChange === "no"}
-            className="h-4 w-4 accent-primary"
+            className="h-4 w-4 accent-[var(--store-primary)]"
             onChange={() => setWantsChange("no")}
             type="radio"
           />
@@ -284,7 +304,7 @@ function CashChangeSection({ total, error }: { total: number; error?: string }) 
         <label className="flex items-center gap-2">
           <input
             checked={wantsChange === "yes"}
-            className="h-4 w-4 accent-primary"
+            className="h-4 w-4 accent-[var(--store-primary)]"
             onChange={() => setWantsChange("yes")}
             type="radio"
           />
@@ -341,23 +361,23 @@ function PaymentPreferenceSection({
   return (
     <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
       <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-primary">payments</span>
+        <span className="material-symbols-outlined text-[var(--store-primary-text)]">payments</span>
         Como deseja pagar?
       </h2>
       <div className="flex flex-col gap-2">
         {REQUESTED_PAYMENT_METHODS.map((method) => (
           <label
-            className="flex cursor-pointer items-center gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 transition-colors has-[:checked]:border-primary/50 has-[:checked]:bg-primary/10"
+            className="flex cursor-pointer items-center gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 transition-colors has-[:checked]:border-[var(--store-primary)]/50 has-[:checked]:bg-[var(--store-primary)]/10"
             key={method}
           >
             <input
-              className="h-4 w-4 accent-primary"
+              className="h-4 w-4 accent-[var(--store-primary)]"
               name="paymentPreference"
               onChange={() => setSelected(method)}
               type="radio"
               value={method}
             />
-            <span className="material-symbols-outlined text-[20px] text-primary">{PAYMENT_METHOD_ICON[method]}</span>
+            <span className="material-symbols-outlined text-[20px] text-[var(--store-primary-text)]">{PAYMENT_METHOD_ICON[method]}</span>
             <span className="font-body text-body-sm text-on-surface">{REQUESTED_PAYMENT_METHOD_LABELS[method]}</span>
           </label>
         ))}
@@ -398,14 +418,14 @@ function PathToggle({ selected, onSelect }: { selected: "online" | "whatsapp"; o
       ).map((option) => (
         <button
           className={`flex flex-col items-start gap-1 rounded-xl border px-4 py-3 text-left transition-colors ${
-            selected === option.path ? "border-primary/50 bg-primary/10" : "border-outline-variant/40 bg-surface-container-lowest"
+            selected === option.path ? "border-[var(--store-primary)]/50 bg-[var(--store-primary)]/10" : "border-outline-variant/40 bg-surface-container-lowest"
           }`}
           key={option.path}
           onClick={() => onSelect(option.path)}
           type="button"
         >
           <span className="flex items-center gap-2 font-label text-label-md text-on-surface">
-            <span className="material-symbols-outlined text-[20px] text-primary">{option.icon}</span>
+            <span className="material-symbols-outlined text-[20px] text-[var(--store-primary-text)]">{option.icon}</span>
             {option.title}
           </span>
           <span className="font-body text-body-sm text-on-surface-variant">{option.description}</span>
@@ -426,6 +446,7 @@ export function CheckoutForm({
   pixSettings,
   storeAddress,
   whatsappPhone,
+  shippingConfigured,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -437,6 +458,8 @@ export function CheckoutForm({
   storeAddress: StoreAddress | null;
   /** D14.1 — mesmo dado já público no rodapé da loja (link de contato `wa.me`), usado aqui só para decidir, junto com `resolveCheckoutAvailability`, se o fallback WhatsApp existe. */
   whatsappPhone: string | null;
+  /** Frete ligado no checkout (`shipping_settings.enabled`); desligado = "A combinar com a loja" no resumo. */
+  shippingConfigured: boolean;
 }) {
   // D14.1 — o que a loja realmente oferece AGORA, sempre pela mesma
   // função pura da página de checkout (features/checkout/
@@ -453,14 +476,38 @@ export function CheckoutForm({
 
   const [selectedPath, setSelectedPath] = useState<"online" | "whatsapp">(onlineAllowed ? "online" : "whatsapp");
 
-  const onlineAction = createOrderAction.bind(null, storeSlug);
-  const [onlineState, onlineFormAction] = useActionState(onlineAction, initialCheckoutState);
+  // JON-222 — o HTML do servidor mantém a Server Action pura (o formulário
+  // continua enviando sem JavaScript); depois de hidratar, a mesma Action
+  // passa por `withConnectionRecovery`, que troca a tela genérica de erro
+  // por um aviso em linha quando a resposta se perde, mantendo os dados.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
 
-  const whatsappAction = createOrderForWhatsappAction.bind(null, storeSlug);
-  const [whatsappState, whatsappFormAction] = useActionState(whatsappAction, initialCheckoutWhatsappState);
+  const onlineAction = useMemo(() => createOrderAction.bind(null, storeSlug), [storeSlug]);
+  const guardedOnlineAction = useMemo(() => withConnectionRecovery(onlineAction), [onlineAction]);
+  const [onlineState, onlineFormAction, onlinePending] = useActionState(hydrated ? guardedOnlineAction : onlineAction, initialCheckoutState);
+
+  const whatsappAction = useMemo(() => createOrderForWhatsappAction.bind(null, storeSlug), [storeSlug]);
+  const guardedWhatsappAction = useMemo(() => withConnectionRecovery(whatsappAction), [whatsappAction]);
+  const [whatsappState, whatsappFormAction, whatsappPending] = useActionState(
+    hydrated ? guardedWhatsappAction : whatsappAction,
+    initialCheckoutWhatsappState,
+  );
 
   const activeState = selectedPath === "online" ? onlineState : whatsappState;
   const activeFormAction = selectedPath === "online" ? onlineFormAction : whatsappFormAction;
+  const submitting = selectedPath === "online" ? onlinePending : whatsappPending;
+
+  // JON-222 — com JavaScript, o envio chama a Action direto numa transição
+  // em vez de passar pela Action de formulário do React 19, que limpa os
+  // campos não controlados ao terminar. Assim, num erro (estoque, validação
+  // ou resposta perdida) o comprador mantém tudo o que digitou e pode
+  // reenviar. Sem JavaScript, o `<form action>` nativo segue igual.
+  function handleHydratedSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => activeFormAction(formData));
+  }
 
   const [quote, setQuote] = useState<ShippingQuoteState>({ kind: "idle" });
   const [selectedOption, setSelectedOption] = useState<ShippingOption | null>(null);
@@ -539,12 +586,13 @@ export function CheckoutForm({
     quote.kind === "loading" ||
     (quote.kind === "loaded" &&
       (quote.result.status === "unavailable" || (quote.result.status === "ok" && !selectedOption)));
-  const shippingTotal = selectedOption?.price ?? 0;
-  const total = subtotal + shippingTotal;
+  // JON-222 visual 1: o resumo só afirma o frete que se sabe (ver checkout-shipping-summary.ts).
+  const shippingSummary = checkoutShippingSummary(checkoutShippingStatus(shippingConfigured, quote, selectedOption), formatPrice);
+  const total = subtotal + shippingSummary.shippingTotal;
   const submitDisabled = hasUnavailableItems || shippingBlocksSubmit;
 
   return (
-    <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+    <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3" onSubmit={hydrated ? handleHydratedSubmit : undefined}>
       <div className="flex flex-col gap-6 lg:col-span-2">
         {/*
           D14.1 — só aparece quando o WhatsApp está sendo oferecido como
@@ -565,7 +613,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">person</span>
+            <span className="material-symbols-outlined text-[var(--store-primary-text)]">person</span>
             Identificação
           </h2>
           <div className="flex flex-col gap-4">
@@ -603,7 +651,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">local_shipping</span>
+            <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
             {isPickupSelected ? "Endereço de retirada" : "Endereço de entrega"}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -731,7 +779,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">local_shipping</span>
+            <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
             Entrega
           </h2>
           <ShippingSection onSelect={setSelectedOption} quote={quote} selectedId={selectedOption?.id ?? null} />
@@ -761,7 +809,15 @@ export function CheckoutForm({
       </div>
 
       <div className="flex flex-col gap-4">
-        <OrderSummary discountTotal={0} items={items} shippingTotal={shippingTotal} subtotal={subtotal} total={total} />
+        <OrderSummary
+          discountTotal={0}
+          items={items}
+          shippingText={shippingSummary.shippingText}
+          shippingTotal={shippingSummary.shippingTotal}
+          subtotal={subtotal}
+          total={total}
+          totalLabel={shippingSummary.totalLabel}
+        />
 
         {hasUnavailableItems ? (
           <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error">
@@ -773,7 +829,7 @@ export function CheckoutForm({
           </p>
         ) : null}
 
-        <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} />
+        <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} submitting={submitting} />
       </div>
     </form>
   );

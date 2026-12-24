@@ -40,6 +40,17 @@ export const productSchema = z
       .max(64, "Máximo de 64 caracteres")
       .optional()
       .transform((v) => (v ? v : undefined)),
+    // PDV — código de barras (EAN/GTIN ou interno), usado na busca do
+    // balcão. Opcional; único por loja quando informado.
+    barcode: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .trim()
+        .max(64, "Máximo de 64 caracteres")
+        .optional()
+        .transform((v) => (v ? v : undefined)),
+    ),
     categoryId: z.preprocess(emptyToUndefined, z.string().uuid("Categoria inválida").optional()),
     // D3.2-B Ponto 2A — peso/dimensões físicas (kg/cm), fundação para uma
     // futura cotação por transportadora (Melhor Envio). Opcionais: campo

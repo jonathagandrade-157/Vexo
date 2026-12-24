@@ -14,7 +14,7 @@ nunca para chat, commit, issue, log ou captura de tela.
 
 | Item | Estado |
 | --- | --- |
-| Produção | `main` `c03cca3`, deployment `dpl_4gAcVPFW8P21dd7rNaxDAWeZcp6g` |
+| Produção (atualizado em 24/12/2026, lido na Vercel) | `main` `1630a29`, deployment `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8` |
 | Supabase, `anon` legada | **ativa** (`disabled=false`) |
 | Supabase, publishable moderna | `29900830-208d-4288-98ef-a68527825db7`, ativa |
 | Supabase, secret moderna | `f2a85b58-485d-4965-bf76-9f97a33eb9bc`, vista em 05/11 (o ID não comprova validade) |
@@ -59,7 +59,10 @@ nunca para chat, commit, issue, log ou captura de tela.
    chaves legadas: jobs, automações, integrações, segredos de repositório no
    GitHub, ferramentas locais.
 5. Deployment atual de produção anotado como ponto de retorno:
-   `dpl_4gAcVPFW8P21dd7rNaxDAWeZcp6g`. Ele só serve de retorno **antes** da
+   `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8` (`main` `1630a29`; antes de
+   24/12/2026 era `dpl_4gAcVPFW8P21dd7rNaxDAWeZcp6g`, `c03cca3`). Se o
+   release da candidata for publicado antes desta troca, o ponto de retorno
+   passa a ser o deployment da candidata: anotar o novo ID aqui. Ele só serve de retorno **antes** da
    etapa F, porque depende das chaves legadas.
 
 ## Sequência exata
@@ -121,7 +124,7 @@ Critérios de sucesso:
 - `get_runtime_errors` não mostra erro novo de ambiente
   (`Invalid … environment variables`) nos primeiros 15 minutos.
 
-Rollback: promover `dpl_4gAcVPFW8P21dd7rNaxDAWeZcp6g`. Isso funciona porque
+Rollback: promover `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8`. Isso funciona porque
 as chaves legadas continuam ativas. Se necessário, voltar à etapa B.
 
 ### Etapa D 🔒: smoke e linha de base da troca (somente leitura)

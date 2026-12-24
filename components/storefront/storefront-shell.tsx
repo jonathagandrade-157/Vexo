@@ -1,16 +1,9 @@
 import type { ReactNode } from "react";
 
-import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
+import { storefrontTheme, type StorefrontStore } from "@/features/storefront/store-identity";
 import { buildStoreThemeStyle } from "@/lib/color/store-theme";
 import { StorefrontFooter } from "./storefront-footer";
 import { StorefrontHeader } from "./storefront-header";
-
-interface FooterData {
-  description: string | null;
-  instagramHandle: string | null;
-  whatsappPhone: string | null;
-  contactEmail: string | null;
-}
 
 /**
  * Casca comum a TODAS as rotas da storefront (Home, carrinho, checkout,
@@ -25,46 +18,48 @@ interface FooterData {
  * mesmo conteúdo interno para qualquer template (Sprint 1 Fase B2 §11).
  */
 export function StorefrontShell({
-  storeName,
-  storeSlug,
+  store,
   cartCount = 0,
   searchQuery,
-  footer,
-  logoUrl = null,
-  primaryColor = null,
-  secondaryColor = null,
-  storefrontTemplate = "commerce",
   children,
 }: {
-  storeName: string;
-  storeSlug: string;
+  /**
+   * JON-222 ordem visual 1 — obrigatório: a loja resolvida
+   * (`storefrontStoreFromTenant`/`unconfiguredStorefrontStore`). Antes
+   * eram várias props opcionais, e produto, checkout e pedido esqueciam
+   * de passar logo, cores e modelo.
+   */
+  store: StorefrontStore;
   cartCount?: number;
   searchQuery?: string;
-  footer: FooterData;
-  logoUrl?: string | null;
-  primaryColor?: string | null;
-  secondaryColor?: string | null;
-  storefrontTemplate?: StorefrontTemplate;
   children: ReactNode;
 }) {
+  const theme = storefrontTheme(store.template);
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-on-background" data-theme="dark" style={buildStoreThemeStyle(primaryColor, secondaryColor)}>
+    <div
+      className="flex min-h-dvh flex-col bg-background text-on-background"
+      data-storefront=""
+      data-storefront-template={store.template}
+      data-theme={theme}
+      style={buildStoreThemeStyle(store.primaryColor, store.secondaryColor, theme)}
+    >
       <StorefrontHeader
         cartCount={cartCount}
-        logoUrl={logoUrl}
+        logoUrl={store.logoUrl}
         searchQuery={searchQuery}
-        storeName={storeName}
-        storeSlug={storeSlug}
-        variant={storefrontTemplate}
+        showCategories={store.hasCategories}
+        storeName={store.name}
+        storeSlug={store.slug}
+        variant={store.template}
       />
       <main className="flex-1 pt-16">{children}</main>
       <StorefrontFooter
-        contactEmail={footer.contactEmail}
-        description={footer.description}
-        instagramHandle={footer.instagramHandle}
-        name={storeName}
-        variant={storefrontTemplate}
-        whatsappPhone={footer.whatsappPhone}
+        contactEmail={store.footer.contactEmail}
+        description={store.footer.description}
+        instagramHandle={store.footer.instagramHandle}
+        name={store.name}
+        variant={store.template}
+        whatsappPhone={store.footer.whatsappPhone}
       />
     </div>
   );

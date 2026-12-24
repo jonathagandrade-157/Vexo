@@ -22,7 +22,13 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
 
   return (
     <div className="bg-white text-neutral-900">
-      <section className="relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden px-margin-mobile py-24 text-center md:px-margin-desktop">
+      {/* JON-222 ordem visual 1 — sem banner, no celular o hero encolhe para o início do primeiro produto caber na primeira tela (360x800). Com banner e no desktop, igual a antes. */}
+      <section
+        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:min-h-[420px] md:px-margin-desktop md:py-24 ${
+          hasBanners ? "min-h-[420px] py-24" : "py-10"
+        }`}
+        data-testid="storefront-hero"
+      >
         {hasBanners ? (
           <>
             <StorefrontHeroCarousel banners={banners} />
@@ -33,7 +39,7 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
         )}
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
           {tenant.segment ? (
-            <span className="rounded-full border border-[var(--store-primary)]/30 bg-[var(--store-primary)]/10 px-3 py-1 font-label text-label-sm uppercase tracking-wider text-[var(--store-primary)]">
+            <span className="rounded-full border border-[var(--store-primary)]/30 bg-[var(--store-primary)]/10 px-3 py-1 font-label text-label-sm uppercase tracking-wider text-[var(--store-primary-text)]">
               {segmentLabel(tenant.segment)}
             </span>
           ) : null}
@@ -44,7 +50,7 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
             <p className={`font-body text-body-lg ${hasBanners ? "text-white/85" : "text-neutral-600"}`}>{tenant.description}</p>
           ) : null}
           <Link
-            className="mt-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-white transition-opacity hover:opacity-90"
+            className="mt-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Ver produtos
@@ -52,12 +58,10 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
         </div>
       </section>
 
-      <div className="mx-auto flex max-w-container-max flex-col gap-16 px-margin-mobile pb-20 md:px-margin-desktop">
-        <section id="categorias">
-          <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">Compre por Categoria</h2>
-          {categories.length === 0 ? (
-            <p className="text-center font-body text-body-sm text-neutral-500">Em breve, categorias por aqui.</p>
-          ) : (
+      <div className="mx-auto flex max-w-container-max flex-col gap-16 px-margin-mobile pb-20 pt-10 md:px-margin-desktop md:pt-16">
+        {categories.length > 0 ? (
+          <section id="categorias">
+            <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">Compre por Categoria</h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
               {categories.map((category) => (
                 <Link
@@ -72,8 +76,8 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
                 </Link>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        ) : null}
 
         <section id="produtos">
           <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">

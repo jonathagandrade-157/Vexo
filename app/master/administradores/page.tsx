@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { countMasters, listPlatformAdmins } from "@/features/master/admins-data";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Administradores — VEXO Master" };
 
@@ -11,7 +12,7 @@ const ROLE_STYLES: Record<string, string> = {
 };
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+  return formatBrasilia(iso, "dateLong");
 }
 
 /**
@@ -47,14 +48,14 @@ export default async function MasterAdministradoresPage() {
       </div>
 
       {admins.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-[#121212] px-6 py-20 text-center">
+        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
           <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">
             admin_panel_settings
           </span>
           <p className="font-body text-body-md text-on-surface-variant">Nenhum administrador encontrado.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-[#121212]">
+        <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
           <div className="hidden grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4 sm:grid">
             <div className="col-span-5 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Administrador</div>
             <div className="col-span-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">E-mail</div>

@@ -17,7 +17,7 @@ const INPUT_CLASS =
 
 /** D20.8 — mesmo formato de updateProductVariantAction/toggleProductVariantStatusAction: em modo staged, cada uma vira uma mutação puramente local em vez de uma chamada de rede — a linha/card de variante chama sempre da mesma forma, sem saber qual dos dois é. */
 interface VariantActions {
-  update: (variantId: string, input: { sku?: string; price: number; promotionalPrice?: number }) => Promise<ProductVariantActionState>;
+  update: (variantId: string, input: { sku?: string; barcode?: string; price: number; promotionalPrice?: number }) => Promise<ProductVariantActionState>;
   toggleStatus: (variantId: string, isActive: boolean) => Promise<ProductVariantActionState>;
 }
 
@@ -49,6 +49,7 @@ export function VariantsTable({
   initialVariants,
   variants: stagedVariantsProp,
   onVariantsChange,
+  onCurrentVariantsChange,
   defaultPrice,
 }: {
   productId?: string;
@@ -57,6 +58,8 @@ export function VariantsTable({
   /** D20.8 — obrigatório junto com onVariantsChange quando productId é undefined. */
   variants?: ProductVariantRow[];
   onVariantsChange?: (variants: ProductVariantRow[]) => void;
+  /** JON-222 rev4 — avisa a lista atual nos dois modos (o formulário mostra "sem variante ativa" em sincronia com a tabela). */
+  onCurrentVariantsChange?: (variants: ProductVariantRow[]) => void;
   defaultPrice?: number;
 }) {
   const isStaged = !productId;
@@ -74,6 +77,7 @@ export function VariantsTable({
     } else {
       setInternalVariants(next);
     }
+    onCurrentVariantsChange?.(next);
   }
 
   /**
@@ -161,6 +165,7 @@ export function VariantsTable({
         const created: ProductVariantRow[] = diff.toCreate.map((combination) => ({
           id: crypto.randomUUID(),
           sku: null,
+          barcode: null,
           price: defaultPrice ?? 0,
           promotionalPrice: null,
           isActive: true,
@@ -195,7 +200,7 @@ export function VariantsTable({
             const fieldErrors: ProductVariantActionState["fieldErrors"] = {};
             for (const issue of parsed.error.issues) {
               const key = issue.path[0];
-              if (key === "sku" || key === "price" || key === "promotionalPrice") fieldErrors[key] ??= issue.message;
+              if (key === "sku" || key === "barcode" || key === "price" || key === "promotionalPrice") fieldErrors[key] ??= issue.message;
             }
             return { status: "error", fieldErrors, message: "Verifique os campos destacados." };
           }
@@ -209,7 +214,13 @@ export function VariantsTable({
           }
           const next = variants.map((v) =>
             v.id === variantId
-              ? { ...v, sku: parsed.data.sku ?? null, price: parsed.data.price, promotionalPrice: parsed.data.promotionalPrice ?? null }
+              ? {
+                  ...v,
+                  sku: parsed.data.sku ?? null,
+                  barcode: parsed.data.barcode === undefined ? (v.barcode ?? null) : parsed.data.barcode || null,
+                  price: parsed.data.price,
+                  promotionalPrice: parsed.data.promotionalPrice ?? null,
+                }
               : v,
           );
           applyVariants(next);
@@ -314,6 +325,7 @@ export function VariantsTable({
                 <tr className="border-b border-surface-container-highest bg-surface-container-low/50">
                   <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Variante</th>
                   <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">SKU</th>
+                  <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Código de barras</th>
                   <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Preço</th>
                   <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Promoção</th>
                   <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
@@ -356,6 +368,7 @@ export function VariantsTable({
 /** Estado/lógica de edição compartilhado entre a linha (desktop) e o card (mobile) — nunca duplicado entre os dois. */
 function useVariantEditor(variant: ProductVariantRow, onChange: (variants: ProductVariantRow[]) => void, actions: VariantActions) {
   const [sku, setSku] = useState(variant.sku ?? "");
+  const [barcode, setBarcode] = useState(variant.barcode ?? "");
   const [price, setPrice] = useState(String(variant.price));
   const [promotionalPrice, setPromotionalPrice] = useState(variant.promotionalPrice !== null ? String(variant.promotionalPrice) : "");
   const [error, setError] = useState<string | null>(null);
@@ -372,6 +385,7 @@ function useVariantEditor(variant: ProductVariantRow, onChange: (variants: Produ
 
       const result = await actions.update(variant.id, {
         sku: sku.trim() || undefined,
+        barcode: barcode.trim(),
         price: priceNumber,
         promotionalPrice: promoNumber,
       });
@@ -403,6 +417,8 @@ function useVariantEditor(variant: ProductVariantRow, onChange: (variants: Produ
   return {
     sku,
     setSku,
+    barcode,
+    setBarcode,
     price,
     setPrice,
     promotionalPrice,
@@ -466,6 +482,17 @@ function VariantRow({
           placeholder="SKU"
           type="text"
           value={editor.sku}
+        />
+      </td>
+      <td className="w-36 p-3 align-top">
+        <input
+          aria-label={`Código de barras de ${label}`}
+          className={INPUT_CLASS}
+          onBlur={editor.handleSave}
+          onChange={(e) => editor.setBarcode(e.target.value)}
+          placeholder="EAN/GTIN"
+          type="text"
+          value={editor.barcode}
         />
       </td>
       <td className="w-28 p-3 align-top">
@@ -537,6 +564,15 @@ function VariantCard({
           placeholder="SKU"
           type="text"
           value={editor.sku}
+        />
+        <input
+          aria-label={`Código de barras de ${label}`}
+          className={INPUT_CLASS}
+          onBlur={editor.handleSave}
+          onChange={(e) => editor.setBarcode(e.target.value)}
+          placeholder="Código de barras"
+          type="text"
+          value={editor.barcode}
         />
         <input
           className={INPUT_CLASS}

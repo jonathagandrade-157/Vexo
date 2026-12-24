@@ -29,7 +29,7 @@ export default async function MasterRecursosPage() {
         />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-[#121212]">
+      <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
         <div className="grid grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4">
           <div className="col-span-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Recurso</div>
           <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Categoria</div>

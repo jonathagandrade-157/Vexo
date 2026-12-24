@@ -24,7 +24,7 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
           <h1 className="font-display text-4xl font-black uppercase tracking-tight md:text-6xl">{tenant.name}</h1>
           {tenant.description ? <p className="max-w-md font-body text-body-lg text-white/70">{tenant.description}</p> : null}
           <Link
-            className="mt-2 flex items-center gap-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-white transition-opacity hover:opacity-90"
+            className="mt-2 flex items-center gap-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Comprar agora
@@ -34,13 +34,11 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
       </section>
 
       <div className="mx-auto flex max-w-container-max flex-col gap-16 px-margin-mobile py-16 md:px-margin-desktop">
-        <section id="categorias">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="font-display text-lg font-black uppercase tracking-tight">Categorias</h2>
-          </div>
-          {categories.length === 0 ? (
-            <p className="font-body text-body-sm text-white/50">Em breve, categorias por aqui.</p>
-          ) : (
+        {categories.length > 0 ? (
+          <section id="categorias">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="font-display text-lg font-black uppercase tracking-tight">Categorias</h2>
+            </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {categories.map((category) => (
                 <Link
@@ -54,8 +52,8 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
                 </Link>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        ) : null}
 
         <section id="produtos">
           <div className="mb-6 flex items-center justify-between">
@@ -78,7 +76,7 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
 
         {promotions.length > 0 ? (
           <section className="border border-white/10 bg-neutral-900 p-8" id="promocoes">
-            <p className="mb-1 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary)]">Sale Season</p>
+            <p className="mb-1 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">Sale Season</p>
             <h2 className="mb-6 font-display text-2xl font-black uppercase">Ofertas por tempo limitado</h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
               {promotions.map((product) => (
@@ -91,7 +89,7 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
         )}
 
         <section className="mx-auto max-w-xl border-t border-white/10 pt-12 text-center" id="sobre">
-          <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary)]">A marca</p>
+          <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">A marca</p>
           <h2 className="mb-3 font-display text-lg font-black uppercase tracking-tight">{tenant.name}</h2>
           <p className="font-body text-body-md text-white/70">
             {tenant.description ?? `${tenant.name} é uma loja criada com VEXO.`}

@@ -1,9 +1,14 @@
 import "server-only";
 
+import { effectiveTrialStatus, PAYING_SUBSCRIPTION_EMBED, withExpiredTrialFilter } from "@/features/master/trial-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const TENANT_STATUS_FILTERS = ["pending", "active", "suspended"] as const;
 export type TenantStatusFilter = (typeof TENANT_STATUS_FILTERS)[number];
+
+/** JON-197 — situação do trial de cadastro (`trial_records.status`) usada pela tela /master/trials. */
+export const TRIAL_STATUS_FILTERS = ["active", "expired", "converted"] as const;
+export type TrialStatusFilter = (typeof TRIAL_STATUS_FILTERS)[number];
 
 /** D11.4 — mesmo tamanho de página já usado em `features/orders/data.ts`/`features/master/audit-data.ts`. */
 export const TENANT_PAGE_SIZE = 20;
@@ -36,13 +41,18 @@ interface TenantJoinRow {
   created_at: string;
   trial_records: { status: string; ends_at: string }[] | { status: string; ends_at: string } | null;
   subscriptions:
-    | { plans: { name: string } | { name: string }[] | null }
-    | { plans: { name: string } | { name: string }[] | null }[]
+    | { status?: string; plans: { name: string } | { name: string }[] | null }
+    | { status?: string; plans: { name: string } | { name: string }[] | null }[]
     | null;
 }
 
 export interface ListTenantsForMasterOptions {
   status?: TenantStatusFilter;
+  /**
+   * JON-197 — só lojas com trial de cadastro: `true` traz todas as que têm
+   * registro de trial; um status filtra por ele (inner join em trial_records).
+   */
+  trial?: true | TrialStatusFilter;
   /** Busca livre — combinada com OR entre nome, slug e e-mail do proprietário (D11.4 §8). */
   q?: string;
   /** 1-based, mesma convenção de `features/orders/data.ts`/`features/master/audit-data.ts`. */
@@ -146,7 +156,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   let query = supabase
     .from("tenants")
     .select(
-      "id, name, slug, segment, status, created_at, trial_records(status, ends_at), subscriptions(plans!subscriptions_plan_id_fkey(name))",
+      `id, name, slug, segment, status, created_at, trial_records${opts.trial ? "!inner" : ""}(status, ends_at), subscriptions(status, plans!subscriptions_plan_id_fkey(name))${opts.trial === "expired" ? `, ${PAYING_SUBSCRIPTION_EMBED}` : ""}`,
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -154,6 +164,13 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
 
   if (opts.status) {
     query = query.eq("status", opts.status);
+  }
+  if (opts.trial && opts.trial !== true) {
+    // Situação efetiva (features/master/trial-status.ts): trial vencido segue 'active' no banco.
+    const nowIso = new Date().toISOString();
+    if (opts.trial === "expired") query = withExpiredTrialFilter(query, nowIso);
+    else if (opts.trial === "active") query = query.eq("trial_records.status", "active").gt("trial_records.ends_at", nowIso);
+    else query = query.eq("trial_records.status", opts.trial);
   }
 
   const search = opts.q?.trim();
@@ -222,7 +239,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
       ownerName: owner?.full_name ?? null,
       ownerEmail: owner?.email ?? null,
       planName: plan?.name ?? null,
-      trialStatus: trial?.status ?? null,
+      trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at, new Date(), subscription?.status ?? null) : null,
       trialEndsAt: trial?.ends_at ?? null,
     };
   });
@@ -332,7 +349,7 @@ export async function getTenantDetailForMaster(tenantId: string): Promise<Master
     ownerName: owner?.full_name ?? null,
     ownerEmail: owner?.email ?? null,
     planName: plan?.name ?? null,
-    trialStatus: trial?.status ?? null,
+    trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at, new Date(), subscription?.status ?? null) : null,
     trialEndsAt: trial?.ends_at ?? null,
     members: members.map((m) => ({
       userId: m.user_id,

@@ -4,17 +4,14 @@ import { redirect } from "next/navigation";
 
 import { BrandMark } from "@/components/ui/brand-mark";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = {
   title: "Teste grátis iniciado — VEXO",
 };
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  return formatBrasilia(iso, "dateLong");
 }
 
 /**

@@ -130,8 +130,64 @@ body {
   box-shadow: 0 0 20px rgba(124, 58, 237, 0.15);
 }
 
+/* JON-197 — movimento do painel MASTER: só opacity/transform, curto e
+   sem atrasar a navegação (animação de entrada, nunca de saída). */
+@keyframes master-fade-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes master-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.master-results-in {
+  animation: master-fade-in 140ms ease-out both;
+}
+.master-page-in {
+  animation: master-page-in 160ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body {
     transition: none;
   }
+  /* Sem deslocamento nem esmaecimento; foco, carregamento, sucesso e erro
+     continuam visíveis porque são texto e borda, não animação. */
+  .master-results-in,
+  .master-page-in {
+    animation: none;
+  }
+}
+
+/*
+ * JON-222 ordem visual 1 — na loja pública, botões, menus e textos usam a
+ * fonte de texto (Inter), nunca a monoespaçada de `font-label`. Escopo
+ * só em `[data-storefront]` (atributo do StorefrontShell): painel e Master
+ * continuam como estão. Fora de camada, vence o utilitário `font-label`
+ * sem `!important`, e cobre também os campos compartilhados com o painel
+ * (TextField/SelectField) quando aparecem no checkout.
+ */
+[data-storefront] .font-label {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* JON-222 visual 1 — texto de exemplo dos campos legível na loja pública
+   (4,83:1 no tema claro, 6,06:1 no escuro), bem mais claro que o valor
+   digitado (on-surface), para não parecer campo preenchido. Fora de
+   camada de propósito: vence o `placeholder:text-outline-variant` dos
+   campos compartilhados só dentro da vitrine; painel e Master não mudam. */
+[data-storefront] input::placeholder,
+[data-storefront] textarea::placeholder {
+  color: rgb(var(--color-outline));
+  opacity: 1;
 }

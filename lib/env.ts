@@ -99,6 +99,37 @@ const melhorEnvioServerSchema = z.object({
   OAUTH_STATE_SECRET: z.string().min(16),
 });
 
+// Canais de venda — Mercado Livre (conexão OAuth da conta do lojista e
+// importação de pedidos, somente leitura). Schema separado pelo mesmo
+// motivo das demais integrações: nenhum fluxo essencial depende dele.
+// Reutiliza OAUTH_STATE_SECRET; lib/sales-channels/oauth-state.ts deriva
+// dele uma chave própria por canal, para que um `state` de outro fluxo
+// nunca seja aceito no callback do Mercado Livre.
+const mercadoLivreServerSchema = z.object({
+  MERCADO_LIVRE_CLIENT_ID: z.string().min(1),
+  MERCADO_LIVRE_CLIENT_SECRET: z.string().min(1),
+  OAUTH_STATE_SECRET: z.string().min(16),
+});
+
+// Canais de venda — Shopee (aplicativo ISV "ERP System", Brasil): conexão
+// OAuth, pedidos, catálogo e push, somente leitura. SHOPEE_ENVIRONMENT
+// escolhe sandbox (padrão) ou production; production só depois do Go-Live.
+// Reutiliza OAUTH_STATE_SECRET como o Mercado Livre (chave derivada por
+// canal). TikTok Shop (app de parceiro, loja local do Brasil): conexão,
+// pedidos, catálogo e webhook, somente leitura; mesma chave de state.
+const shopeeServerSchema = z.object({
+  SHOPEE_PARTNER_ID: z.string().regex(/^\d+$/),
+  SHOPEE_PARTNER_KEY: z.string().min(1),
+  SHOPEE_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
+  OAUTH_STATE_SECRET: z.string().min(16),
+});
+const tiktokShopServerSchema = z.object({
+  TIKTOK_SHOP_APP_KEY: z.string().min(1),
+  TIKTOK_SHOP_APP_SECRET: z.string().min(1),
+  TIKTOK_SHOP_SERVICE_ID: z.string().min(1),
+  OAUTH_STATE_SECRET: z.string().min(16),
+});
+
 // D17.5.1: Vercel Domains API (binding de domínio customizado já
 // verificado — D17.3/D17.4 — ao projeto Vercel). Schema separado pelo
 // mesmo motivo exato do Mercado Pago/Melhor Envio/Billing acima: nenhum
@@ -154,6 +185,9 @@ export interface MelhorEnvioServerEnv {
   OAUTH_STATE_SECRET: string;
 }
 export type CronServerEnv = z.infer<typeof cronServerSchema>;
+export type MercadoLivreServerEnv = z.infer<typeof mercadoLivreServerSchema>;
+export type ShopeeServerEnv = z.infer<typeof shopeeServerSchema>;
+export type TikTokShopServerEnv = z.infer<typeof tiktokShopServerSchema>;
 export interface EmailServerEnv {
   RESEND_API_KEY: string;
   /** Derivado de EMAIL_FROM — nunca undefined no valor devolvido: cai para o sandbox do Resend quando a var não está setada. */
@@ -292,6 +326,23 @@ export function getServerEnv(): ServerEnv {
 }
 
 /**
+ * Integração opcional sem variáveis neste ambiente. Classe própria para que
+ * pontos de entrada públicos (webhooks) respondam "não configurado" (503)
+ * sem tratar como falha do servidor, em vez de devolver 500 com stack a
+ * qualquer requisição anônima. Continua falhando fechado: nada é
+ * processado. A mensagem nunca inclui valores, só os nomes das variáveis.
+ */
+export class IntegrationNotConfiguredError extends Error {
+  readonly integration: "mercadopago" | "billing" | "melhorenvio";
+
+  constructor(integration: IntegrationNotConfiguredError["integration"], message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "IntegrationNotConfiguredError";
+    this.integration = integration;
+  }
+}
+
+/**
  * Mercado Pago-only secrets — call this ONLY from code that is actually
  * about to use the Mercado Pago integration (gateway instantiation in
  * `lib/payments/registry.ts`, the OAuth connect Server Action, the OAuth
@@ -316,7 +367,8 @@ export function getMercadoPagoEnv(): MercadoPagoServerEnv {
     try {
       cachedMercadoPagoEnv = readSchema(mercadoPagoServerSchema, process.env, "Mercado Pago");
     } catch (cause) {
-      throw new Error(
+      throw new IntegrationNotConfiguredError(
+        "mercadopago",
         "A integração com o Mercado Pago não está configurada neste ambiente " +
           "(MERCADO_PAGO_CLIENT_ID/MERCADO_PAGO_CLIENT_SECRET/MERCADO_PAGO_WEBHOOK_SECRET/OAUTH_STATE_SECRET). " +
           "Configure essas variáveis antes de conectar ou processar pagamentos.",
@@ -344,7 +396,8 @@ export function getBillingEnv(): BillingServerEnv {
     try {
       cachedBillingEnv = readSchema(billingServerSchema, process.env, "Billing");
     } catch (cause) {
-      throw new Error(
+      throw new IntegrationNotConfiguredError(
+        "billing",
         "O Billing da VEXO não está configurado neste ambiente (ASAAS_API_KEY/ASAAS_API_URL). " +
           "Configure essas variáveis antes de acionar qualquer operação de billing.",
         { cause },
@@ -378,7 +431,8 @@ export function getMelhorEnvioEnv(): MelhorEnvioServerEnv {
         OAUTH_STATE_SECRET: raw.OAUTH_STATE_SECRET,
       };
     } catch (cause) {
-      throw new Error(
+      throw new IntegrationNotConfiguredError(
+        "melhorenvio",
         "A integração com o Melhor Envio não está configurada neste ambiente " +
           "(MELHOR_ENVIO_CLIENT_ID/MELHOR_ENVIO_CLIENT_SECRET/OAUTH_STATE_SECRET). " +
           "Configure essas variáveis antes de conectar uma conta do Melhor Envio.",
@@ -477,4 +531,71 @@ export function getCronEnv(): CronServerEnv {
     }
   }
   return cachedCronEnv;
+}
+
+/**
+ * Canais de venda — Mercado Livre. Lido só por código de servidor que vai
+ * de fato usar a integração (Server Action de conexão, callback OAuth,
+ * sincronização). Sem cache de módulo: a leitura é barata e a ausência
+ * de configuração precisa ser refletida imediatamente na interface.
+ */
+export function getMercadoLivreEnv(): MercadoLivreServerEnv {
+  if (typeof window !== "undefined") {
+    throw new Error("getMercadoLivreEnv() must never be called from the browser.");
+  }
+  assertNotPreviewOnProductionData();
+  try {
+    return readSchema(mercadoLivreServerSchema, process.env, "Mercado Livre");
+  } catch (cause) {
+    throw new Error(
+      "A integração com o Mercado Livre não está configurada neste ambiente " +
+        "(MERCADO_LIVRE_CLIENT_ID/MERCADO_LIVRE_CLIENT_SECRET/OAUTH_STATE_SECRET).",
+      { cause },
+    );
+  }
+}
+
+/** Canais de venda — Shopee. Mesmas regras de leitura do Mercado Livre. */
+export function getShopeeEnv(): ShopeeServerEnv {
+  if (typeof window !== "undefined") {
+    throw new Error("getShopeeEnv() must never be called from the browser.");
+  }
+  assertNotPreviewOnProductionData();
+  try {
+    return readSchema(shopeeServerSchema, process.env, "Shopee");
+  } catch (cause) {
+    throw new Error(
+      "A integração com a Shopee não está configurada neste ambiente (SHOPEE_PARTNER_ID/SHOPEE_PARTNER_KEY/OAUTH_STATE_SECRET).",
+      { cause },
+    );
+  }
+}
+
+/** Canais de venda — TikTok Shop. Mesmas regras de leitura do Mercado Livre. */
+export function getTikTokShopEnv(): TikTokShopServerEnv {
+  if (typeof window !== "undefined") {
+    throw new Error("getTikTokShopEnv() must never be called from the browser.");
+  }
+  assertNotPreviewOnProductionData();
+  try {
+    return readSchema(tiktokShopServerSchema, process.env, "TikTok Shop");
+  } catch (cause) {
+    throw new Error(
+      "A integração com o TikTok Shop não está configurada neste ambiente (TIKTOK_SHOP_APP_KEY/TIKTOK_SHOP_APP_SECRET/TIKTOK_SHOP_SERVICE_ID/OAUTH_STATE_SECRET).",
+      { cause },
+    );
+  }
+}
+
+/** Presença das variáveis de cada canal, sem expor nenhum valor. */
+export function getSalesChannelConfiguration(source: Record<string, string | undefined> = process.env): {
+  mercadolivre: boolean;
+  shopee: boolean;
+  tiktokshop: boolean;
+} {
+  return {
+    mercadolivre: mercadoLivreServerSchema.safeParse(source).success,
+    shopee: shopeeServerSchema.safeParse(source).success,
+    tiktokshop: tiktokShopServerSchema.safeParse(source).success,
+  };
 }

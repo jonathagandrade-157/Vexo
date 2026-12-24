@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { ProductGalleryUploader } from "@/components/painel/product-gallery-uploader";
 import { ProductOptionsEditor } from "@/components/painel/product-options-editor";
 import { VariantsTable } from "@/components/painel/variants-table";
+import { VARIANTS_SECTION_ID, variantGap, variantGapCopy } from "@/features/products/variant-coverage";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TextareaField } from "@/components/ui/textarea-field";
@@ -48,6 +49,7 @@ interface ProductFormProps {
     price: number;
     promotional_price: number | null;
     sku: string | null;
+    barcode?: string | null;
     category_id: string | null;
     main_image: string | null;
     /** D3.2-B Ponto 2A — kg/cm, fundação para uma futura cotação por transportadora. `null` = não informado (produtos antigos). */
@@ -106,6 +108,10 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
   // vazio depois (a edição usa `initialVariants`, sem mudança).
   const [options, setOptions] = useState<ProductOptionWithValues[]>(initialOptions ?? []);
   const [stagedVariants, setStagedVariants] = useState<ProductVariantRow[]>([]);
+  // JON-222 rev4 — lista que a tabela mostra agora (edição e criação), para o aviso de "sem variante ativa".
+  const [currentVariants, setCurrentVariants] = useState<ProductVariantRow[]>(initialVariants ?? []);
+  const gap = product ? variantGap(options.length, currentVariants) : null;
+  const gapCopy = gap ? variantGapCopy(gap, currentVariants.length) : null;
 
   // D20.8 — preço do produto precisa estar disponível em JS (não só no
   // DOM) para semear o preço-padrão de uma variante staged recém-gerada
@@ -145,7 +151,15 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
     });
     if (status !== "done") return;
     hasNavigatedRef.current = true;
-    router.push(`/painel/produtos/${effectiveProductId}/editar`);
+    const target = `/painel/produtos/${effectiveProductId}/editar`;
+    const formPath = window.location.pathname;
+    router.push(target);
+    // Uma atualização do servidor ainda em curso (revalidate das ações de
+    // variação) pode descartar a navegação client-side. Só se a tela ainda
+    // for este formulário, tenta de novo (nunca tira a pessoa de outra página).
+    window.setTimeout(() => {
+      if (window.location.pathname === formPath) router.replace(target);
+    }, 2000);
   }
 
   /** D20.7 — chamado toda vez que uma rodada de envio dos arquivos pendentes de ProductGalleryUploader termina. */
@@ -215,6 +229,16 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
   });
   const isSavingCritically = isCriticalSaveInProgress(saveStatus);
 
+  // Rede de segurança contra corrida: o retorno da galeria pode ter sido
+  // criado num render em que o produto ainda não tinha id, e as variações
+  // podem terminar antes dele; nesse caso nenhum callback navegava, embora a
+  // tela já mostrasse "Produto salvo". Quando o estado derivado chega a
+  // "done", navega (hasNavigatedRef impede navegar duas vezes).
+  useEffect(() => {
+    if (!product && saveStatus === "done") attemptNavigate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- attemptNavigate é recriada a cada render e lê refs; o gatilho é só a mudança de saveStatus.
+  }, [saveStatus]);
+
   // D20.9.1 — B2: enquanto a persistência crítica pós-criação estiver em
   // andamento (opções/valores/variantes/imagens ainda salvando), um
   // fechamento de aba/reload/navegação para outro site precisa de uma
@@ -280,6 +304,27 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           <p className="font-body text-body-sm text-on-surface-variant">
             Salvando produto — imagens, opções e variantes ainda estão sendo configuradas. Não feche nem saia desta página.
           </p>
+        </div>
+      ) : null}
+
+      {gapCopy ? (
+        <div
+          className="mb-6 flex flex-col gap-2 rounded-lg border-2 border-error/50 bg-error-container p-4 text-on-error-container sm:flex-row sm:items-center sm:justify-between"
+          data-gap={gap ?? undefined}
+          data-testid="product-variant-gap"
+          role="status"
+        >
+          <div className="flex min-w-0 items-start gap-2">
+            <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0">
+              warning
+            </span>
+            <p className="min-w-0 font-body text-body-md">
+              <strong>{gapCopy.label}.</strong> {gapCopy.detail}
+            </p>
+          </div>
+          <a className="shrink-0 rounded-lg border border-current px-4 py-2 text-center font-label text-label-md" href={`#${VARIANTS_SECTION_ID}`}>
+            {gapCopy.action}
+          </a>
         </div>
       ) : null}
 
@@ -419,6 +464,18 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
               name="sku"
               placeholder="Ex: CAM-PRM-ALG"
             />
+            <div className="mt-4">
+              <TextField
+                defaultValue={product?.barcode ?? undefined}
+                error={state.fieldErrors?.barcode}
+                icon="barcode"
+                id="barcode"
+                label="Código de barras (opcional)"
+                name="barcode"
+                placeholder="Ex: 7891234567890"
+                required={false}
+              />
+            </div>
           </section>
 
           {/*
@@ -595,11 +652,12 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
         />
       </section>
 
-      <section className="mt-6 rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
+      <section className="mt-6 scroll-mt-24 rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6" id={VARIANTS_SECTION_ID}>
         <VariantsTable
           defaultPrice={defaultVariantPrice}
           initialOptions={options}
           initialVariants={initialVariants ?? []}
+          onCurrentVariantsChange={setCurrentVariants}
           onVariantsChange={setStagedVariants}
           productId={product?.id}
           variants={stagedVariants}

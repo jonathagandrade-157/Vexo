@@ -8,6 +8,9 @@ import {
   type PaymentChannel,
   type RequestedPaymentMethod,
 } from "./schema";
+import { PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_ORDER_STATUS, PAID_AFTER_CANCEL_PAYMENT_STATUS } from "./paid-after-cancel";
+import { brasiliaPeriodStartISO } from "@/lib/date/brasilia";
+import type { SiteOrderFinanceState } from "@/features/orders/paid-after-cancel";
 
 const PAGE_SIZE = 20;
 
@@ -59,10 +62,71 @@ export interface ListOrdersOptions {
   origin?: string;
   payment?: string;
   period?: string;
+  /** `cancelado-com-pagamento`: só pedidos cancelados com pagamento aprovado (JON-222 rev4/4b). */
+  alert?: string;
   page?: number;
 }
 
-const PERIOD_TO_DAYS: Record<string, number> = { today: 0, "7d": 7, "30d": 30 };
+/**
+ * JON-222 rev4 — a mesma condição para o filtro da lista e para o card do
+ * painel: pedido cancelado com pagamento aprovado. Genérico para servir
+ * às duas consultas (lista com `range` e contagem com `head`).
+ */
+export interface EqFilterable {
+  eq(column: string, value: string): EqFilterable;
+}
+
+export function withPaidAfterCancel<Q>(query: Q): Q {
+  // Tipo mínimo: os tipos do PostgREST estouram a inferência (TS2589) num helper genérico.
+  const filtered = (query as unknown as EqFilterable)
+    .eq("status", PAID_AFTER_CANCEL_ORDER_STATUS)
+    .eq("payment_status", PAID_AFTER_CANCEL_PAYMENT_STATUS);
+  return filtered as unknown as Q;
+}
+
+/**
+ * Quantos pedidos da loja estão cancelados com pagamento aprovado. A RLS de
+ * `orders` (orders.view) vale aqui: quem não vê pedidos recebe 0 e o card
+ * não aparece. Erro de leitura também vira 0 (o card some, a lista segue
+ * sendo a fonte).
+ */
+export async function countPaidAfterCancelOrders(tenantId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const base = supabase.from("orders").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId);
+  const { count, error } = await withPaidAfterCancel(base);
+  if (error) {
+    // O aviso de dinheiro não pode sumir em silêncio: registra e segue com o painel.
+    console.error("[countPaidAfterCancelOrders] failed", { tenantId, error: error.message });
+    return 0;
+  }
+  return count ?? 0;
+}
+
+/**
+ * Título a receber do pedido do site no financeiro (parcela 1, criado na
+ * inserção do pedido). Lido com a sessão do lojista: sem `finance.view` a
+ * RLS não devolve a linha e o resultado é `null` (o aviso não fala do
+ * financeiro).
+ */
+export async function getSiteOrderFinanceState(tenantId: string, orderId: string): Promise<SiteOrderFinanceState> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("finance_titles")
+    .select("paid_cents")
+    .eq("tenant_id", tenantId)
+    .eq("source_type", "site_order")
+    .eq("source_id", orderId)
+    .eq("installment", 1)
+    .maybeSingle();
+  if (error) {
+    console.error("[getSiteOrderFinanceState] failed", { tenantId, orderId, error: error.message });
+    return null;
+  }
+  if (!data) return null;
+  return Number(data.paid_cents) > 0 ? "received" : "not_received";
+}
+
+const PERIOD_TO_DAYS: Record<string, number> = { today: 1, "7d": 7, "30d": 30 };
 
 /**
  * Traduz o filtro de "Pagamento" (um único menu, do jeito que o lojista
@@ -116,12 +180,12 @@ export async function listOrders(tenantId: string, opts: ListOrdersOptions): Pro
 
   query = applyPaymentFilter(query, opts.payment);
 
+  if (opts.alert === PAID_AFTER_CANCEL_ALERT) query = withPaidAfterCancel(query);
+
   const periodDays = opts.period ? PERIOD_TO_DAYS[opts.period] : undefined;
   if (periodDays !== undefined) {
-    const since = new Date();
-    since.setHours(0, 0, 0, 0);
-    since.setDate(since.getDate() - periodDays);
-    query = query.gte("created_at", since.toISOString());
+    // Início em 00:00 de Brasília (o servidor roda em UTC); mesma janela do sales_summary.
+    query = query.gte("created_at", brasiliaPeriodStartISO(periodDays));
   }
 
   const search = opts.search?.trim();
@@ -243,7 +307,17 @@ export async function getOrderDetail(tenantId: string, orderId: string): Promise
       .eq("tenant_id", tenantId)
       .eq("resource_type", "order")
       .eq("resource_id", orderId)
-      .in("action", ["ORDER_CREATED", "ORDER_STATUS_CHANGED", "ORDER_PAYMENT_CONFIRMED"])
+      .in("action", [
+        "ORDER_CREATED",
+        "ORDER_STATUS_CHANGED",
+        "ORDER_PAYMENT_CONFIRMED",
+        "FULFILLMENT_OPENED",
+        "FULFILLMENT_PACKED",
+        "FULFILLMENT_SHIPPED",
+        "FULFILLMENT_READY_FOR_PICKUP",
+        "FULFILLMENT_PICKED_UP",
+        "FULFILLMENT_DELIVERED",
+      ])
       .order("created_at", { ascending: true }),
   ]);
 

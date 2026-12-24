@@ -203,4 +203,5 @@ function run(relativePath, args) {
 
 console.log("Disposable loopback Supabase seeded; modern opaque keys required, legacy key variables absent, external integration credentials excluded.");
 run("../../node_modules/next/dist/bin/next", ["build"]);
-run("../../node_modules/@playwright/test/cli.js", ["test", "--config=playwright.supabase.config.ts"]);
+// Argumentos extras vão para o Playwright (o CI passa --project=<perfil> em matriz).
+run("../../node_modules/@playwright/test/cli.js", ["test", "--config=playwright.supabase.config.ts", ...process.argv.slice(2)]);

@@ -1,9 +1,10 @@
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { StorefrontContact } from "./storefront-contact";
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 
 /** Fora do componente de propósito: `new Date()` é impura, a regra de pureza do react-compiler barra isso dentro do corpo de um componente. */
 function currentYear(): number {
-  return new Date().getFullYear();
+  return Number(brasiliaDateISO().slice(0, 4));
 }
 
 interface FooterVariantStyle {
@@ -51,13 +52,13 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
     wrapper: "bg-neutral-50 text-neutral-900",
     name: "font-display text-lg italic text-neutral-900",
     description: "text-neutral-500",
-    linkClassName: "text-neutral-500 hover:text-[var(--store-primary)]",
+    linkClassName: "text-neutral-500 hover:text-[var(--store-primary-text)]",
     legend: "text-neutral-400",
     bottomBorder: "border-neutral-200",
   },
   fashion: {
     wrapper: "bg-neutral-950 text-white",
-    name: "font-display text-lg font-black uppercase text-[var(--store-primary)]",
+    name: "font-display text-lg font-black uppercase text-[var(--store-primary-text)]",
     description: "text-white/50",
     linkClassName: "text-white/60 hover:text-white",
     legend: "text-white/30",
