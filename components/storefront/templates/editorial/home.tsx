@@ -88,8 +88,9 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
         {promotions.length > 0 ? (
           <section className="bg-[var(--store-primary)] px-8 py-12 text-[var(--store-on-primary)]" id="promocoes">
             <h2 className="mb-2 font-display text-2xl italic">Sale Exclusiva</h2>
-            <p className="mb-6 max-w-md font-body text-body-md text-white/90">Peças selecionadas com condição especial por tempo limitado.</p>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+            <p className="mb-6 max-w-md font-body text-body-md">Peças selecionadas com condição especial por tempo limitado.</p>
+            {/* Os cards têm texto escuro: sobre a cor livre da loja ficavam ilegíveis (JON-222). Painel claro dentro da faixa colorida. */}
+            <div className="grid grid-cols-2 gap-6 bg-white p-4 md:grid-cols-4" data-testid="editorial-promotions-grid">
               {promotions.map((product) => (
                 <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="editorial" />
               ))}

@@ -3,7 +3,8 @@
  * sintéticos). Para cada ação: estado de processamento enquanto o servidor
  * não responde, sucesso só depois da resposta, falha de conexão com nova
  * tentativa (sem cair na tela de erro), sem disparo duplicado, contraste
- * do texto nos temas claro e escuro com cor de loja clara, e movimento
+ * do texto nos temas claro e escuro com cor de loja clara (e a faixa de
+ * promoção do modelo editorial com cor clara e escura), e movimento
  * reduzido. Roda em desktop, Pixel 7 e 360 px (toque, sem hover). O teste
  * em aparelho físico fica registrado à parte.
  */
@@ -125,8 +126,8 @@ test.describe("feedback das ações (JON-222 etapa 9)", () => {
     const tid = await tenantId();
     const before = (await query("select primary_color, storefront_template from public.tenants where id = $1", [tid])).rows[0] as { primary_color: string | null; storefront_template: string };
     const p = await seedSimple();
-    const ratio = async () =>
-      page.getByTestId("storefront-card").filter({ hasText: p.name }).getByRole("button", { name: `Adicionar ${p.name} ao carrinho` }).evaluate((el) => {
+    const contrastOf = async (target: import("@playwright/test").Locator) =>
+      target.evaluate((el) => {
         const rgb = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
         const lum = ([r, g, b]: number[]) => {
           const c = [r!, g!, b!].map((v) => {
@@ -145,6 +146,7 @@ test.describe("feedback das ações (JON-222 etapa 9)", () => {
         const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
         return (hi! + 0.05) / (lo! + 0.05);
       });
+    const ratio = () => contrastOf(page.getByTestId("storefront-card").filter({ hasText: p.name }).getByRole("button", { name: `Adicionar ${p.name} ao carrinho` }));
     try {
       for (const template of ["commerce", "fashion", "minimal"]) {
         for (const color of [null, "#FDE047"]) {
@@ -153,7 +155,21 @@ test.describe("feedback das ações (JON-222 etapa 9)", () => {
           expect(await ratio(), `${template} ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
         }
       }
+      // Editorial com promoção: título, texto e card da faixa "Sale Exclusiva" sobre a cor da loja.
+      await query("update public.products set promotional_price = 40 where id = $1", [p.id]);
+      for (const color of [null, "#FDE047", "#1E3A8A"]) {
+        await query("update public.tenants set storefront_template = 'editorial', primary_color = $2 where id = $1", [tid, color]);
+        await page.goto(`/loja/${slug}?t=editorial-${color ?? "padrao"}`);
+        const promo = page.locator("#promocoes");
+        await expect(promo.getByRole("heading", { name: "Sale Exclusiva" })).toBeVisible();
+        expect(await contrastOf(promo.getByRole("heading", { name: "Sale Exclusiva" })), `editorial título ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
+        expect(await contrastOf(promo.getByText("Peças selecionadas com condição especial")), `editorial texto ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
+        const promoCard = promo.getByTestId("storefront-card").filter({ hasText: p.name });
+        expect(await contrastOf(promoCard.getByRole("heading", { name: p.name })), `editorial card ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
+      }
     } finally {
+      // A promoção aparece na home de qualquer busca: tirar para não contaminar os outros testes da vitrine.
+      await query("update public.products set promotional_price = null where id = $1", [p.id]);
       await query("update public.tenants set storefront_template = $2, primary_color = $3 where id = $1", [tid, before.storefront_template, before.primary_color]);
     }
   });
@@ -175,7 +191,8 @@ test.describe("feedback das ações (JON-222 etapa 9)", () => {
       await expect(page.getByTestId("master-stat-card").first().locator("span.material-symbols-outlined").last()).toHaveCSS("transition-property", "none");
 
       await page.goto(`/master/lojas?q=${other.slug}`);
-      const row = page.getByTestId("master-tenant-row");
+      // Next 16 guarda rotas anteriores ocultas (<Activity>, display: none) no DOM: só a linha visível conta.
+      const row = page.getByTestId("master-tenant-row").filter({ visible: true });
       const openConfirm = async () => {
         await press(page, row.getByTestId("master-row-menu"), touch);
         await press(page, page.getByRole("menuitem", { name: `${label} loja` }), touch);
