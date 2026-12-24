@@ -13,7 +13,7 @@ Atualizado em 24/12/2026. Substitui, para este release, as seções abaixo
 
 | Item | Valor |
 | --- | --- |
-| Branch candidata | `claude/vexo-candidate`; SHA integral em `docs/RELEASE_READINESS.md` (etapa 10) |
+| Branch candidata | `claude/vexo-candidate`; ponta da branch; evidência em `docs/RELEASE_READINESS.md` ("Revisão 3") |
 | Código em produção | `main` `1630a29`, deployment `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8` (READY, produção; lido na Vercel em 24/12) |
 | Banco de produção (lido em 24/12, só catálogo) | `vqbiurnfqkjkrenigxzv`, **128** migrations, última `20261107123000` |
 | Migrations do release | **28**: `20261214120000` (mídia, teste de segurança de 14/12) e as 27 de `20261222120000` a `20261222420000`; `node scripts/operations/release-migrations.mjs list` |
@@ -46,7 +46,7 @@ interromper e voltar ao ponto de retorno.
 **O código da `main` funciona sobre o banco migrado** (evidência local,
 24/12/2026): `main` `1630a29` contra o banco com as 156 migrations —
 testes HTTP e E2E completo aprovados (números em `docs/RELEASE_READINESS.md`,
-etapa 10). Então a janela entre o passo 2 e o passo 4 não quebra a loja. O
+seção "Revisão 3"). Então a janela entre o passo 2 e o passo 4 não quebra a loja. O
 contrário (código novo sobre o banco antigo) **não** é suportado: nunca
 promover o código antes do passo 3.
 
@@ -138,7 +138,7 @@ Só com uma loja sintética criada para o smoke, nunca com loja de cliente:
 - **Código:** promover o ponto de retorno não exige mexer no banco: a
   `main` roda sobre o banco migrado.
 - **Código da `main` sobre dados gravados pelo código novo:** ensaiado
-  localmente (resultado em `docs/RELEASE_READINESS.md`, etapa 10, linha
+  localmente (resultado em `docs/RELEASE_READINESS.md`, "Revisão 3", linha
   "rollback com dados novos"). O ensaio grava com a candidata (E2E
   completo: PDV, pós-venda, financeiro, estoque, canais) e depois roda os
   testes HTTP e E2E da `main` sobre esse mesmo banco. Na réplica

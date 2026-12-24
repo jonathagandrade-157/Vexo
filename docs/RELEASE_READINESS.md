@@ -1,9 +1,87 @@
 # VEXO — relatório de prontidão comercial
 
-Atualizado em 2026-11-08. **Sem liberação de produção, beta com dados reais
+Atualizado em 2026-12-24. **Sem liberação de produção, beta com dados reais
 ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
+
+## Release candidata `claude/vexo-candidate` (JON-222) — 24/12 (sem PR, merge, deploy nem migration remota)
+
+Branch `claude/vexo-candidate`, SHA final em "Revisão 3" abaixo. `main` e
+produção seguem em `1630a29` (`dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8`). Banco
+de produção: 128 migrations (catálogo lido em 24/12). Roteiro, ordem e
+recuperação: [controlled-release.md](runbooks/controlled-release.md),
+seção "Release atual". **Testes automatizados não declaram o VEXO pronto**:
+faltam homologação hospedada (JON-181), aparelho físico e piloto (JON-150).
+
+### Etapa 10 — cenários de negócio em `3e6f5daa02d7914337ef58c5c374e098b0a39fa6`
+
+| Cenário | Onde | Resultado |
+| --- | --- | --- |
+| Última unidade com 5 compradores simultâneos | PostgreSQL (`checkout-concurrency`) | 1 pedido, estoque zero, 4 recusas sem resíduo |
+| Última unidade entre canal, site e PDV | PostgreSQL (`multichannel-journey`) | o canal leva, o evento repetido não baixa, site e PDV recusam, todos os anúncios vão a zero |
+| Última unidade vendida em dois canais | PostgreSQL (`multichannel-journey`) | uma baixa; o outro pedido fica visível, sem saldo negativo |
+| Convergência de saldo nos canais | PostgreSQL (`sales-channel-stock-publish`) | 10 → 9 → 8 com envio velho concluindo por último termina em 8; ajuste para 12 converge em todos os canais uma única vez |
+| Separação e expedição | PostgreSQL (`fulfillment`) | aprovados |
+| Devolução parcial | PostgreSQL (`after-sales`) | reembolso único; peça avariada não volta ao estoque |
+| Rentabilidade do PDV | PostgreSQL (`profitability`) | aprovado |
+| PENDING no meio e nova tentativa paga | PostgreSQL (`payments-late-notification`, `finance`) | título reabre e liquida uma vez |
+| Número de série e garantia | PostgreSQL (`serials-warranty`) | aprovado |
+| Produto com opções e só variantes inativas | PostgreSQL (`cart`) + navegador | carrinho recusa (23514); vitrine mostra "Esgotado" |
+| Total dos arquivos de cenário | PostgreSQL, banco novo | **118/118** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **204 aprovados, 0 falhas** (17,1 min) |
+| `main` `1630a29` sobre o banco com 155 migrations | HTTP + navegador local | 17/17 e 108/108 |
+| CI do SHA | GitHub Actions | unitários 1.843 + PostgreSQL 927; e2e; supabase-http (3 perfis, 68/68 cada); rehearsal; recovery-lab; rollout-replica — todos verdes |
+
+### Revisão 3 — PR #27 e release de 28 migrations
+
+Branch de trabalho `claude/jon-222-rev3`, a partir de `3e6f5da`. O código
+testado é o de `e425cfc`; os commits seguintes mudam só documentação
+(`docs/`, `AGENTS.md`). O SHA final da candidata é a ponta de
+`claude/vexo-candidate`.
+
+- **PR #27 incorporada** (`9bbbdf6`): webhooks Mercado Pago e Asaas sem
+  segredo configurado respondem **503** (com segredo, nada muda); migration
+  `20261214120000`: anon e usuários de outra loja não listam
+  `storage.objects` de `product-media`/`tenant-media`; os buckets seguem
+  públicos (vitrine abre as imagens pela URL) e a equipe da loja continua
+  lendo, substituindo e apagando a própria mídia. Conflito só na réplica de
+  rollout (mantida a conferência por sequência, com as verificações de
+  mídia da PR).
+- **Release: 28 migrations, 156 no total**, `20261214120000` antes das 27.
+  `release-migrations.mjs` deriva a lista dos arquivos (28 pendentes sobre
+  a base 128).
+
+| Verificação | Ambiente | Resultado |
+| --- | --- | --- |
+| tsc / lint | local | 0 erros / 0 erros |
+| Unitários + PostgreSQL, banco novo com 156 migrations | local | **2.776 aprovados**, 17 ignorados, 0 falhas |
+| Acesso à mídia (sem sessão, outra loja, equipe, bucket público) | PostgreSQL | sem sessão: nada; dona da loja B não lista a mídia da A; equipe da A lê; bucket público |
+| Webhook sem segredo / com segredo | unitário | 503 / fluxo de antes |
+| Réplica de rollout 128 → 156 | Supabase local, dados sintéticos | antes: reproduz a listagem anônima da mídia; `migration up` aplicou 28; depois: **25/25**, 156 versões na ordem dos arquivos, 0 policies anônimas de SELECT em `storage.objects`, dados sintéticos idênticos |
+| E2E completo da candidata sobre 156 | navegador local (3 perfis) | **204 aprovados, 0 falhas** (12,4 min) |
+| `main` `1630a29` sobre 156 | HTTP + navegador local | 17/17 e **108/108** |
+| Rollback com dados novos: `main` sobre o banco **depois** de o E2E da candidata gravar | HTTP + navegador local | 17/17 e **108/108**. O banco tinha 30 vendas de PDV, 21 movimentos de caixa, 21 operações de estoque, 72 títulos e 51 baixas, 18 pedidos de canal e 297 movimentos de estoque com `available_delta` |
+| Rollback com dados novos na réplica hospedada | — | **não verificado** (depende de JON-181) |
+
+### Pendências registradas (sem correção nesta rodada)
+
+1. **Aprovação que chega para pedido já cancelado pelo lojista.** O
+   pagamento fica `APPROVED` (o pedido mostra "Pago"), o pedido continua
+   `CANCELLED` e o título financeiro continua cancelado, sem baixa
+   (teste `payments-late-notification`: "pedido cancelado pelo lojista não
+   reabre o título…"). O dinheiro entrou no provedor, mas não aparece no
+   financeiro nem no resumo de vendas (cancelado sai). O lojista só vê a
+   combinação na página do pedido (`/painel/pedidos/[id]`): selo
+   "Cancelado" ao lado do selo de pagamento "Pago", **sem aviso** e sem
+   filtro na lista de pedidos. Pendente: aviso na lista e no pedido
+   ("pago após cancelamento — estornar ou reativar") e decisão do
+   proprietário sobre o tratamento (estorno automático, reativação ou
+   título de crédito).
+2. **Produto com opções e nenhuma variante ativa.** A vitrine já mostra
+   "Esgotado" e o carrinho recusa, mas o painel de produtos **não avisa** o
+   lojista de que o produto, embora ativo, não pode ser vendido. Pendente:
+   aviso no card/edição do produto ("ative ao menos uma variante").
 
 ## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
 
