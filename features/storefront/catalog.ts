@@ -5,6 +5,7 @@ import { cache } from "react";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 
 import { cardAvailability, type CardStockRow } from "./card-availability";
+import { pickRelatedProducts, RELATED_PRODUCTS_FETCH } from "./product-page";
 
 export interface PublicCategory {
   id: string;
@@ -62,26 +63,27 @@ export const getStorefrontCategories = cache(
   },
 );
 
+const LISTING_COLUMNS =
+  "id, name, slug, price, promotional_price, main_image, category:categories(id, name, slug), product_inventory(stock_quantity, variant_id), product_variants(id), product_options(id)";
+
+type ListingRow = Omit<PublicProductSummary, "category" | "inStock" | "hasVariants"> &
+  CategoryJoinRow & { product_inventory: CardStockRow | CardStockRow[] | null; product_variants: { id: string }[] | null; product_options: { id: string }[] | null };
+
+function toSummary({ product_inventory, product_variants, product_options, ...row }: ListingRow): PublicProductSummary {
+  return { ...row, category: firstCategory(row.category), ...cardAvailability(product_inventory, product_variants, product_options) };
+}
+
 export const getStorefrontProducts = cache(
   async (tenantId: string, categorySlug?: string, searchQuery?: string): Promise<PublicProductSummary[]> => {
     const supabase = createSupabasePublicClient();
     const { data } = await supabase
       .from("products")
-      .select(
-        "id, name, slug, price, promotional_price, main_image, category:categories(id, name, slug), product_inventory(stock_quantity, variant_id), product_variants(id), product_options(id)",
-      )
+      .select(LISTING_COLUMNS)
       .eq("tenant_id", tenantId)
       .eq("status", "active")
       .order("created_at", { ascending: false });
 
-    type ListingRow = Omit<PublicProductSummary, "category" | "inStock" | "hasVariants"> &
-      CategoryJoinRow & { product_inventory: CardStockRow | CardStockRow[] | null; product_variants: { id: string }[] | null; product_options: { id: string }[] | null };
-    const rows = (data ?? []) as unknown as ListingRow[];
-    let products: PublicProductSummary[] = rows.map(({ product_inventory, product_variants, product_options, ...row }) => ({
-      ...row,
-      category: firstCategory(row.category),
-      ...cardAvailability(product_inventory, product_variants, product_options),
-    }));
+    let products: PublicProductSummary[] = ((data ?? []) as unknown as ListingRow[]).map(toSummary);
 
     // Filtro por categoria em memória, não via PostgREST embedded filter
     // (`.eq("category.slug", ...)`) — esse filtro só funciona de forma
@@ -96,6 +98,28 @@ export const getStorefrontProducts = cache(
     if (trimmedQuery) products = products.filter((p) => p.name.toLowerCase().includes(trimmedQuery));
 
     return products;
+  },
+);
+
+/**
+ * JON-222 ordem visual 3 (item 2) — produtos da mesma categoria para a página do
+ * produto, numa consulta só (mesmas colunas e mesma regra de disponibilidade da
+ * vitrine, sem N+1). Traz alguns a mais porque os esgotados e o próprio produto
+ * saem depois, em `pickRelatedProducts`.
+ */
+export const getStorefrontRelatedProducts = cache(
+  async (tenantId: string, categoryId: string, productId: string): Promise<PublicProductSummary[]> => {
+    const supabase = createSupabasePublicClient();
+    const { data } = await supabase
+      .from("products")
+      .select(LISTING_COLUMNS)
+      .eq("tenant_id", tenantId)
+      .eq("status", "active")
+      .eq("category_id", categoryId)
+      .neq("id", productId)
+      .order("created_at", { ascending: false })
+      .limit(RELATED_PRODUCTS_FETCH);
+    return pickRelatedProducts(((data ?? []) as unknown as ListingRow[]).map(toSummary), productId);
   },
 );
 

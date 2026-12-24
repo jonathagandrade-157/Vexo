@@ -31,3 +31,12 @@ export function productBreadcrumb(storeSlug: string, product: { name: string; ca
     { name: product.name },
   ];
 }
+
+/** Quantos relacionados aparecem e quantos a consulta traz (folga para os esgotados). */
+export const RELATED_PRODUCTS_LIMIT = 4;
+export const RELATED_PRODUCTS_FETCH = 16;
+
+/** Mesma categoria, sem o produto atual e sem esgotados; no máximo `RELATED_PRODUCTS_LIMIT`. */
+export function pickRelatedProducts<T extends { id: string; inStock: boolean }>(products: readonly T[], currentId: string, limit = RELATED_PRODUCTS_LIMIT): T[] {
+  return products.filter((p) => p.id !== currentId && p.inStock).slice(0, limit);
+}

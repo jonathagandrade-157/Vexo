@@ -154,6 +154,41 @@ test.describe("página do produto", () => {
     await noHorizontalScroll(page);
   });
 
+  test("mesma categoria: sem o atual e sem esgotados; a seção some se não houver", async ({ page }) => {
+    const tid = await tenantId();
+    const suffix = unique();
+    const category = (await query("insert into public.categories(tenant_id, name, slug) values ($1, $2, $3) returning id", [tid, "Relacionados " + suffix, "rel-" + suffix]))
+      .rows[0].id as string;
+    const current = await seedBuyerProduct(5);
+    const sibling = await seedBuyerProduct(5);
+    const soldOut = await seedBuyerProduct(0);
+    const other = await seedBuyerProduct(5); // sem categoria
+    const ids = [current.productId, sibling.productId, soldOut.productId];
+    try {
+      await query("update public.products set category_id = $2 where id = any($1::uuid[])", [ids, category]);
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto(`/loja/${slug}/produto/${current.productSlug}`);
+      const related = page.getByTestId("product-related");
+      await expect(related.getByRole("heading", { name: "Da mesma categoria" })).toBeVisible();
+      await expect(related.getByTestId("storefront-card")).toHaveCount(1);
+      await expect(related).toContainText(sibling.name);
+      await expect(related).not.toContainText(soldOut.name);
+      await expect(related).not.toContainText(current.name);
+      await noHorizontalScroll(page);
+
+      // Só esgotados ao lado: a seção some.
+      await query("update public.product_inventory set stock_quantity = 0 where product_id = $1", [sibling.productId]);
+      await page.reload();
+      await expect(related).toHaveCount(0);
+      // Produto sem categoria: sem seção.
+      await page.goto(`/loja/${slug}/produto/${other.productSlug}`);
+      await expect(page.getByTestId("product-related")).toHaveCount(0);
+    } finally {
+      await query("update public.products set category_id = null where id = any($1::uuid[])", [ids]);
+      await query("delete from public.categories where id = $1", [category]);
+    }
+  });
+
   test("sem JavaScript: fotos deslizam, blocos abrem e fecham e o caminho funciona", async ({ browser }) => {
     const tid = await tenantId();
     const product = await seedBuyerProduct(5);

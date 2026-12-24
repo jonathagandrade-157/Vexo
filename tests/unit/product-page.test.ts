@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { productBreadcrumb, promotionSavings } from "@/features/storefront/product-page";
+import { pickRelatedProducts, productBreadcrumb, promotionSavings } from "@/features/storefront/product-page";
 import { soldOutValueIds } from "@/features/storefront/variant-selection";
 
 describe("valor economizado", () => {
@@ -65,5 +65,15 @@ describe("opções esgotadas", () => {
 
   it("estoque não controlado nunca esgota", () => {
     expect(soldOutValueIds(options, [v("1", ["preto", "p"], true)], {}).size).toBe(0);
+  });
+});
+
+describe("produtos da mesma categoria", () => {
+  const p = (id: string, inStock = true) => ({ id, inStock });
+  it("tira o produto atual e os esgotados, no máximo 4", () => {
+    expect(pickRelatedProducts([p("atual"), p("a"), p("b", false), p("c"), p("d"), p("e"), p("f")], "atual").map((x) => x.id)).toEqual(["a", "c", "d", "e"]);
+  });
+  it("vazio quando não sobra nenhum", () => {
+    expect(pickRelatedProducts([p("atual"), p("b", false)], "atual")).toEqual([]);
   });
 });

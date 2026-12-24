@@ -10,7 +10,8 @@ import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { getCart } from "@/features/cart/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
-import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages } from "@/features/storefront/catalog";
+import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts } from "@/features/storefront/catalog";
 import { productBreadcrumb } from "@/features/storefront/product-page";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
@@ -106,10 +107,12 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   // D20.6 Fase 3.4 — opções/valores/variantes públicas deste produto,
   // buscadas junto (mesma regra: só na página de detalhe, nunca na grade).
   // JON-222 ordem visual 1 — "Entrega e pagamento" entra no mesmo Promise.all (leituras independentes).
-  const [galleryRows, variantsData, purchaseInfo] = await Promise.all([
+  // JON-222 visual 3 — relacionados: uma consulta só, no mesmo Promise.all.
+  const [galleryRows, variantsData, purchaseInfo, related] = await Promise.all([
     getStorefrontProductImages(tenant.id, product.id),
     getStorefrontProductVariantsData(tenant.id, product.id),
     getStorefrontPurchaseInfo(tenant),
+    product.category ? getStorefrontRelatedProducts(tenant.id, product.category.id, product.id) : Promise.resolve([]),
   ]);
   const galleryImages =
     galleryRows.length > 0
@@ -176,6 +179,20 @@ export default async function StorefrontProductPage({ params }: PageProps) {
             <ProductPurchaseInfo info={purchaseInfo} />
           </div>
         </div>
+
+        {/* Mesma categoria, sem o atual e sem esgotados; a seção some se não houver. */}
+        {related.length > 0 ? (
+          <section aria-labelledby="produtos-relacionados" className="flex flex-col gap-4 pt-4" data-testid="product-related">
+            <h2 className="font-headline text-headline-md text-on-surface" id="produtos-relacionados">
+              Da mesma categoria
+            </h2>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+              {related.map((item) => (
+                <StorefrontProductCard key={item.id} product={item} storeSlug={tenant.slug} variant={store.template} />
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </StorefrontShell>
   );
