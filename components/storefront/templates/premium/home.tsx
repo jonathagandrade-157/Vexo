@@ -27,7 +27,7 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
           <h1 className="font-display text-3xl font-light leading-tight md:text-5xl">{tenant.name}</h1>
           {tenant.description ? <p className="max-w-lg font-body text-body-lg text-white/70">{tenant.description}</p> : null}
           <Link
-            className="mt-2 border border-white px-8 py-3 font-label text-label-sm uppercase tracking-widest text-white transition-colors hover:bg-[var(--store-primary)] hover:border-[var(--store-primary)]"
+            className="mt-2 border border-white px-8 py-3 font-label text-label-sm uppercase tracking-widest text-white transition-colors hover:bg-[var(--store-primary)] hover:text-[var(--store-on-primary)] hover:border-[var(--store-primary)]"
             href="#produtos"
           >
             Descobrir

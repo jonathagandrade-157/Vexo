@@ -5,7 +5,10 @@ import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 import { addToCartAction } from "@/features/cart/actions";
+import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { initialCartActionState } from "@/features/cart/schema";
+
+import { ActionErrorBoundary } from "./action-error-boundary";
 
 function Submit({ productName, className }: { productName: string; className: string }) {
   const { pending } = useFormStatus();
@@ -23,7 +26,15 @@ function Submit({ productName, className }: { productName: string; className: st
  * enquanto envia, então toque duplo não repete; sem JavaScript, o envio
  * nativo termina no carrinho.
  */
-export function QuickAddButton({ productId, productName, storeSlug, className }: { productId: string; productName: string; storeSlug: string; className: string }) {
+export function QuickAddButton(props: { productId: string; productName: string; storeSlug: string; className: string }) {
+  return (
+    <ActionErrorBoundary message={ADD_CONNECTION_ERROR}>
+      <QuickAddForm {...props} />
+    </ActionErrorBoundary>
+  );
+}
+
+function QuickAddForm({ productId, productName, storeSlug, className }: { productId: string; productName: string; storeSlug: string; className: string }) {
   const [state, formAction] = useActionState(addToCartAction.bind(null, storeSlug), initialCartActionState);
   // A Action enfileira envios: um segundo toque antes de o botão desabilitar viraria 2 unidades.
   const busy = useRef(false);

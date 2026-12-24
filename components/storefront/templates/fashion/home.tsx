@@ -24,7 +24,7 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
           <h1 className="font-display text-4xl font-black uppercase tracking-tight md:text-6xl">{tenant.name}</h1>
           {tenant.description ? <p className="max-w-md font-body text-body-lg text-white/70">{tenant.description}</p> : null}
           <Link
-            className="mt-2 flex items-center gap-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-white transition-opacity hover:opacity-90"
+            className="mt-2 flex items-center gap-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Comprar agora

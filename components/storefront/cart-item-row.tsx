@@ -8,10 +8,22 @@ import { removeCartItemFormAction, updateCartItemQuantityFormAction } from "@/fe
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { effectivePrice } from "@/features/cart/pricing";
+import { UPDATE_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
+import { ActionErrorBoundary } from "./action-error-boundary";
+
 /** Mobile uses two grid rows so the image, quantity and subtotal cannot shrink the product name to zero width. Desktop keeps the same single row. */
-export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug: string }) {
+export function CartItemRow(props: { item: CartItemView; storeSlug: string }) {
+  // JON-222 etapa 9 — quantidade e remoção enviam o valor final: repetir depois de uma falha de conexão é seguro.
+  return (
+    <ActionErrorBoundary message={UPDATE_CONNECTION_ERROR}>
+      <CartItemRowForm {...props} />
+    </ActionErrorBoundary>
+  );
+}
+
+function CartItemRowForm({ item, storeSlug }: { item: CartItemView; storeSlug: string }) {
   const [quantityState, quantityAction, quantityPending] = useActionState(
     updateCartItemQuantityFormAction.bind(null, storeSlug, item.id), initialCartActionState,
   );

@@ -39,8 +39,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
     name: "text-neutral-900 group-hover:text-[var(--store-primary)]",
     price: "text-neutral-900",
     strike: "text-neutral-400",
-    badge: "bg-[var(--store-primary)] text-white",
-    action: "bg-[var(--store-primary)] text-white hover:opacity-90",
+    badge: "bg-[var(--store-primary)] text-[var(--store-on-primary)]",
+    action: "bg-[var(--store-primary)] text-[var(--store-on-primary)] hover:opacity-90",
     muted: "bg-neutral-100 text-neutral-500",
   },
   premium: {
@@ -87,8 +87,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
     name: "text-white uppercase tracking-tight group-hover:text-[var(--store-primary)]",
     price: "text-[var(--store-primary)]",
     strike: "text-white/40",
-    badge: "bg-[var(--store-primary)] text-white",
-    action: "bg-[var(--store-primary)] text-white hover:opacity-90",
+    badge: "bg-[var(--store-primary)] text-[var(--store-on-primary)]",
+    action: "bg-[var(--store-primary)] text-[var(--store-on-primary)] hover:opacity-90",
     muted: "border border-white/20 text-white/60",
   },
 };

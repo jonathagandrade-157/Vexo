@@ -26,7 +26,7 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
           <h1 className="font-display text-3xl italic md:text-5xl">{tenant.name}</h1>
           {tenant.description ? <p className="font-body text-body-lg text-white/80">{tenant.description}</p> : null}
           <Link
-            className="mt-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-white transition-opacity hover:opacity-90"
+            className="mt-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Comprar agora
@@ -86,7 +86,7 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
         </section>
 
         {promotions.length > 0 ? (
-          <section className="bg-[var(--store-primary)] px-8 py-12 text-white" id="promocoes">
+          <section className="bg-[var(--store-primary)] px-8 py-12 text-[var(--store-on-primary)]" id="promocoes">
             <h2 className="mb-2 font-display text-2xl italic">Sale Exclusiva</h2>
             <p className="mb-6 max-w-md font-body text-body-md text-white/90">Peças selecionadas com condição especial por tempo limitado.</p>
             <div className="grid grid-cols-2 gap-6 md:grid-cols-4">

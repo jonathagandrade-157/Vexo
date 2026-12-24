@@ -20,7 +20,7 @@ export function MinimalHome({ tenant, categories, products, promotions, activeCa
         <h1 className="font-display text-2xl font-medium text-neutral-900">{tenant.name}</h1>
         {tenant.description ? <p className="font-body text-body-md text-neutral-500">{tenant.description}</p> : null}
         <Link
-          className="mt-3 bg-[var(--store-primary)] px-5 py-2.5 font-label text-label-md text-white transition-opacity hover:opacity-90"
+          className="mt-3 bg-[var(--store-primary)] px-5 py-2.5 font-label text-label-md text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
           href="#produtos"
         >
           Ver produtos

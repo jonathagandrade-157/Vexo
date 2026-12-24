@@ -44,7 +44,7 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
             <p className={`font-body text-body-lg ${hasBanners ? "text-white/85" : "text-neutral-600"}`}>{tenant.description}</p>
           ) : null}
           <Link
-            className="mt-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-white transition-opacity hover:opacity-90"
+            className="mt-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Ver produtos

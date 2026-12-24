@@ -13,7 +13,7 @@ import { buildStoreThemeStyle, DEFAULT_STORE_PRIMARY_COLOR, DEFAULT_STORE_SECOND
 describe("buildStoreThemeStyle", () => {
   it("usa as cores personalizadas do tenant quando presentes", () => {
     const style = buildStoreThemeStyle("#111111", "#222222");
-    expect(style).toEqual({ "--store-primary": "#111111", "--store-secondary": "#222222" });
+    expect(style).toEqual({ "--store-primary": "#111111", "--store-secondary": "#222222", "--store-on-primary": "#FFFFFF" });
   });
 
   it("usa os defaults do VEXO quando o tenant não personalizou nenhuma cor (fallback obrigatório)", () => {
@@ -21,16 +21,18 @@ describe("buildStoreThemeStyle", () => {
     expect(style).toEqual({
       "--store-primary": DEFAULT_STORE_PRIMARY_COLOR,
       "--store-secondary": DEFAULT_STORE_SECONDARY_COLOR,
+      "--store-on-primary": "#FFFFFF",
     });
   });
 
   it("aplica o default por cor individualmente (uma loja pode ter só uma das duas personalizada)", () => {
     const style = buildStoreThemeStyle("#111111", null);
-    expect(style).toEqual({ "--store-primary": "#111111", "--store-secondary": DEFAULT_STORE_SECONDARY_COLOR });
+    expect(style).toEqual({ "--store-primary": "#111111", "--store-secondary": DEFAULT_STORE_SECONDARY_COLOR, "--store-on-primary": "#FFFFFF" });
   });
 
-  it("nunca produz nenhuma outra propriedade além das duas custom properties escopadas à storefront", () => {
+  // JON-222 etapa 9: a terceira é a cor do texto sobre a principal (branco ou quase preto, o que contrastar mais).
+  it("nunca produz nenhuma outra propriedade além das três custom properties escopadas à storefront", () => {
     const style = buildStoreThemeStyle("#111111", "#222222");
-    expect(Object.keys(style).sort()).toEqual(["--store-primary", "--store-secondary"]);
+    expect(Object.keys(style).sort()).toEqual(["--store-on-primary", "--store-primary", "--store-secondary"]);
   });
 });

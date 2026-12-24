@@ -414,6 +414,47 @@ executado nas rodadas abaixo.
   `tests/e2e/master-cards.spec.ts` (desktop, Pixel 7 e 360 px). A
   `master-motion.spec.ts` passa a mudar o status pelo menu.
 
+- Feedback das ações (JON-222, etapa 9, branch
+  `claude/jon-222-action-feedback`, sobre a etapa 8). Sem migration.
+
+  Achados corrigidos:
+  1. Falha de conexão ao adicionar ao carrinho, mudar a quantidade ou
+     remover derrubava a página inteira na tela "Ops! Tivemos um
+     problema.". Agora um limite de erro local (`ActionErrorBoundary`)
+     remonta só o formulário e mostra a mensagem com nova tentativa. A
+     Action continua passada direto ao formulário, então o envio sem
+     JavaScript segue funcionando (buyer-resilience 27/27).
+     - Adicionar soma unidades: a mensagem manda conferir o carrinho
+       antes de tocar de novo, porque a resposta pode ter se perdido
+       depois de gravar.
+     - Quantidade e remoção enviam o valor final, então repetir é
+       seguro.
+  2. Na página do produto, um segundo toque antes de o botão desabilitar
+     enfileirava outro envio e somava a quantidade de novo. Agora há uma
+     trava até a resposta, como já existia no card da vitrine.
+  3. O texto sobre a cor principal da loja era branco fixo: num amarelo
+     ou verde-claro escolhido pelo lojista ficava ilegível. Agora
+     `--store-on-primary` é branco ou quase preto, o que contrastar mais
+     (≥ 4,5:1 nas cores testadas), nos botões, selos e chamadas dos
+     modelos.
+
+  Já cobertos pelas etapas 7 e 8 e conferidos de novo:
+  - processando com o botão desabilitado e sucesso só depois da
+    resposta;
+  - confirmação do MASTER com "Aguarde…", erro com "Você pode tentar de
+    novo." e foco de volta ao botão do menu;
+  - toque sem hover; movimento reduzido sem deslocamento.
+
+  Testes:
+  - `tests/e2e/action-feedback.spec.ts`: resposta segurada; conexão
+    cortada; nova tentativa; um envio só; contraste nos modelos claro
+    (commerce, minimal) e escuro (fashion) com a cor padrão e com
+    amarelo; MASTER com movimento reduzido.
+  - Unit `tests/unit/action-feedback.test.ts`.
+  - Roda em desktop, Pixel 7 e 360 px emulados.
+  - O teste em aparelho físico continua pendente e depende de
+    autorização.
+
 ## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
 
 - Criada a partir de `claude/mercadolivre-webhook`. Migration

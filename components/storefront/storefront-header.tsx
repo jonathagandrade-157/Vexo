@@ -177,7 +177,7 @@ export function StorefrontHeader({
         >
           <span className="material-symbols-outlined text-2xl">shopping_cart</span>
           {cartCount > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--store-primary)] px-1 font-label text-label-sm text-white">
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--store-primary)] px-1 font-label text-label-sm text-[var(--store-on-primary)]">
               {cartCount > 99 ? "99+" : cartCount}
             </span>
           ) : null}
