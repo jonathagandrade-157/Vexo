@@ -18,6 +18,12 @@ type GalleryImage = { id: string; url: string };
  * - wide: foto larga (paisagem) e miniaturas embaixo;
  * - carousel: o mesmo carrossel, com botões de anterior/próxima;
  * - pair: fotos duas a duas, lado a lado.
+ *
+ * Prioridade da foto principal (correção): com 2+ fotos há uma versão para o
+ * celular e outra para o computador, e só uma aparece em cada largura. Sem
+ * `preload` (que baixaria as duas): ficam com o `loading="lazy"` padrão — a
+ * oculta não é baixada — e `fetchPriority="high"` na primeira de cada uma. Com
+ * 1 foto, a mesma imagem serve às duas larguras e usa `preload`.
  */
 export function ProductGallery({ images, productName, layout = "thumbs" }: { images: GalleryImage[]; productName: string; layout?: ProductGalleryLayout }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -39,7 +45,7 @@ export function ProductGallery({ images, productName, layout = "thumbs" }: { ima
   if (images.length === 1) {
     return (
       <div className={`relative ${singleAspect} overflow-hidden rounded-xl border border-outline-variant/20 bg-surface-container-low`} data-gallery-layout={layout} data-testid="product-gallery">
-        <Image alt={productName} className="object-cover" fill priority sizes="(min-width: 768px) 60vw, 100vw" src={images[0]!.url} />
+        <Image alt={productName} className="object-cover" fill preload sizes="(min-width: 768px) 60vw, 100vw" src={images[0]!.url} />
       </div>
     );
   }
@@ -61,7 +67,7 @@ export function ProductGallery({ images, productName, layout = "thumbs" }: { ima
       {layout === "thumbs" || layout === "wide" ? (
         <div className="hidden flex-col gap-3 md:flex">
           <div className={`relative ${layout === "wide" ? "aspect-[4/3]" : "aspect-square"} overflow-hidden rounded-xl border border-outline-variant/20 bg-surface-container-low`}>
-            <Image alt={productName} className="object-cover" fill sizes="60vw" src={selected!.url} />
+            <Image alt={productName} className="object-cover" fetchPriority={selectedIndex === 0 ? "high" : undefined} fill sizes="60vw" src={selected!.url} />
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1" data-testid="product-gallery-thumbs">
             {images.map((image, index) => (
@@ -110,7 +116,14 @@ function Carousel({ images, productName, desktop }: { images: GalleryImage[]; pr
       >
         {images.map((image, index) => (
           <li aria-label={`Foto ${index + 1} de ${images.length}`} className="relative aspect-square w-full shrink-0 snap-center" key={image.id}>
-            <Image alt={index === 0 ? productName : ""} className="object-cover" fill priority={index === 0} sizes={desktop ? "(min-width: 768px) 50vw, 100vw" : "100vw"} src={image.url} />
+            <Image
+              alt={index === 0 ? productName : ""}
+              className="object-cover"
+              fetchPriority={index === 0 ? "high" : undefined}
+              fill
+              sizes={desktop ? "(min-width: 768px) 50vw, 100vw" : "100vw"}
+              src={image.url}
+            />
           </li>
         ))}
       </ul>

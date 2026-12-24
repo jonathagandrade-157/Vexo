@@ -13,12 +13,14 @@ import {
   resolveAddToCartOutcome,
   resolveSelectedVariant,
   soldOutValueIds,
+  unavailableValueIds,
 } from "@/features/storefront/variant-selection";
 
 /**
  * JON-222 ordem visual 3 — compra na página do produto: preço (com o valor
  * economizado só quando há promoção real), opções (esgotada riscada e não
- * selecionável), quantidade ao lado do botão e, no celular, uma barra de compra
+ * desativada só quando esgotada em todas as combinações; esgotada só na
+ * combinação atual fica riscada e clicável), quantidade ao lado do botão e, no celular, uma barra de compra
  * fixa que só aparece quando o botão principal sai da tela por cima.
  *
  * Substitui o antigo ProductVariantSelector: produto sem opções passa por aqui
@@ -59,6 +61,7 @@ export function ProductBuyBox({
     [isComplete, selectedValueIds, variants],
   );
   const soldOut = useMemo(() => soldOutValueIds(sortedOptions, variants, selected), [sortedOptions, variants, selected]);
+  const unavailable = useMemo(() => unavailableValueIds(sortedOptions, variants), [sortedOptions, variants]);
 
   // Preço: sempre via effectivePrice (features/cart/pricing.ts). A variante resolvida prevalece.
   const priceSource = resolvedVariant ? { price: resolvedVariant.price, promotional_price: resolvedVariant.promotionalPrice } : null;
@@ -76,7 +79,7 @@ export function ProductBuyBox({
     .join(" · ");
 
   return (
-    <div className="flex w-full flex-col gap-4" data-testid="product-buy-box" id="comprar">
+    <div className="flex w-full scroll-mt-28 flex-col gap-4" data-testid="product-buy-box" id="comprar">
       <div className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${centered ? "justify-center" : ""}`}>
         <span className="font-headline text-headline-md text-on-surface" data-testid="product-price">
           {formatPrice(effective)}
@@ -100,20 +103,25 @@ export function ProductBuyBox({
           <div className={`flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}>
             {option.values.map((value) => {
               const isSelected = selected[option.id] === value.id;
-              const isSoldOut = soldOut.has(value.id);
+              const isUnavailable = unavailable.has(value.id);
+              const isSoldOut = isUnavailable || soldOut.has(value.id);
               return (
                 <button
-                  aria-label={isSoldOut ? `${value.value} (esgotado)` : undefined}
+                  aria-label={isUnavailable ? `${value.value} (esgotado)` : isSoldOut ? `${value.value} (esgotado nesta combinação)` : undefined}
                   aria-pressed={isSelected}
                   className={
-                    isSoldOut
+                    isUnavailable
                       ? "min-h-11 cursor-not-allowed rounded-lg border border-dashed border-outline-variant/60 px-4 py-2 font-label text-label-sm text-on-surface-variant line-through"
-                      : isSelected
+                      : isSoldOut && isSelected
+                        ? "min-h-11 rounded-lg border border-dashed border-[var(--store-primary)] px-4 py-2 font-label text-label-sm text-on-surface line-through"
+                        : isSoldOut
+                          ? "min-h-11 rounded-lg border border-dashed border-outline-variant/60 px-4 py-2 font-label text-label-sm text-on-surface-variant line-through transition-colors hover:border-[var(--store-primary)]/50"
+                          : isSelected
                         ? "min-h-11 rounded-lg border border-[var(--store-primary)] bg-[var(--store-primary)] px-4 py-2 font-label text-label-sm text-[var(--store-on-primary)]"
                         : "min-h-11 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
                   }
-                  data-sold-out={isSoldOut ? "" : undefined}
-                  disabled={isSoldOut}
+                  data-sold-out={isUnavailable ? "all" : isSoldOut ? "combination" : undefined}
+                  disabled={isUnavailable}
                   key={value.id}
                   onClick={() => setSelected((prev) => ({ ...prev, [option.id]: value.id }))}
                   type="button"
@@ -133,6 +141,7 @@ export function ProductBuyBox({
         disabledLabel={!outcome.inStock ? "Indisponível" : hasOptions ? "Escolher opções" : "Indisponível"}
         formId={formId}
         price={formatPrice(effective)}
+        selectionKey={selectedValueIds.join(",")}
         title={selectionText || productName}
       >
         {(onResult) => (
@@ -165,9 +174,12 @@ function MobileBuyBar({
   price,
   disabled,
   disabledLabel,
+  selectionKey,
   children,
 }: {
   formId: string;
+  /** A mensagem do último envio só vale para a seleção em que foi feito. */
+  selectionKey: string;
   title: string;
   price: string;
   disabled: boolean;
@@ -177,28 +189,48 @@ function MobileBuyBar({
   const anchor = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [status, setStatus] = useState<{ status: string; message?: string } | null>(null);
-  const onResult = useCallback((state: { status: string; message?: string }) => setStatus(state), []);
+  const [message, setMessage] = useState<{ status: string; message?: string } | null>(null);
+  const onResult = useCallback((state: { status: string; message?: string }) => setMessage(state), []);
+  // Trocar de opção apaga o "adicionado" da variante anterior (ajuste de estado na renderização, sem efeito).
+  const [messageKey, setMessageKey] = useState(selectionKey);
+  if (messageKey !== selectionKey) {
+    setMessageKey(selectionKey);
+    setMessage(null);
+  }
 
   useEffect(() => {
     const target = anchor.current;
     if (!target) return;
     const media = window.matchMedia("(min-width: 768px)");
-    const observer = new IntersectionObserver(([entry]) => {
-      setVisible(!media.matches && !entry!.isIntersecting && entry!.boundingClientRect.bottom < 0);
-    });
+    // A área observada se estende muito para baixo: "na área" = o botão ainda não saiu da tela por cima.
+    // Sem isso, um botão que começa abaixo da primeira tela e é pulado de uma vez (tecla End, link de
+    // âncora, rolagem rápida) nunca cruza a borda da tela e a barra não aparecia.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setVisible(!media.matches && !entry!.isIntersecting && entry!.boundingClientRect.bottom < 0);
+      },
+      { rootMargin: "0px 0px 100000px 0px" },
+    );
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!visible || !bar.current) return;
-    const height = `${bar.current.offsetHeight}px`;
+    const element = bar.current;
+    if (!visible || !element) return;
     const body = document.body.style;
     const root = document.documentElement.style;
-    body.paddingBottom = height;
-    root.scrollPaddingBottom = height;
+    const apply = () => {
+      const height = `${element.offsetHeight}px`;
+      body.paddingBottom = height;
+      root.scrollPaddingBottom = height;
+    };
+    apply();
+    // A mensagem do envio faz a barra crescer: o recuo acompanha.
+    const resize = new ResizeObserver(apply);
+    resize.observe(element);
     return () => {
+      resize.disconnect();
       body.paddingBottom = "";
       root.scrollPaddingBottom = "";
     };
@@ -237,8 +269,10 @@ function MobileBuyBar({
               </button>
             )}
           </div>
-          {status?.message ? (
-            <p className={`mt-1 font-body text-body-sm ${status.status === "error" ? "text-error" : "text-[var(--store-primary-text)]"}`}>{status.message}</p>
+          {message?.message ? (
+            <p className={`mt-1 font-body text-body-sm ${message.status === "error" ? "text-error" : "text-[var(--store-primary-text)]"}`} data-testid="product-buy-bar-message">
+              {message.message}
+            </p>
           ) : null}
         </div>
       ) : null}

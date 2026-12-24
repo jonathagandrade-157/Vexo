@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { pickRelatedProducts, productBreadcrumb, promotionSavings } from "@/features/storefront/product-page";
-import { soldOutValueIds } from "@/features/storefront/variant-selection";
+import { soldOutValueIds, unavailableValueIds } from "@/features/storefront/variant-selection";
 
 describe("valor economizado", () => {
   it("só com promoção real, menor que o preço cheio", () => {
@@ -65,6 +65,40 @@ describe("opções esgotadas", () => {
 
   it("estoque não controlado nunca esgota", () => {
     expect(soldOutValueIds(options, [v("1", ["preto", "p"], true)], {}).size).toBe(0);
+    expect(unavailableValueIds(options, [v("1", ["preto", "p"], true)]).size).toBe(0);
+  });
+
+  it("desativado só o valor esgotado em todas as combinações, sem olhar a seleção", () => {
+    expect([...unavailableValueIds(options, variants)]).toEqual(["g"]);
+  });
+});
+
+describe("matriz 2x2: o comprador sempre chega à combinação com estoque", () => {
+  // Preto/P esgotado, Preto/M com estoque, Azul/P com estoque, Azul/M esgotado.
+  const options = [
+    { id: "cor", values: [{ id: "preto" }, { id: "azul" }] },
+    { id: "tam", values: [{ id: "p" }, { id: "m" }] },
+  ];
+  const v = (id: string, ids: string[], inStock: boolean) => ({ id, price: 100, promotionalPrice: null, optionValueIds: ids, inStock });
+  const variants = [v("1", ["preto", "p"], false), v("2", ["preto", "m"], true), v("3", ["azul", "p"], true), v("4", ["azul", "m"], false)];
+
+  it("nenhum valor fica desativado: todos têm alguma combinação com estoque", () => {
+    expect(unavailableValueIds(options, variants).size).toBe(0);
+  });
+
+  it("com Preto+M, Azul e P aparecem esgotados NESTA combinação (riscados, mas clicáveis)", () => {
+    expect([...soldOutValueIds(options, variants, { cor: "preto", tam: "m" })].sort()).toEqual(["azul", "p"]);
+  });
+
+  it("de Preto+M: escolher Azul (Azul+M, sem estoque) e depois P chega a Azul+P, com estoque", () => {
+    expect(soldOutValueIds(options, variants, { cor: "azul", tam: "m" }).has("p")).toBe(false);
+    expect(soldOutValueIds(options, variants, { cor: "azul", tam: "p" }).size).toBe(2); // preto e m, só nesta combinação
+    expect(variants.find((x) => x.optionValueIds.includes("azul") && x.optionValueIds.includes("p"))!.inStock).toBe(true);
+  });
+
+  it("todas as variantes de Azul sem estoque: aí sim Azul fica desativado", () => {
+    const allOut = [v("1", ["preto", "p"], true), v("2", ["preto", "m"], true), v("3", ["azul", "p"], false), v("4", ["azul", "m"], false)];
+    expect([...unavailableValueIds(options, allOut)]).toEqual(["azul"]);
   });
 });
 

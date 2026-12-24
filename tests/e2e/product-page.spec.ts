@@ -25,6 +25,38 @@ async function addPhotos(tid: string, productId: string, count: number) {
   }
 }
 
+/** Produto com Cor (Preto, Azul) × Tamanho (P, M); `stock` por combinação, ex.: { "Preto/P": 0 }. */
+async function seedGrid(stock: Record<string, number>) {
+  const tid = await tenantId();
+  const product = await seedBuyerProduct(0);
+  await query("delete from public.product_inventory where product_id = $1", [product.productId]);
+  const opt = async (name: string, position: number, values: string[]) => {
+    const id = (await query("insert into public.product_options(tenant_id,product_id,name,position) values($1,$2,$3,$4) returning id", [tid, product.productId, name, position])).rows[0].id as string;
+    const ids: Record<string, string> = {};
+    for (const [i, value] of values.entries())
+      ids[value] = (await query("insert into public.product_option_values(tenant_id,product_option_id,value,position) values($1,$2,$3,$4) returning id", [tid, id, value, i])).rows[0].id as string;
+    return ids;
+  };
+  const cor = await opt("Cor", 0, ["Preto", "Azul"]);
+  const tam = await opt("Tamanho", 1, ["P", "M"]);
+  const variants: Record<string, string> = {};
+  for (const [key, qty] of Object.entries(stock)) {
+    const [c, t] = key.split("/") as [string, string];
+    const id = (
+      await query("insert into public.product_variants(tenant_id,product_id,sku,price,promotional_price,option_value_ids,is_active) values($1,$2,$3,120,null,(select array_agg(x order by x) from unnest(array[$4,$5]::uuid[]) x),true) returning id", [
+        tid,
+        product.productId,
+        `SKU-${c}-${t}-${unique()}`,
+        cor[c],
+        tam[t],
+      ])
+    ).rows[0].id as string;
+    await query("insert into public.product_inventory(tenant_id,product_id,variant_id,stock_quantity) values($1,$2,$3,$4)", [tid, product.productId, id, qty]);
+    variants[key] = id;
+  }
+  return { ...product, variants };
+}
+
 async function noHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 }
@@ -298,6 +330,133 @@ test.describe("página do produto", () => {
     } finally {
       await query("update public.tenants set storefront_template = $2 where id = $1", [tid, original]);
     }
+  });
+
+  test("matriz 2x2: de Preto+M o comprador chega a Azul+P, que tem estoque, e adiciona ao carrinho", async ({ page }) => {
+    const errors = watchErrors(page);
+    const product = await seedGrid({ "Preto/P": 0, "Preto/M": 4, "Azul/P": 4, "Azul/M": 0 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
+    const buyBox = page.getByTestId("product-buy-box");
+    // Nenhum valor esgota em todas as combinações: nenhum fica desativado.
+    await expect(buyBox.locator("[data-sold-out=all]")).toHaveCount(0);
+    await buyBox.getByRole("button", { name: "Preto", exact: true }).click();
+    await buyBox.getByRole("button", { name: "M", exact: true }).click();
+    // Azul e P: riscados, clicáveis e anunciados como esgotados nesta combinação.
+    const azul = buyBox.getByRole("button", { name: "Azul (esgotado nesta combinação)", exact: true });
+    await expect(azul).toBeEnabled();
+    expect(await azul.evaluate((n) => getComputedStyle(n).textDecorationLine)).toContain("line-through");
+    await expect(buyBox.getByRole("button", { name: "P (esgotado nesta combinação)", exact: true })).toBeEnabled();
+    await azul.click();
+    // Azul+M sem estoque: o botão principal avisa.
+    await expect(buyBox.getByRole("button", { name: /indispon/i })).toBeDisabled();
+    await buyBox.getByRole("button", { name: "P", exact: true }).click();
+    await buyBox.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+    await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i }).first()).toBeVisible();
+    await expect
+      .poll(async () => (await query("select variant_id from public.cart_items where variant_id = any($1::uuid[])", [Object.values(product.variants)])).rows.map((r) => r.variant_id))
+      .toContain(product.variants["Azul/P"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("Escolher opções leva a #comprar sem o cabeçalho cobrir preço ou opções, nos 5 modelos", async ({ page }) => {
+    const tid = await tenantId();
+    const product = await seedBuyerProduct(5, true);
+    await query("update public.products set description = $2 where id = $1", [product.productId, Array.from({ length: 400 }, (_, i) => `Linha ${i + 1}.`).join("\n")]);
+    const original = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
+    try {
+      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion"] as const) {
+        await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
+        await page.evaluate(() => window.scrollTo(0, document.getElementById("comprar")!.getBoundingClientRect().bottom + window.scrollY + 300));
+        const bar = page.getByTestId("product-buy-bar");
+        await bar.getByRole("link", { name: "Escolher opções" }).click();
+        const header = page.locator("header").first();
+        await expect
+          .poll(async () => {
+            const h = (await header.boundingBox())!;
+            const price = (await page.getByTestId("product-price").boundingBox())!;
+            return price.y >= h.y + h.height;
+          }, { message: `${template}: preço abaixo do cabeçalho` })
+          .toBe(true);
+        const h = (await header.boundingBox())!;
+        const legend = (await page.getByTestId("product-buy-box").locator("legend").first().boundingBox())!;
+        expect(legend.y, `${template}: opções abaixo do cabeçalho`).toBeGreaterThanOrEqual(h.y + h.height);
+      }
+    } finally {
+      await query("update public.tenants set storefront_template = $2 where id = $1", [tid, original]);
+    }
+  });
+
+  test("barra do celular: a mensagem some ao trocar de opção e o recuo acompanha a altura", async ({ page }) => {
+    const product = await seedGrid({ "Preto/P": 5, "Preto/M": 5, "Azul/P": 5, "Azul/M": 5 });
+    await query("update public.products set description = $2 where id = $1", [product.productId, Array.from({ length: 400 }, (_, i) => `Linha ${i + 1}.`).join("\n")]);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
+    const buyBox = page.getByTestId("product-buy-box");
+    const bar = page.getByTestId("product-buy-bar");
+    // O botão começa abaixo da primeira tela: pular direto para depois dele (como a tecla End) mostra a barra.
+    expect(await page.evaluate(() => document.getElementById("comprar")!.getBoundingClientRect().bottom > window.innerHeight)).toBe(true);
+    const scrollPast = () => page.evaluate(() => window.scrollTo(0, document.getElementById("comprar")!.getBoundingClientRect().bottom + window.scrollY + 300));
+    await scrollPast();
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(bar).toHaveCount(0);
+    await buyBox.getByRole("button", { name: "Preto", exact: true }).click();
+    await buyBox.getByRole("button", { name: "P", exact: true }).click();
+    await scrollPast();
+    await bar.getByRole("button", { name: "Adicionar" }).click();
+    const message = page.getByTestId("product-buy-bar-message");
+    await expect(message).toContainText(/adicionado/i);
+    await expect
+      .poll(async () => {
+        const [padding, height] = await page.evaluate(() => [parseFloat(document.body.style.paddingBottom), (document.querySelector('[data-testid="product-buy-bar"]') as HTMLElement).offsetHeight]);
+        return Math.abs(padding! - height!);
+      })
+      .toBeLessThanOrEqual(1);
+    await buyBox.getByRole("button", { name: "Azul", exact: true }).click();
+    await scrollPast();
+    await expect(bar).toBeVisible();
+    await expect(message).toHaveCount(0);
+  });
+
+  test("uma foto principal com prioridade em cada largura; a versão oculta não é baixada", async ({ browser }) => {
+    const tid = await tenantId();
+    const product = await seedBuyerProduct(5);
+    await addPhotos(tid, product.productId, 3);
+    const report: string[] = [];
+    for (const { width, height } of [
+      { width: 390, height: 844 },
+      { width: 1280, height: 900 },
+    ]) {
+      // Contexto novo por largura: sem cache de imagem da largura anterior.
+      const context = await browser.newContext({ viewport: { width, height } });
+      const page = await context.newPage();
+      await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
+      await page.waitForLoadState("networkidle");
+      // Sem <link rel=preload>: ele baixaria as duas versões (celular e computador).
+      await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0);
+      const images = await page.evaluate(() =>
+        [...document.querySelectorAll("img")].map((img) => ({
+          visible: img.checkVisibility(),
+          high: img.getAttribute("fetchpriority") === "high",
+          loaded: img.currentSrc !== "",
+          src: img.currentSrc,
+        })),
+      );
+      const fetched = await page.evaluate(() => performance.getEntriesByType("resource").map((e) => decodeURIComponent(e.name)).filter((n) => n.includes("e2e-foto-")));
+      report.push(`${width}px: ${fetched.length} pedidos de foto`);
+      // Exatamente uma foto com prioridade alta visível nesta largura.
+      expect(images.filter((i) => i.visible && i.high), `${width}px: uma foto principal visível com prioridade`).toHaveLength(1);
+      // Nenhuma imagem oculta foi pedida (lazy dentro de display:none não carrega).
+      expect(images.filter((i) => !i.visible && i.loaded).map((i) => i.src), `${width}px: imagens ocultas pedidas`).toEqual([]);
+      // A foto principal grande foi pedida uma vez só (miniaturas de 64 px à parte).
+      const mainLarge = fetched.filter((n) => n.includes("e2e-foto-0") && Number(new URL(n).searchParams.get("w")) > 200);
+      expect(mainLarge, `${width}px: foto principal grande`).toHaveLength(1);
+      await context.close();
+    }
+    test.info().annotations.push({ type: "pedidos de foto", description: report.join("; ") });
   });
 
   test("sem JavaScript: fotos deslizam, blocos abrem e fecham e o caminho funciona", async ({ browser }) => {

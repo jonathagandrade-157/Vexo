@@ -86,11 +86,31 @@ export function resolveAddToCartOutcome(params: {
 }
 
 /**
- * JON-222 ordem visual 3 — valores esgotados dada a seleção atual das OUTRAS
- * opções: um valor fica esgotado quando existe ao menos uma variante ativa com
- * ele (compatível com o que já foi escolhido nas outras opções) e nenhuma delas
- * tem estoque. Combinação que nunca existiu não é "esgotada": continua com a
- * mensagem de combinação indisponível de `resolveAddToCartOutcome`.
+ * JON-222 visual 3 (correção) — valor ESGOTADO DE VEZ: todas as variantes
+ * ativas que têm esse valor estão sem estoque, qualquer que seja a seleção das
+ * outras opções. Só este fica desativado. Valor sem nenhuma variante não entra
+ * (combinação que nunca existiu continua com o aviso de indisponível).
+ */
+export function unavailableValueIds(
+  options: readonly { id: string; values: readonly { id: string }[] }[],
+  variants: readonly SelectableVariant[],
+): Set<string> {
+  const unavailable = new Set<string>();
+  for (const option of options) {
+    for (const value of option.values) {
+      const withValue = variants.filter((v) => v.optionValueIds.includes(value.id));
+      if (withValue.length > 0 && withValue.every((v) => !v.inStock)) unavailable.add(value.id);
+    }
+  }
+  return unavailable;
+}
+
+/**
+ * Valor esgotado SÓ NA COMBINAÇÃO atual: com as outras opções já escolhidas,
+ * as variantes que o contêm estão sem estoque. Fica riscado mas CLICÁVEL — o
+ * comprador pode trocar dele para outra combinação com estoque (ex.: de
+ * Preto+M para Azul+P); ao escolher, o botão principal mostra "Indisponível" e
+ * o servidor segue validando. Usado em ProductBuyBox.
  */
 export function soldOutValueIds(
   options: readonly { id: string; values: readonly { id: string }[] }[],
