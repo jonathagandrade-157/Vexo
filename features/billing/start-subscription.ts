@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { BillingGatewayError, type BillingGateway } from "@/lib/billing/gateway";
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 import {
   startBillingSubscriptionSchema,
   type StartBillingSubscriptionActionState,
@@ -71,8 +72,9 @@ function addCycle(date: Date, cycle: "monthly" | "yearly"): Date {
   return next;
 }
 
+/** Data de hoje em Brasília (o Asaas trabalha no horário de Brasília; a data UTC já é amanhã a partir das 21h). */
 function todayISODate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return brasiliaDateISO();
 }
 
 function mapGatewayError(err: unknown): string {

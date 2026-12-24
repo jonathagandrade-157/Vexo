@@ -2,6 +2,7 @@
  * Número de série e garantia (JON-196): rótulos, normalização e mensagens.
  * Sem dependência de servidor — usado pelas telas e pelas actions.
  */
+import { brasiliaDateISO } from "@/lib/date/brasilia";
 
 export const SERIAL_STATUS_LABELS: Record<string, string> = {
   in_stock: "Em estoque",
@@ -77,7 +78,7 @@ export function warrantyLabel(until: string | null, today = new Date()): string 
   if (!until) return "Sem garantia";
   const [y, m, d] = until.split("-").map(Number);
   const formatted = `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
-  const iso = today.toISOString().slice(0, 10);
+  const iso = brasiliaDateISO(today); // vale até o fim do dia em Brasília, como no banco
   return until >= iso ? `Garantia até ${formatted}` : `Garantia vencida em ${formatted}`;
 }
 

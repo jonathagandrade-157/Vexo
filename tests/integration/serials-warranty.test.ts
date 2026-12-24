@@ -15,6 +15,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
 
+/** Data de hoje em Brasília, a mesma de private.finance_today(): current_date segue o fuso da sessão (UTC no CI) e das 21h à meia-noite já é amanhã. */
+const HOJE = "(now() at time zone 'America/Sao_Paulo')::date";
+
 const runId = randomUUID().slice(0, 8);
 
 async function expectCode(promise: Promise<unknown>, code: string, message?: string) {
@@ -180,10 +183,10 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Número de série e garanti
 
   it("consulta pela série: venda, cliente e prazo de 12 meses", async () => {
     const [unit] = await lookup(` ${sn(1).toLowerCase()} `);
-    const until = new Date();
-    until.setMonth(until.getMonth() + 12);
+    // Prazo contado da data de Brasília da venda (não da data UTC, que das 21h à meia-noite já é amanhã).
+    const { rows } = await withSuperuser((c) => c.query<{ until: string }>(`select (${HOJE} + interval '12 months')::date::text as until`));
     expect(unit).toMatchObject({ status: "sold", source_ref: firstSale.saleNumber, customer_name: "Rita Cliente", in_warranty: true });
-    expect(unit!.warranty_until).toBe(until.toISOString().slice(0, 10));
+    expect(unit!.warranty_until).toBe(rows[0]!.until);
     expect(unit!.events.map((e) => e.kind)).toEqual(["received", "sold"]);
     // Outra loja não consulta; leitura direta também não vaza.
     await expectCode(as(otherOwner, "select public.serial_lookup($1, $2)", [tenantId, sn(1)]), "42501");
@@ -228,12 +231,12 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Número de série e garanti
 
   it("fora da garantia: não troca; recusa exige motivo", async () => {
     const [unit] = await lookup(sn(2));
-    await withSuperuser((c) => c.query("update public.product_serials set warranty_until = current_date - 1 where id = $1", [unit!.id]));
+    await withSuperuser((c) => c.query(`update public.product_serials set warranty_until = ${HOJE} - 1 where id = $1`, [unit!.id]));
     const opened = await asR<{ claim_id: string; within_warranty: boolean }>(operatorId, "select public.warranty_open($1, $2, $3, 'Tela quebrada') as r", [tenantId, key("gar-fora"), unit!.id]);
     expect(opened.within_warranty).toBe(false);
     await expectCode(as(operatorId, "select public.warranty_resolve($1, $2, 'replaced', 'X', null)", [tenantId, opened.claim_id]), "P0001", "out of warranty");
     await expectCode(as(operatorId, "select public.warranty_resolve($1, $2, 'rejected', null, ' ')", [tenantId, opened.claim_id]), "22023");
-    expect((await asR<{ resolution: string }>(operatorId, "select public.warranty_resolve($1, $2, 'rejected', null, 'Garantia vencida em ' || current_date) as r", [tenantId, opened.claim_id])).resolution).toBe("rejected");
+    expect((await asR<{ resolution: string }>(operatorId, `select public.warranty_resolve($1, $2, 'rejected', null, 'Garantia vencida em ' || ${HOJE}) as r`, [tenantId, opened.claim_id])).resolution).toBe("rejected");
   });
 
   it("venda do site sem série aparece nas pendências e recebe a série depois", async () => {

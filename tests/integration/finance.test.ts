@@ -13,6 +13,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
 
+/** Data de hoje em Brasília, a mesma de private.finance_today(): current_date segue o fuso da sessão (UTC no CI) e das 21h à meia-noite já é amanhã. */
+const HOJE = "(now() at time zone 'America/Sao_Paulo')::date";
+
 const runId = randomUUID().slice(0, 8);
 
 async function expectCode(promise: Promise<unknown>, code: string) {
@@ -86,28 +89,28 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro: pagar, receber 
     const dueGap = (Date.parse(payables[1]!.due_date) - Date.parse(payables[0]!.due_date)) / 86_400_000;
     expect(dueGap).toBe(30);
 
-    const r = await owner<{ r: { status: string; title: { status: string } } }>("select public.finance_settle($1, $2, $3, 10005, current_date, 'boleto', null) as r", [tenantId, key("boleto1"), payables[0]!.id]);
+    const r = await owner<{ r: { status: string; title: { status: string } } }>(`select public.finance_settle($1, $2, $3, 10005, ${HOJE}, 'boleto', null) as r`, [tenantId, key("boleto1"), payables[0]!.id]);
     expect(r.rows[0]!.r.title.status).toBe("paid");
     const { rows: events } = await withSuperuser((c) =>
       c.query<{ status: string }>("select e.status from public.accounts_payable_events e join public.finance_titles t on t.source_id = e.id where t.id = $1", [payables[0]!.id]),
     );
     expect(events[0]!.status).toBe("settled");
     // A mesma chave não paga duas vezes.
-    expect((await owner<{ r: { status: string } }>("select public.finance_settle($1, $2, $3, 10005, current_date, 'boleto', null) as r", [tenantId, key("boleto1"), payables[0]!.id])).rows[0]!.r.status).toBe(
+    expect((await owner<{ r: { status: string } }>(`select public.finance_settle($1, $2, $3, 10005, ${HOJE}, 'boleto', null) as r`, [tenantId, key("boleto1"), payables[0]!.id])).rows[0]!.r.status).toBe(
       "duplicate",
     );
   });
 
   it("recebimento em duas datas, estorno e previsão x realizado", async () => {
-    const created = await owner<{ r: { title_ids: string[] } }>("select public.finance_create_title($1, $2, 'receivable', 'Cliente Atacado', 'Venda a prazo', current_date, 10000, 1) as r", [tenantId, key("prazo")]);
+    const created = await owner<{ r: { title_ids: string[] } }>(`select public.finance_create_title($1, $2, 'receivable', 'Cliente Atacado', 'Venda a prazo', ${HOJE}, 10000, 1) as r`, [tenantId, key("prazo")]);
     const titleId = created.rows[0]!.r.title_ids[0]!;
     // Repetir a criação não duplica.
-    expect((await owner<{ r: { status: string } }>("select public.finance_create_title($1, $2, 'receivable', 'Cliente Atacado', 'Venda a prazo', current_date, 10000, 1) as r", [tenantId, key("prazo")])).rows[0]!.r.status).toBe("duplicate");
+    expect((await owner<{ r: { status: string } }>(`select public.finance_create_title($1, $2, 'receivable', 'Cliente Atacado', 'Venda a prazo', ${HOJE}, 10000, 1) as r`, [tenantId, key("prazo")])).rows[0]!.r.status).toBe("duplicate");
 
-    const first = await owner<{ r: { settlement_id: string; title: { status: string } } }>("select public.finance_settle($1, $2, $3, 4000, current_date - 1, 'pix', null) as r", [tenantId, key("rec1"), titleId]);
+    const first = await owner<{ r: { settlement_id: string; title: { status: string } } }>(`select public.finance_settle($1, $2, $3, 4000, ${HOJE} - 1, 'pix', null) as r`, [tenantId, key("rec1"), titleId]);
     expect(first.rows[0]!.r.title.status).toBe("partial");
-    await expectCode(owner("select public.finance_settle($1, $2, $3, 7000, current_date, 'pix', null)", [tenantId, key("rec-mais"), titleId]), "P0001");
-    const second = await owner<{ r: { settlement_id: string; title: { status: string } } }>("select public.finance_settle($1, $2, $3, 6000, current_date, 'pix', null) as r", [tenantId, key("rec2"), titleId]);
+    await expectCode(owner(`select public.finance_settle($1, $2, $3, 7000, ${HOJE}, 'pix', null)`, [tenantId, key("rec-mais"), titleId]), "P0001");
+    const second = await owner<{ r: { settlement_id: string; title: { status: string } } }>(`select public.finance_settle($1, $2, $3, 6000, ${HOJE}, 'pix', null) as r`, [tenantId, key("rec2"), titleId]);
     expect(second.rows[0]!.r.title.status).toBe("paid");
 
     // Estorno da segunda: volta a parcial com R$ 60 em aberto.
@@ -120,7 +123,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro: pagar, receber 
     expect([n(t!.paid_cents), t!.status]).toEqual([4000, "partial"]);
 
     // Fluxo: ontem +40 realizado; hoje +60 −60 (estorno) realizado e 60 previsto.
-    const { rows: flow } = await owner<{ day: string; forecast_in: string; realized_in: string }>("select * from public.finance_cash_flow($1, current_date - 1, current_date)", [tenantId]);
+    const { rows: flow } = await owner<{ day: string; forecast_in: string; realized_in: string }>(`select * from public.finance_cash_flow($1, ${HOJE} - 1, ${HOJE})`, [tenantId]);
     const today = flow[1]!;
     expect([n(flow[0]!.realized_in), n(today.realized_in)]).toEqual([4000, 0]);
     expect(n(today.forecast_in)).toBeGreaterThanOrEqual(6000);
@@ -250,10 +253,10 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro: pagar, receber 
 
     // Gerente vê, não opera; outra loja e anon não veem nada.
     expect((await as(managerId, "select id from public.finance_titles where tenant_id = $1", [tenantId])).rows.length).toBeGreaterThan(0);
-    await expectCode(as(managerId, "select public.finance_settle($1, $2, $3, 1, current_date, 'pix', null)", [tenantId, key("ger"), card!.id]), "42501");
+    await expectCode(as(managerId, `select public.finance_settle($1, $2, $3, 1, ${HOJE}, 'pix', null)`, [tenantId, key("ger"), card!.id]), "42501");
     expect((await as(fx.userBOwner, "select id from public.finance_titles where tenant_id = $1", [tenantId])).rows).toHaveLength(0);
-    await expectCode(as(fx.userBOwner, "select * from public.finance_cash_flow($1, current_date, current_date)", [tenantId]), "42501");
-    await expectCode(asActor({ role: "anon" }, (c) => c.query("select * from public.finance_cash_flow($1, current_date, current_date)", [tenantId])), "42501");
+    await expectCode(as(fx.userBOwner, `select * from public.finance_cash_flow($1, ${HOJE}, ${HOJE})`, [tenantId]), "42501");
+    await expectCode(asActor({ role: "anon" }, (c) => c.query(`select * from public.finance_cash_flow($1, ${HOJE}, ${HOJE})`, [tenantId])), "42501");
 
     // A assinatura do VEXO não vira conta do lojista.
     const { rows } = await withSuperuser((c) => c.query<{ s: string }>("select distinct source_type as s from public.finance_titles where tenant_id = $1 order by 1", [tenantId]));

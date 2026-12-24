@@ -12,6 +12,10 @@
 --     com diagnóstico e resolução (reparo, troca da unidade ou recusa).
 --     A troca baixa uma unidade nova do estoque, herda o prazo da original
 --     e marca a original como defeituosa.
+--
+-- Datas de garantia na data de Brasília (private.finance_today()), não em
+-- current_date (UTC no servidor): das 21h à meia-noite a garantia nascia com
+-- um dia a mais e o "em garantia" virava um dia antes.
 
 insert into public.permissions (key, group_name, description) values
   ('serials.manage', 'serials', 'Configurar produtos com número de série e registrar séries'),
@@ -251,7 +255,7 @@ as $$
     'received_ref', p_serial.received_ref, 'source_type', p_serial.source_type, 'source_id', p_serial.source_id,
     'source_ref', p_serial.source_ref, 'customer_name', p_serial.customer_name, 'sold_at', p_serial.sold_at,
     'warranty_until', p_serial.warranty_until,
-    'in_warranty', p_serial.warranty_until is not null and p_serial.warranty_until >= current_date,
+    'in_warranty', p_serial.warranty_until is not null and p_serial.warranty_until >= private.finance_today(),
     'replaces', (select serial from public.product_serials where id = p_serial.replaces_id),
     'replaced_by', (select serial from public.product_serials where id = p_serial.replaced_by_id))
   from public.products p where p.id = p_serial.product_id;
@@ -447,7 +451,7 @@ begin
       update public.product_serials
          set status = 'sold', source_type = p_source_type, source_id = p_source_id, source_item_id = v_line.id, source_ref = v_ref,
              customer_id = v_customer, customer_name = v_customer_name, sold_at = now(),
-             warranty_until = case when coalesce(v_months, 0) > 0 then (current_date + make_interval(months => v_months))::date end
+             warranty_until = case when coalesce(v_months, 0) > 0 then (private.finance_today() + make_interval(months => v_months))::date end
        where id = v_serial.id;
       perform private.serial_event(p_tenant_id, v_serial.id, 'sold', v_ref, null);
       v_assigned := v_assigned + 1;
@@ -686,7 +690,7 @@ begin
   v_number := coalesce((select max(substring(code from 5)::integer) from public.warranty_claims where tenant_id = p_tenant_id), 0) + 1;
   insert into public.warranty_claims (tenant_id, code, serial_id, complaint, within_warranty, idempotency_key, opened_by, opened_by_name)
   values (p_tenant_id, 'GAR-' || lpad(v_number::text, 6, '0'), p_serial_id, trim(p_complaint),
-          v_serial.warranty_until is not null and v_serial.warranty_until >= current_date, p_idempotency_key, auth.uid(), private.user_display_name(auth.uid()))
+          v_serial.warranty_until is not null and v_serial.warranty_until >= private.finance_today(), p_idempotency_key, auth.uid(), private.user_display_name(auth.uid()))
   returning * into v_claim;
   perform private.serial_event(p_tenant_id, p_serial_id, 'warranty_opened', v_claim.code, v_claim.complaint);
   perform private.log_audit(p_tenant_id, 'WARRANTY_OPENED', 'warranty_claims', v_claim.id::text, null, jsonb_build_object('code', v_claim.code, 'within_warranty', v_claim.within_warranty));

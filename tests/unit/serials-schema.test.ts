@@ -31,6 +31,14 @@ describe("números de série (JON-196)", () => {
     expect(warrantyLabel("2026-12-21", today)).toBe("Garantia vencida em 21/12/2026");
   });
 
+  it("a garantia vale até o fim do dia em Brasília, não até 21h (data UTC já é amanhã)", () => {
+    const evening = new Date("2026-12-23T01:30:00Z"); // 22h30 de 22/12 em Brasília
+    expect(warrantyLabel("2026-12-22", evening)).toBe("Garantia até 22/12/2026");
+    expect(warrantyLabel("2026-12-21", evening)).toBe("Garantia vencida em 21/12/2026");
+    const afterMidnight = new Date("2026-12-23T03:05:00Z"); // 00h05 de 23/12 em Brasília
+    expect(warrantyLabel("2026-12-22", afterMidnight)).toBe("Garantia vencida em 22/12/2026");
+  });
+
   it("traduz os erros do banco sem expor o texto técnico", () => {
     expect(describeSerialError("serial number already registered: SN220-1")).toBe("O número de série SN220-1 já está cadastrado.");
     expect(describeSerialError("more serial numbers than units in stock")).toContain("mais números de série do que unidades");
