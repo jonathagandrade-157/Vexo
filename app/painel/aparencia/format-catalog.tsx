@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 
-import { STOREFRONT_TEMPLATE_LABELS } from "@/features/settings/appearance-schema";
+import { STOREFRONT_TEMPLATE_LABELS, type StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { STORE_FORMAT_SEGMENTS, storeFormatsBySegment, type StoreFormat, type StoreFormatSegment } from "@/features/settings/store-formats";
+
+/** "VEXO Editorial" → "Editorial": no card cabe numa linha; a confirmação usa o nome completo. */
+function templateName(template: StorefrontTemplate) {
+  return STOREFRONT_TEMPLATE_LABELS[template].replace(/^VEXO /, "");
+}
 
 /**
  * JON-222 ordem visual 3 (item 6) — formatos prontos: combinações dos 5
@@ -35,7 +40,8 @@ export function FormatCatalog({
       : "inline-flex min-h-11 items-center rounded-full border border-surface-container-highest px-4 font-label text-label-sm text-on-surface-variant transition-colors hover:border-primary/40";
 
   return (
-    <div className="flex flex-col gap-4" data-testid="format-catalog">
+    // Container query: a coluna do editor é estreita mesmo em telas largas, então a grade segue a largura dela, não a da tela.
+    <div className="@container flex flex-col gap-4" data-testid="format-catalog">
       <div aria-label="Filtrar por segmento" className="flex flex-wrap gap-2" role="group">
         <button aria-pressed={segment === null} className={chip(segment === null)} onClick={() => setSegment(null)} type="button">
           Todos
@@ -74,7 +80,7 @@ export function FormatCatalog({
         </div>
       ) : null}
 
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="format-list">
+      <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2" data-testid="format-list">
         {formats.map((format) => {
           const active = pending?.id === format.id;
           return (
@@ -91,7 +97,7 @@ export function FormatCatalog({
                 <div className="min-w-0">
                   <h3 className="font-headline text-body-lg font-semibold text-on-surface">{format.name}</h3>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    {format.segment} · modelo {STOREFRONT_TEMPLATE_LABELS[format.template]}
+                    {format.segment} · modelo {templateName(format.template)}
                   </p>
                 </div>
                 <div aria-hidden="true" className="flex shrink-0 gap-1">
