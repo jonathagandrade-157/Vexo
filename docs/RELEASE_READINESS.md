@@ -260,6 +260,50 @@ Antes do merge (em `e678a03`):
 
 Capturas antes/depois: [docs/visual/jon-222-visual-1](visual/jon-222-visual-1/README.md).
 
+### Ordem visual 2 — hero, checkout e cabeçalho (branch `claude/jon-222-visual-2`, fora da candidata)
+
+Base `3de91bd`; a candidata e o PR #31 não mudaram. Sem migration,
+biblioteca nova, merge, deploy ou gasto.
+
+- **A. Hero compacto sem banner** (fashion, editorial, premium e commerce;
+  minimal já era): a 360×800 foto e preço do primeiro produto inteiros na
+  primeira tela (commerce: uma coluna, o produto começa na primeira tela);
+  a 1280×720 a primeira fileira aparece em mais da metade. Com banner, a
+  altura de antes. "Sale Season" → "Temporada de ofertas", "Sale
+  Exclusiva" → "Ofertas exclusivas", aba "Checkout" → "Finalizar compra".
+- **B. Checkout no computador:** resumo e botão acompanham a rolagem
+  abaixo do cabeçalho, com rolagem própria se forem mais altos que a tela;
+  miniatura por linha com a foto que o carrinho já lê (sem consulta a
+  mais), alt vazio porque o nome está ao lado, substituto sem foto.
+- **C. Checkout no celular:** resumo recolhido no topo (`<details>`, sem
+  JavaScript, alvo de 44 px, foco visível) com quantidade, rótulo e total
+  da mesma conta do resumo completo do fim.
+- **D. `tenant-domains-verification`:** confere só os próprios registros e
+  o SQL da migration (nenhum `update`/`insert`/gatilho/`status`); três
+  rodadas de integração em banco novo, 935/935.
+- **Revisão: cabeçalho.** Era `fixed` com 64 px reservados para todos os
+  modelos; o Premium no celular (cerca de 190 px) cobria o nome da loja,
+  o botão do hero e o título do checkout. Agora `sticky`, ocupando a
+  própria altura; Premium em uma linha no celular com nome longo
+  truncado; menu e carrinho com 44 px; lupa da busca fora do texto em
+  editorial e minimal. O E2E novo mede com `boundingBox` e falhava em
+  `f602dc0` (título em 104 px, cabeçalho até 193 px).
+
+**No SHA final `c215453`:**
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Build de produção | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2872 aprovados**, 17 pulados, 0 falhas |
+| Integração isolada (banco novo) | Postgres local | **935/935** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **229 aprovados, 0 falhas** (21,7 min) |
+
+Em `f602dc0` (antes da revisão do cabeçalho): unitários + integração 2872
+aprovados; E2E completo 228 aprovados, 0 falhas.
+
+Capturas antes/depois: [docs/visual/jon-222-visual-2](visual/jon-222-visual-2/README.md).
+
 ## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
 
 - Criada a partir de `claude/tiktokshop-channel`. Migration
