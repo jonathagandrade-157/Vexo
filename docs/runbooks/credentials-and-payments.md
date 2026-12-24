@@ -51,7 +51,7 @@ Passo B — homologação hospedada (depende do projeto Supabase de homologaçã
 4. Projeto de homologação no Supabase: Site URL e Redirect URLs apenas da
    URL de homologação; SMTP de teste (ou o remetente padrão com limite) —
    nunca o domínio de produção; buckets criados pelas próprias migrations;
-   aplicar as 149 migrations com `supabase db push` **vinculado ao projeto
+   aplicar as 156 migrations com `supabase db push` **vinculado ao projeto
    de homologação**, nunca ao de produção; dados só sintéticos.
 
 ## Mercado Pago sandbox (homologação)
@@ -84,7 +84,7 @@ Pré-requisito: Passo A concluído (senão Previews continuam usando a legada).
 | CI + homologação de rollout verdes no SHA | Obrigatório | Obrigatório | Obrigatório |
 | Backup da janela com readback | Obrigatório | Obrigatório | Obrigatório |
 | Piloto de restore aceito (B2) | Recomendado | **Obrigatório** | Obrigatório |
-| 5 migrations do release | Obrigatório | Obrigatório | Obrigatório |
+| 28 migrations do release (base 128 → 156) | Obrigatório | Obrigatório | Obrigatório |
 | Preview separado (Passo A) | Obrigatório | Obrigatório | Obrigatório |
 | Chaves modernas + revogação das legadas | Configurar no release; revogar logo após | **Revogação comprovada** | Revogação comprovada |
 | Mercado Pago | Não (checkout WhatsApp funciona sem MP) | Credenciais de produção + sandbox aceito | — |

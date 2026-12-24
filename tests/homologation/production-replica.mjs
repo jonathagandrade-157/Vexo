@@ -93,6 +93,8 @@ async function privileges() {
       has_table_privilege('authenticated', 'public.tenant_members', 'DELETE') as auth_member_delete,
       to_regclass('public.finance_titles') is not null as has_release_finance,
       (select coalesce(array_agg(version::text order by version), '{}') from supabase_migrations.schema_migrations) as versions,
+      (select count(*)::int from pg_policies where schemaname = 'storage' and tablename = 'objects'
+         and cmd = 'SELECT' and 'anon' = any(roles)) as anon_storage_select_policies,
       (select max(version) from supabase_migrations.schema_migrations) as last_migration,
       (select count(*)::int from supabase_migrations.schema_migrations) as migration_count`)).rows[0]);
 }
@@ -203,6 +205,8 @@ async function assertBefore() {
   check("linha de base da produção conferida nos arquivos", expected.length === PRODUCTION_APPLIED_COUNT && expected.at(-1) === PRODUCTION_LAST_APPLIED);
   checkSequence("réplica parte da sequência exata da produção", p.versions, expected);
   check("release ainda não aplicado na réplica (sem financeiro)", p.has_release_finance === false);
+  // Teste de segurança de 14/12 (PR #27): a produção ainda deixa a chave pública listar a mídia de todas as lojas.
+  check("reproduz: chave pública lista arquivos de mídia de todas as lojas", p.anon_storage_select_policies > 0, `${p.anon_storage_select_policies} policies`);
   // A produção já tem as correções de 27/10 e 07/11 (carrinho, confirmação, colunas da chave pública, equipe).
   await assertProductionFixes(state, p, "antes");
 }
@@ -213,6 +217,7 @@ async function assertAfter() {
   console.log(`Replica migration state: ${p.migration_count} applied, last ${p.last_migration}.`);
   checkSequence("todas as migrations do release aplicadas, na ordem dos arquivos", p.versions, migrationVersions());
   check("release aplicado (financeiro presente)", p.has_release_finance === true);
+  check("mídia: chave pública não lista storage.objects", p.anon_storage_select_policies === 0, `${p.anon_storage_select_policies} policies`);
   await assertProductionFixes(state, p, "depois");
 
   const after = await fingerprint(state);

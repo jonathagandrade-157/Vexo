@@ -461,8 +461,9 @@ export async function prepareProductImageUploadAction(
  * em qualquer storage.objects.
  *
  * Confirma a existência real do objeto no Storage (client de sessão —
- * SELECT em product-media é público por design, migration
- * 20260817220028) antes de persistir a referência: se o upload direto
+ * desde a migration 20261214120000, SELECT em product-media vale só para
+ * a equipe da loja com permissão de produto, na pasta da própria loja;
+ * as imagens seguem públicas pela URL) antes de persistir a referência: se o upload direto
  * falhou ou foi interrompido no meio, o produto nunca passa a apontar
  * para um arquivo que não existe. Mesma ordem de segurança de sempre:
  * arquivo novo já confirmado no Storage → só então products.main_image

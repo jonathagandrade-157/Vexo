@@ -543,7 +543,11 @@ test.describe("comércio com Supabase descartável", () => {
       await panel.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
       await expect(panel).toHaveURL(/\/painel$/);
       await panel.goto(`http://127.0.0.1:3100/painel/pedidos/${orderId}`);
-      await expect(panel.getByText("Cliente E2E Sintético", { exact: true })).toBeVisible();
+      // Restrito ao <main>: com streaming, o Next envia o conteúdo da página
+      // numa cópia oculta no fim do <body> antes de encaixá-la no lugar, e o
+      // getByText global às vezes encontra as duas (strict mode). A falha
+      // apareceu uma vez na main em 14/12/2026 e passou ao rodar de novo.
+      await expect(panel.getByRole("main").getByText("Cliente E2E Sintético", { exact: true })).toBeVisible();
 
       // This is a disposable cash order, not a gateway charge or a real
       // receipt. Exercise the merchant's real status/audit workflow.
