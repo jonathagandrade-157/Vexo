@@ -121,7 +121,7 @@ export function StorefrontProductCard({
   return (
     <article className="group flex min-w-0 flex-col" data-state={state} data-testid="storefront-card">
       <Link className="flex min-w-0 flex-grow flex-col" href={href}>
-        <div className={`relative overflow-hidden transition-colors ${style.aspect} ${style.frame} ${style.imageGap}`}>
+        <div className={`relative overflow-hidden transition-colors ${style.aspect} ${style.frame} ${style.imageGap}`} data-testid="storefront-card-media">
           {product.main_image ? (
             <Image
               alt={product.name}
@@ -159,7 +159,7 @@ export function StorefrontProductCard({
         >
           {product.name}
         </h3>
-        <div className="mt-auto flex flex-wrap items-center gap-x-2">
+        <div className="mt-auto flex flex-wrap items-center gap-x-2" data-testid="storefront-card-price">
           {promotionalPrice !== null ? (
             <>
               <span className={`font-label text-label-md ${style.price}`}>{formatPrice(promotionalPrice)}</span>

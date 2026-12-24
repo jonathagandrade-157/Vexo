@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import { segmentLabel } from "@/features/settings/segments";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
@@ -22,11 +23,9 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
 
   return (
     <div className="bg-white text-neutral-900">
-      {/* JON-222 ordem visual 1 — sem banner, no celular o hero encolhe para o início do primeiro produto caber na primeira tela (360x800). Com banner e no desktop, igual a antes. */}
+      {/* JON-222 ordens visuais 1 e 2 — sem banner o hero é compacto também no desktop (a primeira fileira aparece a 1280x720); com banner, igual a antes. */}
       <section
-        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:min-h-[420px] md:px-margin-desktop md:py-24 ${
-          hasBanners ? "min-h-[420px] py-24" : "py-10"
-        }`}
+        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:px-margin-desktop ${storefrontHeroBoxClass(hasBanners, "min-h-[420px]")}`}
         data-testid="storefront-hero"
       >
         {hasBanners ? (

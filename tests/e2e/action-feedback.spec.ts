@@ -155,14 +155,14 @@ test.describe("feedback das ações (JON-222 etapa 9)", () => {
           expect(await ratio(), `${template} ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
         }
       }
-      // Editorial com promoção: título, texto e card da faixa "Sale Exclusiva" sobre a cor da loja.
+      // Editorial com promoção: título, texto e card da faixa "Ofertas exclusivas" sobre a cor da loja.
       await query("update public.products set promotional_price = 40 where id = $1", [p.id]);
       for (const color of [null, "#FDE047", "#1E3A8A"]) {
         await query("update public.tenants set storefront_template = 'editorial', primary_color = $2 where id = $1", [tid, color]);
         await page.goto(`/loja/${slug}?t=editorial-${color ?? "padrao"}`);
         const promo = page.locator("#promocoes");
-        await expect(promo.getByRole("heading", { name: "Sale Exclusiva" })).toBeVisible();
-        expect(await contrastOf(promo.getByRole("heading", { name: "Sale Exclusiva" })), `editorial título ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
+        await expect(promo.getByRole("heading", { name: "Ofertas exclusivas" })).toBeVisible();
+        expect(await contrastOf(promo.getByRole("heading", { name: "Ofertas exclusivas" })), `editorial título ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
         expect(await contrastOf(promo.getByText("Peças selecionadas com condição especial")), `editorial texto ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);
         const promoCard = promo.getByTestId("storefront-card").filter({ hasText: p.name });
         expect(await contrastOf(promoCard.getByRole("heading", { name: p.name })), `editorial card ${color ?? "padrão"}`).toBeGreaterThanOrEqual(4.5);

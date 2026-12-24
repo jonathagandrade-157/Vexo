@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -19,7 +20,10 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
 
   return (
     <div className="bg-white text-neutral-900">
-      <section className="relative flex min-h-[440px] flex-col items-center justify-center overflow-hidden bg-neutral-900 px-margin-mobile py-24 text-center text-white md:px-margin-desktop">
+      <section
+        data-testid="storefront-hero"
+        className={`relative flex flex-col items-center justify-center overflow-hidden bg-neutral-900 px-margin-mobile text-center text-white md:px-margin-desktop ${storefrontHeroBoxClass(banners.length > 0, "min-h-[440px]")}`}
+      >
         {banners.length > 0 ? <StorefrontHeroCarousel banners={banners} /> : null}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-transparent" />
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
@@ -85,7 +89,7 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
 
         {promotions.length > 0 ? (
           <section className="bg-[var(--store-primary)] px-8 py-12 text-[var(--store-on-primary)]" id="promocoes">
-            <h2 className="mb-2 font-display text-2xl italic">Sale Exclusiva</h2>
+            <h2 className="mb-2 font-display text-2xl italic">Ofertas exclusivas</h2>
             <p className="mb-6 max-w-md font-body text-body-md">Peças selecionadas com condição especial por tempo limitado.</p>
             {/* Os cards têm texto escuro: sobre a cor livre da loja ficavam ilegíveis (JON-222). Painel claro dentro da faixa colorida. */}
             <div className="grid grid-cols-2 gap-6 bg-white p-4 md:grid-cols-4" data-testid="editorial-promotions-grid">

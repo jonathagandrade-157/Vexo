@@ -16,7 +16,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
 export function MinimalHome({ tenant, categories, products, promotions, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
   return (
     <div className="bg-white text-neutral-900">
-      <section className="flex flex-col items-center gap-3 px-margin-mobile py-16 text-center md:px-margin-desktop">
+      <section className="flex flex-col items-center gap-3 px-margin-mobile py-16 text-center md:px-margin-desktop" data-testid="storefront-hero">
         <h1 className="font-display text-2xl font-medium text-neutral-900">{tenant.name}</h1>
         {tenant.description ? <p className="font-body text-body-md text-neutral-500">{tenant.description}</p> : null}
         <Link

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -16,7 +17,10 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
 export function PremiumHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
   return (
     <div className="bg-white text-neutral-900">
-      <section className="relative flex min-h-[480px] flex-col items-center justify-center overflow-hidden bg-neutral-950 px-margin-mobile py-24 text-center text-white md:px-margin-desktop">
+      <section
+        data-testid="storefront-hero"
+        className={`relative flex flex-col items-center justify-center overflow-hidden bg-neutral-950 px-margin-mobile text-center text-white md:px-margin-desktop ${storefrontHeroBoxClass(banners.length > 0, "min-h-[480px]")}`}
+      >
         {banners.length > 0 ? (
           <>
             <StorefrontHeroCarousel banners={banners} />

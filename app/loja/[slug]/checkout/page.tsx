@@ -19,7 +19,7 @@ import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/featur
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Checkout", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Finalizar compra", robots: { index: false, follow: false } };
 
 interface PageProps {
   params: Promise<{ slug: string }>;

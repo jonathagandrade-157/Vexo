@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -17,7 +18,10 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
 export function FashionHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
   return (
     <div className="bg-neutral-950 text-white">
-      <section className="relative flex min-h-[460px] flex-col items-center justify-center overflow-hidden px-margin-mobile py-24 text-center md:px-margin-desktop">
+      <section
+        data-testid="storefront-hero"
+        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:px-margin-desktop ${storefrontHeroBoxClass(banners.length > 0, "min-h-[460px]")}`}
+      >
         {banners.length > 0 ? <StorefrontHeroCarousel banners={banners} /> : null}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-neutral-950 via-neutral-950/60 to-neutral-900" />
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
@@ -76,7 +80,7 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
 
         {promotions.length > 0 ? (
           <section className="border border-white/10 bg-neutral-900 p-8" id="promocoes">
-            <p className="mb-1 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">Sale Season</p>
+            <p className="mb-1 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">Temporada de ofertas</p>
             <h2 className="mb-6 font-display text-2xl font-black uppercase">Ofertas por tempo limitado</h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
               {promotions.map((product) => (
