@@ -30,6 +30,9 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
     const otherTid = (await query("select id from public.tenants where slug=$1", [otherSlug])).rows[0].id as string;
     const otherStatus = (await query("select status from public.tenants where id=$1", [otherTid])).rows[0].status as string;
 
+    // Trial vencido de verdade: sem assinatura que dê acesso (active/past_due conta como convertido, JON-222).
+    const otherSub = (await query("select status from public.subscriptions where tenant_id = $1", [otherTid])).rows[0]?.status as string | undefined;
+    await query("update public.subscriptions set status = 'trialing' where tenant_id = $1", [otherTid]);
     await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]);
     await query("insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, now() - interval '5 days', now() + interval '25 days', 'active'), ($2, now() - interval '40 days', now() - interval '10 days', 'expired')", [tid, otherTid]);
 
@@ -146,6 +149,7 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
     } finally {
       // Limpeza independente por etapa; o status volta pela mesma RPC do MASTER, antes de remover o papel.
       await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]).catch(() => undefined);
+      if (otherSub) await query("update public.subscriptions set status = $2 where tenant_id = $1", [otherTid, otherSub]).catch(() => undefined);
       const now = (await query("select status from public.tenants where id=$1", [otherTid])).rows[0].status as string;
       if (now !== otherStatus) await query("select public.update_tenant_status($1, $2)", [otherTid, otherStatus], managerId);
       await query("delete from public.platform_admins where user_id = $1", [managerId]);
