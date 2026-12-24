@@ -8,18 +8,38 @@
  * Server Action, nenhuma transição de status é exercida aqui (não existem
  * ainda — D17.3.2).
  */
+import { readFileSync } from "node:fs";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
 import { buildFixtures, type Fixtures } from "./helpers/fixtures";
 
+const MIGRATION = "supabase/migrations/20260904200125_20260817220101_tenant_domains_verification_challenge.sql";
+
 describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("tenant_domains — fundação do desafio de verificação (D17.3.1)", () => {
   let fx: Fixtures;
+  // Domínios no formato anterior a esta migration (D17.2: só pending, sem campos de verificação),
+  // gravados de verdade para os tenants únicos deste arquivo. A contagem de "active" olha só para
+  // eles: outros arquivos podem criar e apagar um domínio active em paralelo na mesma tabela.
+  let ownDomainIds: string[] = [];
 
   beforeAll(async () => {
     fx = await buildFixtures();
+    const { rows } = await withSuperuser((c) =>
+      c.query<{ id: string }>(
+        `insert into public.tenant_domains (tenant_id, domain, domain_type, is_primary, status)
+         values ($1, $3, 'custom', true, 'pending'), ($1, $4, 'custom', false, 'pending'), ($2, $5, 'custom', false, 'pending')
+         returning id`,
+        [fx.tenantA, fx.tenantB, `pre-a1-${fx.tenantA}.example.com`, `pre-a2-${fx.tenantA}.example.com`, `pre-b1-${fx.tenantB}.example.com`],
+      ),
+    );
+    ownDomainIds = rows.map((r) => r.id);
   });
 
   afterAll(async () => {
+    if (ownDomainIds.length > 0) {
+      await withSuperuser((c) => c.query("delete from public.tenant_domains where id = any($1::uuid[])", [ownDomainIds]));
+    }
     await pool.end();
   });
 
@@ -95,8 +115,33 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("tenant_domains — fundaç�
   });
 
   it("nenhum domínio pré-existente foi ativado por esta migration", async () => {
-    const { rows } = await withSuperuser((c) => c.query("select count(*)::int as n from public.tenant_domains where status = 'active'"));
-    expect(rows[0]!.n).toBe(0);
+    // 1. A migration só acrescenta colunas nulas e uma constraint: nenhum comando que mude o status
+    //    de uma linha existente (update/insert/trigger/default em status).
+    const sql = readFileSync(MIGRATION, "utf8")
+      .replace(/--[^\n]*/g, "")
+      .replace(/comment on column[\s\S]*?';/gi, "")
+      .toLowerCase();
+    expect(sql).toMatch(/alter table public\.tenant_domains/);
+    expect(sql).not.toMatch(/\bupdate\b|\binsert\b|\btrigger\b|\bstatus\b/);
+
+    // 2. Linhas gravadas no formato anterior continuam pending, com os campos novos nulos, e nenhum
+    //    domínio dos tenants deste arquivo está active.
+    const { rows } = await withSuperuser((c) =>
+      c.query<{ status: string; verification_method: string | null; verification_token_hash: string | null; verified_at: string | null }>(
+        "select status, verification_method, verification_token_hash, verified_at from public.tenant_domains where id = any($1::uuid[])",
+        [ownDomainIds],
+      ),
+    );
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row).toEqual({ status: "pending", verification_method: null, verification_token_hash: null, verified_at: null });
+    }
+    const active = await withSuperuser((c) =>
+      c.query<{ n: number }>("select count(*)::int as n from public.tenant_domains where tenant_id = any($1::uuid[]) and status = 'active'", [
+        [fx.tenantA, fx.tenantB],
+      ]),
+    );
+    expect(active.rows[0]!.n).toBe(0);
   });
 
   it("RLS preservada: anon continua só enxergando domínios status='active', mesmo com as 5 colunas novas presentes", async () => {
