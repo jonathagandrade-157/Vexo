@@ -14,74 +14,148 @@ Atualizado em 24/12/2026. Substitui, para este release, as seções abaixo
 | Item | Valor |
 | --- | --- |
 | Branch candidata | `claude/vexo-candidate`; SHA integral em `docs/RELEASE_READINESS.md` (etapa 10) |
-| Código em produção | `main` `1630a29` |
+| Código em produção | `main` `1630a29`, deployment `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8` (READY, produção; lido na Vercel em 24/12) |
 | Banco de produção (lido em 24/12, só catálogo) | `vqbiurnfqkjkrenigxzv`, **128** migrations, última `20261107123000` |
-| Migrations do release | **27**, de `20261222120000` a `20261222420000`; `node scripts/operations/release-migrations.mjs list` |
+| Migrations do release | **28**: `20261214120000` (mídia, teste de segurança de 14/12) e as 27 de `20261222120000` a `20261222420000`; `node scripts/operations/release-migrations.mjs list` |
 | Conferência automática | `release-migrations.mjs` confere a contagem (128) **e** a última versão aplicada; a réplica de rollout compara a sequência inteira de versões antes e depois |
+
+### Merge na `main` publica
+
+A Vercel publica em produção todo push na `main`. Por isso **nenhum merge
+na `main` — nem só de documentação — antes de as 28 migrations estarem
+aplicadas e conferidas** (passo 3). Um merge antecipado colocaria o código
+novo sobre o banco antigo, combinação que não é suportada. Depois da
+publicação, conferir na Vercel que o deployment de produção carrega
+exatamente o SHA da candidata (`githubCommitSha`); SHA diferente →
+interromper e voltar ao ponto de retorno.
 
 ### Ordem: banco antes do código
 
 1. 🔒 Backup da janela (gate 2 abaixo) e lista remota: exatamente 128,
    última `20261107123000`. Qualquer diferença → interromper.
-2. 🔒 Aplicar as 27 migrations, na ordem da tabela, com o código da `main`
-   ainda no ar.
-3. Conferir: 155 migrations, última `20261222420000`; smoke de leitura.
-4. 🔒 Promover o código da candidata.
+2. 🔒 Aplicar as 28 migrations, na ordem da tabela, com o código da `main`
+   ainda no ar (`supabase db push` vinculado ao projeto, depois de
+   `--dry-run` mostrar exatamente as 28, nesta ordem).
+3. Conferir: 156 migrations, última `20261222420000`; smoke de leitura; a
+   chave pública não lista `storage.objects` de `product-media` nem de
+   `tenant-media`, e as imagens da vitrine continuam abrindo pela URL.
+4. 🔒 Promover o código da candidata (merge na `main`) e conferir o SHA do
+   deployment publicado.
+5. Smoke do PDV pós-deploy (abaixo).
 
 **O código da `main` funciona sobre o banco migrado** (evidência local,
-24/12/2026): `main` `1630a29` contra o banco com as 155 migrations —
-testes HTTP 17/17 e E2E completo 108/108 aprovados. Então a janela entre o
-passo 2 e o passo 4 não quebra a loja. O contrário (código novo sobre o
-banco antigo) **não** é suportado: nunca promover o código antes do passo 3.
+24/12/2026): `main` `1630a29` contra o banco com as 156 migrations —
+testes HTTP e E2E completo aprovados (números em `docs/RELEASE_READINESS.md`,
+etapa 10). Então a janela entre o passo 2 e o passo 4 não quebra a loja. O
+contrário (código novo sobre o banco antigo) **não** é suportado: nunca
+promover o código antes do passo 3.
 
 A homologação de rollout (`tests/homologation/production-replica.mjs`)
 ensaia exatamente isto numa réplica descartável: base de 128 com dados
-sintéticos, conferências "antes" (24/24), `migration up` das 27,
-conferências "depois" (24/24, 155 versões, impressão digital dos dados
-intacta).
+sintéticos, conferências "antes" (inclui: a chave pública ainda lista a
+mídia), `migration up` das 28, conferências "depois" (156 versões na ordem
+dos arquivos, nenhuma policy anônima de SELECT em `storage.objects`,
+impressão digital dos dados sintéticos intacta).
 
 | # | Versão | Efeito |
 | --- | --- | --- |
-| 1 | `20261222120000_sales_channels` | Canais de venda (conexões, anúncios, vínculos) |
-| 2 | `20261222150000_pdv_balcao` | PDV de balcão |
-| 3 | `20261222180000_sales_channel_stock` | Estoque por canal e reserva |
-| 4 | `20261222190000_shopee_channel` | Shopee |
-| 5 | `20261222200000_sales_summary` | Resumo de vendas do painel e `live_signals` |
-| 6 | `20261222210000_tiktokshop_channel` | TikTok Shop |
-| 7 | `20261222220000_channel_stock_publish` | Publicação de saldo nos canais |
-| 8 | `20261222230000_channel_stock_reconcile` | Conciliação de saldo do canal |
-| 9 | `20261222240000_channel_listing_import` | Importação de anúncios |
-| 10 | `20261222250000_erp_modes` | Modos de operação (ERP) |
-| 11 | `20261222260000_purchases` | Compras |
-| 12 | `20261222270000_inventory_control` | Controle de estoque (inventário, ajustes) |
-| 13 | `20261222280000_after_sales` | Pós-venda (troca e devolução, inclusive parcial) |
-| 14 | `20261222290000_finance` | Financeiro (títulos, baixas, `finance_today()` em Brasília) |
-| 15 | `20261222300000_fiscal` | Fiscal |
-| 16 | `20261222310000_fulfillment` | Separação e expedição |
-| 17 | `20261222320000_erp_connector` | Conector de ERP |
-| 18 | `20261222330000_profitability` | Margem e rentabilidade |
-| 19 | `20261222340000_branches_sales_team` | Filiais, caixas, equipe de vendas |
-| 20 | `20261222350000_serials_warranty` | Número de série e garantia (datas de Brasília) |
-| 21 | `20261222360000_anon_inventory_columns` | Colunas de estoque visíveis ao anônimo (vitrine) |
-| 22 | `20261222370000_inventory_movement_sources` | Origem dos movimentos de estoque |
-| 23 | `20261222380000_payment_paid_at_first_confirmation` | `paid_at` na primeira confirmação |
-| 24 | `20261222390000_channel_order_finance_after_stock` | Pedido de canal gera financeiro depois do estoque |
-| 25 | `20261222400000_payment_refund_is_final` | Reembolso é final |
-| 26 | `20261222410000_payment_preference_id` | Preferência de pagamento ("Pagar agora") |
-| 27 | `20261222420000_finance_site_order_paid_after_retry` | Pedido recusado/cancelado e pago depois: título reabre (inclusive via PENDING) |
+| 1 | `20261214120000_storage_media_select_staff_only` | anon e usuários de outra loja deixam de listar `storage.objects` de `product-media`/`tenant-media`; buckets seguem públicos (vitrine abre as imagens pela URL); a equipe continua lendo, substituindo e apagando a própria mídia |
+| 2 | `20261222120000_sales_channels` | Canais de venda (conexões, anúncios, vínculos) |
+| 3 | `20261222150000_pdv_balcao` | PDV de balcão (cria `pos_cash_movements`) |
+| 4 | `20261222180000_sales_channel_stock` | Estoque por canal e reserva |
+| 5 | `20261222190000_shopee_channel` | Shopee |
+| 6 | `20261222200000_sales_summary` | Resumo de vendas do painel e `live_signals` |
+| 7 | `20261222210000_tiktokshop_channel` | TikTok Shop |
+| 8 | `20261222220000_channel_stock_publish` | Publicação de saldo nos canais |
+| 9 | `20261222230000_channel_stock_reconcile` | Conciliação de saldo do canal |
+| 10 | `20261222240000_channel_listing_import` | Importação de anúncios |
+| 11 | `20261222250000_erp_modes` | Modos de operação (ERP) |
+| 12 | `20261222260000_purchases` | Compras (cria `inventory_movements`) |
+| 13 | `20261222270000_inventory_control` | Controle de estoque; cria `inventory_operations`; **preenche dados** (ver abaixo) |
+| 14 | `20261222280000_after_sales` | Pós-venda (troca e devolução, inclusive parcial) |
+| 15 | `20261222290000_finance` | Financeiro (títulos, baixas, `finance_today()` em Brasília) |
+| 16 | `20261222300000_fiscal` | Fiscal |
+| 17 | `20261222310000_fulfillment` | Separação e expedição |
+| 18 | `20261222320000_erp_connector` | Conector de ERP |
+| 19 | `20261222330000_profitability` | Margem e rentabilidade |
+| 20 | `20261222340000_branches_sales_team` | Filiais, caixas, equipe de vendas |
+| 21 | `20261222350000_serials_warranty` | Número de série e garantia (datas de Brasília) |
+| 22 | `20261222360000_anon_inventory_columns` | Colunas de estoque visíveis ao anônimo (vitrine) |
+| 23 | `20261222370000_inventory_movement_sources` | Origem dos movimentos de estoque |
+| 24 | `20261222380000_payment_paid_at_first_confirmation` | `paid_at` na primeira confirmação |
+| 25 | `20261222390000_channel_order_finance_after_stock` | Pedido de canal gera financeiro depois do estoque |
+| 26 | `20261222400000_payment_refund_is_final` | Reembolso é final |
+| 27 | `20261222410000_payment_preference_id` | Preferência de pagamento ("Pagar agora") |
+| 28 | `20261222420000_finance_site_order_paid_after_retry` | Pedido recusado/cancelado e pago depois: título reabre (inclusive via PENDING) |
+
+### Dados e constraints que mudam
+
+Nem todas as migrations são só de estrutura nova:
+
+- `20261222270000_inventory_control` adiciona `available_delta`
+  (`not null default 0`) em `inventory_movements` e **preenche**
+  `available_delta = delta` nas linhas de compra
+  (`purchase_receipt`/`purchase_return`). Troca as constraints
+  `inventory_movements_reason_check` e `inventory_movements_delta_check`
+  por `inventory_movements_reason_check` (lista ampliada) e
+  `inventory_movements_some_change`.
+- `20261222280000_after_sales` troca `pos_cash_movements_kind_check` e
+  `pos_cash_movements_kind_shape` (entra o tipo `after_sales`) e amplia de
+  novo `inventory_movements_reason_check`.
+- `20261222350000_serials_warranty` troca `inventory_operations_kind_check`
+  e amplia `inventory_movements_reason_check` (`warranty_replacement`).
+- `20261222370000_inventory_movement_sources` amplia mais uma vez
+  `inventory_movements_reason_check` (`sale`, `sale_reversal`).
+
+As três tabelas (`inventory_movements`, `pos_cash_movements`,
+`inventory_operations`) são **criadas dentro deste mesmo release** (12, 3 e
+13 da tabela). Na produção elas não existem antes do passo 2; o
+preenchimento e as trocas de constraint rodam sobre tabelas recém-criadas
+na mesma aplicação. Cada nova lista de motivos contém a anterior inteira,
+então nenhuma linha gravada entre uma migration e a seguinte fica fora da
+constraint.
+
+### Smoke do PDV pós-deploy (loja sintética)
+
+Só com uma loja sintética criada para o smoke, nunca com loja de cliente:
+
+1. Produto sintético com saldo **3**.
+2. Vender **1** pelo PDV.
+3. Reprocessar a mesma venda (repetir o envio / atualizar a tela).
+4. Conferir: **1** venda, **1** baixa de estoque, saldo **2**. Duas vendas,
+   duas baixas ou saldo 1 → interromper e voltar ao ponto de retorno.
+5. Remover ou desativar os dados sintéticos do smoke conforme o checklist
+   de produção.
 
 ### Recuperação
 
-- **Código:** rollback para o deployment anterior (a `main` roda sobre o
-  banco migrado; ver evidência acima). Não exige mexer no banco.
-- **Banco:** as 27 migrations criam tabelas, funções e grants novos; não
-  apagam colunas nem dados existentes. Não há "down" automático: desfazer
-  é uma nova migration de compensação, com GO próprio, ou restauração do
-  backup da janela conforme [backup-recovery.md](backup-recovery.md)
-  (restauração **nunca** aponta para produção sem GO específico).
+- **Ponto de retorno do código:** `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8`
+  (`main` `1630a29`). Ele só serve de retorno **enquanto as chaves legadas
+  do Supabase estiverem ativas**: esse deployment usa as chaves legadas.
+  Depois da revogação (ver [supabase-key-rotation.md](supabase-key-rotation.md)),
+  promover esse deployment derruba a loja; o retorno passa a ser um novo
+  deployment da `main` com as chaves modernas.
+- **Código:** promover o ponto de retorno não exige mexer no banco: a
+  `main` roda sobre o banco migrado.
+- **Código da `main` sobre dados gravados pelo código novo:** ensaiado
+  localmente (resultado em `docs/RELEASE_READINESS.md`, etapa 10, linha
+  "rollback com dados novos"). O ensaio grava com a candidata (E2E
+  completo: PDV, pós-venda, financeiro, estoque, canais) e depois roda os
+  testes HTTP e E2E da `main` sobre esse mesmo banco. Na réplica
+  hospedada isso ainda **não foi verificado**.
+- **Banco:** as 28 migrations criam tabelas, funções, policies e grants
+  novos; não apagam colunas nem dados existentes (as exceções de dados
+  estão acima). Não há "down" automático: desfazer é uma nova migration de
+  compensação, com GO próprio, ou restauração do backup da janela conforme
+  [backup-recovery.md](backup-recovery.md) (restauração **nunca** aponta
+  para produção sem GO específico). Compensação da 1:
+  recriar `anyone can view product-media objects` e
+  `anyone can view tenant-media objects`
+  (`for select to anon, authenticated using (bucket_id = '…')`) e remover
+  as duas policies novas, o que reabre a listagem.
 - Se qualquer migration falhar, interromper antes do passo 4: o código no
   ar continua o da `main`. A compatibilidade da `main` foi provada com as
-  27 aplicadas, não com um estado parcial: conferir a lista remota e
+  28 aplicadas, não com um estado parcial: conferir a lista remota e
   decidir, com GO, entre completar a sequência ou restaurar o backup.
 
 ---
