@@ -10,6 +10,7 @@ import { StorefrontNotFound } from "@/components/storefront/storefront-not-found
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { normalizeOrderAccessToken, verifyOrderAccess } from "@/features/checkout/order-access";
 import { getOrderConfirmation } from "@/features/checkout/order-confirmation";
+import { formatPrice } from "@/features/products/format-price";
 import { getPixPaymentDetails } from "@/features/checkout/pix-payment";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
@@ -20,6 +21,7 @@ import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/featur
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
 import { upToBusinessDays } from "@/lib/br/business-days";
+import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
 export const dynamic = "force-dynamic";
 
@@ -283,6 +285,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             shippingTotal={order.shippingTotal}
             subtotal={order.subtotal}
             total={order.total}
+            {...recordedShippingDisplay(order, "buyer", formatPrice)}
           />
 
           <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">

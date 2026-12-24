@@ -15,6 +15,7 @@ interface OrderRow {
   customer_phone: string;
   subtotal: number;
   shipping_total: number;
+  shipping_method: string | null;
   total: number;
   requested_payment_method: RequestedPaymentMethod | null;
   cash_change_for: number | null;
@@ -53,7 +54,7 @@ export const getWhatsappOrderLink = cache(async (tenantId: string, orderId: stri
     supabase
       .from("orders")
       .select(
-        "order_number, order_source, customer_name, customer_phone, subtotal, shipping_total, total, requested_payment_method, cash_change_for, shipping_provider, shipping_address",
+        "order_number, order_source, customer_name, customer_phone, subtotal, shipping_total, shipping_method, total, requested_payment_method, cash_change_for, shipping_provider, shipping_address",
       )
       .eq("id", orderId)
       .eq("tenant_id", tenantId)
@@ -128,6 +129,7 @@ export const getWhatsappOrderLink = cache(async (tenantId: string, orderId: stri
     })),
     subtotal: order.subtotal,
     shippingTotal: order.shipping_total,
+    shippingMethod: order.shipping_method,
     total: order.total,
     delivery,
     requestedPaymentMethod: order.requested_payment_method,

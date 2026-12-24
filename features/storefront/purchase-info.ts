@@ -7,12 +7,6 @@ import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { buildPurchaseInfo, type PurchaseInfo } from "./purchase-info-logic";
 
 /**
- * JON-222 ordem visual 1 — lê o que a página do produto mostra em
- * "Entrega e pagamento": as mesmas tabelas públicas que o checkout usa
- * (`shipping_settings`, `shipping_methods` ativas) e a mesma checagem de
- * Mercado Pago conectado. Leituras independentes, em paralelo.
- */
-/**
  * Frete ligado no checkout (`shipping_settings.enabled`), a mesma
  * condição de `createFlatRateProvider` para responder "disabled". Usado
  * pelo resumo do checkout para dizer "A combinar com a loja" já antes do
@@ -23,6 +17,12 @@ export async function isStorefrontShippingEnabled(tenantId: string): Promise<boo
   return Boolean(data?.enabled);
 }
 
+/**
+ * JON-222 ordem visual 1 — lê o que a página do produto mostra em
+ * "Entrega e pagamento": as mesmas tabelas públicas que o checkout usa
+ * (`shipping_settings`, `shipping_methods` ativas) e a mesma checagem de
+ * Mercado Pago conectado. Leituras independentes, em paralelo.
+ */
 export async function getStorefrontPurchaseInfo(tenant: Pick<PublicTenant, "id" | "checkout_mode" | "whatsapp_phone">): Promise<PurchaseInfo> {
   const supabase = createSupabasePublicClient();
   const [{ data: settings }, { data: methods }, gatewayConnected] = await Promise.all([

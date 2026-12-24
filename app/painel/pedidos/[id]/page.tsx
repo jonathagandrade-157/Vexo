@@ -26,6 +26,7 @@ import { formatPrice } from "@/features/products/format-price";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { upToBusinessDays } from "@/lib/br/business-days";
+import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
 export const metadata: Metadata = { title: "Detalhe do pedido — VEXO" };
 
@@ -92,6 +93,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   // endereço da loja e pacotes não dependem um do outro; antes eram três
   // esperas em série.
   const paidAfterCancel = isPaidAfterCancel(order);
+  const shippingDisplay = recordedShippingDisplay({ shippingTotal: order.shipping_total, shippingMethod: order.shipping_method }, "merchant", formatPrice);
   const [payment, storeAddress, shipment, financeState] = await Promise.all([
     canViewPayment && order.payment_channel === "gateway"
       ? supabase
@@ -173,7 +175,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
               </div>
               <div className="flex items-center justify-between">
                 <span>Frete</span>
-                <span>{order.shipping_total === 0 ? "Grátis" : formatPrice(order.shipping_total)}</span>
+                <span data-testid="order-shipping-total">{shippingDisplay.shippingText}</span>
               </div>
               {order.discount_total > 0 ? (
                 <div className="flex items-center justify-between">
@@ -182,7 +184,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                 </div>
               ) : null}
               <div className="flex items-center justify-between pt-2 font-label text-label-lg text-on-surface">
-                <span>Total</span>
+                <span data-testid="order-total-label">{shippingDisplay.totalLabel}</span>
                 <span>{formatPrice(order.total)}</span>
               </div>
             </div>

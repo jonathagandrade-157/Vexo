@@ -1,3 +1,5 @@
+import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+
 /**
  * Fase D2-B (revisão final). Vocabulário de forma de pagamento do fluxo
  * WhatsApp definido aqui (não em `features/checkout/*`) para manter a
@@ -64,6 +66,8 @@ export interface WhatsappOrderData {
   items: WhatsappOrderItem[];
   subtotal: number;
   shippingTotal: number;
+  /** Modalidade gravada no pedido (`orders.shipping_method`); nula = loja sem frete no checkout, entrega a combinar. */
+  shippingMethod: string | null;
   total: number;
   delivery: WhatsappOrderDelivery;
   requestedPaymentMethod: RequestedPaymentMethod;
@@ -136,6 +140,8 @@ export function buildOrderWhatsappMessage(order: WhatsappOrderData): string {
     .join("\n");
 
   const addressLines = formatDeliveryLines(order.delivery);
+  // Quem envia é o cliente, para a loja: "A combinar com a loja".
+  const shipping = recordedShippingDisplay(order, "buyer", formatBRL);
 
   return [
     "🛍️ NOVO PEDIDO — VEXO",
@@ -153,9 +159,9 @@ export function buildOrderWhatsappMessage(order: WhatsappOrderData): string {
     productLines,
     "",
     `Subtotal: ${formatBRL(order.subtotal)}`,
-    `Entrega: ${formatBRL(order.shippingTotal)}`,
+    `Entrega: ${shipping.shippingText}`,
     "",
-    `💰 TOTAL: ${formatBRL(order.total)}`,
+    `💰 ${shipping.totalLabel.toUpperCase()}: ${formatBRL(order.total)}`,
     "",
     "🚚 ENTREGA",
     "",

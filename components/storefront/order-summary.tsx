@@ -38,7 +38,7 @@ export function OrderSummary({
   shippingTotal: number;
   discountTotal: number;
   total: number;
-  /** Checkout: texto do frete conforme o estado (`checkoutShippingSummary`). Sem ele (pedido gravado), o valor gravado: 0 = "Grátis". */
+  /** Texto do frete: no checkout `checkoutShippingSummary`; no pedido gravado `recordedShippingDisplay`. */
   shippingText?: string;
   /** Checkout: "Total sem frete" enquanto o frete não é conhecido. */
   totalLabel?: string;

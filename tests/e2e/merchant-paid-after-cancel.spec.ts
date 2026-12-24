@@ -59,7 +59,8 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
 
     // 3. Aviso destacado no pedido, com o que fazer.
     await page.goto(`/painel/pedidos/${order.orderId}`);
-    const alert = page.getByTestId("paid-after-cancel-alert");
+    // Visível: durante o streaming o mesmo nó pode existir duas vezes por um instante (uma cópia oculta).
+    const alert = page.getByTestId("paid-after-cancel-alert").filter({ visible: true });
     await expect(alert).toBeVisible();
     await expect(alert).toHaveAttribute("role", "alert");
     await expect(alert.getByRole("heading")).toHaveText("Pagamento recebido depois do cancelamento");
@@ -85,7 +86,7 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
     await query("select apply_payment_update($1, $2, 'mercadopago', $3, 'APPROVED', 'pix', 90)", [order.tenantId, paidFirstId, "mp-" + unique()]);
     await query("update public.orders set status = 'CANCELLED' where id = $1", [paidFirstId]);
     await page.goto(`/painel/pedidos/${paidFirstId}`);
-    const paidFirstAlert = page.getByTestId("paid-after-cancel-alert");
+    const paidFirstAlert = page.getByTestId("paid-after-cancel-alert").filter({ visible: true });
     await expect(paidFirstAlert).toBeVisible();
     await expect(paidFirstAlert).toContainText("No financeiro, o valor está registrado como recebido.");
     await expect(paidFirstAlert).not.toContainText("não entrou no financeiro");

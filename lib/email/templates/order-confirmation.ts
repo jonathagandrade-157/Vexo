@@ -1,5 +1,6 @@
 import type { OrderConfirmation, OrderConfirmationItem } from "@/features/checkout/order-confirmation";
 import { formatPrice } from "@/features/products/format-price";
+import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
 /**
  * JON-13 — template PURO (sem I/O) do e-mail de "recebemos seu pedido"
@@ -88,6 +89,8 @@ export function buildOrderConfirmationEmail(
   const customerName = escapeHtml(order.customerName);
   const subject = `Recebemos seu pedido #${order.orderNumber} — ${ctx.storeName}`;
 
+  const shipping = recordedShippingDisplay(order, "buyer", formatPrice);
+
   const discountRow =
     order.discountTotal > 0
       ? `<tr><td style="padding:4px 0;color:#333;">Desconto</td><td style="padding:4px 0;text-align:right;color:#333;">-${formatPrice(order.discountTotal)}</td></tr>`
@@ -117,9 +120,9 @@ export function buildOrderConfirmationEmail(
 
                 <table role="presentation" width="100%" style="border-collapse:collapse;">
                   <tr><td style="padding:4px 0;color:#333;">Subtotal</td><td style="padding:4px 0;text-align:right;color:#333;">${formatPrice(order.subtotal)}</td></tr>
-                  <tr><td style="padding:4px 0;color:#333;">Frete</td><td style="padding:4px 0;text-align:right;color:#333;">${formatPrice(order.shippingTotal)}</td></tr>
+                  <tr><td style="padding:4px 0;color:#333;">Frete</td><td style="padding:4px 0;text-align:right;color:#333;">${shipping.shippingText}</td></tr>
                   ${discountRow}
-                  <tr><td style="padding:8px 0 0;font-weight:bold;color:#111;border-top:1px solid #eee;">Total</td><td style="padding:8px 0 0;text-align:right;font-weight:bold;color:#111;border-top:1px solid #eee;">${formatPrice(order.total)}</td></tr>
+                  <tr><td style="padding:8px 0 0;font-weight:bold;color:#111;border-top:1px solid #eee;">${shipping.totalLabel}</td><td style="padding:8px 0 0;text-align:right;font-weight:bold;color:#111;border-top:1px solid #eee;">${formatPrice(order.total)}</td></tr>
                 </table>
 
                 <p style="margin:24px 0 0;">

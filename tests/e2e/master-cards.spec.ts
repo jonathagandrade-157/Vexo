@@ -78,7 +78,7 @@ test.describe("MASTER: cards, indicadores e ações da loja (JON-222 etapa 8)", 
       await expect(page.getByTestId("master-filter-expired")).toHaveAttribute("aria-current", "page");
       const row = page.getByTestId("master-tenant-row").filter({ hasText: "Outra loja E2E" });
       await expect(row).toHaveCount(1);
-      await expect(row.getByTestId("master-row-trial")).toHaveText(/^Trial vencido em /);
+      await expect(row.getByTestId("master-row-trial").filter({ visible: true })).toHaveText(/^Trial vencido em /);
       await expect(page.getByTestId("master-tenant-row").filter({ has: page.locator(`a[href*="${tid}"]`) })).toHaveCount(0);
 
       // Busca e filtro na mesma lista.
@@ -136,7 +136,9 @@ test.describe("MASTER: cards, indicadores e ações da loja (JON-222 etapa 8)", 
       expect(errors).toEqual([]);
       // A loja com assinatura ativa e trial vencido aparece como convertida na lista de lojas (tem acesso).
       await page.goto(`/master/lojas?q=${slug}`);
-      await expect(page.getByTestId("master-tenant-row").filter({ has: page.locator(`a[href*="${tid}"]`) }).getByTestId("master-row-trial")).toHaveText(/^Trial convertido/);
+      await expect(
+        page.getByTestId("master-tenant-row").filter({ has: page.locator(`a[href*="${tid}"]`) }).getByTestId("master-row-trial").filter({ visible: true }),
+      ).toHaveText(/^Trial convertido/);
     } finally {
       if (otherSub) await query("update public.subscriptions set status = $2 where tenant_id = $1", [otherTid, otherSub]).catch(() => undefined);
       await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]).catch(() => undefined);

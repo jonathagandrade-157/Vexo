@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { addBuyerProduct, fillCheckout, query, resetCheckoutRateLimit, seedBuyerProduct, slug, tenantId, unique, visual, watchErrors } from "./local-commerce";
+import { addBuyerProduct, fillCheckout, login, query, resetCheckoutRateLimit, seedBuyerProduct, slug, tenantId, unique, visual, watchErrors } from "./local-commerce";
 
 /**
  * JON-222 ordem visual 1 — a loja não perde o tema em nenhuma página da
@@ -164,6 +164,18 @@ test.describe("identidade da loja na compra", () => {
       await page.goto("/loja/" + slug + "/checkout");
       await expect(shipping).toHaveText("A combinar com a loja");
       await expect(totalLabel).toHaveText("Total sem frete");
+
+      // O pedido gravado diz o mesmo: confirmação ("com a loja") e painel ("com o cliente"), total sem frete.
+      await fillCheckout(page);
+      await page.getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Pedido criado com sucesso!" })).toBeVisible({ timeout: 30_000 });
+      await expect(shipping).toHaveText("A combinar com a loja");
+      await expect(totalLabel).toHaveText("Total sem frete");
+      const orderId = page.url().match(/pedido\/([0-9a-f-]{36})/)![1]!;
+      await login(page);
+      await page.goto(`/painel/pedidos/${orderId}`);
+      await expect(page.getByTestId("order-shipping-total").filter({ visible: true })).toHaveText("A combinar com o cliente");
+      await expect(page.getByTestId("order-total-label").filter({ visible: true })).toHaveText("Total sem frete");
       expect(errors).toEqual([]);
     } finally {
       await query("delete from public.shipping_methods where tenant_id = $1 and name like $2", [tid, "% " + suffix]);

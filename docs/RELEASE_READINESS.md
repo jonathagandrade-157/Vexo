@@ -188,6 +188,52 @@ Sem migration. Parte de `8ba31d0` (revisão 4).
 5. **Fonte de texto na vitrine.** Uma regra em `app/globals.css` limitada a
    `[data-storefront]` troca a monoespaçada de `font-label` pela Inter; o
    painel e o Master não mudam.
+6. **Prazo com plural certo.** `lib/br/business-days.ts` é a função única
+   do prazo ("até 1 dia útil", "até 5 dias úteis"): produto, checkout,
+   pedido do comprador, pedido no painel e lista de formas de entrega.
+7. **Revisão 4b incorporada** (merge de `bf23b54`): a validação abaixo
+   "no SHA final" já inclui o aviso de pedido cancelado com pagamento e as
+   datas de Brasília.
+8. **Resumo do checkout não promete frete.** Antes, `selectedOption?.price
+   ?? 0` mostrava "Frete: Grátis" e um total sem frete antes do CEP, numa
+   loja que cobra frete. Agora o frete vem do estado
+   (`features/storefront/checkout-shipping-summary.ts`): "Informe o CEP",
+   "Calculando…", "Escolha a entrega", "Indisponível" (sem preço), "A
+   combinar com a loja" (frete desligado, lido no servidor já antes do
+   CEP) e "Grátis" só para opção escolhida de preço zero. Enquanto o frete
+   não é conhecido a linha final é "Total sem frete". `OrderSummary` sem
+   os textos novos (pedido gravado) continua mostrando o valor gravado.
+   Valor cobrado e validação no servidor não mudam.
+9. **Texto de exemplo dos campos legível.** Na loja pública o placeholder
+   usa `--color-outline`: 4,83:1 no tema claro e 6,06:1 no escuro, bem
+   abaixo do valor digitado (17,7:1 e 14,9:1); painel e Master não mudam.
+10. **Respiro do destaque.** Commerce: espaço entre o hero e "Destaques da
+    Coleção" no celular e no desktop; o primeiro produto continua na
+    primeira tela a 360×800.
+11. **Pedido gravado diz o mesmo que o checkout.** Com frete desligado o
+    pedido grava `shipping_total` 0 sem modalidade, e confirmação, painel,
+    e-mail e mensagem do WhatsApp mostravam "Grátis" (ou "R$ 0,00"). Agora
+    uma função única (`lib/orders/recorded-shipping.ts`) decide: valor > 0
+    mostra o preço; 0 com modalidade gravada, "Grátis"; sem modalidade, "A
+    combinar com a loja" (no painel, "A combinar com o cliente") e a linha
+    final "Total sem frete". O total é sempre o valor gravado; nenhum dado
+    muda. Testes dos três casos nas quatro saídas e E2E de um pedido real
+    da loja sem frete (confirmação e painel).
+12. **E2E: localizadores visíveis.** No E2E completo de `965fd62`, 223
+    aprovados e 2 falhas por cópia oculta momentânea do mesmo nó
+    (`paid-after-cancel-alert` no desktop, `master-row-trial` a 360 px);
+    os dois localizadores agora filtram só o visível.
+
+**No SHA final `965fd62`** (visual 1 + revisão 4b + itens 6 a 10):
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Unitários + integração (banco novo) | Postgres local | **2858 aprovados**, 17 pulados, 0 falhas |
+| E2E de identidade (`storefront-identity.spec.ts`) | navegador local, 3 perfis | **15/15**; inclui loja com frete de R$ 19,90 (sem CEP "Informe o CEP" e "Total sem frete"; com CEP R$ 19,90 e "Total"; retirada "Grátis"; frete desligado "A combinar com a loja"), contraste do placeholder ≥ 4,5:1 e respiro ≥ 32 px abaixo do hero |
+| E2E completo | navegador local, 3 perfis | E2E_FINAL |
+
+Antes do merge (em `e678a03`):
 
 | Verificação | Onde | Resultado |
 | --- | --- | --- |
