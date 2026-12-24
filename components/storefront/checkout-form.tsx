@@ -607,15 +607,18 @@ export function CheckoutForm({
             <span aria-hidden className="material-symbols-outlined text-xl text-on-surface-variant transition-transform group-open:rotate-180">
               expand_more
             </span>
-            <span className="truncate">
-              Resumo do pedido · <span data-testid="checkout-mini-summary-count">{itemCountLabel(itemCount)}</span>
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate">Resumo do pedido</span>
+              <span className="text-on-surface-variant" data-testid="checkout-mini-summary-count">
+                {itemCountLabel(itemCount)}
+              </span>
             </span>
           </span>
-          <span className="flex flex-col items-end leading-tight">
-            <span className="font-body text-body-sm text-on-surface-variant" data-testid="checkout-mini-summary-total-label">
+          <span className="flex flex-shrink-0 flex-col items-end leading-tight">
+            <span className="whitespace-nowrap font-body text-body-sm text-on-surface-variant" data-testid="checkout-mini-summary-total-label">
               {shippingSummary.totalLabel}
             </span>
-            <span className="font-label text-label-lg text-on-surface" data-testid="checkout-mini-summary-total">
+            <span className="whitespace-nowrap font-label text-label-lg text-on-surface" data-testid="checkout-mini-summary-total">
               {formatPrice(total)}
             </span>
           </span>
