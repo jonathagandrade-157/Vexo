@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { CatalogTabs } from "@/components/painel/catalog-tabs";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PlanLimitIndicator } from "@/components/painel/plan-limit-indicator";
-import { CatalogGrid } from "@/components/painel/products/catalog-grid";
+import { CatalogGridClient } from "@/components/painel/products/catalog-grid-client";
 import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
 import { listCatalogCards } from "@/features/products/catalog-cards";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
@@ -88,7 +88,7 @@ export default async function ProdutosPage() {
           title="Nenhum produto cadastrado"
         />
       ) : (
-        <CatalogGrid canDelete={Boolean(canDelete)} canEdit={Boolean(canUpdate)} cards={products} />
+        <CatalogGridClient canDelete={Boolean(canDelete)} canEdit={Boolean(canUpdate)} cards={products} />
       )}
     </div>
   );

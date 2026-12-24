@@ -55,8 +55,19 @@ test.describe("Catálogo em cards com ações em lote", () => {
     );
 
     await login(page);
+    // A grade monta uma vez só. Antes, com SSR, o GridList recriava todos os cards ~50–90 ms
+    // depois da hidratação, em toda carga completa (um toque nessa janela se perdia).
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cardsRemoved: number };
+      w.__cardsRemoved = 0;
+      new MutationObserver((records) => {
+        for (const r of records) r.removedNodes.forEach((n) => n instanceof HTMLElement && n.matches('[data-testid="catalog-card"]') && w.__cardsRemoved++);
+      }).observe(document, { childList: true, subtree: true });
+    });
     await page.goto("/painel/produtos");
     await expect(page.getByTestId("catalog-grid")).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => (window as unknown as { __cardsRemoved: number }).__cardsRemoved), "cards recriados depois de montar").toBe(0);
 
     // Dados de cada card, com o estado real do canal.
     await expect(card(page, a).getByTestId("catalog-card-sku")).toHaveText("SKU TEN-" + tag);
@@ -71,12 +82,8 @@ test.describe("Catálogo em cards com ações em lote", () => {
     await expect(card(page, b).getByTestId("catalog-card-name")).toHaveText(longName);
     await expect(card(page, c).locator('[data-channel="shopee"]')).toHaveAttribute("data-state", "not_linked");
     await expect(card(page, c).getByTestId("catalog-card-primary")).toHaveText("Abrir");
-    // A atualização ao vivo pode trocar o nó do card no instante da medida (boundingBox nulo).
-    // Mede de novo até o card estar estável e visível; se ele sumir de vez, o teste falha.
-    await expect(card(page, b)).toBeVisible();
-    await expect
-      .poll(async () => (await card(page, b).boundingBox())?.width ?? Number.POSITIVE_INFINITY, { message: "card visível e dentro da tela" })
-      .toBeLessThanOrEqual(page.viewportSize()!.width);
+    const box = await card(page, b).boundingBox();
+    expect(box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     await card(page, a).scrollIntoViewIfNeeded();
     await visual(page, info, "catalogo-cards");
 
