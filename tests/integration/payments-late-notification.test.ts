@@ -229,6 +229,57 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Mercado Pago: conciliação
     expect(margins.rows).toEqual([{ status: "active" }]);
   });
 
+  it.each(["REJECTED", "CANCELLED"])(
+    "nova tentativa passando por PENDING depois de %s (Pix/boleto, cartão em análise): reabre no PENDING e liquida uma vez na aprovação",
+    async (first) => {
+      const orderId = await newPendingOrder(`pref-fin-pend-${first}`);
+      await apply(orderId, "mp-pay-pend-1", first, 120);
+      expect(await finance(orderId)).toMatchObject({ status: "cancelled", settlements: 0 });
+
+      // Nova cobrança aguardando: o contas a receber volta a mostrar o valor em aberto.
+      await apply(orderId, "mp-pay-pend-2", "PENDING", 120);
+      expect(await state(orderId)).toMatchObject({ status: "PENDING", payment_status: "PENDING" });
+      expect(await finance(orderId)).toMatchObject({ status: "open", paid_cents: "0", settlements: 0 });
+
+      await apply(orderId, "mp-pay-pend-2", "APPROVED", 120);
+      expect(await state(orderId)).toMatchObject({ status: "PAID", payment_status: "APPROVED" });
+      expect(await finance(orderId)).toEqual(PAID_IN_FULL);
+      await apply(orderId, "mp-pay-pend-2", "APPROVED", 120);
+      expect(await finance(orderId)).toEqual(PAID_IN_FULL);
+      const margins = await withSuperuser((c) =>
+        c.query<{ status: string }>("select status from public.sale_margins where source_type = 'site_order' and source_id = $1", [orderId]),
+      );
+      expect(margins.rows).toEqual([{ status: "active" }]);
+    },
+  );
+
+  it("PENDING seguido de nova recusa cancela de novo, sem liquidação; a tentativa seguinte ainda liquida uma vez", async () => {
+    const orderId = await newPendingOrder("pref-fin-pend-recusa");
+    await apply(orderId, "mp-pay-pr-1", "REJECTED", 120);
+    await apply(orderId, "mp-pay-pr-2", "PENDING", 120);
+    expect(await finance(orderId)).toMatchObject({ status: "open", settlements: 0 });
+    await apply(orderId, "mp-pay-pr-2", "REJECTED", 120);
+    expect(await finance(orderId)).toMatchObject({ status: "cancelled", paid_cents: "0", settlements: 0 });
+    await apply(orderId, "mp-pay-pr-3", "PENDING", 120);
+    await apply(orderId, "mp-pay-pr-3", "APPROVED", 120);
+    expect(await finance(orderId)).toEqual(PAID_IN_FULL);
+    const titles = await withSuperuser((c) =>
+      c.query<{ n: number }>("select count(*)::int as n from public.finance_titles where source_type = 'site_order' and source_id = $1", [orderId]),
+    );
+    expect(titles.rows[0]!.n).toBe(1);
+  });
+
+  it("pedido cancelado pelo lojista: PENDING e aprovação atrasados não reabrem o título", async () => {
+    const orderId = await newPendingOrder("pref-fin-cancelado-pend");
+    await apply(orderId, "mp-pay-cp-1", "REJECTED", 120);
+    await withSuperuser((c) => c.query("update public.orders set status = 'CANCELLED' where id = $1", [orderId]));
+    await apply(orderId, "mp-pay-cp-2", "PENDING", 120);
+    expect(await finance(orderId)).toMatchObject({ status: "cancelled", settlements: 0 });
+    await apply(orderId, "mp-pay-cp-2", "APPROVED", 120);
+    expect(await state(orderId)).toMatchObject({ status: "CANCELLED" });
+    expect(await finance(orderId)).toMatchObject({ status: "cancelled", settlements: 0, paid_cents: "0" });
+  });
+
   it("pedido cancelado pelo lojista não reabre o título quando chega uma aprovação atrasada", async () => {
     const orderId = await newPendingOrder("pref-fin-cancelado");
     await apply(orderId, "mp-pay-fin-3", "CANCELLED", 120);

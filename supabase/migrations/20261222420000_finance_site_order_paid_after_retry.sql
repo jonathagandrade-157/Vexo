@@ -7,13 +7,25 @@
 -- 'partial': o pedido ficava PAID e o título continuava cancelado, sem
 -- recebimento.
 --
--- Agora a aprovação reabre o título só quando ele foi cancelado por falta de
--- pagamento: o status anterior do pagamento era REJECTED ou CANCELLED, o
--- pedido não estava cancelado e o título nunca teve liquidação (um título com
--- estorno é de pedido reembolsado, e o reembolso é final). Depois liquida o
--- saldo uma vez, como antes. Notificação repetida não muda payment_status e
--- sai no início, então não duplica a liquidação. Não existe cancelamento
--- manual de título pelo lojista (só estas regras automáticas o cancelam).
+-- A decisão depende do estado do título e do pedido, não do último status
+-- do pagamento: a nova tentativa por Pix, boleto ou cartão em análise passa
+-- por PENDING antes de APPROVED (REJECTED → PENDING → APPROVED), e na
+-- aprovação o status anterior já é PENDING.
+--
+-- Reabre (status 'open') quando chega PENDING ou APPROVED e:
+--   - o título está cancelado;
+--   - o pedido não está cancelado;
+--   - o título nunca teve liquidação (um título com estorno é de pedido
+--     reembolsado, e o reembolso é final).
+-- Reabrir já no PENDING faz o contas a receber mostrar o valor aguardando,
+-- como antes da recusa. Uma nova recusa depois disso cancela de novo (nada
+-- foi pago), sem criar título nem liquidação. Na aprovação, liquida o saldo
+-- uma vez, como antes. Notificação repetida não muda payment_status e sai no
+-- início, então não duplica a liquidação. Não existe cancelamento manual de
+-- título pelo lojista (só estas regras automáticas o cancelam).
+--
+-- Ainda não aplicada em produção: corrigida no próprio arquivo (a primeira
+-- versão olhava old.payment_status in ('REJECTED','CANCELLED')).
 --
 -- Rollback: recriar a função a partir de 20261222290000_finance.sql.
 
@@ -38,15 +50,15 @@ begin
   if v_t.id is null then
     return null;
   end if;
+  -- Nova tentativa (aguardando ou aprovada) de pedido aberto: reabre o título cancelado por falta de pagamento.
+  if tg_op = 'UPDATE' and new.payment_status in ('PENDING', 'APPROVED') and v_t.status = 'cancelled'
+     and new.status <> 'CANCELLED'
+     and not exists (select 1 from public.finance_settlements s where s.title_id = v_t.id) then
+    update public.finance_titles set status = 'open' where id = v_t.id;
+    perform private.finance_refresh_title(v_t.id);
+    select * into v_t from public.finance_titles where id = v_t.id;
+  end if;
   if new.payment_status = 'APPROVED' then
-    -- Pago depois de recusado/cancelado: reabre só o título cancelado por falta de pagamento.
-    if tg_op = 'UPDATE' and v_t.status = 'cancelled' and old.payment_status in ('REJECTED', 'CANCELLED')
-       and old.status <> 'CANCELLED'
-       and not exists (select 1 from public.finance_settlements s where s.title_id = v_t.id) then
-      update public.finance_titles set status = 'open' where id = v_t.id;
-      perform private.finance_refresh_title(v_t.id);
-      select * into v_t from public.finance_titles where id = v_t.id;
-    end if;
     if v_t.status in ('open', 'partial') then
       perform private.finance_add_settlement(v_t.id, v_t.amount_cents - v_t.paid_cents - v_t.adjusted_cents, private.finance_today(), 'other', null, 'Pagamento aprovado', null);
     end if;
