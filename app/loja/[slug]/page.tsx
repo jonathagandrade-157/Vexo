@@ -94,7 +94,6 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
   }
 
   const { tenant } = resolution;
-  const store = storefrontStoreFromTenant(tenant);
   const [categories, products, promotions, banners, cart] = await Promise.all([
     getStorefrontCategories(tenant.id),
     getStorefrontProducts(tenant.id, categoria, q),
@@ -102,6 +101,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     getStorefrontBanners(tenant.id),
     getCart(tenant.slug),
   ]);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
 
   // Sprint 1 — Fase B2 §3: a Home nunca sabe QUAL template está ativo por
   // um `if` espalhado pela página — o registry decide, esta página só

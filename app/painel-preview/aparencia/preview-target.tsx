@@ -62,7 +62,7 @@ export function PreviewTarget() {
     <div onClickCapture={(event) => {
       if (event.target instanceof Element && event.target.closest("a")) event.preventDefault();
     }}>
-      <StorefrontShell cartCount={0} store={storefrontStoreFromTenant(state.tenant)}>
+      <StorefrontShell cartCount={0} store={storefrontStoreFromTenant(state.tenant, state.categories.length > 0)}>
         {/* eslint-disable-next-line react-hooks/static-components -- mesma justificativa de app/loja/[slug]/page.tsx: lookup estático de registry num Client Component sem estado, nunca recriado por render. */}
         <Home
           banners={state.banners}

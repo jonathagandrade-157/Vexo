@@ -18,7 +18,7 @@ export async function getStorefrontPurchaseInfo(tenant: Pick<PublicTenant, "id" 
     supabase.from("shipping_settings").select("enabled").eq("tenant_id", tenant.id).maybeSingle(),
     supabase
       .from("shipping_methods")
-      .select("name, price, estimated_days")
+      .select("name, price, estimated_days, type")
       .eq("tenant_id", tenant.id)
       .eq("status", "active")
       .order("sort_order", { ascending: true })
@@ -28,7 +28,7 @@ export async function getStorefrontPurchaseInfo(tenant: Pick<PublicTenant, "id" 
 
   return buildPurchaseInfo({
     shippingEnabled: Boolean(settings?.enabled),
-    shippingMethods: (methods ?? []).map((m) => ({ name: m.name, price: Number(m.price), estimatedDays: m.estimated_days })),
+    shippingMethods: (methods ?? []).map((m) => ({ type: m.type, name: m.name, price: Number(m.price), estimatedDays: m.estimated_days })),
     checkoutMode: tenant.checkout_mode,
     gatewayConnected,
     whatsappPhone: tenant.whatsapp_phone,

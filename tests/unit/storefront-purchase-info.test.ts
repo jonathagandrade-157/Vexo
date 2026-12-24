@@ -27,6 +27,14 @@ describe("entrega", () => {
     expect(info.delivery?.more).toBe(2);
   });
 
+  it("título segue as modalidades: entrega, retirada ou as duas", () => {
+    const ship = { type: "flat_rate", name: "Correio", price: 10, estimatedDays: 5 };
+    const pick = { type: "pickup", name: "Retirada na loja", price: 0, estimatedDays: null };
+    expect(buildPurchaseInfo({ ...base, shippingMethods: [ship] }).delivery?.title).toBe("Entrega");
+    expect(buildPurchaseInfo({ ...base, shippingMethods: [pick] }).delivery?.title).toBe("Retirada");
+    expect(buildPurchaseInfo({ ...base, shippingMethods: [ship, pick] }).delivery?.title).toBe("Entrega ou retirada");
+  });
+
   it("sem modalidade, ou com frete desligado: sem linha de entrega", () => {
     expect(buildPurchaseInfo(base).delivery).toBeNull();
     expect(buildPurchaseInfo({ ...base, shippingEnabled: false, shippingMethods: [{ name: "X", price: 1, estimatedDays: 1 }] }).delivery).toBeNull();

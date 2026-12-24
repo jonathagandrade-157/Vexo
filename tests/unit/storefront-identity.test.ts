@@ -54,8 +54,8 @@ describe("loja resolvida", () => {
     storefront_template: "fashion" as const,
   };
 
-  it("leva logo, cores, modelo e rodapé da loja", () => {
-    expect(storefrontStoreFromTenant(tenant)).toEqual({
+  it("leva logo, cores, modelo, rodapé e se há categoria", () => {
+    expect(storefrontStoreFromTenant(tenant, true)).toEqual({
       name: "Loja Teste",
       slug: "loja-teste",
       logoUrl: "tenant/logo.png",
@@ -63,12 +63,14 @@ describe("loja resolvida", () => {
       secondaryColor: "#1E3A8A",
       template: "fashion",
       footer: { description: "Descrição", instagramHandle: "lojateste", whatsappPhone: "11912345678", contactEmail: "contato@example.test" },
+      hasCategories: true,
     });
+    expect(storefrontStoreFromTenant(tenant, false).hasCategories).toBe(false);
   });
 
   it("loja em configuração: só nome e slug, modelo padrão (tema claro)", () => {
     const store = unconfiguredStorefrontStore("Nova", "nova");
-    expect(store).toMatchObject({ name: "Nova", slug: "nova", logoUrl: null, primaryColor: null, template: "commerce" });
+    expect(store).toMatchObject({ name: "Nova", slug: "nova", logoUrl: null, primaryColor: null, template: "commerce", hasCategories: false });
     expect(storefrontTheme(store.template)).toBe("light");
   });
 });

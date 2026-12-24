@@ -15,6 +15,7 @@ import { getStoreAddress } from "@/features/checkout/store-address";
 import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { getStorefrontCategories } from "@/features/storefront/catalog";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
@@ -135,9 +136,12 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // tem a chave consegue produzir um token "expirado" válido, então essa
   // distinção não revela nada a terceiros.
   const access = verifyOrderAccess(tenant.id, orderId, query[ORDER_ACCESS_QUERY_PARAM]);
-  const order = access === "valid" ? await getOrderConfirmation(tenant.id, orderId) : null;
+  const [order, categories] = await Promise.all([
+    access === "valid" ? getOrderConfirmation(tenant.id, orderId) : null,
+    getStorefrontCategories(tenant.id),
+  ]);
 
-  const store = storefrontStoreFromTenant(tenant);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
 
   if (access === "expired") {
     return (

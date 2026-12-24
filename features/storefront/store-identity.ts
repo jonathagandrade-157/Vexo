@@ -41,6 +41,12 @@ export interface StorefrontStore {
   secondaryColor: string | null;
   template: StorefrontTemplate;
   footer: StorefrontFooterData;
+  /**
+   * A loja tem categoria ativa. Sem categoria a Home não tem a seção
+   * `#categorias`, então o menu também não oferece o link (obrigatório
+   * para que nenhuma página esqueça de informar).
+   */
+  hasCategories: boolean;
 }
 
 export interface StorefrontTenantIdentity {
@@ -56,7 +62,7 @@ export interface StorefrontTenantIdentity {
   storefront_template: StorefrontTemplate;
 }
 
-export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity): StorefrontStore {
+export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasCategories: boolean): StorefrontStore {
   return {
     name: tenant.name,
     slug: tenant.slug,
@@ -70,6 +76,7 @@ export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity): Sto
       whatsappPhone: tenant.whatsapp_phone,
       contactEmail: tenant.contact_email,
     },
+    hasCategories,
   };
 }
 
@@ -83,5 +90,6 @@ export function unconfiguredStorefrontStore(name: string, slug: string): Storefr
     secondaryColor: null,
     template: "commerce",
     footer: { description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null },
+    hasCategories: false,
   };
 }

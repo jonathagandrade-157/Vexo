@@ -20,7 +20,7 @@ export function ProductPurchaseInfo({ info }: { info: PurchaseInfo }) {
             local_shipping
           </span>
           <div className="min-w-0">
-            <p className="font-body text-body-sm font-semibold text-on-surface">Entrega</p>
+            <p className="font-body text-body-sm font-semibold text-on-surface">{info.delivery.title}</p>
             <ul className="font-body text-body-sm text-on-surface-variant">
               {info.delivery.lines.map((line) => (
                 <li key={line}>{line}</li>

@@ -24,6 +24,7 @@ const NAV_ITEMS: { label: string; anchor: string }[] = [
   { label: "Promoções", anchor: "#promocoes" },
   { label: "Sobre", anchor: "#sobre" },
 ];
+const NAV_ITEMS_WITHOUT_CATEGORIES = NAV_ITEMS.filter((item) => item.anchor !== "#categorias");
 
 /**
  * Sprint 1 — Fase B3. `logoUrl` normalmente é um PATH no bucket
@@ -120,6 +121,7 @@ export function StorefrontHeader({
   searchQuery,
   logoUrl,
   variant = "commerce",
+  showCategories,
 }: {
   storeName: string;
   storeSlug: string;
@@ -127,8 +129,11 @@ export function StorefrontHeader({
   searchQuery?: string;
   logoUrl?: string | null;
   variant?: StorefrontTemplate;
+  /** Sem categoria ativa a Home não tem `#categorias`: o link sai do menu. */
+  showCategories: boolean;
 }) {
   const style = VARIANT_STYLES[variant] ?? VARIANT_STYLES.commerce;
+  const navItems = showCategories ? NAV_ITEMS : NAV_ITEMS_WITHOUT_CATEGORIES;
   const homeHref = `/loja/${storeSlug}`;
 
   return (
@@ -146,7 +151,7 @@ export function StorefrontHeader({
         </Link>
 
         <nav className={style.nav}>
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <Link className={style.navLink} href={`${homeHref}${item.anchor}`} key={item.label}>
               {item.label}
             </Link>
@@ -165,7 +170,7 @@ export function StorefrontHeader({
         <StorefrontMobileNav
           homeHref={homeHref}
           iconClassName={style.icon}
-          navItems={NAV_ITEMS}
+          navItems={navItems}
           navLinkClassName={style.navLink}
           panelClassName={style.wrapper}
         />

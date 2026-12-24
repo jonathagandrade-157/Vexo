@@ -47,6 +47,7 @@ export function StorefrontShell({
         cartCount={cartCount}
         logoUrl={store.logoUrl}
         searchQuery={searchQuery}
+        showCategories={store.hasCategories}
         storeName={store.name}
         storeSlug={store.slug}
         variant={store.template}

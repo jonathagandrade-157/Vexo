@@ -21,6 +21,8 @@ import { REQUESTED_PAYMENT_METHOD_LABELS, REQUESTED_PAYMENT_METHODS } from "@/li
 export const MAX_DELIVERY_LINES = 3;
 
 export interface PurchaseShippingMethod {
+  /** `shipping_methods.type`: só `pickup` muda o título ("Retirada"). */
+  type?: string;
   name: string;
   price: number;
   estimatedDays: number | null;
@@ -34,9 +36,11 @@ export interface PurchaseInfoInput {
   whatsappPhone: string | null;
 }
 
+export type DeliveryTitle = "Entrega" | "Retirada" | "Entrega ou retirada";
+
 export interface PurchaseInfo {
   /** `null` = não mostrar a linha de entrega. */
-  delivery: { lines: string[]; more: number } | null;
+  delivery: { title: DeliveryTitle; lines: string[]; more: number } | null;
   /** `null` = não mostrar a linha de pagamento. */
   payment: string | null;
 }
@@ -53,9 +57,11 @@ const WHATSAPP_METHODS_TEXT = `${WHATSAPP_METHODS.slice(0, -1).join(", ")} ou ${
 
 export function buildPurchaseInfo(input: PurchaseInfoInput): PurchaseInfo {
   const methods = input.shippingEnabled ? input.shippingMethods : [];
+  const pickups = methods.filter((m) => m.type === "pickup").length;
+  const title: DeliveryTitle = pickups === 0 ? "Entrega" : pickups === methods.length ? "Retirada" : "Entrega ou retirada";
   const delivery =
     methods.length > 0
-      ? { lines: methods.slice(0, MAX_DELIVERY_LINES).map(deliveryLine), more: Math.max(0, methods.length - MAX_DELIVERY_LINES) }
+      ? { title, lines: methods.slice(0, MAX_DELIVERY_LINES).map(deliveryLine), more: Math.max(0, methods.length - MAX_DELIVERY_LINES) }
       : null;
 
   const { onlineAllowed, whatsappAllowed } = resolveCheckoutAvailability(input.checkoutMode, input.gatewayConnected, input.whatsappPhone);

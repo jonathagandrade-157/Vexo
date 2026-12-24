@@ -11,7 +11,7 @@ import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { getCart } from "@/features/cart/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
-import { getStorefrontProduct, getStorefrontProductImages } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages } from "@/features/storefront/catalog";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
@@ -78,9 +78,13 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   }
 
   const { tenant } = resolution;
-  const [product, cart] = await Promise.all([getStorefrontProduct(tenant.id, productSlug), getCart(tenant.slug)]);
+  const [product, cart, categories] = await Promise.all([
+    getStorefrontProduct(tenant.id, productSlug),
+    getCart(tenant.slug),
+    getStorefrontCategories(tenant.id),
+  ]);
 
-  const store = storefrontStoreFromTenant(tenant);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
 
   if (!product) {
     return (

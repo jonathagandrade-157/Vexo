@@ -13,6 +13,7 @@ import { getStorePixSettings } from "@/features/checkout/pix-settings";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { getStorefrontCategories } from "@/features/storefront/catalog";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   }
 
   const { tenant } = resolution;
-  const [cart, gatewayConnected, storeAddress] = await Promise.all([
+  const [cart, gatewayConnected, storeAddress, categories] = await Promise.all([
     getCart(tenant.slug),
     isPaymentGatewayConnected(tenant.id),
     // D3.1: endereço da loja para exibir quando o cliente escolher
@@ -54,6 +55,7 @@ export default async function CheckoutPage({ params }: PageProps) {
     // ainda (mesmo padrão de pixSettings abaixo: quem decide o que fazer
     // com `null` é o CheckoutForm).
     getStoreAddress(tenant.id),
+    getStorefrontCategories(tenant.id),
   ]);
 
   // D14.1 — única fonte de verdade de "o que esta loja oferece agora"
@@ -76,7 +78,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   // configuração.
   const pixSettings = whatsappAllowed ? await getStorePixSettings(tenant.id) : null;
 
-  const store = storefrontStoreFromTenant(tenant);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
 
   // Bloqueia ANTES do formulário, nunca mostra um "pagar" que não
   // funciona nem cria um pedido sem como ser pago (prompt Etapa 11 §19).
