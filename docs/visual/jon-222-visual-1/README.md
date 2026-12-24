@@ -12,8 +12,13 @@ checkout pelo WhatsApp, sem categoria e sem banner. Antes = `8ba31d0`
 | Home commerce (`*-commerce-home`) | hero alto, seção "Em breve, categorias por aqui", primeiro produto abaixo da dobra no celular | sem a seção vazia, hero mais baixo no celular: o primeiro produto começa na primeira tela |
 | Produto commerce (`*-commerce-produto*`) | página escura em uma loja de modelo claro; botão em fonte monoespaçada; nada sobre entrega ou pagamento | página clara como a home; fonte de texto; bloco "Entrega ou retirada" e "Pagamento" com o que a loja cadastrou |
 | Carrinho e checkout commerce | escuros, rótulos em monoespaçada | claros, fonte de texto |
-| Fashion (`*-fashion-*`) | cabeçalho claro sobre página escura | tudo escuro, cabeçalho incluído; cor da loja ajustada só no texto para ficar legível |
+| Pedido commerce (`*-commerce-pedido`) | página escura, texto e botão do WhatsApp em monoespaçada | página clara como o resto da loja, fonte de texto, botão do WhatsApp com texto escuro legível |
+| Fashion (`*-fashion-*`, inclusive carrinho, checkout e pedido) | cabeçalho claro sobre página escura | tudo escuro, cabeçalho incluído; cor da loja ajustada só no texto para ficar legível |
 | Loja com cor amarela (`*-amarelo-*`) | botão roxo do VEXO no produto, menu com "Categorias" sem destino | botão na cor da loja com texto escuro; menu sem "Categorias" quando não há categoria |
 
-Arquivos: `360-*` e `desktop-*`, cada um com ANTES à esquerda e DEPOIS à
-direita.
+Prazo de entrega com plural certo ("até 1 dia útil", "até 5 dias úteis")
+no produto e no checkout (antes "até 5 dia(s) útil(eis)").
+
+Arquivos: `360-*` e `desktop-*` (desktop reduzido à metade), cada um com
+ANTES à esquerda e DEPOIS à direita. Depois = `ecfa929` (com a revisão 4b
+incorporada).
