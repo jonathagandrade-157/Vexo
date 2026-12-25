@@ -18,7 +18,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * já existia e continua sempre presente; o carrossel só entra atrás dele
  * quando há banners.
  */
-export function FashionHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function FashionHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
   const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-neutral-950 text-white">
@@ -66,19 +66,17 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
         <section id="produtos">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="font-display text-lg font-black uppercase tracking-tight">
-              {activeCategorySlug ? categories.find((c) => c.slug === activeCategorySlug)?.name ?? "Destaques" : "Destaques"}
+              Destaques
             </h2>
           </div>
           {products.length === 0 ? (
             <p className="font-body text-body-sm text-white/50">
-              {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
+              Em breve, novos produtos por aqui.
             </p>
           ) : (
             <>
               <StorefrontListingToolbar
-                categorySlug={activeCategorySlug}
                 count={pages.total}
-                searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
               />

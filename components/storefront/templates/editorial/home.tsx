@@ -18,7 +18,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * sempre presente) — o carrossel só entra ATRÁS dele quando há banners;
  * sem banners, nada muda (`bg-neutral-900` sólido continua sendo o fundo).
  */
-export function EditorialHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function EditorialHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
   const pages = listing ?? singlePage(products.length);
   const [firstCategory, ...restCategories] = categories;
 
@@ -75,19 +75,17 @@ export function EditorialHome({ tenant, categories, products, listing, promotion
         <section id="produtos">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="font-display text-xl italic text-neutral-900">
-              {activeCategorySlug ? categories.find((c) => c.slug === activeCategorySlug)?.name ?? "Produtos" : "Produtos em Destaque"}
+              Produtos em Destaque
             </h2>
           </div>
           {products.length === 0 ? (
             <p className="font-body text-body-sm text-neutral-500">
-              {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
+              Em breve, novos produtos por aqui.
             </p>
           ) : (
             <>
               <StorefrontListingToolbar
-                categorySlug={activeCategorySlug}
                 count={pages.total}
-                searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
               />

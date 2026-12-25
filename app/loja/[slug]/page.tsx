@@ -149,14 +149,12 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
       {/* Sem produtos/categorias: cada template já mostra seu próprio estado vazio, consistente com a própria cor/tipografia — nunca o StorefrontEmptyState genérico (tokens escuros do app), que quebraria visualmente os 4 templates de fundo claro. */}
       {/* eslint-disable-next-line react-hooks/static-components -- falso positivo: Server Component sem hooks; `StorefrontHome` é sempre uma das 5 referências já existentes no mapa estático de registry.ts, nunca uma definição nova por render. */}
       <StorefrontHome
-        activeCategorySlug={categoria}
         banners={banners}
         categories={categories}
         collections={collections}
         listing={withCollections ? undefined : listing}
         products={products}
         promotions={promotions}
-        searchQuery={q}
         sortOrder={sortOrder}
         tenant={tenant}
       />

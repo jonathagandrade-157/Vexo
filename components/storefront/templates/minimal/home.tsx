@@ -16,7 +16,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * C1 §7/decisão confirmada) — `banners` chega em `StorefrontHomeProps`
  * como qualquer outro template, mas este nunca o desestrutura/usa.
  */
-export function MinimalHome({ tenant, categories, products, listing, promotions, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function MinimalHome({ tenant, categories, products, listing, promotions, sortOrder }: StorefrontHomeProps) {
   const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-white text-neutral-900">
@@ -35,9 +35,7 @@ export function MinimalHome({ tenant, categories, products, listing, promotions,
         <nav className="flex flex-wrap justify-center gap-6 border-y border-neutral-100 py-4" id="categorias">
           {categories.map((category) => (
             <Link
-              className={`font-label text-label-sm uppercase tracking-wide transition-colors hover:text-neutral-900 ${
-                activeCategorySlug === category.slug ? "text-neutral-900" : "text-neutral-400"
-              }`}
+              className="inline-flex min-h-11 items-center font-label text-label-sm uppercase tracking-wide text-neutral-600 transition-colors hover:text-neutral-900"
               href={`?categoria=${category.slug}#produtos`}
               key={category.id}
             >
@@ -51,14 +49,12 @@ export function MinimalHome({ tenant, categories, products, listing, promotions,
         <section id="produtos">
           {products.length === 0 ? (
             <p className="text-center font-body text-body-sm text-neutral-400">
-              {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
+              Em breve, novos produtos por aqui.
             </p>
           ) : (
             <>
               <StorefrontListingToolbar
-                categorySlug={activeCategorySlug}
                 count={pages.total}
-                searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
               />

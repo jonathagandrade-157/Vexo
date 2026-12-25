@@ -17,7 +17,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * entra como camada extra por cima quando há banners; texto já é branco
  * de origem, então nenhuma cor muda.
  */
-export function PremiumHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function PremiumHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
   const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-white text-neutral-900">
@@ -63,18 +63,16 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
 
         <section className="text-center" id="produtos">
           <h2 className="mb-10 font-label text-label-sm uppercase tracking-[0.3em] text-neutral-400">
-            {activeCategorySlug ? categories.find((c) => c.slug === activeCategorySlug)?.name ?? "Produtos" : "Coleção Exclusiva"}
+            Coleção Exclusiva
           </h2>
           {products.length === 0 ? (
             <p className="font-body text-body-sm text-neutral-400">
-              {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
+              Em breve, novos produtos por aqui.
             </p>
           ) : (
             <>
               <StorefrontListingToolbar
-                categorySlug={activeCategorySlug}
                 count={pages.total}
-                searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
               />

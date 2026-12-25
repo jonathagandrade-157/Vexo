@@ -21,7 +21,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * IDÊNTICO ao de antes (mesmo gradiente colorido, mesmo texto escuro) —
  * zero regressão para lojas que não configurarem banner.
  */
-export function CommerceHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function CommerceHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
   const pages = listing ?? singlePage(products.length);
   const hasBanners = banners.length > 0;
 
@@ -84,18 +84,16 @@ export function CommerceHome({ tenant, categories, products, listing, promotions
 
         <section id="produtos">
           <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">
-            {activeCategorySlug ? categories.find((c) => c.slug === activeCategorySlug)?.name ?? "Produtos" : "Destaques da Coleção"}
+            Destaques da Coleção
           </h2>
           {products.length === 0 ? (
             <p className="text-center font-body text-body-sm text-neutral-500">
-              {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
+              Em breve, novos produtos por aqui.
             </p>
           ) : (
             <>
               <StorefrontListingToolbar
-                categorySlug={activeCategorySlug}
                 count={pages.total}
-                searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
               />

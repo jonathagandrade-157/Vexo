@@ -27,12 +27,10 @@ export interface StorefrontHomeProps {
   listing?: ListingPageInfo;
   /** Beleza: coleções montadas no banco (até 8 por categoria, total real). Sem elas (prévia do painel), agrupa os produtos recebidos. */
   collections?: StorefrontCollection[];
-  /** Sempre a lista completa de produtos em promoção da loja — nunca afetada pelo filtro de categoria/busca acima (ver `features/storefront/promotions.ts`). */
+  /** Sempre a lista completa de produtos em promoção da loja. A página inicial nunca recebe filtro: com busca ou categoria a vitrine mostra StorefrontResults (ver `features/storefront/promotions.ts`). */
   promotions: PublicProductSummary[];
   /** Sprint 1 — Fase C2. Só banners ativos, já ordenados (ver `features/storefront/banners.ts`) — sempre a lista completa, nunca filtrada. */
   banners: PublicBanner[];
-  activeCategorySlug?: string;
-  searchQuery?: string;
   /** JON-222 visual 3 — ordem já aplicada em `products` (`?ordem=`, no banco desde a visual 4); o modelo só mostra o seletor. */
   sortOrder?: SortOrder;
 }
