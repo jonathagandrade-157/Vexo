@@ -39,6 +39,7 @@ export function StorefrontResults({
   activeCategorySlug,
   searchQuery,
   sortOrder,
+  allProducts,
 }: {
   storeSlug: string;
   template: StorefrontTemplate;
@@ -50,6 +51,8 @@ export function StorefrontResults({
   activeCategorySlug?: string;
   searchQuery?: string;
   sortOrder: SortOrder;
+  /** `?todos=1`: a lista inteira, paginada. */
+  allProducts?: boolean;
 }) {
   const heading = resultsHeading({ storeSlug, categories, activeCategorySlug, searchQuery });
   const grid = RESULTS_GRID[template] ?? RESULTS_GRID.commerce;
@@ -80,6 +83,7 @@ export function StorefrontResults({
         ) : (
           <>
             <StorefrontListingToolbar
+              allProducts={allProducts}
               categorySlug={activeCategorySlug}
               count={listing.total}
               searchQuery={searchQuery}
@@ -91,7 +95,7 @@ export function StorefrontResults({
                 <StorefrontProductCard key={product.id} product={product} storeSlug={storeSlug} variant={template} />
               ))}
             </div>
-            <StorefrontPagination categorySlug={activeCategorySlug} listing={listing} searchQuery={searchQuery} sortOrder={sortOrder} storeSlug={storeSlug} />
+            <StorefrontPagination allProducts={allProducts} categorySlug={activeCategorySlug} listing={listing} searchQuery={searchQuery} sortOrder={sortOrder} storeSlug={storeSlug} />
           </>
         )}
       </section>

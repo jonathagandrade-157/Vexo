@@ -18,16 +18,18 @@ export function StorefrontPagination({
   categorySlug,
   searchQuery,
   sortOrder,
+  allProducts,
 }: {
   storeSlug: string;
   listing: ListingPageInfo;
   categorySlug?: string;
   searchQuery?: string;
   sortOrder?: SortOrder;
+  allProducts?: boolean;
 }) {
   const { page, pageCount } = listing;
   if (pageCount <= 1) return null;
-  const href = (pagina: number) => listingHref(storeSlug, { categoria: categorySlug, q: searchQuery, ordem: sortOrder, pagina });
+  const href = (pagina: number) => listingHref(storeSlug, { categoria: categorySlug, q: searchQuery, ordem: sortOrder, pagina, todos: allProducts });
 
   return (
     <nav aria-label="Páginas da lista" className="mt-8 flex flex-col items-center gap-3" data-testid="listing-pagination">

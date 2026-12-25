@@ -6,10 +6,10 @@ import { StorefrontResults } from "@/components/storefront/storefront-results";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
-import { parsePage } from "@/features/storefront/listing-page";
+import { parsePage, singlePage } from "@/features/storefront/listing-page";
 import { parseSortOrder } from "@/features/storefront/listing-sort";
 import { getStorefrontBanners } from "@/features/storefront/banners";
-import { getStorefrontCategories, getStorefrontListing, getStorefrontSuggestedProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontCollections, getStorefrontListing, getStorefrontSuggestedProducts } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { isFilteredListing } from "@/features/storefront/results-view";
@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ categoria?: string; q?: string; ordem?: string; pagina?: string }>;
+  searchParams: Promise<{ categoria?: string; q?: string; ordem?: string; pagina?: string; todos?: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function StorefrontPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const { categoria, q, ordem, pagina } = await searchParams;
+  const { categoria, q, ordem, pagina, todos } = await searchParams;
   const sortOrder = parseSortOrder(ordem);
   const page = parsePage(pagina);
   const resolution = await resolveStorefrontTenant(slug);
@@ -102,7 +102,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
   const { tenant } = resolution;
 
   // JON-222 visual 4 — com busca ou categoria, só os resultados: sem destaque, banner nem ofertas (nem as consultas deles).
-  if (isFilteredListing({ categoria, q })) {
+  if (isFilteredListing({ categoria, q, todos })) {
     const [categories, cart] = await Promise.all([getStorefrontCategories(tenant.id), getCart(tenant.slug)]);
     // Categoria pelo slug entre as ativas; slug desconhecido = lista vazia (null), sem consultar produtos.
     const categoryId = categoria ? (categories.find((c) => c.slug === categoria)?.id ?? null) : undefined;
@@ -113,6 +113,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
         <StorefrontResults
           activeCategorySlug={categoria}
           categories={categories}
+          allProducts={todos === "1"}
           listing={listing}
           products={products}
           searchQuery={q}
@@ -125,13 +126,16 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     );
   }
 
+  // Beleza mostra coleções (até 8 por categoria, contadas no banco) em vez da lista paginada.
+  const withCollections = resolveStorefrontTemplate(tenant.storefront_template) === "beleza";
   const [categories, { products, ...listing }, promotions, banners, cart] = await Promise.all([
     getStorefrontCategories(tenant.id),
-    getStorefrontListing(tenant.id, { sortOrder, page }),
+    withCollections ? { products: [], ...singlePage(0) } : getStorefrontListing(tenant.id, { sortOrder, page }),
     getStorefrontPromotions(tenant.id),
     getStorefrontBanners(tenant.id),
     getCart(tenant.slug),
   ]);
+  const collections = withCollections ? await getStorefrontCollections(tenant.id, categories) : undefined;
   const store = storefrontStoreFromTenant(tenant, categories.length > 0);
 
   // Sprint 1 — Fase B2 §3: a Home nunca sabe QUAL template está ativo por
@@ -148,7 +152,8 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
         activeCategorySlug={categoria}
         banners={banners}
         categories={categories}
-        listing={listing}
+        collections={collections}
+        listing={withCollections ? undefined : listing}
         products={products}
         promotions={promotions}
         searchQuery={q}

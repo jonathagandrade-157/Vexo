@@ -44,3 +44,13 @@ describe("visão de resultados", () => {
     expect(pickSuggestions(list).map((x) => x.id)).toEqual(["b", "c", "d", "e"].slice(0, RESULTS_SUGGESTIONS_LIMIT));
   });
 });
+
+describe("lista inteira (?todos=1)", () => {
+  it("é visão de resultados, com título próprio e volta ao início", () => {
+    expect(isFilteredListing({ todos: "1" })).toBe(true);
+    expect(isFilteredListing({ todos: "0" })).toBe(false);
+    const heading = resultsHeading({ storeSlug: "loja", categories: [] });
+    expect(heading.title).toBe("Todos os produtos");
+    expect(heading.clearLinks).toEqual([{ label: "Voltar ao início", href: "/loja/loja" }]);
+  });
+});

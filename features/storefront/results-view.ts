@@ -12,9 +12,13 @@ export interface ResultsHeading {
   clearLinks: { label: string; href: string }[];
 }
 
-/** Filtro ativo = a página mostra a visão de resultados, não a página inicial do modelo. */
-export function isFilteredListing(params: { categoria?: string; q?: string }): boolean {
-  return Boolean(params.q?.trim()) || Boolean(params.categoria?.trim());
+/**
+ * Filtro ativo = a página mostra a visão de resultados, não a página inicial do modelo.
+ * `todos=1`: a lista inteira, paginada (a página inicial da Beleza mostra
+ * coleções de até 8; é por aqui que se chega a todos os produtos).
+ */
+export function isFilteredListing(params: { categoria?: string; q?: string; todos?: string }): boolean {
+  return Boolean(params.q?.trim()) || Boolean(params.categoria?.trim()) || params.todos === "1";
 }
 
 /**
@@ -50,6 +54,14 @@ export function resultsHeading({
       subtitle: categoryName ? `em ${categoryName}` : undefined,
       emptyMessage: `Nenhum produto encontrado para "${query}"${categoryName ? ` em ${categoryName}` : ""}.`,
       clearLinks,
+    };
+  }
+
+  if (!activeCategorySlug) {
+    return {
+      title: "Todos os produtos",
+      emptyMessage: "Nenhum produto disponível no momento.",
+      clearLinks: [{ label: "Voltar ao início", href: home }],
     };
   }
 

@@ -131,6 +131,45 @@ export const getStorefrontListing = cache(
   },
 );
 
+export interface StorefrontCollection {
+  /** `null` = produtos sem categoria ativa ("Mais produtos"). */
+  category: PublicCategory | null;
+  /** Até STOREFRONT_COLLECTION_LIMIT, os mais recentes. */
+  products: PublicProductSummary[];
+  /** Total real da coleção (contagem no banco), não o tamanho da fileira. */
+  total: number;
+}
+
+export const STOREFRONT_COLLECTION_LIMIT = 8;
+
+/**
+ * JON-222 visual 4 (correção do item A) — coleções da página inicial da
+ * Beleza montadas no banco, independentes da paginação: até 8 produtos por
+ * categoria ativa, com contagem exata. Produtos sem categoria, ou de
+ * categoria inativa, formam "Mais produtos". Coleções vazias não voltam.
+ */
+export const getStorefrontCollections = cache(
+  async (tenantId: string, categories: PublicCategory[]): Promise<StorefrontCollection[]> => {
+    const supabase = createSupabasePublicClient();
+    const ids = categories.map((category) => category.id);
+    const collection = (category: PublicCategory | null) => {
+      let request = supabase.from("products").select(LISTING_COLUMNS, { count: "exact" }).eq("tenant_id", tenantId).eq("status", "active");
+      if (category) request = request.eq("category_id", category.id);
+      else if (ids.length) request = request.or(`category_id.is.null,category_id.not.in.(${ids.join(",")})`);
+      return request.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(STOREFRONT_COLLECTION_LIMIT);
+    };
+    const groups = [...categories, null];
+    const results = await Promise.all(groups.map(collection));
+    const collections: StorefrontCollection[] = [];
+    results.forEach(({ data, count, error }, index) => {
+      if (error) throw new Error("Não foi possível carregar as coleções da loja.");
+      const total = count ?? 0;
+      if (total > 0) collections.push({ category: groups[index]!, products: ((data ?? []) as unknown as ListingRow[]).map(toSummary), total });
+    });
+    return collections;
+  },
+);
+
 /** Produtos em promoção para a seção de ofertas da página inicial: os mais recentes, numa consulta limitada. */
 export const STOREFRONT_PROMOTIONS_LIMIT = 24;
 export const getStorefrontPromotions = cache(async (tenantId: string): Promise<PublicProductSummary[]> => {

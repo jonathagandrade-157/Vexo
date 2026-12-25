@@ -14,12 +14,15 @@ export function StorefrontListingToolbar({
   sortOrder,
   categorySlug,
   searchQuery,
+  allProducts,
 }: {
   storeSlug: string;
   count: number;
   sortOrder: SortOrder;
   categorySlug?: string;
   searchQuery?: string;
+  /** Lista inteira (`?todos=1`): segue junto ao ordenar. */
+  allProducts?: boolean;
 }) {
   return (
     <form
@@ -33,6 +36,7 @@ export function StorefrontListingToolbar({
       </p>
       {categorySlug ? <input name="categoria" type="hidden" value={categorySlug} /> : null}
       {searchQuery ? <input name="q" type="hidden" value={searchQuery} /> : null}
+      {allProducts && !categorySlug && !searchQuery ? <input name="todos" type="hidden" value="1" /> : null}
       <div className="flex items-center gap-2">
         <label className="font-body text-body-sm text-on-surface-variant" htmlFor="ordem-lista">
           Ordenar por

@@ -32,6 +32,11 @@ describe("paginação da lista da vitrine (JON-222 visual 4, item D)", () => {
     );
   });
 
+  it("lista inteira (todos=1) segue nos links, mas sai quando há categoria ou busca", () => {
+    expect(listingHref("loja", { todos: true, pagina: 2 })).toBe("/loja/loja?todos=1&pagina=2#produtos");
+    expect(listingHref("loja", { todos: true, categoria: "x" })).toBe("/loja/loja?categoria=x#produtos");
+  });
+
   it("números visíveis: primeira, vizinhas e última, com salto", () => {
     expect(paginationItems(1, 1)).toEqual([1]);
     expect(paginationItems(1, 3)).toEqual([1, 2, 3]);

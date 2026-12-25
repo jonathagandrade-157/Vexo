@@ -104,6 +104,19 @@ describe("modelos novos: casos de borda", () => {
     expect(html).toContain("bg-[var(--store-secondary)]/15");
   });
 
+  it("beleza com coleções do banco: total real (não o tamanho da fileira) e 'Ver tudo'", () => {
+    const html = render("beleza", {
+      categories: [category],
+      products: [],
+      collections: [{ category, products: [product], total: 26 }, { category: null, products: [{ ...product, id: "p9", slug: "solto", category: null }], total: 12 }],
+    });
+    expect(html).toContain("26 produtos");
+    expect(html).toContain("12 produtos");
+    expect(html).toContain("?todos=1#produtos");
+    expect(html).toContain('data-testid="beleza-ver-todos"');
+    expect(html).not.toContain('data-testid="listing-pagination"');
+  });
+
   it("beleza: produtos sem categoria fecham em uma coleção à parte", () => {
     const html = render("beleza", { categories: [category], products: [product, { ...product, id: "p2", slug: "solto", category: null }] });
     expect(html).toContain('id="colecao-mais-produtos"');

@@ -150,7 +150,7 @@ test.describe("modelos novos da vitrine", () => {
             await expect(collection.getByRole("heading", { level: 2, name: cat.name })).toBeVisible();
             await expect(collection.getByTestId("storefront-collection-cover").locator("img")).toHaveCount(1);
             await expect(collection.getByTestId("storefront-card")).toHaveCount(3);
-            await expect(collection.getByRole("link", { name: `Ver tudo de ${cat.name}` })).toHaveAttribute("href", `?categoria=${cat.slug}`);
+            await expect(collection.getByRole("link", { name: `Ver tudo de ${cat.name}` })).toHaveAttribute("href", `/loja/${slug}?categoria=${cat.slug}#produtos`);
             if (width < 1280) {
               const row = collection.getByRole("list");
               expect(await row.evaluate((n) => n.scrollWidth > n.clientWidth), `${label}: fileira desliza`).toBe(true);
@@ -192,6 +192,54 @@ test.describe("modelos novos da vitrine", () => {
       await query("update public.tenants set storefront_template = $2 where id = $1", [tid, before.storefront_template]);
       await query("update public.products set promotional_price = null, category_id = null where id = any($1::uuid[])", [ids]);
       await query("delete from public.categories where id = $1 and tenant_id = $2", [cat.id, tid]);
+    }
+  });
+
+  test("beleza: coleções contadas no banco, inclusive categoria fora dos 24 mais recentes, e 'Ver todos' com a lista inteira", async ({ page }, info) => {
+    test.skip(info.project.name !== "chromium", "uma vez");
+    test.setTimeout(120000);
+    const tid = await tenantId();
+    const tag = "col" + Date.now().toString(36);
+    const before = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
+    const [recent, late] = (
+      await query(
+        "insert into public.categories(tenant_id, name, slug, status) values ($1, 'Recentes ' || $2, $2 || '-recentes', 'active'), ($1, 'Antigos ' || $2, $2 || '-antigos', 'active') returning id, slug, name",
+        [tid, tag],
+      )
+    ).rows as { id: string; slug: string; name: string }[];
+    // 26 recentes numa categoria e 3 antigos noutra: os antigos ficariam fora da primeira página de 24.
+    await query(
+      `insert into public.products(tenant_id, name, slug, price, status, category_id, created_at)
+       select $1::uuid, 'Recente ' || $2 || ' ' || g, $2 || '-r-' || g, 50, 'active', $3::uuid, now() - (g || ' seconds')::interval from generate_series(1, 26) g
+       union all
+       select $1::uuid, 'Antigo ' || $2 || ' ' || g, $2 || '-a-' || g, 50, 'active', $4::uuid, now() - interval '30 days' - (g || ' seconds')::interval from generate_series(1, 3) g`,
+      [tid, tag, recent!.id, late!.id],
+    );
+    try {
+      await query("update public.tenants set storefront_template = 'beleza' where id = $1", [tid]);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/loja/${slug}`);
+      const recentCollection = page.locator(`#colecao-${recent!.slug}`);
+      await expect(recentCollection.getByTestId("storefront-collection-cover")).toContainText("26 produtos");
+      await expect(recentCollection.getByTestId("storefront-card")).toHaveCount(8);
+      const lateCollection = page.locator(`#colecao-${late!.slug}`);
+      await expect(lateCollection.getByTestId("storefront-collection-cover")).toContainText("3 produtos");
+      await expect(lateCollection.getByTestId("storefront-card")).toHaveCount(3);
+      await expect(page.getByTestId("listing-pagination")).toHaveCount(0);
+
+      // "Ver todos os produtos": a lista inteira, paginada, total real, e a ordem mantém todos=1.
+      const total = (await query("select count(*)::int n from public.products where tenant_id = $1 and status = 'active'", [tid])).rows[0].n as number;
+      await page.getByTestId("beleza-ver-todos").click();
+      await expect(page).toHaveURL(/\?todos=1/);
+      await expect(page.getByRole("heading", { level: 1, name: "Todos os produtos" })).toBeVisible();
+      await expect(page.getByTestId("listing-count")).toHaveText(`${new Intl.NumberFormat("pt-BR").format(total)} produtos`);
+      await expect(page.getByTestId("listing-pagination").getByRole("link", { name: "Página 2", exact: true })).toHaveAttribute("href", `/loja/${slug}?todos=1&pagina=2#produtos`);
+      await Promise.all([page.waitForURL(/ordem=nome/), page.getByLabel("Ordenar por").selectOption("nome")]);
+      expect(new URL(page.url()).searchParams.get("todos")).toBe("1");
+    } finally {
+      await query("update public.tenants set storefront_template = $2 where id = $1", [tid, before]);
+      await query("delete from public.products where tenant_id = $1 and slug like $2", [tid, tag + "-%"]);
+      await query("delete from public.categories where id = any($1::uuid[])", [[recent!.id, late!.id]]);
     }
   });
 });

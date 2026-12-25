@@ -5,18 +5,25 @@ import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
-import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
-import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
-import { singlePage } from "@/features/storefront/listing-page";
+import type { PublicCategory, PublicProductSummary, StorefrontCollection } from "@/features/storefront/catalog";
+import { productCountLabel } from "@/features/storefront/listing-sort";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 interface Collection {
   category: PublicCategory | null;
   products: PublicProductSummary[];
+  total: number;
   cover: string | null;
 }
 
-/** Cada categoria com produtos vira uma coleção, na ordem das categorias; produtos sem categoria fecham em "Mais produtos". */
+/** Capa: a foto do último produto da fileira que tem foto (não repete a do primeiro card). */
+const withCover = (c: StorefrontCollection): Collection => ({ ...c, cover: c.products.findLast((p) => p.main_image)?.main_image ?? null });
+
+/**
+ * Sem coleções do banco (prévia do painel, que recebe só a primeira página):
+ * cada categoria com produtos vira uma coleção, na ordem das categorias;
+ * produtos sem categoria fecham em "Mais produtos".
+ */
 function collectionsOf(categories: PublicCategory[], products: PublicProductSummary[]): Collection[] {
   const byCategory = new Map<string, PublicProductSummary[]>();
   const loose: PublicProductSummary[] = [];
@@ -27,9 +34,9 @@ function collectionsOf(categories: PublicCategory[], products: PublicProductSumm
   const collections: Collection[] = [];
   for (const category of categories) {
     const items = byCategory.get(category.id);
-    if (items?.length) collections.push({ category, products: items, cover: items.findLast((p) => p.main_image)?.main_image ?? null });
+    if (items?.length) collections.push(withCover({ category, products: items, total: items.length }));
   }
-  if (loose.length) collections.push({ category: null, products: loose, cover: null });
+  if (loose.length) collections.push({ category: null, products: loose, total: loose.length, cover: null });
   return collections;
 }
 
@@ -51,10 +58,10 @@ function SwipeRow({ products, storeSlug, label }: { products: PublicProductSumma
  * categoria que tem foto, para não repetir a do primeiro card) e uma fileira de produtos que desliza. Sem foto,
  * a seção usa a cor de apoio da loja. Só dados reais.
  */
-export function BelezaHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
-  const pages = listing ?? singlePage(products.length);
+export function BelezaHome({ tenant, categories, products, collections: fromServer, promotions, banners }: StorefrontHomeProps) {
   const hasBanners = banners.length > 0;
-  const collections = collectionsOf(categories, products);
+  const collections = fromServer ? fromServer.map(withCover) : collectionsOf(categories, products);
+  const allHref = `/loja/${tenant.slug}?todos=1#produtos`;
   const named = collections.filter((c) => c.category);
 
   return (
@@ -99,7 +106,7 @@ export function BelezaHome({ tenant, categories, products, listing, promotions, 
           {collections.length === 0 ? (
             <p className="text-center font-body text-body-md text-neutral-600">Em breve, novos produtos por aqui.</p>
           ) : (
-            collections.map(({ category, products: items, cover }) => {
+            collections.map(({ category, products: items, total, cover }) => {
               const id = category ? `colecao-${category.slug}` : "colecao-mais-produtos";
               const title = category?.name ?? (named.length ? "Mais produtos" : "Produtos");
               return (
@@ -125,14 +132,14 @@ export function BelezaHome({ tenant, categories, products, listing, promotions, 
                         {title}
                       </h2>
                       <p className={`font-body text-body-sm ${cover ? "text-white/90" : "text-neutral-700"}`}>
-                        {items.length} {items.length === 1 ? "produto" : "produtos"}
+                        {productCountLabel(total)}
                       </p>
-                      {category ? (
+                      {category || total > items.length ? (
                         <Link
                           className={`mt-2 inline-flex min-h-11 items-center gap-1 font-label text-label-md underline underline-offset-4 ${cover ? "text-white" : "text-neutral-900"}`}
-                          href={`?categoria=${category.slug}`}
+                          href={category ? `/loja/${tenant.slug}?categoria=${category.slug}#produtos` : allHref}
                         >
-                          Ver tudo<span className="sr-only"> de {category.name}</span>
+                          Ver tudo<span className="sr-only"> de {title}</span>
                         </Link>
                       ) : null}
                     </div>
@@ -142,7 +149,15 @@ export function BelezaHome({ tenant, categories, products, listing, promotions, 
               );
             })
           )}
-          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
+          {collections.length > 0 ? (
+            <Link
+              className="mx-auto inline-flex min-h-11 items-center rounded-full border border-neutral-900 px-6 font-label text-label-md text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white"
+              data-testid="beleza-ver-todos"
+              href={allHref}
+            >
+              Ver todos os produtos
+            </Link>
+          ) : null}
         </div>
 
         {promotions.length > 0 ? (

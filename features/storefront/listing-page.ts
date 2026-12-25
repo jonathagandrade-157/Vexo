@@ -42,10 +42,14 @@ export function likePattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
-export function listingHref(storeSlug: string, filters: { categoria?: string; q?: string; ordem?: SortOrder; pagina?: number }): string {
+export function listingHref(
+  storeSlug: string,
+  filters: { categoria?: string; q?: string; ordem?: SortOrder; pagina?: number; todos?: boolean },
+): string {
   const params = new URLSearchParams();
   if (filters.categoria) params.set("categoria", filters.categoria);
   if (filters.q?.trim()) params.set("q", filters.q.trim());
+  if (filters.todos && !filters.categoria && !filters.q?.trim()) params.set("todos", "1");
   if (filters.ordem && filters.ordem !== "recentes") params.set("ordem", filters.ordem);
   if (filters.pagina && filters.pagina > 1) params.set("pagina", String(filters.pagina));
   const query = params.toString();
