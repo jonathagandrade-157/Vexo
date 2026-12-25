@@ -5,7 +5,7 @@ import { StorefrontListingToolbar } from "@/components/storefront/storefront-lis
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
-import type { ListingPageInfo } from "@/features/storefront/listing-page";
+import { listingHref, type ListingPageInfo } from "@/features/storefront/listing-page";
 import type { SortOrder } from "@/features/storefront/listing-sort";
 import { resultsHeading } from "@/features/storefront/results-view";
 
@@ -20,6 +20,50 @@ const RESULTS_GRID: Record<StorefrontTemplate, string> = {
   tecnologia: "grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5",
   beleza: "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4",
 };
+
+/**
+ * Troca de categoria sem voltar ao início: fileira que desliza no celular,
+ * com a atual marcada (`aria-current`). "Todos" abre a lista inteira. Só
+ * aparece com duas categorias ou mais.
+ */
+function CategorySwitcher({
+  storeSlug,
+  categories,
+  activeCategorySlug,
+  allProducts,
+}: {
+  storeSlug: string;
+  categories: PublicCategory[];
+  activeCategorySlug?: string;
+  allProducts?: boolean;
+}) {
+  if (categories.length < 2) return null;
+  const chip = "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 font-label text-label-md transition-colors";
+  const current = "border-transparent bg-[var(--store-primary)] text-[var(--store-on-primary)]";
+  const other = "border-outline-variant text-on-surface hover:border-on-surface";
+  const items = [
+    { key: "todos", label: "Todos", href: listingHref(storeSlug, { todos: true }), active: Boolean(allProducts) && !activeCategorySlug },
+    ...categories.map((category) => ({
+      key: category.id,
+      label: category.name,
+      href: listingHref(storeSlug, { categoria: category.slug }),
+      active: category.slug === activeCategorySlug,
+    })),
+  ];
+  return (
+    <nav aria-label="Categorias" className="mb-4" data-testid="results-categories">
+      <ul className="-mx-margin-mobile flex snap-x gap-2 overflow-x-auto scroll-px-margin-mobile px-margin-mobile pb-1 md:mx-0 md:flex-wrap md:scroll-px-0 md:px-0">
+        {items.map((item) => (
+          <li className="snap-start" key={item.key}>
+            <Link aria-current={item.active ? "page" : undefined} className={`${chip} ${item.active ? current : other}`} href={item.href}>
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 /**
  * JON-222 visual 4 — com busca (`?q=`) ou categoria (`?categoria=`) ativa, a
@@ -75,6 +119,8 @@ export function StorefrontResults({
             ))}
           </div>
         </div>
+
+        <CategorySwitcher activeCategorySlug={activeCategorySlug} allProducts={allProducts} categories={categories} storeSlug={storeSlug} />
 
         {products.length === 0 ? (
           <p className="rounded-lg border border-outline-variant/40 px-4 py-6 font-body text-body-md text-on-surface-variant" data-testid="storefront-results-empty" role="status">

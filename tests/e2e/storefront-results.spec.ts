@@ -85,4 +85,73 @@ test.describe("resultados de busca e categoria", () => {
       await query("delete from public.categories where id = $1 and tenant_id = $2", [category.id, tid]);
     }
   });
+
+  test("troca de categoria nos resultados, âncora abaixo do cabeçalho e parâmetros repetidos na URL", async ({ page }) => {
+    test.setTimeout(180000);
+    const errors = watchErrors(page);
+    const tid = await tenantId();
+    const s = unique();
+    const [first, second] = (
+      await query(
+        "insert into public.categories(tenant_id, name, slug, status) values ($1, 'Troca A ' || $2, 'troca-a-' || $2, 'active'), ($1, 'Troca B ' || $2, 'troca-b-' || $2, 'active') returning id, slug, name",
+        [tid, s],
+      )
+    ).rows as { id: string; slug: string; name: string }[];
+    const a = await seedBuyerProduct(5);
+    const b = await seedBuyerProduct(5);
+    await query("update public.products set name = $2, category_id = $3 where id = $1", [a.productId, `Bule ${s}`, first!.id]);
+    await query("update public.products set name = $2, category_id = $3 where id = $1", [b.productId, `Xícara ${s}`, second!.id]);
+    const before = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0] as { storefront_template: string };
+    try {
+      for (const template of TEMPLATES) {
+        await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
+        for (const width of [360, 1280]) {
+          const label = `${template} ${width}`;
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(`/loja/${slug}?categoria=${first!.slug}`);
+          const row = page.getByTestId("results-categories");
+          await expect(row.getByRole("link", { name: first!.name })).toHaveAttribute("aria-current", "page");
+          await expect(row.locator("[aria-current]")).toHaveCount(1);
+          for (const link of await row.getByRole("link").all()) expect((await link.boundingBox())!.height, `${label}: 44 px`).toBeGreaterThanOrEqual(44);
+          await noHorizontalScroll(page);
+          await Promise.all([page.waitForURL(new RegExp(`categoria=${second!.slug}`)), row.getByRole("link", { name: second!.name }).click()]);
+          await expect(page.getByTestId("storefront-results").getByRole("heading", { level: 1 })).toHaveText(second!.name);
+          await expect(page.getByTestId("results-categories").getByRole("link", { name: second!.name })).toHaveAttribute("aria-current", "page");
+
+          // Ordenar e paginar levam a #produtos: o título fica visível, abaixo do cabeçalho fixo.
+          await page.goto(`/loja/${slug}?todos=1&ordem=nome#produtos`);
+          await expect(page.getByTestId("results-categories").getByRole("link", { name: "Todos" })).toHaveAttribute("aria-current", "page");
+          const header = (await page.locator("header").first().boundingBox())!;
+          const title = (await page.locator("#resultados-titulo").boundingBox())!;
+          expect(title.y, `${label}: título abaixo do cabeçalho`).toBeGreaterThanOrEqual(header.y + header.height);
+        }
+      }
+
+      // Parâmetros repetidos chegam como lista: a página usa o primeiro, sem erro.
+      for (const url of [
+        `/loja/${slug}?q=${encodeURIComponent(`Bule ${s}`)}&q=outro`,
+        `/loja/${slug}?categoria=${first!.slug}&categoria=${second!.slug}`,
+        `/loja/${slug}?todos=1&ordem=nome&ordem=menor-preco&pagina=1&pagina=2`,
+      ]) {
+        const response = await page.goto(url);
+        expect(response!.status(), url).toBe(200);
+        await expect(page.getByTestId("storefront-results").getByRole("heading", { level: 1 }), url).toBeVisible();
+      }
+      await page.goto(`/loja/${slug}?categoria=${first!.slug}&categoria=${second!.slug}`);
+      await expect(page.getByTestId("storefront-results").getByRole("heading", { level: 1 })).toHaveText(first!.name);
+      expect(errors).toEqual([]);
+    } finally {
+      await query("update public.tenants set storefront_template = $2 where id = $1", [tid, before.storefront_template]);
+      await query("update public.products set category_id = null where id = any($1::uuid[])", [[a.productId, b.productId]]);
+      await query("delete from public.categories where id = any($1::uuid[])", [[first!.id, second!.id]]);
+    }
+  });
+
+  test("com uma categoria só, nada de fileira de categorias", async ({ page }) => {
+    const tid = await tenantId();
+    const active = (await query("select count(*)::int n from public.categories c where c.tenant_id = $1 and c.status = 'active' and exists (select 1 from public.products p where p.category_id = c.id and p.status = 'active')", [tid])).rows[0].n as number;
+    test.skip(active > 1, "a loja de teste já tem mais de uma categoria com produtos");
+    await page.goto(`/loja/${slug}?todos=1`);
+    await expect(page.getByTestId("results-categories")).toHaveCount(0);
+  });
 });
