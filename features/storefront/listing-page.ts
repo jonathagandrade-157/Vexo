@@ -67,3 +67,28 @@ export function paginationItems(page: number, pageCount: number): (number | "gap
   }
   return items;
 }
+
+export interface ListingParams {
+  categoria?: string;
+  q?: string;
+  ordem?: string;
+  pagina?: string;
+  todos?: string;
+}
+
+const LISTING_PARAM_KEYS = ["categoria", "q", "ordem", "pagina", "todos"] as const;
+
+/**
+ * Parâmetros da vitrine normalizados na entrada: `?q=a&q=b` chega como
+ * array, e `.trim()` num array derrubava a página. Fica o primeiro valor de
+ * cada chave; o que não é texto é ignorado.
+ */
+export function normalizeListingParams(raw: Record<string, string | string[] | undefined>): ListingParams {
+  const params: ListingParams = {};
+  for (const key of LISTING_PARAM_KEYS) {
+    const value = raw[key];
+    const first = Array.isArray(value) ? value[0] : value;
+    if (typeof first === "string") params[key] = first;
+  }
+  return params;
+}

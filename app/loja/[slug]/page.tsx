@@ -6,7 +6,7 @@ import { StorefrontResults } from "@/components/storefront/storefront-results";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
-import { parsePage, singlePage } from "@/features/storefront/listing-page";
+import { normalizeListingParams, parsePage, singlePage } from "@/features/storefront/listing-page";
 import { parseSortOrder } from "@/features/storefront/listing-sort";
 import { getStorefrontBanners } from "@/features/storefront/banners";
 import { getStorefrontCategories, getStorefrontCollections, hasStorefrontPromotions, getStorefrontListing, getStorefrontSuggestedProducts } from "@/features/storefront/catalog";
@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ categoria?: string; q?: string; ordem?: string; pagina?: string; todos?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function StorefrontPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const { categoria, q, ordem, pagina, todos } = await searchParams;
+  const { categoria, q, ordem, pagina, todos } = normalizeListingParams(await searchParams);
   const sortOrder = parseSortOrder(ordem);
   const page = parsePage(pagina);
   const resolution = await resolveStorefrontTenant(slug);

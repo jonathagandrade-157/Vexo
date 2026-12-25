@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LISTING_PAGE_SIZE, likePattern, listingHref, pageCountOf, pageRange, paginationItems, parsePage, singlePage } from "@/features/storefront/listing-page";
+import { LISTING_PAGE_SIZE, likePattern, listingHref, normalizeListingParams, pageCountOf, pageRange, paginationItems, parsePage, singlePage } from "@/features/storefront/listing-page";
 import { productCountLabel } from "@/features/storefront/listing-sort";
 
 describe("paginação da lista da vitrine (JON-222 visual 4, item D)", () => {
@@ -54,5 +54,15 @@ describe("paginação da lista da vitrine (JON-222 visual 4, item D)", () => {
   it("total com separador de milhar", () => {
     expect(productCountLabel(1)).toBe("1 produto");
     expect(productCountLabel(1204)).toBe("1.204 produtos");
+  });
+});
+
+describe("parâmetros repetidos na URL", () => {
+  it("fica o primeiro valor de cada chave; nada de array chegando à página", () => {
+    expect(
+      normalizeListingParams({ q: ["vaso", "prato"], categoria: ["a", "b"], ordem: ["nome", "menor-preco"], pagina: ["2", "9"], todos: ["1", "0"], outro: "x" }),
+    ).toEqual({ q: "vaso", categoria: "a", ordem: "nome", pagina: "2", todos: "1" });
+    expect(normalizeListingParams({ q: "vaso" })).toEqual({ q: "vaso" });
+    expect(normalizeListingParams({ q: [], pagina: undefined })).toEqual({});
   });
 });
