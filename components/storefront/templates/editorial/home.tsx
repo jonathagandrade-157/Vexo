@@ -30,6 +30,8 @@ export function EditorialHome({ tenant, categories, products, listing, promotion
       >
         {banners.length > 0 ? <StorefrontHeroCarousel banners={banners} /> : null}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+        {/* Cor de apoio (só se a loja escolheu uma): faixa na base do destaque, decorativa, sem texto sobre ela; sem cor, transparente. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[var(--store-secondary-accent)]" data-testid="storefront-secondary-accent" />
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
           <h1 className="font-display text-3xl italic md:text-5xl">{tenant.name}</h1>
           {tenant.description ? <p className="font-body text-body-lg text-white/80">{tenant.description}</p> : null}

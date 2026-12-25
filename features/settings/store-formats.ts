@@ -10,9 +10,12 @@ import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
  * no editor (prévia real) e, depois de confirmado, salva pela mesma ação de
  * Aparência, com a mesma permissão. Loja que não escolhe nada não muda.
  *
- * Onde a cor secundária aparece hoje na loja: só no hero do commerce sem
- * banner (um tom leve no degradê). Nos outros 4 modelos ela é salva mas não
- * aparece — nenhum efeito novo foi criado para ela.
+ * Onde a cor secundária aparece na loja (visual 4): Commerce, tom no degradê
+ * do destaque sem banner; Mercado, fundo leve do topo; Tecnologia, barra
+ * abaixo do topo; Beleza, fundo do topo, atalhos de coleção e capa sem foto;
+ * Premium, Minimal, Editorial e Fashion, faixa decorativa na base do
+ * destaque, só quando a loja escolheu a cor (sem ela, transparente: a página
+ * fica como era). Nenhum texto fica sobre a cor pura.
  *
  * Contraste (tests/unit/store-formats.test.ts): a primária passa 4,5:1 contra
  * o texto do botão e contra os fundos do tema do modelo.

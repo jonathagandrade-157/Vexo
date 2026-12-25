@@ -28,6 +28,8 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
       >
         {banners.length > 0 ? <StorefrontHeroCarousel banners={banners} /> : null}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-neutral-950 via-neutral-950/60 to-neutral-900" />
+        {/* Cor de apoio (só se a loja escolheu uma): faixa na base do destaque, decorativa, sem texto sobre ela; sem cor, transparente. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[var(--store-secondary-accent)]" data-testid="storefront-secondary-accent" />
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
           <h1 className="font-display text-4xl font-black uppercase tracking-tight md:text-6xl">{tenant.name}</h1>
           {tenant.description ? <p className="max-w-md font-body text-body-lg text-white/70">{tenant.description}</p> : null}

@@ -20,7 +20,9 @@ export function MinimalHome({ tenant, categories, products, listing, promotions,
   const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-white text-neutral-900">
-      <section className="flex flex-col items-center gap-3 px-margin-mobile py-16 text-center md:px-margin-desktop" data-testid="storefront-hero">
+      <section className="relative flex flex-col items-center gap-3 px-margin-mobile py-16 text-center md:px-margin-desktop" data-testid="storefront-hero">
+        {/* Cor de apoio (só se a loja escolheu uma): faixa na base do destaque, decorativa, sem texto sobre ela; sem cor, transparente. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[var(--store-secondary-accent)]" data-testid="storefront-secondary-accent" />
         <h1 className="font-display text-2xl font-medium text-neutral-900">{tenant.name}</h1>
         {tenant.description ? <p className="font-body text-body-md text-neutral-500">{tenant.description}</p> : null}
         <Link

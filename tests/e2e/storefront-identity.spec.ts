@@ -227,4 +227,28 @@ test.describe("identidade da loja na compra", () => {
       await query("update public.tenants set storefront_template = $2 where id = $1", [tid, before]);
     }
   });
+
+  test("cor de apoio: faixa no destaque de Premium, Minimal, Editorial e Fashion só quando a loja escolhe uma", async ({ page }, info) => {
+    test.skip(info.project.name !== "chromium", "uma vez");
+    const tid = await tenantId();
+    const before = (await query("select storefront_template, secondary_color from public.tenants where id = $1", [tid])).rows[0] as { storefront_template: string; secondary_color: string | null };
+    const accent = () => page.getByTestId("storefront-hero").getByTestId("storefront-secondary-accent").evaluate((n) => getComputedStyle(n).backgroundColor);
+    try {
+      for (const template of ["premium", "minimal", "editorial", "fashion"]) {
+        await query("update public.tenants set storefront_template = $2, secondary_color = null where id = $1", [tid, template]);
+        await page.goto(`/loja/${slug}`);
+        // Sem cor de apoio: transparente, a página fica como era.
+        expect(await accent(), `${template} sem cor`).toBe("rgba(0, 0, 0, 0)");
+        await query("update public.tenants set secondary_color = '#1E8A4C' where id = $1", [tid]);
+        await page.goto(`/loja/${slug}`);
+        expect(await accent(), `${template} com cor`).toBe("rgb(30, 138, 76)");
+        // Decorativa: nenhum texto do destaque fica sobre ela.
+        const stripe = (await page.getByTestId("storefront-hero").getByTestId("storefront-secondary-accent").boundingBox())!;
+        const title = (await page.getByTestId("storefront-hero").getByRole("heading", { level: 1 }).boundingBox())!;
+        expect(title.y + title.height, template).toBeLessThanOrEqual(stripe.y);
+      }
+    } finally {
+      await query("update public.tenants set storefront_template = $2, secondary_color = $3 where id = $1", [tid, before.storefront_template, before.secondary_color]);
+    }
+  });
 });

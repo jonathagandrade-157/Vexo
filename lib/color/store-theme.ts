@@ -29,6 +29,8 @@ export function buildStoreThemeStyle(
   return {
     "--store-primary": primary,
     "--store-secondary": secondaryColor ?? DEFAULT_STORE_SECONDARY_COLOR,
+    // Só a cor que a loja escolheu; sem cor de apoio, transparente: os modelos que não usavam a secundária ficam iguais.
+    "--store-secondary-accent": secondaryColor ?? "transparent",
     "--store-on-primary": readableTextOn(primary),
     "--store-primary-text": readableAccentOn(primary, THEME_BACKGROUNDS[theme]),
   } as CSSProperties;
