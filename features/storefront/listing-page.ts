@@ -38,6 +38,16 @@ export function singlePage(count: number): ListingPageInfo {
 }
 
 /** Termo de busca para `ilike`: `%`, `_` e `\` valem como texto, não como curinga. */
+// Mesmas listas de public.search_normalize (migration 20261225120000): mudar uma exige mudar a outra.
+const ACCENTED = "áàâãäåāéèêëēíìîïīóòôõöøōúùûüūçñýÿÁÀÂÃÄÅĀÉÈÊËĒÍÌÎÏĪÓÒÔÕÖØŌÚÙÛÜŪÇÑÝŸ";
+const PLAIN = "aaaaaaaeeeeeiiiiiooooooouuuuucnyyaaaaaaaeeeeeiiiiiooooooouuuuucnyy";
+const PLAIN_OF = new Map([...ACCENTED].map((letter, index) => [letter, PLAIN[index]!]));
+
+/** Minúsculas e sem acento, igual à coluna products.search_name: "CERÂMICA" → "ceramica". */
+export function searchNormalize(term: string): string {
+  return [...term].map((letter) => PLAIN_OF.get(letter) ?? letter).join("").toLowerCase();
+}
+
 export function likePattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }

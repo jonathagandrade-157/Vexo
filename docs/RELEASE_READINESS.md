@@ -387,6 +387,27 @@ em promoção que os testes novos deixam na mesma loja de teste. Corrigido
 o teste em `db05139`. O defeito de tela (a busca mostra ofertas que não
 têm a ver com ela) entra no primeiro commit da visual 4.
 
+### Ordem visual 4 — migrations (branch `claude/jon-222-visual-4`, fora da candidata; seção completa no fechamento)
+
+Três migrations aditivas, aplicadas só no banco local. Nenhuma foi aplicada
+no banco remoto: isso depende de autorização própria.
+
+| Ordem | Migration | O que faz | Custo ao aplicar |
+| --- | --- | --- | --- |
+| 1 | `20261225100000_storefront_templates_mercado_tecnologia_beleza` | aceita os modelos Mercado, Tecnologia e Beleza | só troca a restrição de valores |
+| 2 | `20261225110000_products_effective_price` | coluna gerada `effective_price` e 2 índices parciais (ordem por preço e recentes na lista paginada) | coluna STORED: reescreve `products` com bloqueio enquanto é criada |
+| 3 | `20261225120000_products_search_name` | função `search_normalize` e coluna gerada `search_name` (busca sem acento nem caixa) | coluna STORED: reescreve `products` com bloqueio enquanto é criada |
+
+- As três vão ao banco **antes** do código da visual 4: a vitrine pede
+  `effective_price` e `search_name` ao PostgREST, e sem as colunas a lista e a
+  busca respondem com erro.
+- Cada coluna STORED reescreve a tabela `products` inteira uma vez, e as
+  escritas na tabela esperam até o fim. Com o catálogo do piloto é coisa de
+  segundos, mas a aplicação deve ser feita fora do horário de venda.
+- `search_normalize` e `searchNormalize` (em
+  `features/storefront/listing-page.ts`) usam as mesmas duas listas de
+  letras; mudar uma exige mudar a outra e reaplicar a coluna.
+
 ## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
 
 - Criada a partir de `claude/tiktokshop-channel`. Migration

@@ -147,6 +147,27 @@ test.describe("resultados de busca e categoria", () => {
     }
   });
 
+  test("busca sem acento nem caixa: 'ceramica' e 'CERÂMICA' acham 'Cerâmica', 'tenis' acha 'Tênis'", async ({ page }) => {
+    const errors = watchErrors(page);
+    const s = unique();
+    const vase = await seedBuyerProduct(5);
+    const shoe = await seedBuyerProduct(5);
+    await query("update public.products set name = $2 where id = $1", [vase.productId, `Cerâmica Azul ${s}`]);
+    await query("update public.products set name = $2 where id = $1", [shoe.productId, `Tênis de Corrida ${s}`]);
+    for (const [term, name] of [
+      [`ceramica azul ${s}`, `Cerâmica Azul ${s}`],
+      [`CERÂMICA AZUL ${s}`, `Cerâmica Azul ${s}`],
+      [`tenis de corrida ${s}`, `Tênis de Corrida ${s}`],
+    ] as const) {
+      await page.goto(`/loja/${slug}?q=${encodeURIComponent(term)}`);
+      await expect(page.getByTestId("storefront-card"), term).toHaveCount(1);
+      await expect(page.getByTestId("storefront-card").getByRole("heading", { name }), term).toBeVisible();
+      // O termo buscado fica como a pessoa digitou.
+      await expect(page.getByTestId("storefront-results").getByRole("heading", { level: 1 })).toHaveText(`Resultados para "${term}"`);
+    }
+    expect(errors).toEqual([]);
+  });
+
   test("com uma categoria só, nada de fileira de categorias", async ({ page }) => {
     const tid = await tenantId();
     const active = (await query("select count(*)::int n from public.categories c where c.tenant_id = $1 and c.status = 'active' and exists (select 1 from public.products p where p.category_id = c.id and p.status = 'active')", [tid])).rows[0].n as number;

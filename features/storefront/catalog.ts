@@ -6,7 +6,7 @@ import { createSupabasePublicClient } from "@/lib/supabase/server";
 
 import { cardAvailability, type CardStockRow } from "./card-availability";
 import { pickRelatedProducts, RELATED_PRODUCTS_FETCH } from "./product-page";
-import { likePattern, pageCountOf, pageRange, singlePage, type ListingPageInfo } from "@/features/storefront/listing-page";
+import { likePattern, pageCountOf, searchNormalize, pageRange, singlePage, type ListingPageInfo } from "@/features/storefront/listing-page";
 import type { SortOrder } from "@/features/storefront/listing-sort";
 import { pickSuggestions, RESULTS_SUGGESTIONS_FETCH } from "@/features/storefront/results-view";
 
@@ -104,7 +104,8 @@ export const getStorefrontListing = cache(
     const fetchPage = (pageNumber: number) => {
       let request = supabase.from("products").select(LISTING_COLUMNS, { count: "exact" }).eq("tenant_id", tenantId).eq("status", "active");
       if (categoryId) request = request.eq("category_id", categoryId);
-      if (term) request = request.ilike("name", likePattern(term));
+      // Sem diferença de acento nem de caixa: compara com o nome normalizado pelo banco (search_name).
+      if (term) request = request.ilike("search_name", likePattern(searchNormalize(term)));
       if (sortOrder === "menor-preco") request = request.order("effective_price", { ascending: true });
       else if (sortOrder === "maior-preco") request = request.order("effective_price", { ascending: false });
       else if (sortOrder === "nome") request = request.order("name", { ascending: true });

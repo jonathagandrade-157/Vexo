@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LISTING_PAGE_SIZE, likePattern, listingHref, normalizeListingParams, pageCountOf, pageRange, paginationItems, parsePage, singlePage } from "@/features/storefront/listing-page";
+import { LISTING_PAGE_SIZE, likePattern, listingHref, normalizeListingParams, pageCountOf, searchNormalize, pageRange, paginationItems, parsePage, singlePage } from "@/features/storefront/listing-page";
 import { productCountLabel } from "@/features/storefront/listing-sort";
 
 describe("paginação da lista da vitrine (JON-222 visual 4, item D)", () => {
@@ -64,5 +64,15 @@ describe("parâmetros repetidos na URL", () => {
     ).toEqual({ q: "vaso", categoria: "a", ordem: "nome", pagina: "2", todos: "1" });
     expect(normalizeListingParams({ q: "vaso" })).toEqual({ q: "vaso" });
     expect(normalizeListingParams({ q: [], pagina: undefined })).toEqual({});
+  });
+});
+
+describe("busca sem acento nem caixa", () => {
+  it("normaliza como a coluna search_name do banco", () => {
+    expect(searchNormalize("CERÂMICA")).toBe("ceramica");
+    expect(searchNormalize("Tênis")).toBe("tenis");
+    expect(searchNormalize("Ação Ñandú Ÿ ø")).toBe("acao nandu y o");
+    expect(searchNormalize("ceramica")).toBe("ceramica");
+    expect(searchNormalize("50% off_")).toBe("50% off_");
   });
 });
