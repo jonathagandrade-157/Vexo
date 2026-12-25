@@ -5,6 +5,8 @@ import { StorefrontListingToolbar } from "@/components/storefront/storefront-lis
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import { segmentLabel } from "@/features/settings/segments";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -19,7 +21,8 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * IDÊNTICO ao de antes (mesmo gradiente colorido, mesmo texto escuro) —
  * zero regressão para lojas que não configurarem banner.
  */
-export function CommerceHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function CommerceHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   const hasBanners = banners.length > 0;
 
   return (
@@ -91,7 +94,7 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
             <>
               <StorefrontListingToolbar
                 categorySlug={activeCategorySlug}
-                count={products.length}
+                count={pages.total}
                 searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
@@ -103,6 +106,7 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
               </div>
             </>
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </section>
 
         {promotions.length > 0 ? (

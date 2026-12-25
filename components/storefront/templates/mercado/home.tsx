@@ -3,6 +3,8 @@ import Link from "next/link";
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
 import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 const CATEGORY_LINK =
@@ -15,7 +17,8 @@ const CATEGORY_LINK =
  * fixa ao lado no computador), cards compactos com quantidade e ofertas
  * numa fileira que desliza. Só dados reais da loja.
  */
-export function MercadoHome({ tenant, categories, products, promotions, banners, sortOrder }: StorefrontHomeProps) {
+export function MercadoHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-white text-neutral-900">
       <section className="border-b border-neutral-200 bg-[var(--store-secondary)]/10" data-testid="storefront-hero">
@@ -82,7 +85,7 @@ export function MercadoHome({ tenant, categories, products, promotions, banners,
               <p className="font-body text-body-md text-neutral-600">Em breve, novos produtos por aqui.</p>
             ) : (
               <>
-                <StorefrontListingToolbar count={products.length} sortOrder={sortOrder ?? "recentes"} storeSlug={tenant.slug} />
+                <StorefrontListingToolbar count={pages.total} sortOrder={sortOrder ?? "recentes"} storeSlug={tenant.slug} />
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                   {products.map((product) => (
                     <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="mercado" />
@@ -90,6 +93,7 @@ export function MercadoHome({ tenant, categories, products, promotions, banners,
                 </div>
               </>
             )}
+            <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
           </section>
 
           <section className="border-t border-neutral-200 pt-8" id="sobre">

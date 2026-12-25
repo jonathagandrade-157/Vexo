@@ -6,6 +6,8 @@ import { createSupabasePublicClient } from "@/lib/supabase/server";
 
 import { cardAvailability, type CardStockRow } from "./card-availability";
 import { pickRelatedProducts, RELATED_PRODUCTS_FETCH } from "./product-page";
+import { likePattern, pageCountOf, pageRange, singlePage, type ListingPageInfo } from "@/features/storefront/listing-page";
+import type { SortOrder } from "@/features/storefront/listing-sort";
 import { pickSuggestions, RESULTS_SUGGESTIONS_FETCH } from "@/features/storefront/results-view";
 
 export interface PublicCategory {
@@ -74,33 +76,76 @@ function toSummary({ product_inventory, product_variants, product_options, ...ro
   return { ...row, category: firstCategory(row.category), ...cardAvailability(product_inventory, product_variants, product_options) };
 }
 
-export const getStorefrontProducts = cache(
-  async (tenantId: string, categorySlug?: string, searchQuery?: string): Promise<PublicProductSummary[]> => {
+export interface StorefrontListing extends ListingPageInfo {
+  products: PublicProductSummary[];
+}
+
+export interface StorefrontListingQuery {
+  /** Já resolvida a partir do slug (lista de categorias ativas); `null` = categoria inexistente, lista vazia. */
+  categoryId?: string | null;
+  searchQuery?: string;
+  sortOrder?: SortOrder;
+  page?: number;
+}
+
+/**
+ * JON-222 visual 4 (item D) — uma página da lista da vitrine, montada no
+ * banco: categoria, busca por nome e ordem valem para o catálogo inteiro
+ * antes do corte de 24, e o total é o real (contagem exata, não limitada
+ * pelo teto de linhas da API). Preço = o que o comprador paga
+ * (`effective_price`, coluna gerada na migration 20261225110000). Página
+ * além da última mostra a última.
+ */
+export const getStorefrontListing = cache(
+  async (tenantId: string, { categoryId, searchQuery, sortOrder = "recentes", page = 1 }: StorefrontListingQuery = {}): Promise<StorefrontListing> => {
+    if (categoryId === null) return { products: [], ...singlePage(0) };
     const supabase = createSupabasePublicClient();
-    const { data } = await supabase
-      .from("products")
-      .select(LISTING_COLUMNS)
-      .eq("tenant_id", tenantId)
-      .eq("status", "active")
-      .order("created_at", { ascending: false });
+    const term = searchQuery?.trim();
+    const fetchPage = (pageNumber: number) => {
+      let request = supabase.from("products").select(LISTING_COLUMNS, { count: "exact" }).eq("tenant_id", tenantId).eq("status", "active");
+      if (categoryId) request = request.eq("category_id", categoryId);
+      if (term) request = request.ilike("name", likePattern(term));
+      if (sortOrder === "menor-preco") request = request.order("effective_price", { ascending: true });
+      else if (sortOrder === "maior-preco") request = request.order("effective_price", { ascending: false });
+      else if (sortOrder === "nome") request = request.order("name", { ascending: true });
+      const [from, to] = pageRange(pageNumber);
+      return request.order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to);
+    };
 
-    let products: PublicProductSummary[] = ((data ?? []) as unknown as ListingRow[]).map(toSummary);
-
-    // Filtro por categoria em memória, não via PostgREST embedded filter
-    // (`.eq("category.slug", ...)`) — esse filtro só funciona de forma
-    // confiável com `!inner` no embed, e o catálogo de uma loja nesta
-    // etapa é pequeno o bastante para isso não ser um problema real de
-    // performance.
-    if (categorySlug) products = products.filter((p) => p.category?.slug === categorySlug);
-
-    // Busca por nome (Etapa 15 §8) — mesma justificativa do filtro de
-    // categoria acima: em memória, sem novo índice/migration.
-    const trimmedQuery = searchQuery?.trim().toLowerCase();
-    if (trimmedQuery) products = products.filter((p) => p.name.toLowerCase().includes(trimmedQuery));
-
-    return products;
+    let current = Math.max(1, page);
+    let { data, count, error } = await fetchPage(current);
+    if (error?.code === "PGRST103" || (!error && (data ?? []).length === 0 && (count ?? 0) > 0)) {
+      // Página além da última: o PostgREST recusa o intervalo; mostra a última página que existe.
+      const head = await fetchPage(1);
+      current = pageCountOf(head.count ?? 0);
+      ({ data, count, error } = current === 1 ? head : await fetchPage(current));
+    }
+    if (error) throw new Error("Não foi possível carregar os produtos da loja.");
+    const total = count ?? 0;
+    return {
+      products: ((data ?? []) as unknown as ListingRow[]).map(toSummary),
+      total,
+      page: Math.min(current, pageCountOf(total)),
+      pageCount: pageCountOf(total),
+    };
   },
 );
+
+/** Produtos em promoção para a seção de ofertas da página inicial: os mais recentes, numa consulta limitada. */
+export const STOREFRONT_PROMOTIONS_LIMIT = 24;
+export const getStorefrontPromotions = cache(async (tenantId: string): Promise<PublicProductSummary[]> => {
+  const supabase = createSupabasePublicClient();
+  const { data } = await supabase
+    .from("products")
+    .select(LISTING_COLUMNS)
+    .eq("tenant_id", tenantId)
+    .eq("status", "active")
+    .not("promotional_price", "is", null)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(STOREFRONT_PROMOTIONS_LIMIT);
+  return ((data ?? []) as unknown as ListingRow[]).map(toSummary);
+});
 
 /**
  * JON-222 ordem visual 3 (item 2) — produtos da mesma categoria para a página do
@@ -178,7 +223,7 @@ export interface PublicProductImage {
 
 /**
  * D13.1 — galeria pública de UM produto, buscada só na página de
- * detalhe (nunca na grade/listagem — `getStorefrontProducts` continua
+ * detalhe (nunca na grade/listagem — `getStorefrontListing` continua
  * só com `main_image`, sem N+1 de galeria por card). RLS pública de
  * `product_images` (migration 20260817220096) já exige produto
  * `status='active'` de um tenant não suspenso/excluído, mesmo critério

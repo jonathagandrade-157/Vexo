@@ -20,7 +20,10 @@ export function parseSortOrder(value: string | undefined): SortOrder {
   return (SORT_ORDERS as readonly string[]).includes(value ?? "") ? (value as SortOrder) : "recentes";
 }
 
-/** Nova lista; "recentes" mantém a ordem da consulta (criação, mais novo primeiro). Empates mantêm a ordem original. */
+/**
+ * Ordem de referência (a lista da vitrine é ordenada no banco desde a visual 4,
+ * item D; os testes de integração conferem que o banco segue esta regra).
+ * Nova lista; "recentes" mantém a ordem da consulta (criação, mais novo primeiro). Empates mantêm a ordem original. */
 export function sortProducts<T extends { name: string; price: number; promotional_price: number | null }>(products: readonly T[], order: SortOrder): T[] {
   const list = [...products];
   if (order === "menor-preco") return list.sort((a, b) => effectivePrice(a) - effectivePrice(b));
@@ -29,6 +32,8 @@ export function sortProducts<T extends { name: string; price: number; promotiona
   return list;
 }
 
+const COUNT_FORMAT = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+
 export function productCountLabel(count: number): string {
-  return count === 1 ? "1 produto" : `${count} produtos`;
+  return count === 1 ? "1 produto" : `${COUNT_FORMAT.format(count)} produtos`;
 }

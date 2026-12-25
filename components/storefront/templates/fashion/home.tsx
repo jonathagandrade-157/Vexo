@@ -4,6 +4,8 @@ import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-
 import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -16,7 +18,8 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * já existia e continua sempre presente; o carrossel só entra atrás dele
  * quando há banners.
  */
-export function FashionHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function FashionHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-neutral-950 text-white">
       <section
@@ -74,7 +77,7 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
             <>
               <StorefrontListingToolbar
                 categorySlug={activeCategorySlug}
-                count={products.length}
+                count={pages.total}
                 searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
@@ -86,6 +89,7 @@ export function FashionHome({ tenant, categories, products, promotions, banners,
               </div>
             </>
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </section>
 
         {promotions.length > 0 ? (

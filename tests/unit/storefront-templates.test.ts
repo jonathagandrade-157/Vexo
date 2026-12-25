@@ -110,9 +110,13 @@ describe("modelos novos: casos de borda", () => {
     expect(html).toContain("Mais produtos");
   });
 
-  it("tecnologia: totais reais da loja e disponibilidade no card", () => {
-    const html = render("tecnologia", { products: [product, { ...product, id: "p2", slug: "esgotado", inStock: false }] });
-    expect(html).toContain("2 produtos · 1 disponível");
+  it("tecnologia: total real da loja (não só a página) e disponibilidade no card", () => {
+    const html = render("tecnologia", {
+      products: [product, { ...product, id: "p2", slug: "esgotado", inStock: false }],
+      listing: { total: 1204, page: 1, pageCount: 51 },
+    });
+    expect(html).toContain("1.204 produtos no catálogo");
+    expect(html).toContain('data-testid="listing-pagination"');
     expect(html).toContain("Em estoque");
     expect(html).toContain("Esgotado");
   });

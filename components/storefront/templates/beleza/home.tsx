@@ -6,6 +6,8 @@ import { StorefrontProductCard } from "@/components/storefront/storefront-produc
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 interface Collection {
@@ -49,7 +51,8 @@ function SwipeRow({ products, storeSlug, label }: { products: PublicProductSumma
  * categoria que tem foto, para não repetir a do primeiro card) e uma fileira de produtos que desliza. Sem foto,
  * a seção usa a cor de apoio da loja. Só dados reais.
  */
-export function BelezaHome({ tenant, categories, products, promotions, banners }: StorefrontHomeProps) {
+export function BelezaHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   const hasBanners = banners.length > 0;
   const collections = collectionsOf(categories, products);
   const named = collections.filter((c) => c.category);
@@ -139,6 +142,7 @@ export function BelezaHome({ tenant, categories, products, promotions, banners }
               );
             })
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </div>
 
         {promotions.length > 0 ? (

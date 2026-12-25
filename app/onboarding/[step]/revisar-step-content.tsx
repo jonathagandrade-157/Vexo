@@ -4,7 +4,7 @@ import type { OnboardingTenant } from "@/features/onboarding/resolve-tenant";
 import { isCheckoutMode } from "@/features/settings/checkout-schema";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { getStorefrontBanners } from "@/features/storefront/banners";
-import { getStorefrontCategories, getStorefrontProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontListing } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -48,7 +48,8 @@ export async function RevisarStepContent({
       .eq("id", tenant.id)
       .maybeSingle<AppearanceRow>(),
     getStorefrontCategories(tenant.id),
-    getStorefrontProducts(tenant.id),
+    // Prévia: a primeira página da lista (24), como a loja abre.
+      getStorefrontListing(tenant.id).then((listing) => listing.products),
     getStorefrontPromotions(tenant.id),
     getStorefrontBanners(tenant.id),
   ]);

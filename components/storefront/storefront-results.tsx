@@ -1,9 +1,11 @@
 import Link from "next/link";
 
+import { StorefrontPagination } from "./storefront-pagination";
 import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
+import type { ListingPageInfo } from "@/features/storefront/listing-page";
 import type { SortOrder } from "@/features/storefront/listing-sort";
 import { resultsHeading } from "@/features/storefront/results-view";
 
@@ -32,6 +34,7 @@ export function StorefrontResults({
   template,
   categories,
   products,
+  listing,
   suggestions,
   activeCategorySlug,
   searchQuery,
@@ -41,6 +44,8 @@ export function StorefrontResults({
   template: StorefrontTemplate;
   categories: PublicCategory[];
   products: PublicProductSummary[];
+  /** JON-222 visual 4 (item D): total real e página atual (24 por página). */
+  listing: ListingPageInfo;
   suggestions: PublicProductSummary[];
   activeCategorySlug?: string;
   searchQuery?: string;
@@ -76,7 +81,7 @@ export function StorefrontResults({
           <>
             <StorefrontListingToolbar
               categorySlug={activeCategorySlug}
-              count={products.length}
+              count={listing.total}
               searchQuery={searchQuery}
               sortOrder={sortOrder}
               storeSlug={storeSlug}
@@ -86,6 +91,7 @@ export function StorefrontResults({
                 <StorefrontProductCard key={product.id} product={product} storeSlug={storeSlug} variant={template} />
               ))}
             </div>
+            <StorefrontPagination categorySlug={activeCategorySlug} listing={listing} searchQuery={searchQuery} sortOrder={sortOrder} storeSlug={storeSlug} />
           </>
         )}
       </section>

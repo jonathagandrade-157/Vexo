@@ -5,7 +5,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import type { StaffBanner } from "@/features/settings/banner-schema";
 import { getStorefrontBanners } from "@/features/storefront/banners";
-import { getStorefrontCategories, getStorefrontProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontListing } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppearanceEditor } from "./appearance-editor";
@@ -46,7 +46,8 @@ export default async function AparenciaPage() {
         .eq("id", tenant.id)
         .maybeSingle<AppearanceRow>(),
       getStorefrontCategories(tenant.id),
-      getStorefrontProducts(tenant.id),
+      // Prévia: a primeira página da lista (24), como a loja abre.
+      getStorefrontListing(tenant.id).then((listing) => listing.products),
       getStorefrontPromotions(tenant.id),
       // Preview: mesma query pública que a loja real usa — só banners
       // ativos (mesmo princípio de categorias/produtos/promoções).

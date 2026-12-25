@@ -4,6 +4,8 @@ import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-
 import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -16,7 +18,8 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * sempre presente) — o carrossel só entra ATRÁS dele quando há banners;
  * sem banners, nada muda (`bg-neutral-900` sólido continua sendo o fundo).
  */
-export function EditorialHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function EditorialHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   const [firstCategory, ...restCategories] = categories;
 
   return (
@@ -83,7 +86,7 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
             <>
               <StorefrontListingToolbar
                 categorySlug={activeCategorySlug}
-                count={products.length}
+                count={pages.total}
                 searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
@@ -95,6 +98,7 @@ export function EditorialHome({ tenant, categories, products, promotions, banner
               </div>
             </>
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </section>
 
         {promotions.length > 0 ? (

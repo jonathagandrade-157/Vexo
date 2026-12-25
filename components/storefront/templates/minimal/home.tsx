@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -14,7 +16,8 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * C1 §7/decisão confirmada) — `banners` chega em `StorefrontHomeProps`
  * como qualquer outro template, mas este nunca o desestrutura/usa.
  */
-export function MinimalHome({ tenant, categories, products, promotions, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function MinimalHome({ tenant, categories, products, listing, promotions, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-white text-neutral-900">
       <section className="flex flex-col items-center gap-3 px-margin-mobile py-16 text-center md:px-margin-desktop" data-testid="storefront-hero">
@@ -54,7 +57,7 @@ export function MinimalHome({ tenant, categories, products, promotions, activeCa
             <>
               <StorefrontListingToolbar
                 categorySlug={activeCategorySlug}
-                count={products.length}
+                count={pages.total}
                 searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
@@ -66,6 +69,7 @@ export function MinimalHome({ tenant, categories, products, promotions, activeCa
               </div>
             </>
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </section>
 
         {promotions.length > 0 ? (

@@ -4,6 +4,8 @@ import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-
 import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -15,7 +17,8 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * entra como camada extra por cima quando há banners; texto já é branco
  * de origem, então nenhuma cor muda.
  */
-export function PremiumHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+export function PremiumHome({ tenant, categories, products, listing, promotions, banners, activeCategorySlug, searchQuery, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-white text-neutral-900">
       <section
@@ -70,7 +73,7 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
             <>
               <StorefrontListingToolbar
                 categorySlug={activeCategorySlug}
-                count={products.length}
+                count={pages.total}
                 searchQuery={searchQuery}
                 sortOrder={sortOrder ?? "recentes"}
                 storeSlug={tenant.slug}
@@ -82,6 +85,7 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
               </div>
             </>
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </section>
 
         {promotions.length > 0 ? (

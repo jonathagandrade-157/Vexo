@@ -1,5 +1,6 @@
 import type { PublicBanner } from "@/features/storefront/banners";
 import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
+import type { ListingPageInfo } from "@/features/storefront/listing-page";
 import type { SortOrder } from "@/features/storefront/listing-sort";
 import type { PublicTenant } from "@/features/storefront/resolve-tenant";
 
@@ -18,12 +19,18 @@ export interface StorefrontHomeProps {
    * (resultados logo abaixo do cabeçalho, sem destaque, banner nem ofertas).
    */
   products: PublicProductSummary[];
+  /**
+   * JON-222 visual 4 (item D) — `products` é uma página de 24, já ordenada no
+   * banco; aqui vêm o total real e a página. Ausente (prévia do painel) = uma
+   * página só com o que veio.
+   */
+  listing?: ListingPageInfo;
   /** Sempre a lista completa de produtos em promoção da loja — nunca afetada pelo filtro de categoria/busca acima (ver `features/storefront/promotions.ts`). */
   promotions: PublicProductSummary[];
   /** Sprint 1 — Fase C2. Só banners ativos, já ordenados (ver `features/storefront/banners.ts`) — sempre a lista completa, nunca filtrada. */
   banners: PublicBanner[];
   activeCategorySlug?: string;
   searchQuery?: string;
-  /** JON-222 visual 3 — ordem já aplicada em `products` (`?ordem=`); o modelo só mostra o seletor. */
+  /** JON-222 visual 3 — ordem já aplicada em `products` (`?ordem=`, no banco desde a visual 4); o modelo só mostra o seletor. */
   sortOrder?: SortOrder;
 }
