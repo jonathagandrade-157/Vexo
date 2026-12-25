@@ -8,14 +8,23 @@ import { contrastRatio, MIN_TEXT_CONTRAST, readableTextOn, THEME_BACKGROUNDS } f
 const HEX = /^#[0-9A-F]{6}$/;
 
 describe("formatos prontos de Aparência", () => {
-  it("50 formatos com nomes e ids únicos", () => {
-    expect(STORE_FORMATS).toHaveLength(50);
-    expect(new Set(STORE_FORMATS.map((f) => f.name)).size).toBe(50);
-    expect(new Set(STORE_FORMATS.map((f) => f.name.toLocaleLowerCase("pt-BR"))).size).toBe(50);
-    expect(new Set(STORE_FORMATS.map((f) => f.id)).size).toBe(50);
+  it("64 formatos com nomes e ids únicos, sem combinação repetida de modelo e cores", () => {
+    expect(STORE_FORMATS).toHaveLength(64);
+    expect(new Set(STORE_FORMATS.map((f) => f.name)).size).toBe(64);
+    expect(new Set(STORE_FORMATS.map((f) => f.name.toLocaleLowerCase("pt-BR"))).size).toBe(64);
+    expect(new Set(STORE_FORMATS.map((f) => f.id)).size).toBe(64);
+    expect(new Set(STORE_FORMATS.map((f) => `${f.template}|${f.primaryColor}|${f.secondaryColor}`)).size).toBe(64);
+    expect(new Set(STORE_FORMATS.map((f) => `${f.primaryColor}|${f.secondaryColor}`)).size).toBe(64);
   });
 
-  it("cores em hexadecimal válido e modelo entre os 5 existentes", () => {
+  it("os 8 modelos aparecem no catálogo; os 3 novos em pelo menos 4 segmentos", () => {
+    for (const template of STOREFRONT_TEMPLATES) {
+      const segments = new Set(STORE_FORMATS.filter((f) => f.template === template).map((f) => f.segment));
+      expect(segments.size, template).toBeGreaterThanOrEqual(["mercado", "tecnologia", "beleza"].includes(template) ? 4 : 10);
+    }
+  });
+
+  it("cores em hexadecimal válido e modelo entre os existentes", () => {
     for (const format of STORE_FORMATS) {
       expect(format.primaryColor, format.name).toMatch(HEX);
       expect(format.secondaryColor, format.name).toMatch(HEX);
@@ -23,15 +32,15 @@ describe("formatos prontos de Aparência", () => {
     }
   });
 
-  it("10 segmentos, 5 formatos cada, um por modelo (são combinações dos 5 modelos)", () => {
+  it("10 segmentos, de 6 a 7 formatos cada, nenhum modelo repetido no mesmo segmento", () => {
     expect(STORE_FORMAT_SEGMENTS).toHaveLength(10);
     for (const segment of STORE_FORMAT_SEGMENTS) {
       const list = storeFormatsBySegment(segment);
-      expect(list, segment).toHaveLength(5);
-      // Um modelo diferente em cada formato do segmento (os modelos novos da visual 4 entram no catálogo no item C).
-      expect(new Set(list.map((f) => f.template)).size, segment).toBe(5);
+      expect(list.length, segment).toBeGreaterThanOrEqual(6);
+      expect(list.length, segment).toBeLessThanOrEqual(7);
+      expect(new Set(list.map((f) => f.template)).size, segment).toBe(list.length);
     }
-    expect(storeFormatsBySegment(null)).toHaveLength(50);
+    expect(storeFormatsBySegment(null)).toHaveLength(64);
   });
 
   it("contraste AA da primária contra o texto do botão e contra os fundos do modelo", () => {

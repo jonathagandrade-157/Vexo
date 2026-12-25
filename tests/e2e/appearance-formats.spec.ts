@@ -39,7 +39,7 @@ test.describe("formatos prontos de Aparência", () => {
       await page.goto("/painel/aparencia");
       const catalog = page.getByTestId("format-catalog");
       const cards = catalog.getByTestId("format-list").locator("li");
-      await expect(cards).toHaveCount(50);
+      await expect(cards).toHaveCount(64);
       await expect(page.getByText(/50 layouts/i)).toHaveCount(0);
       // As amostras saem com a cor exata do formato (as capturas antigas pareciam cinza por redução de cores do PNG).
       const swatches = async (name: string) =>
@@ -49,9 +49,12 @@ test.describe("formatos prontos de Aparência", () => {
 
       await catalog.getByRole("button", { name: "Calçados", exact: true }).click();
       await expect(catalog.getByRole("button", { name: "Calçados", exact: true })).toHaveAttribute("aria-pressed", "true");
-      await expect(cards).toHaveCount(5);
-      await expect(cards.locator("h3")).toHaveText(["Pista", "Sola", "Couro", "Calçada", "Trilha"]);
+      await expect(cards).toHaveCount(6);
+      await expect(cards.locator("h3")).toHaveText(["Pista", "Sola", "Couro", "Calçada", "Trilha", "Corrida"]);
       await expect.poll(() => previewTheme(page).then((t) => t.template)).toBe(original.storefront_template);
+      // Os modelos novos também estão no catálogo: Corrida abre a prévia no modelo Tecnologia.
+      await catalog.getByRole("button", { name: "Ver Corrida na prévia" }).click();
+      await expect.poll(() => previewTheme(page).then((t) => t.template)).toBe("tecnologia");
 
       // Prévia: muda a loja do iframe, não grava nada.
       await catalog.getByRole("button", { name: "Ver Sola na prévia" }).click();
