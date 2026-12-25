@@ -171,6 +171,22 @@ test.describe("modelos novos da vitrine", () => {
       await expect(card.getByText("Adicionado.")).toBeVisible();
       await page.goto(`/loja/${slug}/carrinho`);
       await expect(page.getByTestId("cart-item-quantity").first()).toHaveText(/3/);
+
+      // Digitar: apagar não volta a "1" na hora e digitar 2 vira "2" (não "12"); vazio vira 1 ao sair.
+      await page.goto(`/loja/${slug}?q=${encodeURIComponent(names.withPhoto)}`);
+      const typed = page.getByTestId("storefront-card").filter({ hasText: names.withPhoto }).getByLabel(`Quantidade de ${names.withPhoto}`, { exact: true });
+      await typed.fill("");
+      await expect(typed).toHaveValue("");
+      await typed.blur();
+      await expect(typed).toHaveValue("1");
+      await typed.click();
+      await typed.press("Backspace");
+      await typed.pressSequentially("2");
+      await expect(typed).toHaveValue("2");
+      await page.getByTestId("storefront-card").filter({ hasText: names.withPhoto }).getByRole("button", { name: `Adicionar ${names.withPhoto} ao carrinho` }).click();
+      await expect(page.getByTestId("storefront-card").filter({ hasText: names.withPhoto }).getByText("Adicionado.")).toBeVisible();
+      await page.goto(`/loja/${slug}/carrinho`);
+      await expect(page.getByTestId("cart-item-quantity").first()).toHaveText(/5/);
       expect(errors).toEqual([]);
     } finally {
       await query("update public.tenants set storefront_template = $2 where id = $1", [tid, before.storefront_template]);
