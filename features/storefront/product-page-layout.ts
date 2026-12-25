@@ -37,7 +37,7 @@ const COLUMN = "flex min-w-0 flex-col gap-4 md:sticky md:top-24 md:self-start";
 export const PRODUCT_PAGE_LAYOUTS: Record<StorefrontTemplate, ProductPageLayout> = {
   commerce: {
     gallery: "thumbs",
-    grid: "grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-10",
     galleryCell: "min-w-0",
     column: COLUMN,
     centered: false,
@@ -46,7 +46,7 @@ export const PRODUCT_PAGE_LAYOUTS: Record<StorefrontTemplate, ProductPageLayout>
   },
   premium: {
     gallery: "thumbs",
-    grid: "grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12",
     galleryCell: "min-w-0",
     // Texto centralizado; os blocos recolhíveis seguem na largura toda e com texto à esquerda.
     column: `${COLUMN} text-center [&_[data-testid=product-purchase-info]]:text-left`,
@@ -56,7 +56,7 @@ export const PRODUCT_PAGE_LAYOUTS: Record<StorefrontTemplate, ProductPageLayout>
   },
   minimal: {
     gallery: "carousel",
-    grid: "grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-10",
     galleryCell: "min-w-0",
     column: COLUMN,
     centered: false,
@@ -65,7 +65,7 @@ export const PRODUCT_PAGE_LAYOUTS: Record<StorefrontTemplate, ProductPageLayout>
   },
   editorial: {
     gallery: "wide",
-    grid: "grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10",
     galleryCell: "min-w-0",
     column: COLUMN,
     centered: false,
@@ -75,7 +75,7 @@ export const PRODUCT_PAGE_LAYOUTS: Record<StorefrontTemplate, ProductPageLayout>
   },
   fashion: {
     gallery: "pair",
-    grid: "grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10",
     galleryCell: "min-w-0",
     column: COLUMN,
     centered: false,

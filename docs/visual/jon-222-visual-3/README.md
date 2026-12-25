@@ -26,3 +26,5 @@ contador), sem JavaScript (carrossel desliza, blocos abrem, "Ordenar"
 vira botão), dados estruturados e imagem de compartilhamento
 (`tests/e2e/product-page.spec.ts`), "Desfazer" do formato e permissão
 (`tests/e2e/appearance-formats.spec.ts`, `merchant-permissions.spec.ts`).
+
+`1280-aparencia-formatos.png` foi refeita na visual 4 em cores fiéis: a versão anterior tinha sido reduzida a 125 cores e as amostras dos formatos saíam quase cinza (o navegador sempre mostrou a cor certa; o E2E de Aparência agora confere a cor calculada de Ateliê e Passarela).

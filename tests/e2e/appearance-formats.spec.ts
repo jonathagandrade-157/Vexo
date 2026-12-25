@@ -41,6 +41,11 @@ test.describe("formatos prontos de Aparência", () => {
       const cards = catalog.getByTestId("format-list").locator("li");
       await expect(cards).toHaveCount(50);
       await expect(page.getByText(/50 layouts/i)).toHaveCount(0);
+      // As amostras saem com a cor exata do formato (as capturas antigas pareciam cinza por redução de cores do PNG).
+      const swatches = async (name: string) =>
+        cards.filter({ has: page.getByRole("heading", { name, exact: true }) }).locator("span[style]").evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).backgroundColor));
+      expect(await swatches("Ateliê")).toEqual(["rgb(122, 62, 43)", "rgb(233, 216, 200)"]);
+      expect(await swatches("Passarela")).toEqual(["rgb(255, 90, 54)", "rgb(42, 42, 42)"]);
 
       await catalog.getByRole("button", { name: "Calçados", exact: true }).click();
       await expect(catalog.getByRole("button", { name: "Calçados", exact: true })).toHaveAttribute("aria-pressed", "true");

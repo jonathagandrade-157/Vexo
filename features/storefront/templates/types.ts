@@ -12,7 +12,11 @@ import type { PublicTenant } from "@/features/storefront/resolve-tenant";
 export interface StorefrontHomeProps {
   tenant: PublicTenant;
   categories: PublicCategory[];
-  /** Já filtrados por categoria/busca (querystring `?categoria=`/`?q=`) — a mesma lista que a grade principal sempre mostrou. */
+  /**
+   * Catálogo da loja, sem filtro. JON-222 visual 4: com `?categoria=` ou `?q=`
+   * a página não usa a página inicial do modelo, e sim `StorefrontResults`
+   * (resultados logo abaixo do cabeçalho, sem destaque, banner nem ofertas).
+   */
   products: PublicProductSummary[];
   /** Sempre a lista completa de produtos em promoção da loja — nunca afetada pelo filtro de categoria/busca acima (ver `features/storefront/promotions.ts`). */
   promotions: PublicProductSummary[];

@@ -13,12 +13,21 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <button
-      className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--store-primary)] px-4 py-2 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 sm:px-6"
       disabled={pending}
       type="submit"
     >
-      <span className="material-symbols-outlined text-[18px]">shopping_cart</span>
-      {pending ? "Adicionando…" : "Adicionar ao carrinho"}
+      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+        shopping_cart
+      </span>
+      {/* JON-222 visual 4 — numa linha só a 360 px: o texto visível encurta, o nome acessível continua "Adicionar ao carrinho". */}
+      {pending ? (
+        "Adicionando…"
+      ) : (
+        <span>
+          Adicionar<span className="sr-only sm:not-sr-only"> ao carrinho</span>
+        </span>
+      )}
     </button>
   );
 }
@@ -83,7 +92,7 @@ function AddToCartForm({
     return (
       <div className="flex flex-col gap-2">
         <button
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-surface-container-highest px-6 py-3 font-label text-label-md text-on-surface-variant"
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-surface-container-highest px-6 py-3 font-label text-label-md text-on-surface-variant"
           disabled
           type="button"
         >
@@ -109,7 +118,7 @@ function AddToCartForm({
         <div className="flex items-center rounded-lg border border-outline-variant/50">
           <button
             aria-label="Diminuir quantidade"
-            className="px-3 py-2 text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
             disabled={quantity <= 1}
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             type="button"
@@ -118,7 +127,7 @@ function AddToCartForm({
           </button>
           <input
             aria-label="Quantidade"
-            className="w-12 border-x border-outline-variant/50 bg-transparent py-2 text-center font-label text-label-md text-on-surface focus:outline-none"
+            className="min-h-11 w-12 border-x border-outline-variant/50 bg-transparent py-2 text-center font-label text-label-md text-on-surface focus:outline-none"
             max={CART_ITEM_MAX_QUANTITY}
             min={1}
             name="quantity"
@@ -131,7 +140,7 @@ function AddToCartForm({
           />
           <button
             aria-label="Aumentar quantidade"
-            className="px-3 py-2 text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
             disabled={quantity >= CART_ITEM_MAX_QUANTITY}
             onClick={() => setQuantity((q) => Math.min(CART_ITEM_MAX_QUANTITY, q + 1))}
             type="button"

@@ -68,8 +68,8 @@ test.describe("cards da vitrine (JON-222 etapa 7)", () => {
     for (const width of [360, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`/loja/${slug}?q=${data.s}`);
-      // Só a lista de resultados: a seção de ofertas da página inicial não segue a busca e mostra produtos em promoção de outros testes.
-      await expect(page.locator("#produtos").getByTestId("storefront-card")).toHaveCount(4);
+      // JON-222 visual 4: a busca mostra só os resultados (sem a seção de ofertas), então a página inteira tem os 4.
+      await expect(page.getByTestId("storefront-card")).toHaveCount(4);
 
       await expect(card(page, `Caneca cards ${data.s}`)).toHaveAttribute("data-state", "add");
       await expect(card(page, `Caneca cards ${data.s}`).getByRole("button", { name: `Adicionar Caneca cards ${data.s} ao carrinho` })).toBeVisible();

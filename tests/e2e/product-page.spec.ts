@@ -459,6 +459,48 @@ test.describe("página do produto", () => {
     test.info().annotations.push({ type: "pedidos de foto", description: report.join("; ") });
   });
 
+  test("celular 360x800: caminho numa linha e botão de comprar inteiro na primeira tela, nos 5 modelos", async ({ page }) => {
+    const tid = await tenantId();
+    const s2 = unique();
+    const category = (
+      await query("insert into public.categories(tenant_id, name, slug, status) values ($1, $2, $3, 'active') returning id", [tid, "Coleção Outono " + s2, "colecao-outono-" + s2])
+    ).rows[0] as { id: string };
+    const product = await seedBuyerProduct(5);
+    // O caso das capturas: nome de duas linhas no título; a categoria longa garante o corte no caminho.
+    const name = "Bolsa Couro Caramelo";
+    await query("update public.products set name = $2, price = 189, promotional_price = 159, category_id = $3 where id = $1", [product.productId, name, category.id]);
+    await addPhotos(tid, product.productId, 3);
+    const original = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
+    try {
+      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion"] as const) {
+        await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
+        const crumbs = page.getByTestId("product-breadcrumb");
+        // Uma linha só (altura de um alvo de 44 px) e o nome do produto cortado com reticências.
+        expect((await crumbs.locator("ol").boundingBox())!.height, `${template}: caminho numa linha`).toBeLessThanOrEqual(48);
+        const current = crumbs.locator('[aria-current="page"]');
+        await expect(current).toHaveAttribute("title", name);
+        expect(await current.evaluate((n) => n.scrollWidth > n.clientWidth), `${template}: nome cortado`).toBe(true);
+        // Botão inteiro na primeira tela, alvo de 44 px e texto numa linha.
+        const button = page.getByRole("button", { name: /adicionar ao carrinho/i });
+        const box = (await button.boundingBox())!;
+        expect(box.y + box.height, `${template}: botão inteiro na primeira tela`).toBeLessThanOrEqual(800);
+        expect(box.height, `${template}: alvo de 44 px`).toBeGreaterThanOrEqual(44);
+        expect(box.height, `${template}: texto numa linha`).toBeLessThan(56);
+        for (const label of ["Diminuir quantidade", "Aumentar quantidade"]) {
+          const step = (await page.getByRole("button", { name: label }).boundingBox())!;
+          expect(Math.min(step.width, step.height), `${template}: ${label} com 44 px`).toBeGreaterThanOrEqual(44);
+        }
+        await noHorizontalScroll(page);
+      }
+    } finally {
+      await query("update public.tenants set storefront_template = $2 where id = $1", [tid, original]);
+      await query("update public.products set promotional_price = null, category_id = null where id = $1", [product.productId]);
+      await query("delete from public.categories where id = $1", [category.id]);
+    }
+  });
+
   test("sem JavaScript: fotos deslizam, blocos abrem e fecham e o caminho funciona", async ({ browser }) => {
     const tid = await tenantId();
     const product = await seedBuyerProduct(5);

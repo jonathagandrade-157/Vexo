@@ -157,22 +157,27 @@ export default async function StorefrontProductPage({ params }: PageProps) {
     <StorefrontShell cartCount={cart.itemCount} store={store}>
       {/* JON-222 visual 3 — Product/Offer e BreadcrumbList só com dados reais; JSON escapado para não fechar a tag. */}
       <script dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} type="application/ld+json" />
-      <div className="mx-auto flex max-w-container-max flex-col gap-6 px-margin-mobile py-6 md:gap-8 md:px-margin-desktop md:py-10">
+      <div className="mx-auto flex max-w-container-max flex-col gap-3 px-margin-mobile pb-6 pt-2 md:gap-8 md:px-margin-desktop md:py-10">
         <nav aria-label="Caminho" data-testid="product-breadcrumb">
-          <ol className="flex min-w-0 flex-wrap items-center gap-1 font-body text-body-sm text-on-surface-variant">
+          {/* JON-222 visual 4 — numa linha só: os links não encolhem, o nome do produto corta com reticências. */}
+          <ol className="flex min-w-0 items-center gap-1 whitespace-nowrap font-body text-body-sm text-on-surface-variant">
             {breadcrumb.map((item, index) => (
-              <li className="flex min-w-0 items-center gap-1" key={item.name + index}>
+              <li className={`flex items-center gap-1 ${index === 0 ? "shrink-0" : item.href ? "min-w-0 max-w-[45%]" : "min-w-0 flex-1"}`} key={item.name + index}>
                 {index > 0 ? (
-                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
+                  <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px]">
                     chevron_right
                   </span>
                 ) : null}
                 {item.href ? (
-                  <Link className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-[var(--store-primary-text)] hover:underline" href={item.href}>
-                    {item.name}
+                  <Link
+                    className="flex min-h-11 min-w-0 items-center underline-offset-4 transition-colors hover:text-[var(--store-primary-text)] hover:underline"
+                    href={item.href}
+                    title={item.name}
+                  >
+                    <span className="truncate">{item.name}</span>
                   </Link>
                 ) : (
-                  <span aria-current="page" className="truncate text-on-surface">
+                  <span aria-current="page" className="min-w-0 truncate text-on-surface" title={item.name}>
                     {item.name}
                   </span>
                 )}

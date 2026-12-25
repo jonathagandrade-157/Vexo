@@ -1,0 +1,104 @@
+import Link from "next/link";
+
+import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
+import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
+import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
+import type { SortOrder } from "@/features/storefront/listing-sort";
+import { resultsHeading } from "@/features/storefront/results-view";
+
+/** Mesma grade de cada modelo na página inicial, para o card não mudar de tamanho entre a vitrine e os resultados. */
+const RESULTS_GRID: Record<StorefrontTemplate, string> = {
+  commerce: "grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3 xl:grid-cols-4",
+  premium: "grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4",
+  minimal: "grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3",
+  editorial: "grid grid-cols-2 gap-6 md:grid-cols-4",
+  fashion: "grid grid-cols-2 gap-4 md:grid-cols-4",
+};
+
+/**
+ * JON-222 visual 4 — com busca (`?q=`) ou categoria (`?categoria=`) ativa, a
+ * página mostra só os resultados, logo abaixo do cabeçalho: sem destaque,
+ * banner nem ofertas (que não seguem o filtro). Um título diz o que está sendo
+ * visto, com um jeito claro de limpar. Sem resultado: mensagem, limpar e, numa
+ * seção separada, "Veja também". Cores pelos tokens do tema (claro ou escuro);
+ * cards e grade do próprio modelo. Sem filtro, a página inicial do modelo não muda.
+ */
+export function StorefrontResults({
+  storeSlug,
+  template,
+  categories,
+  products,
+  suggestions,
+  activeCategorySlug,
+  searchQuery,
+  sortOrder,
+}: {
+  storeSlug: string;
+  template: StorefrontTemplate;
+  categories: PublicCategory[];
+  products: PublicProductSummary[];
+  suggestions: PublicProductSummary[];
+  activeCategorySlug?: string;
+  searchQuery?: string;
+  sortOrder: SortOrder;
+}) {
+  const heading = resultsHeading({ storeSlug, categories, activeCategorySlug, searchQuery });
+  const grid = RESULTS_GRID[template] ?? RESULTS_GRID.commerce;
+  const link =
+    "inline-flex min-h-11 items-center font-label text-label-md text-[var(--store-primary-text)] underline underline-offset-4 hover:no-underline";
+
+  return (
+    <div className="mx-auto flex max-w-container-max flex-col gap-12 px-margin-mobile pb-20 pt-6 md:px-margin-desktop md:pt-10" data-testid="storefront-results">
+      <section aria-labelledby="resultados-titulo" id="produtos">
+        <div className="mb-4 flex flex-col gap-1">
+          <h1 className="break-words font-headline text-headline-md text-on-surface" id="resultados-titulo">
+            {heading.title}
+          </h1>
+          {heading.subtitle ? <p className="font-body text-body-md text-on-surface-variant">{heading.subtitle}</p> : null}
+          <div className="flex flex-wrap gap-x-5">
+            {heading.clearLinks.map((clear) => (
+              <Link className={link} href={clear.href} key={clear.href}>
+                {clear.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {products.length === 0 ? (
+          <p className="rounded-lg border border-outline-variant/40 px-4 py-6 font-body text-body-md text-on-surface-variant" data-testid="storefront-results-empty" role="status">
+            {heading.emptyMessage}
+          </p>
+        ) : (
+          <>
+            <StorefrontListingToolbar
+              categorySlug={activeCategorySlug}
+              count={products.length}
+              searchQuery={searchQuery}
+              sortOrder={sortOrder}
+              storeSlug={storeSlug}
+            />
+            <div className={grid}>
+              {products.map((product) => (
+                <StorefrontProductCard key={product.id} product={product} storeSlug={storeSlug} variant={template} />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      {products.length === 0 && suggestions.length > 0 ? (
+        <section aria-labelledby="sugestoes-titulo" className="border-t border-outline-variant/40 pt-10" data-testid="storefront-suggestions">
+          <h2 className="mb-6 font-headline text-headline-sm text-on-surface" id="sugestoes-titulo">
+            Veja também
+          </h2>
+          <div className={grid}>
+            {suggestions.map((product) => (
+              <StorefrontProductCard key={product.id} product={product} storeSlug={storeSlug} variant={template} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

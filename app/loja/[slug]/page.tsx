@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
+import { StorefrontResults } from "@/components/storefront/storefront-results";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
 import { parseSortOrder, sortProducts } from "@/features/storefront/listing-sort";
 import { getStorefrontBanners } from "@/features/storefront/banners";
-import { getStorefrontCategories, getStorefrontProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontProducts, getStorefrontSuggestedProducts } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { isFilteredListing } from "@/features/storefront/results-view";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
-import { getStorefrontHomeComponent } from "@/features/storefront/templates/registry";
+import { getStorefrontHomeComponent, resolveStorefrontTemplate } from "@/features/storefront/templates/registry";
 import { getPublicEnv } from "@/lib/env";
 
 /**
@@ -96,9 +98,34 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
   }
 
   const { tenant } = resolution;
+
+  // JON-222 visual 4 — com busca ou categoria, só os resultados: sem destaque, banner nem ofertas (nem as consultas deles).
+  if (isFilteredListing({ categoria, q })) {
+    const [categories, products, cart] = await Promise.all([
+      getStorefrontCategories(tenant.id),
+      getStorefrontProducts(tenant.id, categoria, q),
+      getCart(tenant.slug),
+    ]);
+    const suggestions = products.length === 0 ? await getStorefrontSuggestedProducts(tenant.id) : [];
+    return (
+      <StorefrontShell cartCount={cart.itemCount} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0)}>
+        <StorefrontResults
+          activeCategorySlug={categoria}
+          categories={categories}
+          products={sortProducts(products, sortOrder)}
+          searchQuery={q}
+          sortOrder={sortOrder}
+          storeSlug={tenant.slug}
+          suggestions={suggestions}
+          template={resolveStorefrontTemplate(tenant.storefront_template)}
+        />
+      </StorefrontShell>
+    );
+  }
+
   const [categories, products, promotions, banners, cart] = await Promise.all([
     getStorefrontCategories(tenant.id),
-    getStorefrontProducts(tenant.id, categoria, q),
+    getStorefrontProducts(tenant.id),
     getStorefrontPromotions(tenant.id),
     getStorefrontBanners(tenant.id),
     getCart(tenant.slug),

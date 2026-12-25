@@ -29,8 +29,10 @@ const STOREFRONT_HOME_COMPONENTS: Record<StorefrontTemplate, FunctionComponent<S
  * exigir que o chamador valide antes.
  */
 export function getStorefrontHomeComponent(template: string | null | undefined): FunctionComponent<StorefrontHomeProps> {
-  if (template && (STOREFRONT_TEMPLATES as readonly string[]).includes(template)) {
-    return STOREFRONT_HOME_COMPONENTS[template as StorefrontTemplate];
-  }
-  return STOREFRONT_HOME_COMPONENTS.commerce;
+  return STOREFRONT_HOME_COMPONENTS[resolveStorefrontTemplate(template)];
+}
+
+/** Modelo conhecido, ou commerce para qualquer valor inesperado (mesma regra do componente da página inicial). */
+export function resolveStorefrontTemplate(template: string | null | undefined): StorefrontTemplate {
+  return template && (STOREFRONT_TEMPLATES as readonly string[]).includes(template) ? (template as StorefrontTemplate) : "commerce";
 }

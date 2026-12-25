@@ -6,6 +6,7 @@ import { createSupabasePublicClient } from "@/lib/supabase/server";
 
 import { cardAvailability, type CardStockRow } from "./card-availability";
 import { pickRelatedProducts, RELATED_PRODUCTS_FETCH } from "./product-page";
+import { pickSuggestions, RESULTS_SUGGESTIONS_FETCH } from "@/features/storefront/results-view";
 
 export interface PublicCategory {
   id: string;
@@ -122,6 +123,23 @@ export const getStorefrontRelatedProducts = cache(
     return pickRelatedProducts(((data ?? []) as unknown as ListingRow[]).map(toSummary), productId);
   },
 );
+
+/**
+ * JON-222 visual 4 — "Veja também" quando a busca ou a categoria não tem
+ * resultado: os mais recentes da loja, numa consulta limitada; os esgotados
+ * saem em `pickSuggestions`.
+ */
+export const getStorefrontSuggestedProducts = cache(async (tenantId: string): Promise<PublicProductSummary[]> => {
+  const supabase = createSupabasePublicClient();
+  const { data } = await supabase
+    .from("products")
+    .select(LISTING_COLUMNS)
+    .eq("tenant_id", tenantId)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(RESULTS_SUGGESTIONS_FETCH);
+  return pickSuggestions(((data ?? []) as unknown as ListingRow[]).map(toSummary));
+});
 
 interface StockJoinRow {
   product_inventory: { stock_quantity: number } | { stock_quantity: number }[] | null;
