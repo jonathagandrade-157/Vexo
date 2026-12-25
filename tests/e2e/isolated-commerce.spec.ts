@@ -285,23 +285,22 @@ test.describe("comércio com Supabase descartável", () => {
     }
     const document = digits.join("");
     const password = `Cadastro-local-${suffix}-A9!`;
+    // JON-222 visual 4 (item B): etapa 1 só a conta, etapa 2 a loja.
     await page.goto("/cadastro");
-    await page.getByLabel("Nome da loja", { exact: true }).fill(storeName);
-    await page.getByLabel("Nome completo", { exact: true }).fill("Lojista E2E Sintético");
     await page.getByLabel("E-mail", { exact: true }).fill(email);
-    await page.getByLabel("Telefone", { exact: true }).fill("11999999999");
-    await page.getByLabel("CPF / CNPJ", { exact: true }).fill(document);
     await page.getByLabel("Senha", { exact: true }).fill(password);
-    await page.getByLabel("Confirmar senha", { exact: true }).fill(password);
-    await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await expect(page.locator("form").getByRole("alert")).toHaveText("É necessário aceitar os termos para continuar.");
     expect((await query("select count(*)::int as total from auth.users where email = $1", [email])).rows[0].total).toBe(0);
     await page.locator('input[name="acceptTerms"]').check();
-    await page.getByLabel("Confirmar senha", { exact: true }).fill("Senha-diferente-A9!");
-    await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
-    await expect(page.getByText("As senhas não coincidem", { exact: true })).toBeVisible();
-    expect((await query("select count(*)::int as total from auth.users where email = $1", [email])).rows[0].total).toBe(0);
-    await page.getByLabel("Confirmar senha", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Conclua o cadastro da sua loja" })).toBeVisible();
+    expect((await query("select count(*)::int as total from public.tenants t join auth.users u on u.id=t.created_by where u.email=$1", [email])).rows[0].total).toBe(0);
+    await page.getByLabel("Nome da loja", { exact: true }).fill(storeName);
+    await page.getByLabel("Nome completo", { exact: true }).fill("Lojista E2E Sintético");
+    await page.getByLabel("Telefone", { exact: true }).fill("11999999999");
+    await page.getByLabel("CPF / CNPJ", { exact: true }).fill(document);
+    await expect(page.locator('input[name="acceptTerms"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
     if (process.env.E2E_EMAIL_CONFIRMATION === "1") {
       await expect(page).toHaveURL(/\/confirmar-email$/);

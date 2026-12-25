@@ -73,7 +73,7 @@ test.describe("e-mails Auth locais", () => {
     await page.getByLabel("Telefone", { exact: true }).fill("11999999999");
     await page.getByLabel("CPF / CNPJ", { exact: true }).fill(syntheticDocument(randomBytes(9)));
     await page.locator('input[name="acceptTerms"]').check();
-    await page.getByRole("button", { name: "Concluir cadastro", exact: true }).click();
+    await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
     await expect(page).toHaveURL(/\/trial\/sucesso\?tenant=/);
     expect(new URL(page.url()).searchParams.get("tenant")).toBe(originalTenantId);
     const count = await query("select count(*)::int as total from public.tenants t join auth.users u on t.created_by=u.id where u.email=$1", [email]);

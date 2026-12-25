@@ -8,14 +8,14 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { resolvePostLoginDestination } from "./post-login-destination";
 import { completeEnrollment } from "./enrollment";
 import type { EnrollmentInput } from "./pending-signup";
-import { pendingSignupForUser, rememberPendingSignup } from "./pending-signup-cookie";
+import { clearSignupAccount, pendingSignupForUser, readSignupAccount, rememberPendingSignup, rememberSignupAccount } from "./pending-signup-cookie";
 import { AUTH_RATE_LIMIT_MESSAGE, isAuthAttemptLimited } from "./rate-limit";
 import { CAPTCHA_REQUIRED_MESSAGE, isCaptchaFailure, readCaptchaToken } from "@/lib/security/turnstile";
 import {
-  completeSignupSchema,
   resetPasswordRequestSchema,
   signInSchema,
-  signUpSchema,
+  signUpAccountSchema,
+  storeDetailsSchema,
   updatePasswordSchema,
   type ResetPasswordRequestState,
   type SignInActionState,
@@ -28,7 +28,8 @@ import {
 
 
 /**
- * Full signup flow (architecture §13, §24 Etapa 3):
+ * Full signup flow (architecture §13, §24 Etapa 3; split in two steps since
+ * JON-222 visual 4 — signUpAction then completeSignupAction):
  *
  *   1. validate input (Zod, allowlist — architecture §10/§18)
  *   2. create the Supabase Auth account
@@ -49,38 +50,46 @@ async function submitEnrollment(input: EnrollmentInput): Promise<SignUpActionSta
   return result;
 }
 
+function fieldErrorsOf(issues: readonly { path: PropertyKey[]; message: string }[]): SignUpActionState["fieldErrors"] {
+  const fieldErrors: SignUpActionState["fieldErrors"] = {};
+  for (const issue of issues) fieldErrors[issue.path[0] as keyof SignUpInput] ??= issue.message;
+  return fieldErrors;
+}
+
+const typed = (formData: FormData, name: string) => {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.slice(0, 160) : "";
+};
+/** O aceite marcado volta marcado num erro (o React limpa o formulário depois da action). */
+const termsEcho = (formData: FormData) => (formData.get("acceptTerms") === "on" ? { acceptTerms: "on" } : {});
+
+/**
+ * JON-222 visual 4 (item B) — etapa 1 do cadastro: só a conta. E-mail, senha,
+ * aceite dos termos e anti-robô conferidos aqui, no servidor, antes de
+ * qualquer chamada ao Auth. Depois de criada, a etapa 2 (dados da loja)
+ * abre em /cadastro — com sessão (e-mail já confirmado) ou, sem sessão, pela
+ * prova selada desta conta. Quem para aqui retoma: entrando na conta, ou
+ * pelo link de confirmação, /cadastro abre direto na etapa 2.
+ */
 export async function signUpAction(
   _prevState: SignUpActionState,
   formData: FormData,
 ): Promise<SignUpActionState> {
-  const parsed = signUpSchema.safeParse({
-    storeName: formData.get("storeName"),
-    fullName: formData.get("fullName"),
+  const values = { email: typed(formData, "email"), ...termsEcho(formData) };
+  const parsed = signUpAccountSchema.safeParse({
     email: formData.get("email"),
-    phone: formData.get("phone"),
-    document: formData.get("document"),
     password: formData.get("password"),
     acceptTerms: formData.get("acceptTerms"),
   });
 
   if (!parsed.success) {
-    const fieldErrors: SignUpActionState["fieldErrors"] = {};
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0] as keyof SignUpInput;
-      fieldErrors[key] ??= issue.message;
-    }
-    return {
-      status: "error",
-      fieldErrors,
-      message: "Verifique os campos destacados.",
-    };
+    return { status: "error", fieldErrors: fieldErrorsOf(parsed.error.issues), message: "Verifique os campos destacados.", values };
   }
 
-  const { storeName, fullName, email, phone, document, password } = parsed.data;
+  const { email, password } = parsed.data;
   const captcha = readCaptchaToken(formData);
-  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
-  if (await isAuthAttemptLimited("sign_up", email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
-  const documentHash = hashDocument(document, getServerEnv().TRIAL_HASH_SECRET);
+  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE, values };
+  if (await isAuthAttemptLimited("sign_up", email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE, values };
 
   const supabase = await createSupabaseServerClient();
 
@@ -94,39 +103,79 @@ export async function signUpAction(
   });
 
   if (signUpError || !signUpData.user) {
-    if (isCaptchaFailure(signUpError)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
+    if (isCaptchaFailure(signUpError)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE, values };
     if (signUpError?.code === "user_already_exists") {
       return {
         status: "error",
         message: "Este e-mail já está cadastrado. Tente entrar na sua conta.",
+        values,
       };
     }
     return {
       status: "error",
       message: "Não foi possível criar sua conta. Tente novamente em instantes.",
+      values,
     };
   }
 
-  const enrollment = { userId: signUpData.user.id, storeName, fullName, phone, documentHash };
-  if (!signUpData.session) {
-    await rememberPendingSignup(enrollment);
-    redirect("/confirmar-email");
-  }
-  return submitEnrollment(enrollment);
+  await rememberSignupAccount(signUpData.user.id);
+  redirect("/cadastro");
 }
 
+/**
+ * Etapa 2: dados da loja (nome, loja, telefone, CPF/CNPJ). O teste grátis
+ * por documento continua decidido no banco (completeEnrollment →
+ * start_trial_for_tenant); o documento só sai daqui como HMAC.
+ *
+ * - Com sessão e e-mail confirmado: conclui agora. O aceite vem da prova
+ *   da etapa 1 desta mesma conta ou, sem ela, do formulário.
+ * - Sem sessão (o e-mail ainda vai ser confirmado), com a prova da etapa 1:
+ *   guarda os dados no envelope selado e manda confirmar; o link conclui.
+ */
 export async function completeSignupAction(_prevState: SignUpActionState, formData: FormData): Promise<SignUpActionState> {
-  const parsed = completeSignupSchema.safeParse(Object.fromEntries(formData));
+  const values = {
+    storeName: typed(formData, "storeName"),
+    fullName: typed(formData, "fullName"),
+    phone: typed(formData, "phone"),
+    document: typed(formData, "document"),
+    ...termsEcho(formData),
+  };
+  const parsed = storeDetailsSchema.safeParse({ ...values, acceptTerms: formData.get("acceptTerms") ?? undefined });
   if (!parsed.success) {
-    const fieldErrors: SignUpActionState["fieldErrors"] = {};
-    for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as keyof SignUpInput] ??= issue.message;
-    return { status: "error", fieldErrors, message: "Verifique os campos destacados." };
+    return { status: "error", fieldErrors: fieldErrorsOf(parsed.error.issues), message: "Verifique os campos destacados.", values };
   }
+  const account = await readSignupAccount();
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email_confirmed_at) return { status: "error", message: "Entre na conta com o e-mail confirmado para continuar." };
-  return submitEnrollment({ storeName: parsed.data.storeName, fullName: parsed.data.fullName, phone: parsed.data.phone, userId: user.id,
-    documentHash: hashDocument(parsed.data.document, getServerEnv().TRIAL_HASH_SECRET) });
+  const details = {
+    storeName: parsed.data.storeName,
+    fullName: parsed.data.fullName,
+    phone: parsed.data.phone,
+    documentHash: hashDocument(parsed.data.document, getServerEnv().TRIAL_HASH_SECRET),
+  };
+
+  if (user?.email_confirmed_at) {
+    if (account?.userId !== user.id && parsed.data.acceptTerms !== "on") {
+      return {
+        status: "error",
+        fieldErrors: { acceptTerms: "É necessário aceitar os termos para continuar." },
+        message: "Verifique os campos destacados.",
+        values,
+      };
+    }
+    const result = await completeEnrollment({ ...details, userId: user.id });
+    if (result.status === "complete") {
+      await clearSignupAccount();
+      redirect(result.destination);
+    }
+    return { ...result, values };
+  }
+
+  if (!user && account) {
+    await rememberPendingSignup({ ...details, userId: account.userId });
+    redirect("/confirmar-email");
+  }
+  return { status: "error", message: "Entre na conta com o e-mail confirmado para continuar.", values };
 }
 
 export async function finishPendingSignupAction(_prevState: SignUpActionState, _formData: FormData): Promise<SignUpActionState> {

@@ -128,7 +128,7 @@ describe("Server Actions com site key", () => {
       await resetPasswordRequestAction(initialResetPasswordRequestState, form({ email: "a@example.test" })),
       await resendConfirmationAction(initialResetPasswordRequestState, form({ email: "a@example.test" })),
     ];
-    for (const result of results) expect(result).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE });
+    for (const result of results) expect(result).toMatchObject({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE });
     expect(isAuthAttemptLimited).not.toHaveBeenCalled();
     expect(createSupabaseServerClient).not.toHaveBeenCalled();
   });
@@ -162,13 +162,13 @@ describe("Server Actions com site key", () => {
   it("cadastro repassa o token e trata a recusa do CAPTCHA", async () => {
     const auth = mockAuth();
     await expect(signUpAction(initialSignUpState, form({ ...SIGN_UP_FIELDS, [TURNSTILE_RESPONSE_FIELD]: TOKEN }))).rejects.toThrow(
-      "REDIRECT:/confirmar-email",
+      "REDIRECT:/cadastro",
     );
     expect(auth.signUp.mock.calls[0]?.[0].options).toMatchObject({ captchaToken: TOKEN });
 
     mockAuth({ signUp: CAPTCHA_FAILED });
     const refused = await signUpAction(initialSignUpState, form({ ...SIGN_UP_FIELDS, [TURNSTILE_RESPONSE_FIELD]: TOKEN }));
-    expect(refused).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE });
+    expect(refused).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE, values: { email: SIGN_UP_FIELDS.email, acceptTerms: "on" } });
   });
 
   it("recuperação de senha repassa o token e só avisa quando o CAPTCHA recusa", async () => {

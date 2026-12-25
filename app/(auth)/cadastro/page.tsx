@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { resolvePostLoginDestination } from "@/features/auth/post-login-destination";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { SignInLink, SignUpForm } from "./signup-form";
+import { readSignupAccount } from "@/features/auth/pending-signup-cookie";
+import { AccountStepForm, SignInLink, SignupSteps, StoreStepForm } from "./signup-form";
 
 export const metadata: Metadata = {
   title: "Criar conta — VEXO",
@@ -16,8 +17,8 @@ export const metadata: Metadata = {
  * pt-BR to match the rest of the product (the export itself mixed English
  * labels with a Portuguese footer note).
  */
-export default async function CadastroPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
-  const { notice } = await searchParams;
+export default async function CadastroPage({ searchParams }: { searchParams: Promise<{ notice?: string; nova?: string }> }) {
+  const { notice, nova } = await searchParams;
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -37,6 +38,15 @@ export default async function CadastroPage({ searchParams }: { searchParams: Pro
     if (destination !== "/cadastro") redirect(destination);
   }
 
+  // JON-222 visual 4 (item B): etapa 2 para a conta com e-mail confirmado
+  // (inclusive quem parou no meio e voltou entrando na conta) e, sem sessão,
+  // para quem acabou de criar a conta e ainda vai confirmar o e-mail.
+  const account = nova === "1" ? null : await readSignupAccount();
+  const confirmed = Boolean(user?.email_confirmed_at);
+  const pendingConfirmation = !user && account !== null;
+  const step: 1 | 2 = confirmed || pendingConfirmation ? 2 : 1;
+  const askTerms = confirmed && account?.userId !== user?.id;
+
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-hidden">
       <header className="z-50 flex w-full justify-center px-margin-mobile py-8 lg:absolute lg:left-0 lg:top-0 lg:justify-start lg:px-margin-desktop">
@@ -52,17 +62,23 @@ export default async function CadastroPage({ searchParams }: { searchParams: Pro
         </div>
 
         <div className="relative z-10 w-full max-w-[480px]">
-          <div className="mb-10 text-center lg:text-left">
+          <div className="mb-6 text-center lg:text-left">
             <h1 className="mb-2 font-headline text-headline-md text-on-surface">
-              {user?.email_confirmed_at ? "Conclua o cadastro da sua loja" : "Crie sua conta"}
+              {step === 2 ? "Conclua o cadastro da sua loja" : "Crie sua conta"}
             </h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              {user?.email_confirmed_at ? "Seu e-mail está confirmado. Preencha os dados da loja para continuar." : "Preencha seus dados para começar a usar a VEXO."}
+              {confirmed
+                ? "Seu e-mail está confirmado. Falta só contar sobre a loja."
+                : pendingConfirmation
+                  ? "Conta criada. Agora, os dados da loja; depois é só confirmar o e-mail."
+                  : "Comece com e-mail e senha. Os dados da loja vêm na próxima etapa."}
             </p>
           </div>
 
+          <SignupSteps current={step} />
+
           {notice === "enrollment_retry" ? <p role="alert" className="mb-4 text-error">Não foi possível concluir o cadastro. Confirme os dados abaixo para tentar novamente.</p> : null}
-          <SignUpForm resume={Boolean(user?.email_confirmed_at)} />
+          {step === 2 ? <StoreStepForm askTerms={askTerms} pendingConfirmation={pendingConfirmation} /> : <AccountStepForm />}
           {!user ? <SignInLink /> : null}
         </div>
       </main>
