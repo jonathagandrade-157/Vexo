@@ -24,13 +24,16 @@ import {
  * em tests/e2e/storefront-identity.spec.ts.
  */
 describe("tema pelo modelo", () => {
-  it("claro para commerce, editorial, minimal e premium; escuro para fashion", () => {
+  it("claro para todos os modelos, menos fashion (escuro)", () => {
     expect(STOREFRONT_THEME_BY_TEMPLATE).toEqual({
       commerce: "light",
       editorial: "light",
       minimal: "light",
       premium: "light",
       fashion: "dark",
+      mercado: "light",
+      tecnologia: "light",
+      beleza: "light",
     });
   });
 

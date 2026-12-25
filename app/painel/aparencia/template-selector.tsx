@@ -8,6 +8,9 @@ const TEMPLATE_DESCRIPTIONS: Record<StorefrontTemplate, string> = {
   minimal: "Limpo, simples e direto. Ideal para marcas autorais e lojas com catálogo reduzido.",
   editorial: "Layouts com mais destaque para conteúdo e storytelling visual.",
   fashion: "Moderno e visual, inspirado em moda. Ideal para roupas, perfumes e marcas lifestyle.",
+  mercado: "Compra rápida e recorrente: categorias sempre à mão e cards compactos com quantidade.",
+  tecnologia: "Feito para comparar: preço e disponibilidade em destaque, lista densa no computador.",
+  beleza: "Descoberta por coleção: cada categoria vira uma seção com foto da loja e produtos para deslizar.",
 };
 
 const RECOMMENDED: StorefrontTemplate = "commerce";

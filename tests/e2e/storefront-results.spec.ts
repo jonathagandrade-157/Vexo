@@ -3,14 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { query, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
 /**
- * JON-222 visual 4 — com busca ou categoria, a página mostra só os resultados
+ * JON-222 visual 4 — com busca ou categoria, a página mostra só os resultados (nos 8 modelos)
  * logo abaixo do cabeçalho, nos 5 modelos: sem destaque, banner nem ofertas
  * (um produto em promoção fora da busca não pode aparecer). Título com o que
  * está sendo visto e um jeito de limpar; sem resultado, mensagem e "Veja
  * também" numa seção separada. Sem filtro, a página inicial não muda.
  */
 
-const TEMPLATES = ["commerce", "premium", "minimal", "editorial", "fashion"] as const;
+const TEMPLATES = ["commerce", "premium", "minimal", "editorial", "fashion", "mercado", "tecnologia", "beleza"] as const;
 
 async function noHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

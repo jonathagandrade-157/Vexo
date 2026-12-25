@@ -14,6 +14,9 @@ const RESULTS_GRID: Record<StorefrontTemplate, string> = {
   minimal: "grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3",
   editorial: "grid grid-cols-2 gap-6 md:grid-cols-4",
   fashion: "grid grid-cols-2 gap-4 md:grid-cols-4",
+  mercado: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+  tecnologia: "grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5",
+  beleza: "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4",
 };
 
 /**

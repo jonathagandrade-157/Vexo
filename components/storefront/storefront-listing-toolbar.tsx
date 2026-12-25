@@ -38,7 +38,7 @@ export function StorefrontListingToolbar({
           Ordenar por
         </label>
         <select
-          className="min-h-11 rounded-lg border border-outline-variant/60 bg-surface px-3 md:min-h-9 font-body text-body-sm text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]"
+          className="min-h-11 rounded-lg border border-outline-variant/60 bg-surface px-3 font-body text-body-sm text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]"
           defaultValue={sortOrder}
           id="ordem-lista"
           name="ordem"
@@ -51,7 +51,7 @@ export function StorefrontListingToolbar({
           ))}
         </select>
         <noscript>
-          <button className="min-h-11 rounded-lg md:min-h-9 border border-outline-variant/60 px-3 font-body text-body-sm text-on-surface" type="submit">
+          <button className="min-h-11 rounded-lg border border-outline-variant/60 px-3 font-body text-body-sm text-on-surface" type="submit">
             Ordenar
           </button>
         </noscript>

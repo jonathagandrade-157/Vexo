@@ -20,6 +20,16 @@ interface CardVariantStyle {
   /** Ação do card (JON-222 etapa 7): alvo de toque de 44 px, contraste nos temas claro e escuro. */
   action: string;
   muted: string;
+  /** JON-222 visual 4 — estrutura própria dos modelos novos (os 5 antigos usam os padrões). */
+  link?: string;
+  media?: string;
+  body?: string;
+  nameSize?: string;
+  /** Tecnologia: linha "Em estoque"/"Esgotado" e desconto calculado do preço real. */
+  availability?: boolean;
+  discount?: boolean;
+  /** Mercado: escolher a quantidade no próprio card. */
+  quantity?: boolean;
 }
 
 /**
@@ -91,7 +101,59 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
     action: "bg-[var(--store-primary)] text-[var(--store-on-primary)] hover:opacity-90",
     muted: "border border-white/20 text-white/60",
   },
+  // Mercado: card compacto, foto pequena, preço forte e quantidade no card.
+  mercado: {
+    aspect: "aspect-square",
+    frame: "rounded-lg border border-neutral-200 bg-white",
+    imageGap: "mb-2",
+    category: "text-neutral-500",
+    name: "text-neutral-900",
+    nameSize: "text-[14px] leading-snug sm:text-[15px]",
+    price: "text-neutral-900 font-bold text-[16px]",
+    strike: "text-neutral-500",
+    badge: "bg-[var(--store-primary)] text-[var(--store-on-primary)]",
+    action: "bg-[var(--store-primary)] text-[var(--store-on-primary)] hover:opacity-90",
+    muted: "bg-neutral-100 text-neutral-600",
+    quantity: true,
+  },
+  // Tecnologia: no celular a foto fica ao lado das informações (card horizontal); no computador, grade densa.
+  tecnologia: {
+    aspect: "aspect-square md:aspect-[4/3]",
+    frame: "rounded-lg border border-neutral-200 bg-white",
+    imageGap: "md:mb-3",
+    category: "text-neutral-500",
+    name: "text-neutral-900",
+    nameSize: "text-[15px] leading-snug",
+    price: "text-neutral-900 font-bold text-[20px] leading-tight",
+    strike: "text-neutral-500",
+    badge: null,
+    action: "bg-[var(--store-primary)] text-[var(--store-on-primary)] hover:opacity-90",
+    muted: "bg-neutral-100 text-neutral-600",
+    link: "flex min-w-0 flex-grow flex-row gap-3 md:flex-col md:gap-0",
+    media: "w-28 shrink-0 self-start sm:w-32 md:w-full",
+    availability: true,
+    discount: true,
+  },
+  // Beleza: foto alta e texto leve; o card vive nas fileiras que deslizam.
+  beleza: {
+    aspect: "aspect-[4/5]",
+    frame: "rounded-2xl bg-neutral-100",
+    imageGap: "mb-3",
+    category: "text-neutral-500",
+    name: "text-neutral-900",
+    price: "text-neutral-800",
+    strike: "text-neutral-500",
+    badge: "bg-white text-neutral-900",
+    action: "border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white",
+    muted: "border border-neutral-200 text-neutral-600",
+  },
 };
+
+function discountPercent(price: number, promotionalPrice: number | null): number | null {
+  if (promotionalPrice === null || price <= 0 || promotionalPrice >= price) return null;
+  const percent = Math.round((1 - promotionalPrice / price) * 100);
+  return percent > 0 ? percent : null;
+}
 
 const ACTION_BASE =
   "flex min-h-11 w-full items-center justify-center rounded-lg px-3 py-2 text-center font-label text-label-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]";
@@ -117,11 +179,12 @@ export function StorefrontProductCard({
   const style = VARIANT_STYLES[variant] ?? VARIANT_STYLES.commerce;
   const href = `/loja/${storeSlug}/produto/${product.slug}`;
   const state = !product.inStock ? "sold_out" : product.hasVariants ? "options" : "add";
+  const discount = discountPercent(product.price, promotionalPrice);
 
   return (
     <article className="group flex min-w-0 flex-col" data-state={state} data-testid="storefront-card">
-      <Link className="flex min-w-0 flex-grow flex-col" href={href}>
-        <div className={`relative overflow-hidden transition-colors ${style.aspect} ${style.frame} ${style.imageGap}`} data-testid="storefront-card-media">
+      <Link className={style.link ?? "flex min-w-0 flex-grow flex-col"} href={href}>
+        <div className={`relative overflow-hidden transition-colors ${style.aspect} ${style.frame} ${style.imageGap} ${style.media ?? ""}`} data-testid="storefront-card-media">
           {product.main_image ? (
             <Image
               alt={product.name}
@@ -148,13 +211,14 @@ export function StorefrontProductCard({
             </span>
           ) : null}
         </div>
+        <div className={style.body ?? "flex min-w-0 flex-grow flex-col"}>
         {product.category ? (
           <span className={`mb-1 truncate font-label text-label-sm uppercase tracking-wider ${style.category}`}>
             {product.category.name}
           </span>
         ) : null}
         <h3
-          className={`mb-2 line-clamp-2 font-headline text-[16px] leading-tight transition-colors [overflow-wrap:anywhere] sm:text-[18px] ${style.name}`}
+          className={`mb-2 line-clamp-2 font-headline transition-colors [overflow-wrap:anywhere] ${style.nameSize ?? "text-[16px] leading-tight sm:text-[18px]"} ${style.name}`}
           title={product.name}
         >
           {product.name}
@@ -168,11 +232,32 @@ export function StorefrontProductCard({
           ) : (
             <span className={`font-label text-label-md ${style.price}`}>{formatPrice(product.price)}</span>
           )}
+          {style.discount && discount !== null ? (
+            <span className="rounded bg-[var(--store-primary)] px-1.5 py-0.5 font-label text-label-sm text-[var(--store-on-primary)]">−{discount}%</span>
+          ) : null}
+        </div>
+        {style.availability ? (
+          <span
+            className={`mt-1 flex items-center gap-1 font-label text-label-sm ${state === "sold_out" ? "text-neutral-600" : "text-emerald-800"}`}
+            data-testid="storefront-card-availability"
+          >
+            <span aria-hidden className="material-symbols-outlined text-[16px]">
+              {state === "sold_out" ? "block" : "check_circle"}
+            </span>
+            {state === "sold_out" ? "Esgotado" : "Em estoque"}
+          </span>
+        ) : null}
         </div>
       </Link>
       <div className="mt-3">
         {state === "add" ? (
-          <QuickAddButton className={`${ACTION_BASE} ${style.action}`} productId={product.id} productName={product.name} storeSlug={storeSlug} />
+          <QuickAddButton
+            className={`${ACTION_BASE} ${style.action}`}
+            productId={product.id}
+            productName={product.name}
+            storeSlug={storeSlug}
+            withQuantity={style.quantity}
+          />
         ) : state === "options" ? (
           <Link aria-label={`Escolher opções de ${product.name}`} className={`${ACTION_BASE} ${style.action}`} href={href}>
             Escolher opções

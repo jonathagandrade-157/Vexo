@@ -28,7 +28,8 @@ describe("formatos prontos de Aparência", () => {
     for (const segment of STORE_FORMAT_SEGMENTS) {
       const list = storeFormatsBySegment(segment);
       expect(list, segment).toHaveLength(5);
-      expect(new Set(list.map((f) => f.template)), segment).toEqual(new Set(STOREFRONT_TEMPLATES));
+      // Um modelo diferente em cada formato do segmento (os modelos novos da visual 4 entram no catálogo no item C).
+      expect(new Set(list.map((f) => f.template)).size, segment).toBe(5);
     }
     expect(storeFormatsBySegment(null)).toHaveLength(50);
   });

@@ -82,6 +82,37 @@ export const PRODUCT_PAGE_LAYOUTS: Record<StorefrontTemplate, ProductPageLayout>
     description: DESCRIPTION,
     descriptionText: DESCRIPTION_TEXT,
   },
+  // JON-222 visual 4 — mercado: foto menor e compra logo ao lado; a decisão é rápida.
+  mercado: {
+    gallery: "thumbs",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10",
+    galleryCell: "min-w-0 md:max-w-md",
+    column: COLUMN,
+    centered: false,
+    description: DESCRIPTION,
+    descriptionText: DESCRIPTION_TEXT,
+  },
+  // Tecnologia: descrição (onde ficam as informações técnicas do lojista) aberta na largura toda.
+  tecnologia: {
+    gallery: "thumbs",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-10",
+    galleryCell: "min-w-0",
+    column: COLUMN,
+    centered: false,
+    descriptionCell: "min-w-0 md:col-span-2",
+    description: "group rounded-xl border border-outline-variant/60 bg-surface-container-low",
+    descriptionText: DESCRIPTION_TEXT,
+  },
+  // Beleza: fotos deslizando, como na coleção da página inicial.
+  beleza: {
+    gallery: "carousel",
+    grid: "grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12",
+    galleryCell: "min-w-0",
+    column: COLUMN,
+    centered: false,
+    description: DESCRIPTION,
+    descriptionText: DESCRIPTION_TEXT,
+  },
 };
 
 export function productPageLayout(template: string | null | undefined): ProductPageLayout {

@@ -1,10 +1,13 @@
 import type { FunctionComponent } from "react";
 
+import { BelezaHome } from "@/components/storefront/templates/beleza/home";
 import { CommerceHome } from "@/components/storefront/templates/commerce/home";
 import { EditorialHome } from "@/components/storefront/templates/editorial/home";
 import { FashionHome } from "@/components/storefront/templates/fashion/home";
+import { MercadoHome } from "@/components/storefront/templates/mercado/home";
 import { MinimalHome } from "@/components/storefront/templates/minimal/home";
 import { PremiumHome } from "@/components/storefront/templates/premium/home";
+import { TecnologiaHome } from "@/components/storefront/templates/tecnologia/home";
 import { STOREFRONT_TEMPLATES, type StorefrontTemplate } from "@/features/settings/appearance-schema";
 import type { StorefrontHomeProps } from "./types";
 
@@ -20,6 +23,9 @@ const STOREFRONT_HOME_COMPONENTS: Record<StorefrontTemplate, FunctionComponent<S
   minimal: MinimalHome,
   editorial: EditorialHome,
   fashion: FashionHome,
+  mercado: MercadoHome,
+  tecnologia: TecnologiaHome,
+  beleza: BelezaHome,
 };
 
 /**

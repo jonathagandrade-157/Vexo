@@ -113,6 +113,40 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
       "w-full rounded-lg border border-white/15 bg-white/5 py-1.5 pl-10 pr-3 font-body text-body-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
     icon: "text-white",
   },
+  // JON-222 visual 4 — mercado: a busca é o caminho principal, então fica larga.
+  mercado: {
+    wrapper: "border-b border-neutral-200 bg-white",
+    bar: "flex-row items-center justify-between gap-4 py-3",
+    logo: "font-display text-lg font-bold tracking-tight text-neutral-900",
+    nav: "hidden items-center gap-5 lg:flex",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
+    searchWrap: "hidden flex-1 max-w-xl sm:block",
+    searchInput:
+      "w-full rounded-full border border-neutral-300 bg-white py-2 pl-10 pr-4 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
+    icon: "text-neutral-800",
+  },
+  tecnologia: {
+    wrapper: "border-b border-neutral-200 bg-white",
+    bar: "flex-row items-center justify-between gap-4 py-3",
+    logo: "font-display text-lg font-semibold tracking-tight text-neutral-900",
+    nav: "hidden items-center gap-6 md:flex",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
+    searchWrap: "hidden flex-1 max-w-md sm:block",
+    searchInput:
+      "w-full rounded-md border border-neutral-300 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
+    icon: "text-neutral-800",
+  },
+  beleza: {
+    wrapper: "border-b border-neutral-200/70 bg-white",
+    bar: "flex-row items-center justify-between gap-4 py-4",
+    logo: "font-display text-xl tracking-tight text-neutral-900",
+    nav: "hidden items-center gap-7 md:flex",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
+    searchWrap: "hidden max-w-xs flex-1 sm:block",
+    searchInput:
+      "w-full rounded-full border border-neutral-200 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/30",
+    icon: "text-neutral-800",
+  },
 };
 
 export function StorefrontHeader({

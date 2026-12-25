@@ -61,7 +61,7 @@ describe("storeAppearanceSchema", () => {
   });
 
   it("os 5 modelos da Sprint 1 são exatamente os esperados, nenhum a mais (lookbook/blog/coleções)", () => {
-    expect(STOREFRONT_TEMPLATES).toEqual(["commerce", "premium", "minimal", "editorial", "fashion"]);
+    expect(STOREFRONT_TEMPLATES).toEqual(["commerce", "premium", "minimal", "editorial", "fashion", "mercado", "tecnologia", "beleza"]);
   });
 });
 

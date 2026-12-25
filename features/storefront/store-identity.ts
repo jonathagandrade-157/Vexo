@@ -12,13 +12,16 @@ import type { StorefrontThemeMode } from "@/lib/color/store-theme";
  * (`StorefrontStore`), e o tema sai do modelo aqui, numa função só.
  */
 
-/** Fundo real de cada home (components/storefront/templates/*\/home.tsx): branco nos 4 primeiros, neutral-950 no fashion. */
+/** Fundo real de cada home (components/storefront/templates/*\/home.tsx): claro em todos, menos o fashion (neutral-950). */
 export const STOREFRONT_THEME_BY_TEMPLATE: Record<StorefrontTemplate, StorefrontThemeMode> = {
   commerce: "light",
   editorial: "light",
   minimal: "light",
   premium: "light",
   fashion: "dark",
+  mercado: "light",
+  tecnologia: "light",
+  beleza: "light",
 };
 
 export function storefrontTheme(template: StorefrontTemplate): StorefrontThemeMode {

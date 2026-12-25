@@ -267,7 +267,7 @@ test.describe("página do produto", () => {
     const original = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
     const gallery = page.getByTestId("product-gallery");
     try {
-      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion"] as const) {
+      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion", "mercado", "tecnologia", "beleza"] as const) {
         await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
 
         // Celular: carrossel com contador em todos.
@@ -359,13 +359,13 @@ test.describe("página do produto", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Escolher opções leva a #comprar sem o cabeçalho cobrir preço ou opções, nos 5 modelos", async ({ page }) => {
+  test("Escolher opções leva a #comprar sem o cabeçalho cobrir preço ou opções, nos 8 modelos", async ({ page }) => {
     const tid = await tenantId();
     const product = await seedBuyerProduct(5, true);
     await query("update public.products set description = $2 where id = $1", [product.productId, Array.from({ length: 400 }, (_, i) => `Linha ${i + 1}.`).join("\n")]);
     const original = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
     try {
-      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion"] as const) {
+      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion", "mercado", "tecnologia", "beleza"] as const) {
         await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
         await page.setViewportSize({ width: 360, height: 800 });
         await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
@@ -459,7 +459,7 @@ test.describe("página do produto", () => {
     test.info().annotations.push({ type: "pedidos de foto", description: report.join("; ") });
   });
 
-  test("celular 360x800: caminho numa linha e botão de comprar inteiro na primeira tela, nos 5 modelos", async ({ page }) => {
+  test("celular 360x800: caminho numa linha e botão de comprar inteiro na primeira tela, nos 8 modelos", async ({ page }) => {
     const tid = await tenantId();
     const s2 = unique();
     const category = (
@@ -472,7 +472,7 @@ test.describe("página do produto", () => {
     await addPhotos(tid, product.productId, 3);
     const original = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
     try {
-      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion"] as const) {
+      for (const template of ["commerce", "premium", "minimal", "editorial", "fashion", "mercado", "tecnologia", "beleza"] as const) {
         await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
         await page.setViewportSize({ width: 360, height: 800 });
         await page.goto(`/loja/${slug}/produto/${product.productSlug}`);
