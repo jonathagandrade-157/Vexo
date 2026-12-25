@@ -244,8 +244,13 @@ export function StorefrontHeader({
               aria-label="Buscar produtos"
               className={`inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full transition-opacity hover:opacity-70 [&::-webkit-details-marker]:hidden ${style.icon}`}
             >
-              <span aria-hidden className="material-symbols-outlined text-2xl group-open:hidden">search</span>
-              <span aria-hidden className="material-symbols-outlined hidden text-2xl group-open:inline">close</span>
+              {/* hidden fica no invólucro: a folha da fonte de ícones define display fora das camadas do Tailwind e venceria no próprio ícone. */}
+              <span aria-hidden className="flex group-open:hidden">
+                <span className="material-symbols-outlined text-2xl">search</span>
+              </span>
+              <span aria-hidden className="hidden group-open:flex">
+                <span className="material-symbols-outlined text-2xl">close</span>
+              </span>
             </summary>
             <div className={`absolute inset-x-0 top-full border-b shadow-sm ${style.wrapper}`}>
               <SearchForm action={homeHref} iconClassName={style.icon} inputClassName={style.panelInput} searchQuery={searchQuery} />

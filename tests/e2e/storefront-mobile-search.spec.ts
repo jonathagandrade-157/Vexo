@@ -25,7 +25,12 @@ async function openSearch(page: Page, template: string) {
   const box = (await toggle.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.width).toBeGreaterThanOrEqual(44);
+  // Um ícone por vez: lupa fechado, X aberto (antes os dois apareciam juntos).
+  await expect(toggle.getByText("search", { exact: true })).toBeVisible();
+  await expect(toggle.getByText("close", { exact: true })).toBeHidden();
   await toggle.click();
+  await expect(toggle.getByText("close", { exact: true })).toBeVisible();
+  await expect(toggle.getByText("search", { exact: true })).toBeHidden();
   return header.getByTestId("header-search-toggle").getByRole("searchbox", { name: "Buscar produtos" });
 }
 
