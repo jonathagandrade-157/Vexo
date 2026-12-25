@@ -304,6 +304,89 @@ aprovados; E2E completo 228 aprovados, 0 falhas.
 
 Capturas antes/depois: [docs/visual/jon-222-visual-2](visual/jon-222-visual-2/README.md).
 
+### Ordem visual 3 — página do produto, lista e formatos prontos (branch `claude/jon-222-visual-3`, fora da candidata)
+
+Base `4995e33` (ponta validada da visual 2); a candidata `3de91bd` e o
+PR #31 não mudaram. Sem migration, biblioteca nova, merge, deploy ou
+gasto. Um commit por item.
+
+- **1. Página do produto** (`6981f4f`): no celular, carrossel deslizável
+  nativo (funciona sem JavaScript) com contador e barra fixa (opção,
+  preço, botão) só quando o botão principal sai da tela por cima, com
+  recuo e `scroll-padding` do mesmo tamanho para não cobrir conteúdo nem
+  foco; no computador, coluna de compra sticky abaixo do cabeçalho. Opção
+  esgotada riscada e desativada (combinação que nunca existiu mantém o
+  aviso de antes); quantidade ao lado do botão. Descrição e entrega em
+  `<details>` nativos, só com conteúdo real (não há campo de troca).
+  Caminho Início > Categoria > Produto. Economia só com promoção real.
+  A loja não tem configuração de parcelas nem de desconto no Pix, então
+  nenhum dos dois aparece.
+- **Correção do item 1** (`63e8b96`, pedida na revisão): opção
+  desativada só quando esgotada em todas as variantes ativas; esgotada
+  só na combinação atual fica riscada e clicável (matriz 2x2: de
+  Preto+M chega-se a Azul+P e adiciona). Âncora `#comprar`: sem margem o
+  preço ficava em y=0 sob o cabeçalho (69–77 px) nos 5 modelos; agora
+  abaixo. Barra: mensagem do envio presa à seleção, recuo acompanha a
+  altura; e, achado no teste, a barra não aparecia quando o botão
+  começava abaixo da primeira tela e era pulado de uma vez (End, âncora).
+  Foto principal: uma com prioridade por largura e a versão oculta não é
+  pedida (medido em contexto novo a 390 e 1280 px).
+- **2. Relacionados** (`3c91f3f`): mesma categoria, uma consulta no mesmo
+  `Promise.all`, sem o atual e sem esgotados, até 4; a seção some sem
+  categoria ou sem disponíveis.
+- **3. Dados estruturados** (`a904f45`): `Product` com `Offer` (ou
+  `AggregateOffer` com variantes) e `BreadcrumbList`, só com nome,
+  descrição, fotos, preço cobrado, BRL e estoque reais, sem avaliação.
+  JSON com `<`, `>`, `&`, U+2028 e U+2029 escapados (E2E com nome contendo
+  `</script>`). `og:image` e cartão grande com a primeira foto real.
+- **4. Lista** (`7b6e1c1`): duas colunas no celular também no commerce
+  (substitui a uma coluna aceita na visual 1); total de produtos e
+  "Ordenar por" (recentes, menor e maior preço, nome) por `?ordem=` no
+  servidor, mantendo categoria e busca; sem JavaScript, botão "Ordenar".
+- **5. Produto por modelo** (`12ef509`): tabela única por modelo —
+  commerce com miniaturas embaixo; premium com foto grande e texto
+  centralizado; minimal com carrossel e contador também no computador;
+  editorial com foto larga em paisagem e descrição em destaque na largura
+  toda; fashion com fotos duas a duas (uma foto ocupa a largura).
+- **6. Formatos prontos** (`050cd4a`, `b6714bc`): 50 combinações dos 5
+  modelos com cores por segmento, catálogo no código, filtro por
+  segmento, prévia real sem salvar, "Desfazer" e "Aplicar formato" com
+  confirmação, pela mesma ação e permissão de Aparência. Loja que não
+  escolhe formato não muda. Contraste AA (4,5:1) da primária contra o
+  texto do botão e contra todos os fundos do tema do modelo: os 50
+  passaram sem ajuste. **Cor secundária:** hoje só aparece no hero do
+  commerce sem banner (tom leve no degradê); nos outros 4 modelos é salva
+  e não aparece. Nenhum efeito novo foi criado.
+
+**Para a fase 2 (precisam de migration, não feitos):** fundo da loja,
+fonte, arredondamento dos botões e ordem das seções por formato.
+
+Capturas antes/depois em `docs/visual/jon-222-visual-3/` (20).
+
+**No SHA final `db05139`:**
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros (1 aviso antigo) |
+| Build de produção | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2903 aprovados**, 17 pulados, 0 falhas |
+| Integração isolada (banco novo) | Postgres local | **935/935** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **242 aprovados, 0 falhas, 34 pulados** (21,5 min) |
+
+Os 34 pulados são 17 testes que só rodam no perfil desktop, porque
+definem as próprias larguras (página do produto 10, hero 3, lista 2,
+formatos 1, resumo do checkout 1), pulados nos outros 2 perfis. Na
+visual 2 eram 8 (4 testes). Unitários, integração, `tsc` e lint rodaram em
+`63e8b96`: de lá para `db05139` só mudou um arquivo de teste, com `tsc`
+e lint repetidos em `db05139`.
+
+Em `63e8b96` o E2E completo deu 239 aprovados e 3 falhas, o mesmo
+teste nos 3 perfis. O teste dos cards contava 8 em vez de 4 na busca: a
+seção de ofertas da página inicial não segue a busca e mostrava produtos
+em promoção que os testes novos deixam na mesma loja de teste. Corrigido
+o teste em `db05139`. O defeito de tela (a busca mostra ofertas que não
+têm a ver com ela) entra no primeiro commit da visual 4.
+
 ## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
 
 - Criada a partir de `claude/tiktokshop-channel`. Migration
