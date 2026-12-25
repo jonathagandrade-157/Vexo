@@ -48,6 +48,7 @@ export function StorefrontShell({
         logoUrl={store.logoUrl}
         searchQuery={searchQuery}
         showCategories={store.hasCategories}
+        showPromotions={store.hasPromotions}
         storeName={store.name}
         storeSlug={store.slug}
         variant={store.template}

@@ -118,9 +118,7 @@ export function CommerceHome({ tenant, categories, products, listing, promotions
               ))}
             </div>
           </section>
-        ) : (
-          <p className="text-center font-body text-body-sm text-neutral-500" id="promocoes">Nenhuma promoção no momento.</p>
-        )}
+        ) : null}
 
         <section className="mx-auto max-w-2xl text-center" id="sobre">
           <h2 className="mb-3 font-headline text-headline-sm text-neutral-900">Sobre a {tenant.name}</h2>

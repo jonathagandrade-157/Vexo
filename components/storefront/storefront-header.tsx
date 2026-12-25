@@ -24,7 +24,10 @@ const NAV_ITEMS: { label: string; anchor: string }[] = [
   { label: "Promoções", anchor: "#promocoes" },
   { label: "Sobre", anchor: "#sobre" },
 ];
-const NAV_ITEMS_WITHOUT_CATEGORIES = NAV_ITEMS.filter((item) => item.anchor !== "#categorias");
+/** Sem categoria ativa a Home não tem `#categorias`; sem promoção, não tem `#promocoes`: o link sai. */
+function navItemsFor(showCategories: boolean, showPromotions: boolean) {
+  return NAV_ITEMS.filter((item) => (showCategories || item.anchor !== "#categorias") && (showPromotions || item.anchor !== "#promocoes"));
+}
 
 /**
  * Sprint 1 — Fase B3. `logoUrl` normalmente é um PATH no bucket
@@ -186,6 +189,7 @@ export function StorefrontHeader({
   logoUrl,
   variant = "commerce",
   showCategories,
+  showPromotions,
 }: {
   storeName: string;
   storeSlug: string;
@@ -195,9 +199,10 @@ export function StorefrontHeader({
   variant?: StorefrontTemplate;
   /** Sem categoria ativa a Home não tem `#categorias`: o link sai do menu. */
   showCategories: boolean;
+  showPromotions: boolean;
 }) {
   const style = VARIANT_STYLES[variant] ?? VARIANT_STYLES.commerce;
-  const navItems = showCategories ? NAV_ITEMS : NAV_ITEMS_WITHOUT_CATEGORIES;
+  const navItems = navItemsFor(showCategories, showPromotions);
   const homeHref = `/loja/${storeSlug}`;
 
   return (

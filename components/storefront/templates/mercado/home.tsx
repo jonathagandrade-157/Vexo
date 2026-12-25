@@ -71,11 +71,7 @@ export function MercadoHome({ tenant, categories, products, listing, promotions,
                 ))}
               </ul>
             </section>
-          ) : (
-            <p className="font-body text-body-sm text-neutral-600" id="promocoes">
-              Nenhuma promoção no momento.
-            </p>
-          )}
+          ) : null}
 
           <section aria-labelledby="mercado-produtos" id="produtos">
             <h2 className="mb-3 font-headline text-headline-sm text-neutral-900" id="mercado-produtos">

@@ -9,7 +9,7 @@ import { getCart } from "@/features/cart/data";
 import { parsePage, singlePage } from "@/features/storefront/listing-page";
 import { parseSortOrder } from "@/features/storefront/listing-sort";
 import { getStorefrontBanners } from "@/features/storefront/banners";
-import { getStorefrontCategories, getStorefrontCollections, getStorefrontListing, getStorefrontSuggestedProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontCollections, hasStorefrontPromotions, getStorefrontListing, getStorefrontSuggestedProducts } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { isFilteredListing } from "@/features/storefront/results-view";
@@ -109,7 +109,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     const { products, ...listing } = await getStorefrontListing(tenant.id, { categoryId, searchQuery: q, sortOrder, page });
     const suggestions = products.length === 0 ? await getStorefrontSuggestedProducts(tenant.id) : [];
     return (
-      <StorefrontShell cartCount={cart.itemCount} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0)}>
+      <StorefrontShell cartCount={cart.itemCount} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id))}>
         <StorefrontResults
           activeCategorySlug={categoria}
           categories={categories}
@@ -136,7 +136,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     getCart(tenant.slug),
   ]);
   const collections = withCollections ? await getStorefrontCollections(tenant.id, categories) : undefined;
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, promotions.length > 0);
 
   // Sprint 1 — Fase B2 §3: a Home nunca sabe QUAL template está ativo por
   // um `if` espalhado pela página — o registry decide, esta página só

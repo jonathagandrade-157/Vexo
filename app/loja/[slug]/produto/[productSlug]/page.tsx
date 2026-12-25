@@ -11,7 +11,7 @@ import { getCart } from "@/features/cart/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
-import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts, hasStorefrontPromotions } from "@/features/storefront/catalog";
 import { productBreadcrumb } from "@/features/storefront/product-page";
 import { productPageLayout } from "@/features/storefront/product-page-layout";
 import { productStructuredData, serializeJsonLd } from "@/features/storefront/product-structured-data";
@@ -92,7 +92,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
     getStorefrontCategories(tenant.id),
   ]);
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
 
   if (!product) {
     return (

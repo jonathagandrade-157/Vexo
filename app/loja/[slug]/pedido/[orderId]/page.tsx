@@ -16,7 +16,7 @@ import { getStoreAddress } from "@/features/checkout/store-address";
 import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
-import { getStorefrontCategories } from "@/features/storefront/catalog";
+import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
@@ -144,7 +144,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
     getStorefrontCategories(tenant.id),
   ]);
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
 
   if (access === "expired") {
     return (

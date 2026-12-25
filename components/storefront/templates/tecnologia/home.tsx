@@ -76,11 +76,7 @@ export function TecnologiaHome({ tenant, categories, products, listing, promotio
               ))}
             </ul>
           </section>
-        ) : (
-          <p className="font-body text-body-sm text-neutral-600" id="promocoes">
-            Nenhuma promoção no momento.
-          </p>
-        )}
+        ) : null}
 
         <section aria-labelledby="tecnologia-produtos" id="produtos">
           <h2 className="mb-3 font-headline text-headline-sm text-neutral-900" id="tecnologia-produtos">

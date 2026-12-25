@@ -9,7 +9,7 @@ import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
-import { getStorefrontCategories } from "@/features/storefront/catalog";
+import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 
 /** Depende de `cookies()` (getCart) — sempre dinâmica, mesma razão das outras rotas do storefront a partir da Etapa 9. */
@@ -50,7 +50,7 @@ export default async function CartPage({ params }: PageProps) {
   const { tenant } = resolution;
   const [cart, categories] = await Promise.all([getCart(tenant.slug), getStorefrontCategories(tenant.id)]);
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
 
   return (
     <StorefrontShell cartCount={cart.itemCount} store={store}>

@@ -170,6 +170,19 @@ export const getStorefrontCollections = cache(
   },
 );
 
+/** Há ao menos um produto ativo em promoção? (link "Promoções" do cabeçalho nas páginas fora da inicial.) */
+export const hasStorefrontPromotions = cache(async (tenantId: string): Promise<boolean> => {
+  const { data, error } = await createSupabasePublicClient()
+    .from("products")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .eq("status", "active")
+    .not("promotional_price", "is", null)
+    .limit(1);
+  if (error) return true; // na dúvida, o link fica (a página inicial decide de novo com a própria lista)
+  return (data ?? []).length > 0;
+});
+
 /** Produtos em promoção para a seção de ofertas da página inicial: os mais recentes, numa consulta limitada. */
 export const STOREFRONT_PROMOTIONS_LIMIT = 24;
 export const getStorefrontPromotions = cache(async (tenantId: string): Promise<PublicProductSummary[]> => {

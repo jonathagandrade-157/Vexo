@@ -23,7 +23,7 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  */
 describe("getStorefrontHomeComponent", () => {
   it.each(["commerce", "premium", "minimal", "editorial", "fashion", "mercado", "tecnologia", "beleza"])(
-    "%s keeps the promotions navigation destination when there are no offers",
+    "%s sem promoção: nenhuma seção vazia de promoções",
     (template) => {
       const props: StorefrontHomeProps = {
         tenant: {
@@ -34,8 +34,8 @@ describe("getStorefrontHomeComponent", () => {
         categories: [], products: [], promotions: [], banners: [],
       };
       const html = renderToStaticMarkup(createElement(getStorefrontHomeComponent(template), props));
-      expect(html.match(/id="promocoes"/g)).toHaveLength(1);
-      expect(html).toContain("Nenhuma promoção no momento.");
+      expect(html).not.toContain('id="promocoes"');
+      expect(html).not.toContain("Nenhuma promoção");
     },
   );
 

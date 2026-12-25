@@ -50,6 +50,8 @@ export interface StorefrontStore {
    * para que nenhuma página esqueça de informar).
    */
   hasCategories: boolean;
+  /** Sem promoção ativa, o link "Promoções" sai do cabeçalho (JON-222 visual 4). */
+  hasPromotions: boolean;
 }
 
 export interface StorefrontTenantIdentity {
@@ -65,7 +67,7 @@ export interface StorefrontTenantIdentity {
   storefront_template: StorefrontTemplate;
 }
 
-export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasCategories: boolean): StorefrontStore {
+export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasCategories: boolean, hasPromotions: boolean): StorefrontStore {
   return {
     name: tenant.name,
     slug: tenant.slug,
@@ -80,6 +82,7 @@ export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasC
       contactEmail: tenant.contact_email,
     },
     hasCategories,
+    hasPromotions,
   };
 }
 
@@ -94,5 +97,6 @@ export function unconfiguredStorefrontStore(name: string, slug: string): Storefr
     template: "commerce",
     footer: { description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null },
     hasCategories: false,
+    hasPromotions: false,
   };
 }
