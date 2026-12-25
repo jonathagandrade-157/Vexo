@@ -54,7 +54,19 @@ interface HeaderVariantStyle {
   searchWrap: string;
   searchInput: string;
   icon: string;
+  /**
+   * JON-222 visual 4 — busca abaixo de 640 px (antes não havia). "row": campo
+   * inteiro numa linha sob o cabeçalho (Mercado e Tecnologia, em que buscar é o
+   * caminho principal). "toggle": botão de 44 px que abre o campo; Premium usa
+   * o botão em toda largura, porque não tem campo no cabeçalho.
+   */
+  mobileSearch: "row" | "toggle";
+  /** Classe do campo aberto pelo botão / da linha do celular (tema do modelo). */
+  panelInput: string;
 }
+
+const LIGHT_PANEL_INPUT =
+  "min-h-11 w-full rounded-lg border border-neutral-300 bg-white py-2 pl-10 pr-3 font-body text-body-md text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40";
 
 const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
   commerce: {
@@ -67,6 +79,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/30",
     icon: "text-neutral-700",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   premium: {
     wrapper: "border-b border-neutral-200 bg-white",
@@ -79,6 +93,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchWrap: "hidden",
     searchInput: "hidden",
     icon: "text-neutral-800",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   minimal: {
     wrapper: "border-b border-neutral-100 bg-white",
@@ -90,6 +106,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-48 border-0 border-b border-neutral-200 bg-transparent py-1.5 pl-9 pr-2 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
     icon: "text-neutral-500",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   editorial: {
     wrapper: "border-b border-neutral-200 bg-white",
@@ -101,6 +119,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-none border-0 border-b border-neutral-300 bg-transparent py-1.5 pl-9 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
     icon: "text-neutral-700",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   fashion: {
     wrapper: "border-b border-white/10 bg-neutral-950",
@@ -112,6 +132,9 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-lg border border-white/15 bg-white/5 py-1.5 pl-10 pr-3 font-body text-body-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
     icon: "text-white",
+    mobileSearch: "toggle",
+    panelInput:
+      "min-h-11 w-full rounded-lg border border-white/25 bg-white/10 py-2 pl-10 pr-3 font-body text-body-md text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/50",
   },
   // JON-222 visual 4 — mercado: a busca é o caminho principal, então fica larga.
   mercado: {
@@ -124,6 +147,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-full border border-neutral-300 bg-white py-2 pl-10 pr-4 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
     icon: "text-neutral-800",
+    mobileSearch: "row",
+    panelInput: LIGHT_PANEL_INPUT.replace("rounded-lg", "rounded-full"),
   },
   tecnologia: {
     wrapper: "border-b border-neutral-200 bg-white",
@@ -135,6 +160,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-md border border-neutral-300 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
     icon: "text-neutral-800",
+    mobileSearch: "row",
+    panelInput: LIGHT_PANEL_INPUT.replace("rounded-lg", "rounded-md"),
   },
   beleza: {
     wrapper: "border-b border-neutral-200/70 bg-white",
@@ -146,6 +173,8 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-full border border-neutral-200 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/30",
     icon: "text-neutral-800",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT.replace("rounded-lg", "rounded-full"),
   },
 };
 
@@ -199,9 +228,25 @@ export function StorefrontHeader({
             <span className={`material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] ${style.icon}`}>
               search
             </span>
-            <input className={style.searchInput} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+            <input aria-label="Buscar produtos" className={style.searchInput} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
           </div>
         </form>
+
+        {style.mobileSearch === "toggle" ? (
+          // <details> nativo: abre e fecha sem JavaScript. Premium mostra em toda largura (não tem campo no cabeçalho).
+          <details className={`group static flex-shrink-0 ${variant === "premium" ? "" : "sm:hidden"}`} data-testid="header-search-toggle">
+            <summary
+              aria-label="Buscar produtos"
+              className={`inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full transition-opacity hover:opacity-70 [&::-webkit-details-marker]:hidden ${style.icon}`}
+            >
+              <span aria-hidden className="material-symbols-outlined text-2xl group-open:hidden">search</span>
+              <span aria-hidden className="material-symbols-outlined hidden text-2xl group-open:inline">close</span>
+            </summary>
+            <div className={`absolute inset-x-0 top-full border-b shadow-sm ${style.wrapper}`}>
+              <SearchForm action={homeHref} iconClassName={style.icon} inputClassName={style.panelInput} searchQuery={searchQuery} />
+            </div>
+          </details>
+        ) : null}
 
         <StorefrontMobileNav
           homeHref={homeHref}
@@ -224,6 +269,48 @@ export function StorefrontHeader({
           ) : null}
         </Link>
       </div>
+      {style.mobileSearch === "row" ? (
+        <div className="sm:hidden" data-testid="header-search-row">
+          <SearchForm action={homeHref} iconClassName={style.icon} inputClassName={style.panelInput} searchQuery={searchQuery} padTop={false} />
+        </div>
+      ) : null}
     </header>
+  );
+}
+
+/** Busca do celular (e do Premium): GET para a página da loja, mantém o termo buscado; funciona sem JavaScript. */
+function SearchForm({
+  action,
+  searchQuery,
+  inputClassName,
+  iconClassName,
+  padTop = true,
+}: {
+  action: string;
+  searchQuery?: string;
+  inputClassName: string;
+  iconClassName: string;
+  padTop?: boolean;
+}) {
+  return (
+    <form
+      action={action}
+      className={`mx-auto flex max-w-container-max items-center gap-2 px-margin-mobile pb-3 md:px-margin-desktop ${padTop ? "pt-3" : ""}`}
+      method="get"
+      role="search"
+    >
+      <div className="relative flex-1">
+        <span aria-hidden className={`material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] ${iconClassName}`}>
+          search
+        </span>
+        <input aria-label="Buscar produtos" className={inputClassName} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+      </div>
+      <button
+        className="inline-flex min-h-11 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--store-primary)] px-4 font-label text-label-md text-[var(--store-on-primary)]"
+        type="submit"
+      >
+        Buscar
+      </button>
+    </form>
   );
 }
