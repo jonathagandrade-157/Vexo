@@ -42,7 +42,8 @@ function collectionsOf(categories: PublicCategory[], products: PublicProductSumm
 
 function SwipeRow({ products, storeSlug, label }: { products: PublicProductSummary[]; storeSlug: string; label: string }) {
   return (
-    <ul aria-label={label} className="-mx-margin-mobile flex snap-x snap-mandatory gap-4 overflow-x-auto px-margin-mobile pb-2 md:mx-0 md:px-0">
+    // scroll-px: o snap alinha o primeiro card com a margem, não com a borda da tela.
+    <ul aria-label={label} className="-mx-margin-mobile flex snap-x snap-mandatory scroll-px-margin-mobile gap-4 overflow-x-auto px-margin-mobile pb-2 md:mx-0 md:scroll-px-0 md:px-0">
       {products.map((product) => (
         <li className="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[30%]" key={product.id}>
           <StorefrontProductCard product={product} storeSlug={storeSlug} variant="beleza" />
@@ -67,7 +68,7 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
   return (
     <div className="bg-white text-neutral-900">
       <section
-        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:px-margin-desktop ${storefrontHeroBoxClass(hasBanners, "min-h-[440px]")}`}
+        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:px-margin-desktop ${hasBanners ? storefrontHeroBoxClass(true, "min-h-[440px]") : "py-6 md:py-14"}`}
         data-testid="storefront-hero"
       >
         {hasBanners ? (
@@ -78,13 +79,15 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
         ) : (
           <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-[var(--store-secondary)]/20 to-white" />
         )}
-        <div className="relative z-10 flex max-w-2xl flex-col items-center gap-3">
+        <div className="relative z-10 flex max-w-2xl flex-col items-center gap-2 md:gap-3">
           <h1 className={`font-display text-display-lg-mobile tracking-tight md:text-display-lg ${hasBanners ? "text-white" : "text-neutral-900"}`}>{tenant.name}</h1>
-          {tenant.description ? <p className={`font-body text-body-lg ${hasBanners ? "text-white/90" : "text-neutral-700"}`}>{tenant.description}</p> : null}
+          {tenant.description ? (
+            <p className={`line-clamp-2 font-body text-body-md md:line-clamp-none md:text-body-lg ${hasBanners ? "text-white/90" : "text-neutral-700"}`}>{tenant.description}</p>
+          ) : null}
         </div>
       </section>
 
-      <div className="mx-auto flex max-w-container-max flex-col gap-14 px-margin-mobile pb-20 pt-8 md:px-margin-desktop md:pt-12">
+      <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile pb-20 pt-4 md:gap-14 md:px-margin-desktop md:pt-12">
         {named.length > 1 ? (
           <nav aria-label="Coleções" id="categorias">
             <ul className="-mx-margin-mobile flex gap-2 overflow-x-auto px-margin-mobile md:mx-0 md:flex-wrap md:justify-center md:px-0">
@@ -102,7 +105,7 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
           </nav>
         ) : null}
 
-        <div className="flex flex-col gap-14" id="produtos">
+        <div className="flex flex-col gap-10 md:gap-14" id="produtos">
           {collections.length === 0 ? (
             <p className="text-center font-body text-body-md text-neutral-600">Em breve, novos produtos por aqui.</p>
           ) : (
@@ -112,13 +115,13 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
               return (
                 <section
                   aria-labelledby={`${id}-titulo`}
-                  className="grid scroll-mt-28 grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8"
+                  className="grid scroll-mt-28 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8"
                   data-testid="storefront-collection"
                   id={id}
                   key={id}
                 >
                   <div
-                    className={`relative flex min-h-40 flex-col justify-end overflow-hidden rounded-2xl p-5 md:min-h-80 ${cover ? "" : "bg-[var(--store-secondary)]/15"}`}
+                    className={`relative flex min-h-28 flex-col justify-end overflow-hidden rounded-2xl p-3 md:min-h-80 md:p-5 ${cover ? "" : "bg-[var(--store-secondary)]/15"}`}
                     data-testid="storefront-collection-cover"
                   >
                     {cover ? (
@@ -127,7 +130,8 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
                         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
                       </>
                     ) : null}
-                    <div className="relative">
+                    {/* Sobre foto, o texto fica numa placa escura própria: AA mesmo com foto branca (o degradê sozinho some em fotos claras). */}
+                    <div className={`relative ${cover ? "self-start rounded-xl bg-black/65 px-3 py-2" : ""}`} data-testid="storefront-collection-label">
                       <h2 className={`font-display text-headline-sm md:text-headline-md ${cover ? "text-white" : "text-neutral-900"}`} id={`${id}-titulo`}>
                         {title}
                       </h2>

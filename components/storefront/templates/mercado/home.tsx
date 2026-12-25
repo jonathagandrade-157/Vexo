@@ -63,7 +63,7 @@ export function MercadoHome({ tenant, categories, products, listing, promotions,
               <h2 className="mb-3 font-headline text-headline-sm text-neutral-900" id="mercado-ofertas">
                 Ofertas
               </h2>
-              <ul className="-mx-margin-mobile flex snap-x gap-3 overflow-x-auto px-margin-mobile pb-2 md:mx-0 md:px-0">
+              <ul className="-mx-margin-mobile flex snap-x scroll-px-margin-mobile gap-3 overflow-x-auto px-margin-mobile pb-2 md:mx-0 md:scroll-px-0 md:px-0">
                 {promotions.map((product) => (
                   <li className="w-40 shrink-0 snap-start sm:w-44" key={product.id}>
                     <StorefrontProductCard product={product} storeSlug={tenant.slug} variant="mercado" />

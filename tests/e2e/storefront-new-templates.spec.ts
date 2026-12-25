@@ -14,10 +14,12 @@ import { query, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./
 
 const SYNTHETIC_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const WIDTHS = [360, 390, 1280] as const;
+/** Pior caso para texto sobre a capa: foto branca. */
+const WHITE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC", "base64");
 
-async function addPhoto(tid: string, productId: string) {
+async function addPhoto(tid: string, productId: string, png = SYNTHETIC_PNG) {
   const path = `${tid}/products/${productId}/e2e-novo-modelo.png`;
-  const upload = await localAuthAdmin().storage.from("product-media").upload(path, SYNTHETIC_PNG, { contentType: "image/png", upsert: true });
+  const upload = await localAuthAdmin().storage.from("product-media").upload(path, png, { contentType: "image/png", upsert: true });
   expect(upload.error).toBeNull();
   await query("update public.products set main_image = $2 where id = $1", [productId, path]);
 }
@@ -92,7 +94,7 @@ test.describe("modelos novos da vitrine", () => {
     await query("update public.products set name = $2, category_id = $3, price = 120, promotional_price = null where id = $1", [withPhoto.productId, names.withPhoto, cat.id]);
     await query("update public.products set name = $2, category_id = $3, price = 120, promotional_price = 90 where id = $1", [offer.productId, names.offer, cat.id]);
     await query("update public.products set name = $2, category_id = $3 where id = $1", [soldOut.productId, names.soldOut, cat.id]);
-    await addPhoto(tid, withPhoto.productId);
+    await addPhoto(tid, withPhoto.productId, WHITE_PNG);
     const before = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0] as { storefront_template: string };
     const ids = [withPhoto.productId, offer.productId, soldOut.productId];
 
@@ -126,6 +128,13 @@ test.describe("modelos novos da vitrine", () => {
             if (width === 1280) expect(nav.x + nav.width, label).toBeLessThanOrEqual(list.x);
             else expect(nav.y + nav.height, label).toBeLessThanOrEqual(list.y);
             await expect(page.getByTestId("storefront-card").filter({ hasText: names.offer }).first().getByText("Oferta")).toBeVisible();
+            if (width < 1280) {
+              // Fileira de ofertas: o primeiro card começa na margem (antes encostava na borda).
+              const offers = page.locator("#promocoes ul").first();
+              await offers.evaluate((n) => n.scrollTo({ left: 0 }));
+              const heading = (await page.locator("#mercado-ofertas").boundingBox())!;
+              expect(Math.round((await offers.locator("li").first().boundingBox())!.x), `${label}: ofertas na margem`).toBe(Math.round(heading.x));
+            }
           }
 
           if (template === "tecnologia") {
@@ -147,6 +156,26 @@ test.describe("modelos novos da vitrine", () => {
 
           if (template === "beleza") {
             const collection = page.locator(`#colecao-${cat.slug}`);
+            // Capa com foto branca: título e total numa placa escura, AA (contraste medido sobre branco, o pior caso).
+            const plate = collection.getByTestId("storefront-collection-label");
+            await expect(collection.getByTestId("storefront-collection-cover").locator("img")).toHaveCount(1);
+            for (const text of [plate.getByRole("heading", { level: 2 }), plate.locator("p").first()]) {
+              expect(await contrastOf(text), `${label}: texto da capa`).toBeGreaterThanOrEqual(4.5);
+            }
+            if (width < 1280) {
+              // O primeiro card da fileira começa na margem, não na borda da tela.
+              const firstCard = collection.getByRole("list").locator("li").first();
+              await collection.getByRole("list").evaluate((n) => n.scrollTo({ left: 0 }));
+              const coverBox = (await collection.getByTestId("storefront-collection-cover").boundingBox())!;
+              expect(Math.round((await firstCard.boundingBox())!.x), `${label}: alinhado com a capa`).toBe(Math.round(coverBox.x));
+            }
+            if (width === 360 && (await page.getByTestId("storefront-hero").locator("img").count()) === 0) {
+              // Sem banner, a 360x800 a primeira tela mostra a foto e o preço do primeiro produto.
+              await page.evaluate(() => window.scrollTo(0, 0));
+              const first = page.getByTestId("storefront-collection").first().getByTestId("storefront-card").first();
+              const price = (await first.getByTestId("storefront-card-price").boundingBox())!;
+              expect(price.y + price.height, `${label}: preço do primeiro produto na primeira tela`).toBeLessThanOrEqual(800);
+            }
             await expect(collection.getByRole("heading", { level: 2, name: cat.name })).toBeVisible();
             await expect(collection.getByTestId("storefront-collection-cover").locator("img")).toHaveCount(1);
             await expect(collection.getByTestId("storefront-card")).toHaveCount(3);
