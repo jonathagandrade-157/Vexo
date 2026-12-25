@@ -91,4 +91,63 @@ test.describe("formatos prontos de Aparência", () => {
       ]);
     }
   });
+
+  test("modelos: miniatura de cada estrutura nas cores do editor, filtro por segmento, prévia com os produtos e confirmação antes de trocar", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    const tid = await tenantId();
+    const original = await saved(tid);
+    const target = original.storefront_template === "beleza" ? "mercado" : "beleza";
+    try {
+      await login(page);
+      await page.goto("/painel/aparencia");
+      const selector = page.getByTestId("template-selector");
+      const cards = selector.locator("button[data-template]");
+      await expect(cards).toHaveCount(8);
+      await expect(selector.getByTestId("template-thumbnail")).toHaveCount(8);
+      // Miniaturas diferentes entre si (antes, o mesmo retângulo cinza em todas).
+      const shapes = await selector.getByTestId("template-thumbnail").evaluateAll((nodes) => nodes.map((n) => n.innerHTML.replace(/style="[^"]*"/g, "")));
+      expect(new Set(shapes).size).toBeGreaterThanOrEqual(7);
+      // A cor primária do editor aparece na miniatura.
+      await page.getByLabel("Cor primária", { exact: true }).fill("#336699");
+      expect(await selector.getByTestId("template-thumbnail").first().evaluate((n) => n.innerHTML.includes("rgb(51, 102, 153)"))).toBe(true);
+      await page.getByLabel("Cor primária", { exact: true }).fill(original.primary_color ?? "#000000");
+
+      // Filtro por segmento: em Eletrônicos ficam os 5 modelos de antes e o Tecnologia.
+      await selector.getByRole("button", { name: "Eletrônicos", exact: true }).click();
+      await expect(selector.getByRole("button", { name: "Eletrônicos", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await expect(cards).toHaveCount(6);
+      await expect(selector.locator('button[data-template="tecnologia"]')).toHaveCount(1);
+      await expect(selector.locator('button[data-template="mercado"], button[data-template="beleza"]')).toHaveCount(0);
+      await selector.getByRole("button", { name: "Todos", exact: true }).click();
+      await expect(cards).toHaveCount(8);
+
+      // Clicar só muda a prévia (com os produtos da loja); nada grava antes de confirmar.
+      const confirm = page.getByTestId("template-confirm");
+      await selector.locator(`button[data-template="${target}"]`).click();
+      await expect(selector.locator(`button[data-template="${target}"]`)).toHaveAttribute("aria-pressed", "true");
+      await expect(confirm).toBeVisible();
+      await expect.poll(() => previewTheme(page).then((t) => t.template)).toBe(target);
+      await expect(page.frameLocator('iframe[title="Pré-visualização da loja"]').getByTestId("storefront-card").first()).toBeVisible();
+      expect((await saved(tid)).storefront_template).toBe(original.storefront_template);
+
+      await confirm.getByRole("button", { name: "Desfazer" }).click();
+      await expect(confirm).toHaveCount(0);
+      await expect.poll(() => previewTheme(page).then((t) => t.template)).toBe(original.storefront_template);
+
+      await selector.locator(`button[data-template="${target}"]`).click();
+      await confirm.getByRole("button", { name: "Aplicar modelo" }).click();
+      await expect(page.getByRole("status")).toContainText("aplicado");
+      await expect(confirm).toHaveCount(0);
+      expect((await saved(tid)).storefront_template).toBe(target);
+      expect(errors).toEqual([]);
+    } finally {
+      await query("update public.tenants set storefront_template = $2, primary_color = $3, secondary_color = $4 where id = $1", [
+        tid,
+        original.storefront_template,
+        original.primary_color,
+        original.secondary_color,
+      ]);
+    }
+  });
 });

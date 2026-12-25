@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { ColorInput } from "@/components/painel/color-input";
 import { updateStoreAppearanceAction } from "@/features/settings/appearance-actions";
-import { initialStoreAppearanceState, type StorefrontTemplate } from "@/features/settings/appearance-schema";
+import { initialStoreAppearanceState, type StorefrontTemplate, STOREFRONT_TEMPLATE_LABELS } from "@/features/settings/appearance-schema";
 import type { StaffBanner } from "@/features/settings/banner-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
 import type { StoreFormat } from "@/features/settings/store-formats";
@@ -84,6 +84,8 @@ export function AppearanceEditor({
   const [primaryColor, setPrimaryColor] = useState(initialPrimaryColor ?? DEFAULT_STORE_PRIMARY_COLOR);
   const [secondaryColor, setSecondaryColor] = useState(initialSecondaryColor ?? DEFAULT_STORE_SECONDARY_COLOR);
   const [template, setTemplate] = useState<StorefrontTemplate>(initialTemplate);
+  // Modelo publicado: trocar o card só muda a prévia até "Aplicar modelo" (ou "Salvar alterações").
+  const [savedTemplate, setSavedTemplate] = useState<StorefrontTemplate>(initialTemplate);
   const [suggestedPalette, setSuggestedPalette] = useState<string[]>([]);
   // JON-222 visual 3 — formato na prévia e o que estava antes dele (para "Desfazer").
   const [pendingFormat, setPendingFormat] = useState<{ format: StoreFormat; previous: { primaryColor: string; secondaryColor: string; template: StorefrontTemplate } } | null>(null);
@@ -112,6 +114,7 @@ export function AppearanceEditor({
 
     setSaveState({ status: "success", message: successMessage });
     setPendingFormat(null);
+    setSavedTemplate(template);
     return true;
   }
 
@@ -233,13 +236,39 @@ export function AppearanceEditor({
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
             Escolha o estilo que melhor representa sua marca.
           </p>
-          <TemplateSelector disabled={!canEdit} onChange={setTemplate} value={template} />
+          {template !== savedTemplate && !pendingFormat ? (
+            <div aria-label="Confirmar modelo" className="mb-4 flex flex-col gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4" data-testid="template-confirm" role="region">
+              <p className="font-body text-body-sm text-on-surface">
+                Na prévia: <strong>{STOREFRONT_TEMPLATE_LABELS[template]}</strong>, com os produtos da sua loja. A loja publicada continua no{" "}
+                <strong>{STOREFRONT_TEMPLATE_LABELS[savedTemplate]}</strong> até você aplicar. Logo, cores, banners e produtos não mudam.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  className="inline-flex min-h-11 items-center rounded-lg bg-primary-container px-5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={!canEdit || saveState.status === "saving"}
+                  onClick={() => void handleSave(`Modelo ${STOREFRONT_TEMPLATE_LABELS[template]} aplicado.`)}
+                  type="button"
+                >
+                  {saveState.status === "saving" ? "Aplicando…" : "Aplicar modelo"}
+                </button>
+                <button
+                  className="inline-flex min-h-11 items-center rounded-lg border border-surface-container-highest px-5 font-label text-label-md text-on-surface"
+                  disabled={saveState.status === "saving"}
+                  onClick={() => setTemplate(savedTemplate)}
+                  type="button"
+                >
+                  Desfazer
+                </button>
+              </div>
+            </div>
+          ) : null}
+          <TemplateSelector disabled={!canEdit} onChange={setTemplate} primaryColor={primaryColor} secondaryColor={secondaryColor} value={template} />
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
           <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Formatos prontos</h2>
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
-            Combinações dos 5 modelos acima com cores pensadas para cada segmento. Veja na prévia e só aplique se gostar: nada muda na loja antes de você confirmar.
+            Combinações dos modelos acima com cores pensadas para cada segmento. Veja na prévia e só aplique se gostar: nada muda na loja antes de você confirmar.
           </p>
           <FormatCatalog
             canEdit={canEdit}
