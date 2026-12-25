@@ -157,6 +157,8 @@ test.describe("resultados de busca e categoria", () => {
     for (const [term, name] of [
       [`ceramica azul ${s}`, `Cerâmica Azul ${s}`],
       [`CERÂMICA AZUL ${s}`, `Cerâmica Azul ${s}`],
+      // Acento digitado separado (e + ◌̂, NFD), como em texto colado do macOS.
+      [`cera\u0302mica azul ${s}`, `Cerâmica Azul ${s}`],
       [`tenis de corrida ${s}`, `Tênis de Corrida ${s}`],
     ] as const) {
       await page.goto(`/loja/${slug}?q=${encodeURIComponent(term)}`);

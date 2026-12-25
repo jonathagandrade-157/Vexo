@@ -12,7 +12,9 @@ import { likePattern, searchNormalize } from "@/features/storefront/listing-page
 import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
 
-const NAMES = ["Cerâmica Azul", "Vaso de cerâmica", "Tênis de Corrida", "Prato Raso", "AÇÃO Ñandú Ÿ Øresund"];
+// "Jarra de Cerâmica" com o acento digitado separado (e + ◌̂, forma NFD): o banco junta antes de tirar o acento.
+const DECOMPOSED = "Jarra de Cera\u0302mica";
+const NAMES = ["Cerâmica Azul", "Vaso de cerâmica", "Tênis de Corrida", "Prato Raso", "AÇÃO Ñandú Ÿ Øresund", DECOMPOSED];
 
 describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("busca da vitrine sem acento", () => {
   let fx: Fixtures;
@@ -50,10 +52,27 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("busca da vitrine sem acento
     );
     expect(rows).toHaveLength(NAMES.length);
     for (const row of rows) expect(row.search_name, row.name).toBe(searchNormalize(row.name));
+    expect(rows.find((row) => row.name === DECOMPOSED)?.search_name).toBe("jarra de ceramica");
+  });
+
+  it("termo com acento separado (NFD) acha o mesmo que o termo composto", async () => {
+    const decomposedTerm = "cera\u0302mica";
+    expect(decomposedTerm).not.toBe("cerâmica");
+    expect(await search(decomposedTerm)).toEqual(["Cerâmica Azul", DECOMPOSED, "Vaso de cerâmica"]);
+  });
+
+  it("usuário do painel (gerente) cria e edita produto: a coluna gerada roda com o papel dele", async () => {
+    const actor = { role: "authenticated" as const, userId: fx.userAManager };
+    const { rows } = await asActor(actor, async (c) => {
+      await c.query("insert into public.products(tenant_id, name, slug, price, status) values ($1, 'Xícara Ágata', 'busca-acento-painel', 12, 'active')", [fx.tenantA]);
+      await c.query("update public.products set name = 'Xícara Ágata Grande' where tenant_id = $1 and slug = 'busca-acento-painel'", [fx.tenantA]);
+      return c.query<{ search_name: string }>("select search_name from public.products where tenant_id = $1 and slug = 'busca-acento-painel'", [fx.tenantA]);
+    });
+    expect(rows).toEqual([{ search_name: "xicara agata grande" }]);
   });
 
   it("'ceramica', 'CERÂMICA' e 'Cerâmica' acham os dois produtos de cerâmica", async () => {
-    for (const term of ["ceramica", "CERÂMICA", "Cerâmica", "CERAMICA"]) expect(await search(term), term).toEqual(["Cerâmica Azul", "Vaso de cerâmica"]);
+    for (const term of ["ceramica", "CERÂMICA", "Cerâmica", "CERAMICA"]) expect(await search(term), term).toEqual(["Cerâmica Azul", DECOMPOSED, "Vaso de cerâmica"]);
   });
 
   it("'tenis' acha 'Tênis'; termo sem relação não acha nada", async () => {

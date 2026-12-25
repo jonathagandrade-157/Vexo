@@ -71,6 +71,8 @@ describe("busca sem acento nem caixa", () => {
   it("normaliza como a coluna search_name do banco", () => {
     expect(searchNormalize("CERÂMICA")).toBe("ceramica");
     expect(searchNormalize("Tênis")).toBe("tenis");
+    // Acento digitado separado (NFD), comum em texto colado do macOS.
+    expect(searchNormalize("Cera\u0302mica")).toBe("ceramica");
     expect(searchNormalize("Ação Ñandú Ÿ ø")).toBe("acao nandu y o");
     expect(searchNormalize("ceramica")).toBe("ceramica");
     expect(searchNormalize("50% off_")).toBe("50% off_");

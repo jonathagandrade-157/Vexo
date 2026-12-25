@@ -45,7 +45,8 @@ const PLAIN_OF = new Map([...ACCENTED].map((letter, index) => [letter, PLAIN[ind
 
 /** Minúsculas e sem acento, igual à coluna products.search_name: "CERÂMICA" → "ceramica". */
 export function searchNormalize(term: string): string {
-  return [...term].map((letter) => PLAIN_OF.get(letter) ?? letter).join("").toLowerCase();
+  // NFC primeiro: "a" + acento combinado (texto colado do macOS, alguns teclados) vira "â" e cai na tabela.
+  return [...term.normalize("NFC")].map((letter) => PLAIN_OF.get(letter) ?? letter).join("").toLowerCase();
 }
 
 export function likePattern(term: string): string {

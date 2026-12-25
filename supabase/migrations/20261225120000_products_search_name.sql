@@ -6,9 +6,15 @@
 -- (searchNormalize em features/storefront/listing-page.ts usa as mesmas
 -- duas listas de letras abaixo).
 --
--- Sem extensão: unaccent() não é IMMUTABLE e não pode gerar coluna; translate
--- e lower são. translate troca primeiro as letras acentuadas (maiúsculas e
--- minúsculas) e lower cuida do resto, sem depender da localidade do banco.
+-- Sem extensão: unaccent() não é IMMUTABLE e não pode gerar coluna; normalize,
+-- translate e lower são. normalize(NFC) junta letra e acento digitados
+-- separados (a + ◌̂ vira â, comum em texto colado do macOS); translate troca as
+-- letras acentuadas (maiúsculas e minúsculas) e lower cuida do resto, sem
+-- depender da localidade do banco.
+--
+-- Permissão: a coluna gerada roda com o papel de quem grava o produto. A
+-- função fica com o EXECUTE padrão do Supabase (anon e authenticated), e o
+-- teste de integração grava e edita produto como usuário do painel.
 --
 -- Aditiva: função nova e coluna nova calculada pelo próprio banco (ninguém
 -- escreve nela); nenhum valor existente muda. A coluna STORED reescreve a
@@ -22,11 +28,11 @@ create function public.search_normalize(value text)
   parallel safe
   set search_path = ''
 as $$
-  select pg_catalog.lower(pg_catalog.translate(value, 'áàâãäåāéèêëēíìîïīóòôõöøōúùûüūçñýÿÁÀÂÃÄÅĀÉÈÊËĒÍÌÎÏĪÓÒÔÕÖØŌÚÙÛÜŪÇÑÝŸ', 'aaaaaaaeeeeeiiiiiooooooouuuuucnyyaaaaaaaeeeeeiiiiiooooooouuuuucnyy'))
+  select pg_catalog.lower(pg_catalog.translate(pg_catalog.normalize(value, 'NFC'), 'áàâãäåāéèêëēíìîïīóòôõöøōúùûüūçñýÿÁÀÂÃÄÅĀÉÈÊËĒÍÌÎÏĪÓÒÔÕÖØŌÚÙÛÜŪÇÑÝŸ', 'aaaaaaaeeeeeiiiiiooooooouuuuucnyyaaaaaaaeeeeeiiiiiooooooouuuuucnyy'))
 $$;
 
 comment on function public.search_normalize(text) is
-  'Minúsculas e sem acento (lista fixa de letras latinas), para a busca da vitrine. Mesma regra de searchNormalize no código.';
+  'NFC, minúsculas e sem acento (lista fixa de letras latinas), para a busca da vitrine. Mesma regra de searchNormalize no código.';
 
 alter table public.products
   add column search_name text
