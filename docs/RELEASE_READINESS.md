@@ -58,6 +58,29 @@ muda: o pedido cancelado pelo painel agora tem o título cancelado já no
 cancelamento (antes ficava aberto), e a aprovação depois o reabre e
 liquida.
 
+**Navegador (3 perfis)**, com as specs de financeiro, pedidos e checkout:
+`merchant-finance`, `merchant-orders`, `storefront-smoke`,
+`buyer-resilience`, `isolated-commerce` e `action-feedback`.
+
+- **87 aprovados.** Na primeira rodada, 84 passaram.
+- Os 3 que falharam foram o mesmo caso de cadastro, nos 3 perfis: o
+  Supabase local ainda usava o modelo de e-mail do visual 4. Depois de
+  recriado com a configuração desta branch, `isolated-commerce` passou
+  inteiro (30).
+
+**Aviso "Cancelado com pagamento" do painel.** O texto lê o título real
+(`paid_cents`), então conta a mesma história do financeiro:
+
+| Caso | Título | Aviso |
+| --- | --- | --- |
+| Pago e depois cancelado | liquidado | "registrado como recebido" |
+| Cancelado sem pagar, aprovado depois | fecha no cancelamento, reabre e liquida na aprovação | "registrado como recebido" |
+| Recusado, cancelado e aprovado depois | cancelado, sem liquidação | "não está registrado como recebido" |
+| Pedido pago antes desta correção, sem título | nenhum | não fala do financeiro |
+
+Antes desta correção, os pedidos do checkout não tinham título, e o aviso
+não falava do financeiro.
+
 **Outros triggers de INSERT em `orders`:**
 
 | Trigger | Lê total? | Resultado |

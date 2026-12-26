@@ -12,11 +12,12 @@
  * - `update_order_status` devolve ao estoque, no cancelamento, as unidades
  *   que o pedido tinha reservado (nos dois caminhos);
  * - o financeiro segue o título do pedido, não a ordem dos fatos:
- *   `finance_from_site_order` liquida o título aberto quando o pagamento é
- *   aprovado (antes ou depois do cancelamento) e só estorna em REFUNDED; o
- *   título fica sem liquidação apenas se já tinha sido cancelado por
- *   pagamento recusado/cancelado. Por isso a frase do financeiro vem do
- *   título real (`SiteOrderFinanceState`), não do momento.
+ *   cancelar sem pagamento fecha o título (`cancelled_by_order`); a
+ *   aprovação depois reabre e liquida esse título, e liquida o título aberto
+ *   de quem pagou antes de cancelar. Só estorna em REFUNDED. O título fica
+ *   sem liquidação apenas se já tinha sido cancelado por pagamento
+ *   recusado/cancelado. Por isso a frase do financeiro vem do título real
+ *   (`SiteOrderFinanceState`), não do momento.
  *
  * Regra única (lista, filtro e card do painel usam a mesma):
  * `orders.status = 'CANCELLED'` e `orders.payment_status = 'APPROVED'`.

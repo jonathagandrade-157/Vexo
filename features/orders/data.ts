@@ -103,8 +103,10 @@ export async function countPaidAfterCancelOrders(tenantId: string): Promise<numb
 }
 
 /**
- * Título a receber do pedido do site no financeiro (parcela 1, criado na
- * inserção do pedido). Lido com a sessão do lojista: sem `finance.view` a
+ * Título a receber do pedido do site no financeiro (parcela 1, criado no
+ * commit da transação que criou o pedido, com o total final). Pedido pago
+ * antes da correção de 26/12 pode não ter título: o aviso não fala do
+ * financeiro. Lido com a sessão do lojista: sem `finance.view` a
  * RLS não devolve a linha e o resultado é `null` (o aviso não fala do
  * financeiro).
  */
