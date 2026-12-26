@@ -14,6 +14,8 @@ import { verifyMelhorEnvioShippingFresh } from "@/features/shipping/melhor-envio
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { sendOrderConfirmationEmail } from "@/lib/email/send-order-confirmation";
 import { checkCheckoutRateLimit } from "./rate-limit";
+import { checkCouponRateLimit } from "@/features/coupons/check";
+import { couponCodeFromForm } from "@/features/coupons/coupon-rules";
 import { createOwnedOrder, type CheckoutShippingSelection } from "./create-owned-order";
 import { orderConfirmationPath } from "./order-access";
 import { friendlyCheckoutError, isAddressComplete } from "./schema";
@@ -196,6 +198,13 @@ export async function createOrderForWhatsappAction(
       ? { kind: "method", methodId: shippingMethodId, expectedPrice: shippingPrice }
       : { kind: "none" };
 
+  // Mesmo limite de tentativas de cupom do checkout online (ver actions.ts).
+  const couponCode = couponCodeFromForm(formData);
+  if (couponCode) {
+    const couponLimit = await checkCouponRateLimit(resolution.tenant.id, cartOwnership.id);
+    if (couponLimit.limited) return { status: "error", message: couponLimit.message };
+  }
+
   const checkout = await createOwnedOrder({
     tenantId: resolution.tenant.id,
     cartId: cartOwnership.id,
@@ -209,6 +218,7 @@ export async function createOrderForWhatsappAction(
     requestedPaymentMethod: paymentPreference,
     cashChangeFor,
     shipping,
+    couponCode,
   });
 
   if (!checkout.ok) {

@@ -460,9 +460,116 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Cupom de desconto", { timeo
       await checkout(await createCart(product), `rel2-${runId}@example.com`, code("relatorio"));
       await withSuperuser((c) => c.query("update public.orders set status = 'PAID', payment_status = 'APPROVED' where id = $1", [paid.orderId]));
       const { rows } = await asActor({ role: "authenticated", userId: fx.userAManager }, (c) =>
-        c.query("select reserved_uses, paid_orders, paid_total::text, paid_discount::text from public.coupon_report($1) where coupon_id = $2", [fx.tenantA, couponId]),
+        c.query(
+          "select reserved_uses, paid_orders, paid_total::text, paid_discount::text, awaiting_orders, awaiting_total::text from public.coupon_report($1) where coupon_id = $2",
+          [fx.tenantA, couponId],
+        ),
       );
-      expect(rows[0]).toEqual({ reserved_uses: 2, paid_orders: 1, paid_total: "50.00", paid_discount: "10.00" });
+      expect(rows[0]).toEqual({
+        reserved_uses: 2,
+        paid_orders: 1,
+        paid_total: "50.00",
+        paid_discount: "10.00",
+        awaiting_orders: 1,
+        awaiting_total: "50.00",
+      });
+    });
+
+    it("usos presos em pedidos não pagos: a loja vê aguardando pagamento e amplia o limite; nunca abaixo dos usos", async () => {
+      const couponCode = code("preso");
+      const couponId = await createCoupon({ code: couponCode, kind: "fixed", amountOff: 5, usageLimit: 1, endsLocal: "2027-01-31T23:59" });
+      const product = await createProduct(40, 10);
+      await checkout(await createCart(product), `preso1-${runId}@example.com`, couponCode); // nunca pago
+      expect((await check(couponCode, 40)).status).toBe("sold_out");
+
+      const update = (userId: string, usageLimit: number | null, perCustomer: number | null, endsLocal: string | null) =>
+        asActor(
+          { role: "authenticated", userId },
+          (c) => c.query("select public.coupon_update_limits($1, $2, $3, $4, $5)", [fx.tenantA, couponId, usageLimit, perCustomer, endsLocal]),
+          { commit: true },
+        );
+      expect((await expectPgError(update(fx.userAManager, 0, null, null))).message).toMatch(/coupon_limit_below_uses/);
+      expect((await expectPgError(update(fx.userBOwner, 5, null, null))).message).toMatch(/insufficient permission/);
+      await update(fx.userAManager, 2, 1, "2027-02-28T23:59");
+      expect((await check(couponCode, 40)).status).toBe("ok");
+
+      const { rows } = await withSuperuser((c) =>
+        c.query("select code, kind, amount_off::text, usage_limit, per_customer_limit, ends_at = '2027-03-01 02:59:00+00'::timestamptz as ends_ok from public.coupons where id = $1", [couponId]),
+      );
+      expect(rows[0]).toEqual({ code: couponCode, kind: "fixed", amount_off: "5.00", usage_limit: 2, per_customer_limit: 1, ends_ok: true });
+
+      // Sem limite total (null) também vale.
+      await update(fx.userAManager, null, null, null);
+      expect((await withSuperuser((c) => c.query("select usage_limit, ends_at from public.coupons where id = $1", [couponId]))).rows[0]).toEqual({
+        usage_limit: null,
+        ends_at: null,
+      });
+    });
+
+    it("auditoria: criar, alterar, pausar e reativar ficam registrados", async () => {
+      const couponId = await createCoupon({ code: code("audit"), kind: "percent", percentOff: 5 });
+      const as = (sql: string, params: unknown[]) => asActor({ role: "authenticated", userId: fx.userAManager }, (c) => c.query(sql, params), { commit: true });
+      await as("select public.coupon_update_limits($1, $2, 10, null, null)", [fx.tenantA, couponId]);
+      await as("select public.coupon_set_status($1, $2, 'paused')", [fx.tenantA, couponId]);
+      await as("select public.coupon_set_status($1, $2, 'active')", [fx.tenantA, couponId]);
+      const { rows } = await withSuperuser((c) =>
+        c.query<{ action: string; actor_user_id: string }>(
+          "select action, actor_user_id from public.audit_logs where tenant_id = $1 and resource_type = 'coupons' and resource_id = $2 order by created_at, action",
+          [fx.tenantA, couponId],
+        ),
+      );
+      expect(rows.map((r) => r.action)).toEqual(["COUPON_CREATED", "COUPON_UPDATED", "COUPON_PAUSED", "COUPON_ACTIVATED"]);
+      expect(new Set(rows.map((r) => r.actor_user_id))).toEqual(new Set([fx.userAManager]));
+    });
+  });
+
+  describe("estado da assinatura", () => {
+    it("painel e checkout aceitam cupom exatamente nos mesmos estados (past_due como ativo; trial vencido não)", async () => {
+      const activeCode = code("assin");
+      await createCoupon({ code: activeCode, kind: "percent", percentOff: 10 });
+      const cases: Array<{ label: string; status: string; trial?: "active" | "expired"; tenantStatus?: string; expected: boolean }> = [
+        { label: "active", status: "active", expected: true },
+        { label: "past_due", status: "past_due", expected: true },
+        { label: "trialing com trial ativo", status: "trialing", trial: "active", expected: true },
+        { label: "trialing com trial vencido", status: "trialing", trial: "expired", expected: false },
+        { label: "suspended", status: "suspended", expected: false },
+        { label: "cancelled", status: "cancelled", expected: false },
+        { label: "active com loja suspensa", status: "active", tenantStatus: "suspended", expected: false },
+      ];
+      const results: Record<string, { panel: boolean; checkout: boolean }> = {};
+      // Só um admin da plataforma muda tenants.status (trigger); o MASTER de teste faz isso.
+      const setTenantStatus = (status: string) =>
+        asActor({ role: "authenticated", userId: fx.userMaster }, (c) => c.query("update public.tenants set status = $2 where id = $1", [fx.tenantA, status]), {
+          commit: true,
+        });
+      try {
+        for (const [index, item] of cases.entries()) {
+          await withSuperuser(async (c) => {
+            await c.query("update public.subscriptions set status = $2 where tenant_id = $1", [fx.tenantA, item.status]);
+            await c.query("delete from public.trial_records where tenant_id = $1", [fx.tenantA]);
+            if (item.trial) {
+              await c.query(
+                "insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, now() - interval '40 days', now() + ($2 || ' days')::interval, $3)",
+                [fx.tenantA, item.trial === "active" ? "5" : "-10", item.trial === "active" ? "active" : "expired"],
+              );
+            }
+          });
+          await setTenantStatus(item.tenantStatus ?? "active");
+          const panel = await createCoupon({ code: code(`assin${index}x`), kind: "fixed", amountOff: 1 }).then(
+            () => true,
+            () => false,
+          );
+          const checkout = (await check(activeCode, 50)).status === "ok";
+          results[item.label] = { panel, checkout };
+        }
+      } finally {
+        await withSuperuser(async (c) => {
+          await c.query("update public.subscriptions set status = 'active' where tenant_id = $1", [fx.tenantA]);
+          await c.query("delete from public.trial_records where tenant_id = $1", [fx.tenantA]);
+        });
+        await setTenantStatus("active");
+      }
+      expect(results).toEqual(Object.fromEntries(cases.map((item) => [item.label, { panel: item.expected, checkout: item.expected }])));
     });
   });
 });

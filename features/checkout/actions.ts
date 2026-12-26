@@ -11,6 +11,8 @@ import { verifyMelhorEnvioShippingFresh } from "@/features/shipping/melhor-envio
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { sendOrderConfirmationEmail } from "@/lib/email/send-order-confirmation";
 import { checkCheckoutRateLimit } from "./rate-limit";
+import { checkCouponRateLimit } from "@/features/coupons/check";
+import { couponCodeFromForm } from "@/features/coupons/coupon-rules";
 import { createOwnedOrder, type CheckoutShippingSelection } from "./create-owned-order";
 import { orderConfirmationPath } from "./order-access";
 import { checkoutSchema, friendlyCheckoutError, isAddressComplete, type CheckoutActionState, type CheckoutInput } from "./schema";
@@ -169,6 +171,14 @@ export async function createOrderAction(
       ? { kind: "method", methodId: shippingMethodId, expectedPrice: shippingPrice }
       : { kind: "none" };
 
+  // Enviar o pedido também revela se um código existe: com cupom, a mesma
+  // cota de tentativas da prévia vale aqui (sem cupom, nada muda).
+  const couponCode = couponCodeFromForm(formData);
+  if (couponCode) {
+    const couponLimit = await checkCouponRateLimit(resolution.tenant.id, cart.id);
+    if (couponLimit.limited) return { status: "error", message: couponLimit.message };
+  }
+
   const checkout = await createOwnedOrder({
     tenantId: resolution.tenant.id,
     cartId: cart.id,
@@ -182,6 +192,7 @@ export async function createOrderAction(
     requestedPaymentMethod: null,
     cashChangeFor: null,
     shipping,
+    couponCode,
   });
 
   if (!checkout.ok) {

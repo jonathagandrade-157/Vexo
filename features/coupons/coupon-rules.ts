@@ -18,6 +18,13 @@ export function isCouponCodeFormat(raw: string | null | undefined): boolean {
   return COUPON_CODE_PATTERN.test(normalizeCouponCode(raw));
 }
 
+/** Código digitado no formulário do checkout (campo `couponCode`), normalizado; vazio = sem cupom. */
+export function couponCodeFromForm(formData: FormData): string | null {
+  const raw = formData.get("couponCode");
+  const code = normalizeCouponCode(typeof raw === "string" ? raw : null);
+  return code === "" ? null : code;
+}
+
 export const COUPON_STATUSES = ["ok", "invalid", "not_started", "expired", "sold_out", "minimum_not_met", "customer_limit"] as const;
 export type CouponStatus = (typeof COUPON_STATUSES)[number];
 

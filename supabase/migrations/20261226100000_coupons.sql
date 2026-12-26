@@ -19,6 +19,16 @@
 -- pagar fica em `orders.coupon_shipping_discount` (informativo). Assim o
 -- desconto nunca passa do subtotal, o total enviado ao gateway é o que o
 -- cliente paga e a margem enxerga frete cobrado 0 (a loja absorve o frete).
+--
+-- Única função existente reescrita: private.tenant_access_status. O corpo
+-- passa para private.tenant_commercial_status (sem a checagem de membro) e
+-- a função antiga só checa membro e delega: mesmo resultado para todos os
+-- chamadores. O checkout (service_role) usa o cálculo sem membro, então
+-- painel e checkout aceitam cupom nos mesmos estados de assinatura.
+--
+-- Usos presos: não existe cancelamento automático de pedido pendente, e o
+-- uso não é liberado por prazo (o pagamento pode chegar depois). O painel
+-- separa pagos de aguardando pagamento e a loja pode ampliar o limite.
 
 -- ---------------------------------------------------------------------
 -- Permissões
@@ -26,7 +36,7 @@
 
 insert into public.permissions (key, group_name, description) values
   ('coupons.view', 'coupons', 'Ver cupons, usos e vendas com cupom'),
-  ('coupons.manage', 'coupons', 'Criar, pausar e reativar cupons');
+  ('coupons.manage', 'coupons', 'Criar, alterar limites, pausar e reativar cupons');
 
 with role_permission_pairs (role_key, permission_key) as (
   values
@@ -146,6 +156,106 @@ $$;
 -- responde a membros da loja; o checkout roda como service_role, então
 -- aqui a mesma junção plano → recursos é lida sem a checagem de membro.
 -- Loja com cobrança bloqueada já tem a vitrine fechada antes de chegar aqui.
+-- Estado comercial da loja SEM a checagem de membro: o mesmo cálculo de
+-- private.tenant_access_status (que agora só acrescenta a checagem e
+-- delega para cá, com comportamento idêntico). O checkout roda como
+-- service_role, que não é membro da loja; o cupom precisa da MESMA regra
+-- do painel, ou uma loja com cobrança pendente (past_due → ACTIVE)
+-- criaria o cupom e o comprador o veria "inválido", e um trial vencido
+-- (trialing com trial expirado → EXPIRED) aceitaria cupom no checkout.
+create function private.tenant_commercial_status(p_tenant_id uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_tenant public.tenants;
+  v_sub public.subscriptions;
+  v_trial public.trial_records;
+begin
+  select * into v_tenant from public.tenants where id = p_tenant_id;
+  if v_tenant.id is null then
+    return 'CANCELLED';
+  end if;
+
+  if v_tenant.status in ('suspended', 'deleted') then
+    return 'SUSPENDED';
+  end if;
+
+  select * into v_trial from public.trial_records where tenant_id = p_tenant_id;
+
+  select * into v_sub from public.subscriptions where tenant_id = p_tenant_id;
+  if v_sub.id is not null then
+    if v_sub.status = 'trialing' then
+      if v_trial.id is not null then
+        if v_trial.status = 'converted' then
+          return 'ACTIVE';
+        end if;
+        if v_trial.status = 'active' and v_trial.ends_at > now() then
+          return 'TRIALING';
+        end if;
+        return 'EXPIRED';
+      end if;
+      -- Subscription 'trialing' sem nenhum trial_records associado
+      -- (fora do fluxo normal da Etapa 3/16) — usa o espelho em
+      -- subscriptions.trial_end, se houver; sem nenhuma data, mantém o
+      -- status declarado pela própria subscription.
+      if v_sub.trial_end is not null and v_sub.trial_end <= now() then
+        return 'EXPIRED';
+      end if;
+      return 'TRIALING';
+    end if;
+
+    return case v_sub.status
+      when 'active' then 'ACTIVE'
+      -- past_due: cobrança pendente, mas ainda não bloqueado
+      -- automaticamente (prompt §9/§30: "não implementar cobrança/
+      -- bloqueio automático" nesta etapa) — tratado como ACTIVE até uma
+      -- etapa futura decidir a política de carência.
+      when 'past_due' then 'ACTIVE'
+      when 'suspended' then 'SUSPENDED'
+      else 'CANCELLED' -- cancelled, expired
+    end;
+  end if;
+
+  -- Sem subscription ainda: cai para trial_records (Etapa 3, intocada).
+  if v_trial.id is not null then
+    if v_trial.status = 'converted' then
+      return 'ACTIVE';
+    end if;
+    if v_trial.status = 'active' and v_trial.ends_at > now() then
+      return 'TRIALING';
+    end if;
+    return 'EXPIRED';
+  end if;
+
+  -- Nem subscription nem trial_records: nenhuma relação comercial
+  -- conhecida — resposta conservadora (fail-closed), nunca presume
+  -- acesso que nunca foi concedido.
+  return 'EXPIRED';
+end;
+$$;
+revoke all on function private.tenant_commercial_status(uuid) from public, anon, authenticated;
+
+create or replace function private.tenant_access_status(p_tenant_id uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (private.is_tenant_member(p_tenant_id) or private.is_platform_admin()) then
+    return 'CANCELLED';
+  end if;
+  return private.tenant_commercial_status(p_tenant_id);
+end;
+$$;
+
+-- Plano com o recurso 'coupons' e loja com acesso (ACTIVE ou TRIALING),
+-- exatamente como private.tenant_has_feature, sem exigir membro.
 create function private.coupon_plan_allows(p_tenant_id uuid)
 returns boolean
 language sql
@@ -153,18 +263,16 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (
-    select 1
-    from public.tenants t
-    join public.subscriptions s on s.tenant_id = t.id
-    join public.plan_features pf on pf.plan_id = s.plan_id
-    join public.features f on f.id = pf.feature_id
-    where t.id = p_tenant_id
-      and t.status not in ('suspended', 'deleted')
-      and s.status in ('active', 'trialing')
-      and f.key = 'coupons'
-      and f.is_active
-  );
+  select private.tenant_commercial_status(p_tenant_id) in ('ACTIVE', 'TRIALING')
+     and exists (
+       select 1
+       from public.subscriptions s
+       join public.plan_features pf on pf.plan_id = s.plan_id
+       join public.features f on f.id = pf.feature_id
+       where s.tenant_id = p_tenant_id
+         and f.key = 'coupons'
+         and f.is_active
+     );
 $$;
 
 -- Avalia o cupom contra um subtotal. Desconto arredondado uma única vez,
@@ -620,7 +728,54 @@ begin
     auth.uid()
   )
   returning id into v_id;
+  perform private.log_audit(p_tenant_id, 'COUPON_CREATED', 'coupons', v_id::text, null,
+    jsonb_build_object('code', private.coupon_normalize(p_code), 'kind', p_kind, 'usage_limit', p_usage_limit,
+                       'per_customer_limit', p_per_customer_limit));
   return v_id;
+end;
+$$;
+
+-- Ajuste do que pode mudar depois de criado: limite total, limite por
+-- cliente e data de fim (código, tipo e valor ficam fixos, porque já
+-- foram divulgados e usados). Serve para destravar um cupom esgotado por
+-- pedidos que nunca foram pagos, sem liberar usos por prazo. A linha do
+-- cupom é travada como no checkout, então o limite nunca fica abaixo dos
+-- usos já reservados, nem numa corrida com um pedido em andamento.
+create function public.coupon_update_limits(
+  p_tenant_id uuid,
+  p_coupon_id uuid,
+  p_usage_limit integer,
+  p_per_customer_limit integer,
+  p_ends_local text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old public.coupons;
+  v_ends timestamptz := case when nullif(btrim(p_ends_local), '') is not null then (p_ends_local::timestamp at time zone 'America/Sao_Paulo') end;
+begin
+  if not private.has_permission(p_tenant_id, 'coupons.manage') then
+    raise exception 'insufficient permission to manage coupons' using errcode = '42501';
+  end if;
+  if not private.tenant_has_feature(p_tenant_id, 'coupons') then
+    raise exception 'coupons are not included in the current plan' using errcode = '42501';
+  end if;
+  select * into v_old from public.coupons where id = p_coupon_id and tenant_id = p_tenant_id for update;
+  if v_old.id is null then
+    raise exception 'coupon not found for this store' using errcode = 'P0002';
+  end if;
+  if p_usage_limit is not null and p_usage_limit < v_old.uses_count then
+    raise exception 'coupon_limit_below_uses' using errcode = 'P0001';
+  end if;
+  update public.coupons
+     set usage_limit = p_usage_limit, per_customer_limit = p_per_customer_limit, ends_at = v_ends
+   where id = p_coupon_id;
+  perform private.log_audit(p_tenant_id, 'COUPON_UPDATED', 'coupons', p_coupon_id::text,
+    jsonb_build_object('usage_limit', v_old.usage_limit, 'per_customer_limit', v_old.per_customer_limit, 'ends_at', v_old.ends_at),
+    jsonb_build_object('usage_limit', p_usage_limit, 'per_customer_limit', p_per_customer_limit, 'ends_at', v_ends));
 end;
 $$;
 
@@ -645,18 +800,25 @@ begin
   if not found then
     raise exception 'coupon not found for this store' using errcode = 'P0002';
   end if;
+  perform private.log_audit(p_tenant_id, case when p_status = 'active' then 'COUPON_ACTIVATED' else 'COUPON_PAUSED' end,
+    'coupons', p_coupon_id::text, null, jsonb_build_object('status', p_status));
 end;
 $$;
 
--- Usos e vendas por cupom. Venda = pedido com o cupom que não está
--- pendente nem cancelado (pago e etapas seguintes).
+-- Usos e vendas por cupom, separando pagos de aguardando pagamento.
+-- Pago = pedido com o cupom em PAID e etapas seguintes. Aguardando =
+-- pedido PENDING: o uso está reservado, mas o dinheiro ainda não entrou
+-- (não há cancelamento automático de pendentes; a loja vê quantos usos
+-- estão presos e pode ampliar o limite com coupon_update_limits).
 create function public.coupon_report(p_tenant_id uuid)
 returns table (
   coupon_id uuid,
   reserved_uses integer,
   paid_orders integer,
   paid_total numeric,
-  paid_discount numeric
+  paid_discount numeric,
+  awaiting_orders integer,
+  awaiting_total numeric
 )
 language plpgsql
 stable
@@ -671,14 +833,15 @@ begin
   select
     c.id,
     c.uses_count,
-    count(o.id)::integer,
-    coalesce(sum(o.total), 0)::numeric,
-    coalesce(sum(o.discount_total + o.coupon_shipping_discount), 0)::numeric
+    count(o.id) filter (where o.status in ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'))::integer,
+    coalesce(sum(o.total) filter (where o.status in ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED')), 0)::numeric,
+    coalesce(sum(o.discount_total + o.coupon_shipping_discount) filter (where o.status in ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED')), 0)::numeric,
+    count(o.id) filter (where o.status = 'PENDING')::integer,
+    coalesce(sum(o.total) filter (where o.status = 'PENDING'), 0)::numeric
   from public.coupons c
   left join public.orders o
     on o.tenant_id = c.tenant_id
    and o.coupon_id = c.id
-   and o.status in ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED')
   where c.tenant_id = p_tenant_id
   group by c.id, c.uses_count;
 end;
@@ -709,6 +872,8 @@ revoke all on function public.coupon_create(uuid, text, text, numeric, numeric, 
 grant execute on function public.coupon_create(uuid, text, text, numeric, numeric, numeric, text, text, integer, integer) to authenticated;
 revoke all on function public.coupon_set_status(uuid, uuid, text) from public, anon;
 grant execute on function public.coupon_set_status(uuid, uuid, text) to authenticated;
+revoke all on function public.coupon_update_limits(uuid, uuid, integer, integer, text) from public, anon;
+grant execute on function public.coupon_update_limits(uuid, uuid, integer, integer, text) to authenticated;
 revoke all on function public.coupon_report(uuid) from public, anon;
 grant execute on function public.coupon_report(uuid) to authenticated;
 
