@@ -641,11 +641,31 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Cupom de desconto", { timeo
       const shares = doc.items.map((item) => item.discount_cents);
       expect(shares.reduce((a, b) => a + b, 0)).toBe(1326);
       shares.forEach((share, i) => {
+        expect(Number.isInteger(share)).toBe(true);
         expect(share).toBeGreaterThanOrEqual(0);
         expect(share).toBeLessThanOrEqual(gross[i]!);
         expect(Math.abs(share - (1326 * gross[i]!) / 3978)).toBeLessThan(1); // proporcional, no máximo 1 centavo de diferença
       });
       expect(doc.total_cents).toBe(3978 - 1326);
+    });
+
+    it("fiscal: 3 itens iguais de R$ 10,00 com desconto de R$ 10,00 dão 333, 333 e 334 centavos (inteiros)", async () => {
+      const couponCode = code("terco");
+      await createCoupon({ code: couponCode, kind: "fixed", amountOff: 10 });
+      const cart = await multiCart([
+        { price: 10, quantity: 1 },
+        { price: 10, quantity: 1 },
+        { price: 10, quantity: 1 },
+      ]);
+      const placed = await checkout(cart, `terco-${runId}@example.com`, couponCode);
+      expect((await order(placed.orderId)).discount_total).toBe("10.00");
+      await approve(placed.orderId);
+
+      const doc = await fiscalDocument(placed.orderId);
+      const shares = doc.items.map((item) => item.discount_cents);
+      shares.forEach((share) => expect(Number.isInteger(share)).toBe(true));
+      expect(shares).toEqual([333, 333, 334]);
+      expect(doc.total_cents).toBe(2000);
     });
 
     it("fiscal e ERP sem cupom: valores de hoje (rateio 0, total = soma dos itens)", async () => {

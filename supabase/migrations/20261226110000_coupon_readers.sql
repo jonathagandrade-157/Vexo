@@ -80,8 +80,9 @@ begin
         from lines l
     ), shares as (
       select r.*,
-             case when r.all_gross > 0 then (coalesce(v_discount, 0) * r.cum) / r.all_gross else 0 end
-           - case when r.all_gross > 0 then (coalesce(v_discount, 0) * (r.cum - r.gross)) / r.all_gross else 0 end as discount_cents
+             -- sum(bigint) devolve numeric: sem floor() a divisão daria fração.
+             case when r.all_gross > 0 then floor((coalesce(v_discount, 0) * r.cum) / r.all_gross)::bigint else 0 end
+           - case when r.all_gross > 0 then floor((coalesce(v_discount, 0) * (r.cum - r.gross)) / r.all_gross)::bigint else 0 end as discount_cents
         from running r
     )
     select jsonb_agg(jsonb_build_object('description', s.product_name, 'quantity', s.quantity, 'unit_cents', s.unit_cents,
