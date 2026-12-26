@@ -7,11 +7,11 @@ import { STORE_FORMAT_SEGMENTS, STORE_FORMATS, type StoreFormatSegment } from "@
 import { STOREFRONT_THEME_BY_TEMPLATE } from "@/features/storefront/store-identity";
 
 const TEMPLATE_DESCRIPTIONS: Record<StorefrontTemplate, string> = {
-  commerce: "Mais completo e focado em conversão. Ideal para lojas com muitos produtos e promoções.",
-  premium: "Sofisticado, elegante e exclusivo. Ideal para produtos de alto valor e marcas premium.",
+  commerce: "O mais completo, feito para vender mais. Ideal para lojas com muitos produtos e promoções.",
+  premium: "Sofisticado e elegante. Ideal para produtos de alto valor e marcas de luxo.",
   minimal: "Limpo, simples e direto. Ideal para marcas autorais e lojas com catálogo reduzido.",
-  editorial: "Layouts com mais destaque para conteúdo e storytelling visual.",
-  fashion: "Moderno e visual, inspirado em moda. Ideal para roupas, perfumes e marcas lifestyle.",
+  editorial: "Mais espaço para fotos e textos que contam a história da marca.",
+  fashion: "Moderno e visual, inspirado em moda. Ideal para roupas, perfumes e marcas de estilo de vida.",
   mercado: "Compra rápida e recorrente: categorias sempre à mão e cards compactos com quantidade.",
   tecnologia: "Feito para comparar: preço e disponibilidade em destaque, lista densa no computador.",
   beleza: "Descoberta por coleção: cada categoria vira uma seção com foto da loja e produtos para deslizar.",

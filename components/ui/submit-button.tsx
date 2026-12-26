@@ -6,9 +6,12 @@ import { useFormStatus } from "react-dom";
 export function SubmitButton({
   children,
   pendingLabel,
+  sparkle = true,
 }: {
   children: React.ReactNode;
   pendingLabel: string;
+  /** Ícone de brilho antes do texto; passos simples (como "Continuar" do cadastro) ficam sem. */
+  sparkle?: boolean;
 }) {
   const { pending } = useFormStatus();
 
@@ -20,6 +23,8 @@ export function SubmitButton({
     >
       {pending ? (
         pendingLabel
+      ) : !sparkle ? (
+        children
       ) : (
         <>
           <span

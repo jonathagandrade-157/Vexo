@@ -213,4 +213,24 @@ test.describe("formatos prontos de Aparência", () => {
       await query("update public.tenants set storefront_template = $2 where id = $1", [tid, original.storefront_template]);
     }
   });
+  // JON-222 visual 4 (revisão): textos do painel em português simples; "Continuar" do cadastro sem ícone de brilho.
+  test("textos: Sair no menu, modelos sem termos em inglês, Continuar do cadastro sem brilho", async ({ page, browser }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page);
+    await page.goto("/painel/aparencia");
+    await expect(page.getByRole("button", { name: "Sair", exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Logout", { exact: true })).toHaveCount(0);
+    const descriptions = await page.getByTestId("template-selector").innerText();
+    expect(descriptions).not.toMatch(/storytelling|lifestyle|focado em convers/i);
+    const anon = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    try {
+      const signup = await anon.newPage();
+      await signup.goto("/cadastro");
+      const next = signup.getByRole("button", { name: "Continuar", exact: true });
+      await expect(next).toBeVisible();
+      await expect(next.locator(".material-symbols-outlined")).toHaveCount(0);
+    } finally {
+      await anon.close();
+    }
+  });
 });

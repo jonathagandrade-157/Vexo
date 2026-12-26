@@ -181,7 +181,7 @@ export function AccountStepForm() {
       <TurnstileWidget action="sign_up" resetSignal={state} />
 
       <div className="pt-2">
-        <SubmitButton pendingLabel="Criando sua conta…">Continuar</SubmitButton>
+        <SubmitButton pendingLabel="Criando sua conta…" sparkle={false}>Continuar</SubmitButton>
       </div>
     </form>
   );
