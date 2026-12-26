@@ -26,6 +26,12 @@ const VIEWPORT = {
  */
 const MAX_MOBILE_SCALE = 3;
 
+/**
+ * Abaixo de xl a prévia fica empilhada e a coluna não tem altura definida: escalar pelo menor entre largura e altura
+ * dava ~90 px de largura no celular. Ali a escala vem só da largura, com teto de tamanho real (390 px) em tablet.
+ */
+const MAX_STACKED_MOBILE_SCALE = 1;
+
 const PHONE_QUERY = "(max-width: 767px)";
 function subscribePhone(onChange: () => void) {
   const query = window.matchMedia(PHONE_QUERY);
@@ -105,10 +111,13 @@ export function LivePreviewFrame({
         return;
       }
 
-      // Mobile: preenche o espaço disponível (largura E altura, o menor
-      // dos dois manda — mesma lógica de "object-fit: contain"), sem o
-      // teto de 1 — é isso que elimina a moldura preta desproporcional.
       const scaleToFitWidth = availableWidth / VIEWPORT.mobile.width;
+      if (!window.matchMedia("(min-width: 1280px)").matches) {
+        // Empilhada (abaixo de xl): só a largura manda; a altura vem da escala.
+        setScale(Math.min(scaleToFitWidth, MAX_STACKED_MOBILE_SCALE));
+        return;
+      }
+      // xl, coluna de altura fixa: preenche largura E altura (o menor manda, como "object-fit: contain"), sem o teto de 1.
       const scaleToFitHeight = availableHeight / VIEWPORT.mobile.height;
       setScale(Math.min(scaleToFitWidth, scaleToFitHeight, MAX_MOBILE_SCALE));
     }
@@ -118,8 +127,6 @@ export function LivePreviewFrame({
     observer.observe(container);
     return () => observer.disconnect();
   }, [device]);
-
-
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
@@ -144,40 +151,42 @@ export function LivePreviewFrame({
     <div className="flex h-full min-w-0 scroll-mt-24 flex-col gap-4" data-testid="live-preview" id="previa">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-headline text-headline-sm text-on-surface">Pré-visualização</h2>
-        <div className="flex items-center gap-3">
-          <div className="flex overflow-hidden rounded-lg border border-surface-container-highest">
+        <div className="flex flex-wrap items-center gap-3">
+          <div aria-label="Tamanho da prévia" className="flex overflow-hidden rounded-lg border border-surface-container-highest" role="group">
             <button
               className={
                 device === "desktop"
-                  ? "flex items-center gap-1.5 bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
-                  : "flex items-center gap-1.5 px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
+                  ? "flex min-h-11 items-center gap-1.5 whitespace-nowrap bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
+                  : "flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
               }
+              aria-pressed={device === "desktop"}
               onClick={() => setDevice("desktop")}
               type="button"
             >
-              <span className="material-symbols-outlined text-[16px]">desktop_windows</span>
-              Desktop
+              <span aria-hidden className="material-symbols-outlined text-[16px]">desktop_windows</span>
+              Computador
             </button>
             <button
               className={
                 device === "mobile"
-                  ? "flex items-center gap-1.5 bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
-                  : "flex items-center gap-1.5 px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
+                  ? "flex min-h-11 items-center gap-1.5 whitespace-nowrap bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
+                  : "flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
               }
+              aria-pressed={device === "mobile"}
               onClick={() => setDevice("mobile")}
               type="button"
             >
-              <span className="material-symbols-outlined text-[16px]">smartphone</span>
-              Mobile
+              <span aria-hidden className="material-symbols-outlined text-[16px]">smartphone</span>
+              Celular
             </button>
           </div>
           <a
-            className="flex items-center gap-1.5 rounded-lg border border-surface-container-highest px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:border-primary/50 hover:text-on-surface"
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-surface-container-highest px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:border-primary/50 hover:text-on-surface"
             href={publicStoreHref}
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+            <span aria-hidden className="material-symbols-outlined text-[16px]">open_in_new</span>
             Abrir loja
           </a>
         </div>

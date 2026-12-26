@@ -233,4 +233,47 @@ test.describe("formatos prontos de Aparência", () => {
       await anon.close();
     }
   });
+  // JON-222 visual 4 (revisão): empilhada, a escala usava o menor entre largura e altura e a prévia do celular saía com ~90 px.
+  test("prévia em Celular: ocupa a largura útil a 360, tamanho real a 768, cabe e preenche a coluna a 1280; botões Computador/Celular", async ({ page }) => {
+    test.setTimeout(120_000);
+    await login(page);
+    const frameBox = async () => {
+      const container = page.getByTestId("preview-container");
+      await expect(page.locator('iframe[title="Pré-visualização da loja"]')).toHaveAttribute("width", "390");
+      return container.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const inner = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const innerHeight = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const frame = el.querySelector("iframe")!.getBoundingClientRect();
+        return { inner, innerHeight, width: frame.width, height: frame.height, pageOverflow: document.documentElement.scrollWidth - window.innerWidth };
+      });
+    };
+    for (const [width, height] of [[360, 800], [768, 1024], [1280, 900]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/painel/aparencia");
+      const group = page.getByRole("group", { name: "Tamanho da prévia" });
+      for (const name of ["Computador", "Celular"]) {
+        const button = group.getByRole("button", { name, exact: true });
+        await expect(button, `${width}`).toBeVisible();
+        const box = (await button.boundingBox())!;
+        expect(box.height, `${width} ${name}`).toBeGreaterThanOrEqual(44);
+        expect(box.height, `${width} ${name} sem quebra de linha`).toBeLessThan(56);
+      }
+      await group.getByRole("button", { name: "Celular", exact: true }).click();
+      await expect(group.getByRole("button", { name: "Celular", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await page.waitForTimeout(300);
+      const box = await frameBox();
+      expect(box.pageOverflow, `${width}`).toBeLessThanOrEqual(0);
+      if (width === 360) {
+        expect(box.width, "360").toBeGreaterThanOrEqual(box.inner * 0.95);
+        expect(box.width, "360").toBeLessThanOrEqual(box.inner + 1);
+      } else if (width === 768) {
+        expect(Math.round(box.width), "768: tamanho real").toBe(390);
+      } else {
+        expect(box.height, "1280: cabe na coluna").toBeLessThanOrEqual(box.innerHeight + 1);
+        // xl mantém o "contain": o quadro preenche a altura ou a largura da coluna.
+        expect(Math.max(box.height / box.innerHeight, box.width / box.inner), "1280: preenche a coluna").toBeGreaterThan(0.97);
+      }
+    }
+  });
 });
