@@ -59,7 +59,8 @@ Capturas feitas depois dos ajustes da revisão: prévia sem corte, Aparência no
 | `360-cadastro-etapa2-erro` e `1280-cadastro-etapa2-erro` | Etapa 2 com CPF/CNPJ inválido: o erro aparece no campo e há um resumo acima do botão. |
 | `1280-aparencia-previa` | Prévia no computador com a borda direita dentro do quadro e altura até o fim da tela. Menu com "Sair". |
 | `360-aparencia-modelo-tocado` | Depois de tocar no Beleza, o aviso com "Aplicar modelo", "Desfazer" e "Ver prévia" rola para a tela. |
-| `360-aparencia-ver-previa` | "Ver prévia" leva à prévia, já no modo celular, com "Aplicar modelo" e "Desfazer" logo acima. |
+| `360-aparencia-ver-previa` | "Ver prévia" leva à prévia, já no modo Celular, com "Aplicar modelo" e "Desfazer" logo acima. O quadro ocupa a largura útil: na primeira versão desta captura saía com cerca de 90 px. Botões "Computador" e "Celular". |
+| `1280-aparencia-previa-celular` | Prévia em Celular no computador: o quadro se ajusta à coluna, como antes. |
 
 As outras telas pedidas na revisão já estão nas seções anteriores:
 - Beleza a 360 e a 1280: `360-beleza-inicio` e `1280-beleza-inicio`.
