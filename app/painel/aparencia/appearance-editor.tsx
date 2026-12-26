@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ColorInput } from "@/components/painel/color-input";
 import { updateStoreAppearanceAction } from "@/features/settings/appearance-actions";
@@ -99,6 +99,20 @@ export function AppearanceEditor({
     if (suggestedPalette[1]) setSecondaryColor(suggestedPalette[1]);
   }
 
+  // Abaixo de xl a prévia fica no fim da página: ao tocar num modelo, o aviso com "Aplicar modelo" e "Ver prévia" vem para a tela.
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const revealConfirm = useRef(false);
+  useEffect(() => {
+    if (!revealConfirm.current) return;
+    revealConfirm.current = false;
+    confirmRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [template]);
+
+  function selectTemplate(next: StorefrontTemplate) {
+    revealConfirm.current = next !== savedTemplate && window.matchMedia("(max-width: 1279px)").matches;
+    setTemplate(next);
+  }
+
   async function handleSave(successMessage = "Alterações salvas.") {
     setSaveState({ status: "saving" });
 
@@ -139,6 +153,28 @@ export function AppearanceEditor({
     if (!pendingFormat) return;
     await handleSave(`Formato ${pendingFormat.format.name} aplicado.`);
   }
+
+  const templateActions = (
+    <>
+      <button
+        className="inline-flex min-h-11 items-center rounded-lg bg-primary-container px-5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90 disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={!canEdit || saveState.status === "saving"}
+        onClick={() => void handleSave(`Modelo ${STOREFRONT_TEMPLATE_LABELS[template]} aplicado.`)}
+        type="button"
+      >
+        {saveState.status === "saving" ? "Aplicando…" : "Aplicar modelo"}
+      </button>
+      <button
+        className="inline-flex min-h-11 items-center rounded-lg border border-surface-container-highest px-5 font-label text-label-md text-on-surface"
+        disabled={saveState.status === "saving"}
+        onClick={() => setTemplate(savedTemplate)}
+        type="button"
+      >
+        Desfazer
+      </button>
+    </>
+  );
+  const templatePending = template !== savedTemplate && !pendingFormat;
 
   const previewPayload = useMemo(
     () => ({
@@ -236,33 +272,21 @@ export function AppearanceEditor({
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
             Escolha o estilo que melhor representa sua marca.
           </p>
-          {template !== savedTemplate && !pendingFormat ? (
-            <div aria-label="Confirmar modelo" className="mb-4 flex flex-col gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4" data-testid="template-confirm" role="region">
+          {templatePending ? (
+            <div aria-label="Confirmar modelo" className="mb-4 flex scroll-mt-24 flex-col gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4" data-testid="template-confirm" ref={confirmRef} role="region">
               <p className="font-body text-body-sm text-on-surface">
                 Na prévia: <strong>{STOREFRONT_TEMPLATE_LABELS[template]}</strong>, com os produtos da sua loja. A loja publicada continua no{" "}
                 <strong>{STOREFRONT_TEMPLATE_LABELS[savedTemplate]}</strong> até você aplicar. Logo, cores, banners e produtos não mudam.
               </p>
               <div className="flex flex-wrap gap-3">
-                <button
-                  className="inline-flex min-h-11 items-center rounded-lg bg-primary-container px-5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90 disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={!canEdit || saveState.status === "saving"}
-                  onClick={() => void handleSave(`Modelo ${STOREFRONT_TEMPLATE_LABELS[template]} aplicado.`)}
-                  type="button"
-                >
-                  {saveState.status === "saving" ? "Aplicando…" : "Aplicar modelo"}
-                </button>
-                <button
-                  className="inline-flex min-h-11 items-center rounded-lg border border-surface-container-highest px-5 font-label text-label-md text-on-surface"
-                  disabled={saveState.status === "saving"}
-                  onClick={() => setTemplate(savedTemplate)}
-                  type="button"
-                >
-                  Desfazer
-                </button>
+                {templateActions}
+                <a className="inline-flex min-h-11 items-center rounded-lg px-3 font-label text-label-md text-primary underline underline-offset-4 xl:hidden" href="#previa">
+                  Ver prévia
+                </a>
               </div>
             </div>
           ) : null}
-          <TemplateSelector disabled={!canEdit} onChange={setTemplate} primaryColor={primaryColor} secondaryColor={secondaryColor} value={template} />
+          <TemplateSelector disabled={!canEdit} onChange={selectTemplate} primaryColor={primaryColor} secondaryColor={secondaryColor} value={template} />
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
@@ -305,7 +329,20 @@ export function AppearanceEditor({
       </div>
 
       <div className="min-w-0 xl:h-full">
-        <LivePreviewFrame payload={previewPayload} publicStoreHref={`/loja/${tenant.slug}`} />
+        <LivePreviewFrame
+          pendingBar={
+            templatePending ? (
+              <div aria-label="Aplicar modelo na loja" className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-3 xl:hidden" data-testid="preview-template-actions" role="region">
+                <p className="w-full font-body text-body-sm text-on-surface">
+                  Prévia: <strong>{STOREFRONT_TEMPLATE_LABELS[template]}</strong>. A loja publicada segue no <strong>{STOREFRONT_TEMPLATE_LABELS[savedTemplate]}</strong>.
+                </p>
+                {templateActions}
+              </div>
+            ) : null
+          }
+          payload={previewPayload}
+          publicStoreHref={`/loja/${tenant.slug}`}
+        />
       </div>
     </div>
   );

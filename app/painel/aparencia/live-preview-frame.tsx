@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   APPEARANCE_PREVIEW_MESSAGE_TYPE,
@@ -25,6 +25,16 @@ const VIEWPORT = {
  * área disponível de verdade.
  */
 const MAX_MOBILE_SCALE = 3;
+
+const PHONE_QUERY = "(max-width: 767px)";
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+function readPhone() {
+  return window.matchMedia(PHONE_QUERY).matches;
+}
 
 /** Piso da altura do viewport no computador quando ela acompanha a coluna (janela muito baixa). */
 const MIN_DESKTOP_HEIGHT = 480;
@@ -52,8 +62,20 @@ const MIN_DESKTOP_HEIGHT = 480;
  * escalar só pela largura sem olhar a altura poderia gerar um quadro
  * mais alto que o próprio painel). Os dois ficam centralizados.
  */
-export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<AppearancePreviewMessage, "type">; publicStoreHref: string }) {
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+export function LivePreviewFrame({
+  payload,
+  publicStoreHref,
+  pendingBar = null,
+}: {
+  payload: Omit<AppearancePreviewMessage, "type">;
+  publicStoreHref: string;
+  /** Abaixo de xl, ações do modelo em prévia ("Aplicar modelo", "Desfazer") logo acima do quadro. */
+  pendingBar?: React.ReactNode;
+}) {
+  // No celular, a prévia já abre no modo celular; a escolha do lojista nos botões vale depois disso.
+  const isPhone = useSyncExternalStore(subscribePhone, readPhone, () => false);
+  const [chosenDevice, setDevice] = useState<"desktop" | "mobile" | null>(null);
+  const device = chosenDevice ?? (isPhone ? "mobile" : "desktop");
   const [ready, setReady] = useState(false);
   const [scale, setScale] = useState(1);
   // Altura do viewport do iframe no computador: acompanha a coluna (altura disponível ÷ escala) quando ela tem altura fixa (xl).
@@ -98,6 +120,7 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
   }, [device]);
 
 
+
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
@@ -118,7 +141,7 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
   const footprintHeight = viewport.height * scale;
 
   return (
-    <div className="flex h-full min-w-0 flex-col gap-4">
+    <div className="flex h-full min-w-0 scroll-mt-24 flex-col gap-4" data-testid="live-preview" id="previa">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-headline text-headline-sm text-on-surface">Pré-visualização</h2>
         <div className="flex items-center gap-3">
@@ -160,10 +183,11 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
         </div>
       </div>
 
+      {pendingBar}
+
       <div
         className="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4"
         data-testid="preview-container"
-        id="previa"
         ref={containerRef}
       >
         <div

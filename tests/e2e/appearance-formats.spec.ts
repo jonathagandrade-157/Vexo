@@ -180,4 +180,37 @@ test.describe("formatos prontos de Aparência", () => {
     expect(cartBox.x + cartBox.width).toBeLessThanOrEqual(frameBox.x + frameBox.width);
     expect(errors).toEqual([]);
   });
+  // JON-222 visual 4 (revisão): a 360 a prévia fica no fim da página. Tocar num modelo traz o aviso para a tela; "Ver prévia" leva à prévia
+  // (já no modo celular), com "Aplicar modelo" logo acima dela.
+  test("Aparência a 360: do modelo à prévia e a Aplicar sem rolar a lista", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    const tid = await tenantId();
+    const original = await saved(tid);
+    const target = original.storefront_template === "beleza" ? "mercado" : "beleza";
+    try {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await login(page);
+      await page.goto("/painel/aparencia");
+      await expect(page.locator('iframe[title="Pré-visualização da loja"]')).toHaveAttribute("width", "390");
+      const card = page.getByTestId("template-selector").locator(`button[data-template="${target}"]`);
+      await card.scrollIntoViewIfNeeded();
+      await card.click();
+      const confirm = page.getByTestId("template-confirm");
+      await expect(confirm).toBeInViewport();
+      await expect(confirm.getByRole("button", { name: "Aplicar modelo" })).toBeInViewport();
+      await confirm.getByRole("link", { name: "Ver prévia" }).click();
+      await expect(page.getByTestId("preview-template-actions")).toBeInViewport();
+      await expect.poll(() => previewTheme(page).then((t) => t.template)).toBe(target);
+      const bar = page.getByTestId("preview-template-actions");
+      for (const button of await bar.getByRole("button").all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await bar.getByRole("button", { name: "Aplicar modelo" }).click();
+      await expect(page.getByRole("status")).toContainText("aplicado");
+      await expect.poll(async () => (await saved(tid)).storefront_template).toBe(target);
+      await expect(bar).toHaveCount(0);
+      expect(errors).toEqual([]);
+    } finally {
+      await query("update public.tenants set storefront_template = $2 where id = $1", [tid, original.storefront_template]);
+    }
+  });
 });
