@@ -68,6 +68,19 @@ export function friendlyCouponError(message: string): string | null {
   return couponStatusMessage("invalid");
 }
 
+/**
+ * Recusas do cupom no envio que a prévia da página também passa a mostrar
+ * (não dependem do e-mail nem da entrega escolhida): o checkout relê a
+ * página, o resumo perde o desconto e o envio seguinte vai sem o cupom.
+ */
+const COUPON_REASONS_SEEN_BY_PREVIEW = ["sold_out", "expired", "not_started", "invalid", "minimum_not_met"];
+
+export function couponSubmitRefusal(message: string): { refreshPreview: boolean } | null {
+  const match = /\bcoupon_([a-z_]+)\b/.exec(message);
+  if (!match) return null;
+  return { refreshPreview: COUPON_REASONS_SEEN_BY_PREVIEW.includes(match[1]!) };
+}
+
 const emptyToNull = (value: unknown) => (typeof value === "string" && value.trim() === "") || value === undefined ? null : value;
 
 /**

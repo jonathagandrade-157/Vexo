@@ -35,7 +35,7 @@ describe("cupom: mensagens ao comprador", () => {
     expect(friendlyCouponError("coupon_no_shipping")).toBe("Este cupom é de frete grátis, e o pedido não tem frete a pagar.");
     expect(friendlyCouponError("coupon_desconhecido")).toBe("Cupom inválido. Confira o código.");
     expect(friendlyCouponError("insufficient stock for product Caneca")).toBeNull();
-    expect(friendlyCheckoutError("coupon_expired")).toBe("Este cupom expirou.");
+    expect(friendlyCheckoutError("coupon_expired")).toBe("Este cupom expirou. O pedido não foi criado. O resumo já mostra o total sem o desconto: confira e envie de novo.");
     expect(friendlyCheckoutError("insufficient stock for product Caneca")).toContain("não tem estoque suficiente");
   });
 });

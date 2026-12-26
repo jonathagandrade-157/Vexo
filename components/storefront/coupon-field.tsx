@@ -3,6 +3,7 @@
 import { useActionState, useId } from "react";
 
 import { cartCouponAction } from "@/features/coupons/storefront-actions";
+import type { CouponFieldError } from "@/features/coupons/coupon-link";
 import { COUPON_FIELD_IDLE, type AppliedCouponView, type CouponFieldState } from "@/features/coupons/coupon-view";
 
 /**
@@ -17,23 +18,30 @@ export function CouponFieldBody({
   state,
   pending,
   formId,
+  initialError = null,
 }: {
   applied: AppliedCouponView | null;
   state: CouponFieldState;
   pending: boolean;
   formId?: string;
+  /** Erro de um envio sem JavaScript, trazido pelo redirect (features/coupons/pending-coupon.ts). */
+  initialError?: CouponFieldError | null;
 }) {
   const inputId = useId();
   const errorId = `${inputId}-error`;
-  const error = state.status === "error" ? state.message : null;
+  const shown: CouponFieldState = state.status === "idle" && initialError ? { status: "error", message: initialError.message, code: initialError.code } : state;
+  const error = shown.status === "error" ? shown.message : null;
   // Depois do envio o React limpa o formulário e devolve cada campo ao seu
   // defaultValue: com o código digitado aqui, a mensagem de erro não fica
   // pedindo para conferir um campo vazio (sem JavaScript, vem no HTML).
-  const typed = state.status === "error" ? (state.code ?? "") : "";
+  const typed = shown.status === "error" ? (shown.code ?? "") : "";
+  // Página de volta do envio sem JavaScript (a ação termina em 303).
+  const from = <input form={formId} name="from" type="hidden" value={formId ? "checkout" : "carrinho"} />;
 
   if (applied) {
     return (
       <div className="flex flex-col gap-2" data-testid="coupon-field">
+        {from}
         <div className="flex items-center justify-between gap-3 rounded-lg border border-outline-variant/40 bg-surface px-3 py-2">
           <p className="flex min-w-0 items-center gap-2 font-body text-body-sm text-on-surface" data-testid="coupon-applied">
             <span aria-hidden className="material-symbols-outlined text-lg text-on-surface-variant">
@@ -84,6 +92,7 @@ export function CouponFieldBody({
         </span>
       </summary>
       <div className="flex flex-col gap-2 pt-2">
+        {from}
         <label className="font-body text-body-sm text-on-surface-variant" htmlFor={inputId}>
           Código do cupom
         </label>
@@ -129,11 +138,19 @@ export function useCartCouponAction(storeSlug: string) {
 }
 
 /** Carrinho: o campo com o próprio formulário. */
-export function CartCouponField({ storeSlug, applied }: { storeSlug: string; applied: AppliedCouponView | null }) {
+export function CartCouponField({
+  storeSlug,
+  applied,
+  initialError = null,
+}: {
+  storeSlug: string;
+  applied: AppliedCouponView | null;
+  initialError?: CouponFieldError | null;
+}) {
   const [state, dispatch, pending] = useCartCouponAction(storeSlug);
   return (
     <form action={dispatch}>
-      <CouponFieldBody applied={applied} pending={pending} state={state} />
+      <CouponFieldBody applied={applied} initialError={initialError} pending={pending} state={state} />
     </form>
   );
 }

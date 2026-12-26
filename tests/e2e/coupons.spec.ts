@@ -119,6 +119,144 @@ test.describe("cupom: comprador", () => {
   });
 });
 
+/** Liga o frete calculado com um único método de R$ 19,90 e devolve como desfazer. */
+async function withFlatShipping() {
+  const tid = await tenantId();
+  const suffix = unique();
+  const settings = (await query("select enabled from public.shipping_settings where tenant_id = $1", [tid])).rows[0] as { enabled: boolean } | undefined;
+  const others = (await query("select id from public.shipping_methods where tenant_id = $1 and status = 'active'", [tid])).rows.map((r) => r.id as string);
+  await query("update public.shipping_methods set status = 'inactive' where id = any($1::uuid[])", [others]);
+  await query("insert into public.shipping_settings(tenant_id, enabled) values ($1, true) on conflict (tenant_id) do update set enabled = true", [tid]);
+  await query("insert into public.shipping_methods(tenant_id, type, name, price, estimated_days, status, sort_order) values ($1, 'flat_rate', $2, 19.9, 5, 'active', 0)", [tid, "Correio " + suffix]);
+  return async () => {
+    await query("delete from public.shipping_methods where tenant_id = $1 and name = $2", [tid, "Correio " + suffix]);
+    await query("update public.shipping_methods set status = 'active' where id = any($1::uuid[])", [others]);
+    await query("update public.shipping_settings set enabled = $2 where tenant_id = $1", [tid, settings?.enabled ?? false]);
+  };
+}
+
+const CHECKOUT_FIELDS = ["Nome completo", "E-mail", "Telefone / WhatsApp", "CEP", "Endereço", "Número", "Bairro", "Cidade"] as const;
+
+async function checkoutValues(page: Page) {
+  const values: string[] = [];
+  for (const label of CHECKOUT_FIELDS) values.push(await page.getByLabel(label, { exact: true }).inputValue());
+  values.push(await page.getByLabel("Estado", { exact: true }).inputValue());
+  return values;
+}
+
+test.describe("cupom: checkout", () => {
+  test.beforeEach(async () => {
+    await resetCheckoutRateLimit();
+    await resetCouponRateLimit();
+  });
+
+  test("frete grátis até o pedido gravado", async ({ page }) => {
+    const restore = await withFlatShipping();
+    try {
+      const code = await seedCoupon({ kind: "free_shipping" });
+      const item = await seedBuyerProduct(10);
+      await addBuyerProduct(page, item.productSlug);
+      await page.goto("/loja/" + slug + "/carrinho");
+      await applyCoupon(page, code);
+      await expect(page.getByTestId("coupon-applied")).toContainText(code + " aplicado");
+
+      const email = await fillCheckout(page);
+      await expect(page.getByTestId("order-summary-shipping")).toHaveText(`Grátis (cupom ${code})`);
+      await expect(page.locator("[data-testid=order-summary-total-label] + span")).toHaveText(/R\$\s120,00/);
+      await page.getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Pedido criado com sucesso!" })).toBeVisible();
+      const order = (await query("select subtotal, shipping_total, coupon_shipping_discount, discount_total, total, coupon_code from public.orders where customer_email = $1", [email])).rows[0];
+      expect(order).toEqual({ subtotal: "120.00", shipping_total: "0.00", coupon_shipping_discount: "19.90", discount_total: "0.00", total: "120.00", coupon_code: code });
+    } finally {
+      await restore();
+    }
+  });
+
+  test("aplicar e remover no checkout com nome e endereço preenchidos não apaga nada", async ({ page }) => {
+    const code = await seedCoupon({ kind: "fixed", amountOff: 20 });
+    const item = await seedBuyerProduct(10);
+    await addBuyerProduct(page, item.productSlug);
+    const email = await fillCheckout(page);
+    const filled = await checkoutValues(page);
+
+    await applyCoupon(page, code);
+    await expect(page.getByTestId("order-summary-discount")).toContainText(`Desconto (${code})`);
+    expect(await checkoutValues(page)).toEqual(filled);
+
+    await page.getByTestId("coupon-remove").click();
+    await expect(page.getByTestId("order-summary-discount")).toHaveCount(0);
+    expect(await checkoutValues(page)).toEqual(filled);
+
+    await page.getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Pedido criado com sucesso!" })).toBeVisible();
+    const order = (await query("select discount_total, coupon_code from public.orders where customer_email = $1", [email])).rows[0];
+    expect(order).toEqual({ discount_total: "0.00", coupon_code: null });
+  });
+
+  test("cupom esgotado entre a prévia e o envio: mensagem clara, nada apagado e pedido sem o cupom depois", async ({ page }) => {
+    const code = await seedCoupon({ percentOff: 10 });
+    await query("update public.coupons set usage_limit = 1 where code = $1", [code]);
+    const item = await seedBuyerProduct(10);
+    await addBuyerProduct(page, item.productSlug);
+    await page.goto("/loja/" + slug + "/carrinho");
+    await applyCoupon(page, code);
+    await expect(page.getByTestId("coupon-applied")).toContainText(code + " aplicado");
+    const email = await fillCheckout(page);
+    await expect(page.getByTestId("order-summary-discount")).toContainText(`Desconto (${code})`);
+    const filled = await checkoutValues(page);
+
+    // Outra compra levou o último uso.
+    await query("update public.coupons set uses_count = 1 where code = $1", [code]);
+    await page.getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Este cupom esgotou. O pedido não foi criado." })).toBeVisible();
+    expect((await query("select count(*)::int as n from public.orders where customer_email = $1", [email])).rows[0].n).toBe(0);
+    expect(await checkoutValues(page)).toEqual(filled);
+
+    // O resumo passa a mostrar o total sem o desconto, e o envio seguinte cria o pedido sem o cupom.
+    await expect(page.getByTestId("order-summary-discount")).toHaveCount(0);
+    await page.getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Pedido criado com sucesso!" })).toBeVisible();
+    const order = (await query("select discount_total, coupon_code from public.orders where customer_email = $1", [email])).rows[0];
+    expect(order).toEqual({ discount_total: "0.00", coupon_code: null });
+  });
+
+  test("sem JavaScript: erro, aplicar e remover no carrinho e no checkout", async ({ browser }, info) => {
+    test.skip(info.project.name !== "chromium", "um perfil basta: o comportamento é do servidor");
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL: info.project.use.baseURL });
+    const page = await context.newPage();
+    try {
+      const code = await seedCoupon({ kind: "fixed", amountOff: 15 });
+      const item = await seedBuyerProduct(10);
+      await page.goto("/loja/" + slug + "/produto/" + item.productSlug);
+      await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+      await expect(page).toHaveURL(new RegExp(`/loja/${slug}/carrinho$`));
+
+      // Código errado: volta ao carrinho com a mensagem e o código no campo.
+      await page.getByTestId("coupon-toggle").click();
+      await page.getByTestId("coupon-input").fill("NAOEXISTE9");
+      await page.getByTestId("coupon-apply").click();
+      await expect(page).toHaveURL(new RegExp(`/loja/${slug}/carrinho$`));
+      await expect(page.getByTestId("coupon-error")).toHaveText("Cupom inválido. Confira o código.");
+      await expect(page.getByTestId("coupon-input")).toHaveValue("NAOEXISTE9");
+
+      await page.getByTestId("coupon-input").fill(code);
+      await page.getByTestId("coupon-apply").click();
+      await expect(page.getByTestId("cart-discount")).toContainText(`Desconto (${code})`);
+      await expect(page.getByTestId("cart-total")).toHaveText(/R\$\s105,00/);
+      await expect(page.getByTestId("coupon-error")).toHaveCount(0);
+
+      // No checkout, remover volta ao próprio checkout.
+      await page.goto("/loja/" + slug + "/checkout");
+      await expect(page.getByTestId("order-summary-discount")).toContainText(`Desconto (${code})`);
+      await page.getByTestId("coupon-remove").click();
+      await expect(page).toHaveURL(new RegExp(`/loja/${slug}/checkout$`));
+      await expect(page.getByTestId("order-summary-discount")).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
 test.describe("cupom: link", () => {
   test.beforeEach(async () => {
     await resetCheckoutRateLimit();

@@ -1,23 +1,37 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 
 import { getCart } from "@/features/cart/data";
 import { getOwnedActiveCart } from "@/features/cart/ownership";
+import { isNativeFormSubmission } from "@/features/storefront/native-form";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 import { checkCoupon } from "./check";
 import { couponCodeFromForm } from "./coupon-rules";
-import { applyPendingCoupon, clearCouponLinkCookies } from "./pending-coupon";
+import { applyPendingCoupon, clearCouponLinkCookies, setCouponFieldError } from "./pending-coupon";
 import type { CouponFieldState } from "./coupon-view";
 
 /**
  * Aplica ou remove o cupom do carrinho do visitante. O código só é gravado
  * depois de conferido com o limitador de tentativas e com o subtotal lido
  * do banco; o checkout confere tudo de novo na transação do pedido.
+ *
+ * Sem JavaScript, termina em 303 de volta à página do campo (carrinho ou
+ * checkout); o erro, se houver, atravessa o redirect num cookie curto.
  */
 export async function cartCouponAction(storeSlug: string, _previous: CouponFieldState, formData: FormData): Promise<CouponFieldState> {
+  const state = await runCartCouponAction(storeSlug, formData);
+  if (await isNativeFormSubmission()) {
+    if (state.status === "error") await setCouponFieldError(storeSlug, { message: state.message, code: state.code ?? "" });
+    redirect(`/loja/${encodeURIComponent(storeSlug)}/${formData.get("from") === "checkout" ? "checkout" : "carrinho"}`, RedirectType.push);
+  }
+  return state;
+}
+
+async function runCartCouponAction(storeSlug: string, formData: FormData): Promise<CouponFieldState> {
   const resolution = await resolveStorefrontTenant(storeSlug);
   if (resolution.status !== "ready") return { status: "error", message: "Loja indisponível no momento." };
   const tenantId = resolution.tenant.id;
@@ -32,7 +46,8 @@ export async function cartCouponAction(storeSlug: string, _previous: CouponField
     revalidatePath(`/loja/${storeSlug}/checkout`);
   };
 
-  // Mexer no cupom pelo campo encerra o que veio do link (guardado ou aviso).
+  // Mexer no cupom pelo campo encerra o que veio do link (guardado ou aviso)
+  // e o erro anterior trazido por redirect.
   await clearCouponLinkCookies(storeSlug);
 
   if (formData.get("intent") === "remove") {
@@ -61,4 +76,6 @@ export async function applyPendingCouponAction(storeSlug: string): Promise<void>
   if (!cart) return;
   await applyPendingCoupon(storeSlug, resolution.tenant.id, cart.id);
   revalidatePath(`/loja/${storeSlug}`, "layout");
+  // Sem JavaScript, o resultado aparece no carrinho (desconto ou motivo).
+  if (await isNativeFormSubmission()) redirect(`/loja/${encodeURIComponent(storeSlug)}/carrinho`, RedirectType.push);
 }

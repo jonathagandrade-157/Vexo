@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { friendlyCouponError } from "@/features/coupons/coupon-rules";
+import { couponSubmitRefusal, friendlyCouponError } from "@/features/coupons/coupon-rules";
 import { BRAZILIAN_STATES } from "@/lib/br/states";
 
 /** Fase D2-B.2 — movido para `lib/br/states.ts` (reaproveitado também pelo endereço da loja). Re-exportado aqui para não quebrar quem já importava daqui (components/storefront/checkout-form.tsx). */
@@ -94,7 +94,11 @@ export const initialCheckoutState: CheckoutActionState = { status: "idle" };
  */
 export function friendlyCheckoutError(message: string): string {
   const coupon = friendlyCouponError(message);
-  if (coupon) return coupon;
+  if (coupon) {
+    return couponSubmitRefusal(message)?.refreshPreview
+      ? `${coupon} O pedido não foi criado. O resumo já mostra o total sem o desconto: confira e envie de novo.`
+      : coupon;
+  }
   if (message.includes("cart ownership could not be verified")) {
     return "A sessão do seu carrinho expirou. Volte para a loja e adicione os produtos novamente.";
   }

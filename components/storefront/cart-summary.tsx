@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { CartCouponField } from "@/components/storefront/coupon-field";
 import { clearCartAction } from "@/features/cart/actions";
+import type { CouponFieldError } from "@/features/coupons/coupon-link";
 import type { AppliedCouponView } from "@/features/coupons/coupon-view";
 import { formatPrice } from "@/features/products/format-price";
 
@@ -15,6 +16,7 @@ export function CartSummary({
   subtotal,
   coupon = null,
   couponNotice = null,
+  couponFieldError = null,
 }: {
   storeSlug: string;
   itemCount: number;
@@ -23,6 +25,8 @@ export function CartSummary({
   coupon?: AppliedCouponView | null;
   /** Cupom do link que não entrou no carrinho, com o motivo (features/coupons/coupon-link.ts). */
   couponNotice?: string | null;
+  /** Erro do campo do cupom num envio sem JavaScript, trazido pelo redirect. */
+  couponFieldError?: CouponFieldError | null;
 }) {
   const discount = coupon?.ok ? coupon.discount : 0;
   return (
@@ -57,7 +61,7 @@ export function CartSummary({
         </p>
       ) : null}
 
-      <CartCouponField applied={coupon} storeSlug={storeSlug} />
+      <CartCouponField applied={coupon} initialError={couponFieldError} storeSlug={storeSlug} />
 
       <div className="flex flex-col gap-2">
         <Link

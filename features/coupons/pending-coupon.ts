@@ -7,12 +7,17 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 import { checkCoupon } from "./check";
 import {
+  COUPON_FIELD_ERROR_MAX_AGE_SECONDS,
   COUPON_NOTICE_MAX_AGE_SECONDS,
+  couponFieldErrorCookieName,
   couponNoticeCookieName,
+  parseCouponFieldError,
   parseCouponNotice,
   pendingCouponCookieName,
   readPendingCouponCode,
+  serializeCouponFieldError,
   serializeCouponNotice,
+  type CouponFieldError,
   type CouponNotice,
 } from "./coupon-link";
 
@@ -25,11 +30,27 @@ export async function getCouponNotice(storeSlug: string): Promise<CouponNotice |
   return parseCouponNotice((await cookies()).get(couponNoticeCookieName(storeSlug))?.value);
 }
 
+/** Erro do campo do cupom trazido pelo redirect de um envio sem JavaScript. */
+export async function getCouponFieldError(storeSlug: string): Promise<CouponFieldError | null> {
+  return parseCouponFieldError((await cookies()).get(couponFieldErrorCookieName(storeSlug))?.value);
+}
+
 /** Só em ação de servidor ou rota: componente de servidor não altera cookie. */
 export async function clearCouponLinkCookies(storeSlug: string): Promise<void> {
   const store = await cookies();
   store.delete({ name: pendingCouponCookieName(storeSlug), path: "/" });
   store.delete({ name: couponNoticeCookieName(storeSlug), path: "/" });
+  store.delete({ name: couponFieldErrorCookieName(storeSlug), path: "/" });
+}
+
+export async function setCouponFieldError(storeSlug: string, error: CouponFieldError): Promise<void> {
+  (await cookies()).set(couponFieldErrorCookieName(storeSlug), serializeCouponFieldError(error), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: COUPON_FIELD_ERROR_MAX_AGE_SECONDS,
+  });
 }
 
 /**

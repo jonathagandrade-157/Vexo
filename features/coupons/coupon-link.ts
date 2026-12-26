@@ -91,3 +91,34 @@ export function couponNoticeText(notice: CouponNotice): string {
   const base = `O cupom ${notice.code} do link não entrou: ${notice.message}`;
   return notice.kept ? `${base} O cupom ${notice.kept} continua aplicado.` : base;
 }
+
+/**
+ * Erro do campo do cupom num envio sem JavaScript: a ação termina em 303
+ * (features/storefront/native-form.ts) e a mensagem atravessa o redirect
+ * neste cookie curto, lido pela página de destino.
+ */
+export const COUPON_FIELD_ERROR_MAX_AGE_SECONDS = 60;
+
+export function couponFieldErrorCookieName(storeSlug: string): string {
+  return `vexo_cupom_erro_${storeSlug}`;
+}
+
+export interface CouponFieldError {
+  message: string;
+  code: string;
+}
+
+export function serializeCouponFieldError(error: CouponFieldError): string {
+  return JSON.stringify({ m: error.message.slice(0, 200), c: error.code.slice(0, 30) });
+}
+
+export function parseCouponFieldError(raw: string | undefined): CouponFieldError | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as { m?: unknown; c?: unknown };
+    if (typeof value.m !== "string" || !value.m) return null;
+    return { message: value.m.slice(0, 200), code: typeof value.c === "string" ? value.c.slice(0, 30) : "" };
+  } catch {
+    return null;
+  }
+}

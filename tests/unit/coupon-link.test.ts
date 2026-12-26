@@ -4,11 +4,15 @@ import {
   buildCouponLink,
   couponLinkTargetPath,
   couponNoticeText,
+  parseCouponFieldError,
   parseCouponLinkTarget,
   parseCouponNotice,
   readPendingCouponCode,
+  serializeCouponFieldError,
   serializeCouponNotice,
 } from "@/features/coupons/coupon-link";
+import { couponSubmitRefusal } from "@/features/coupons/coupon-rules";
+import { friendlyCheckoutError } from "@/features/checkout/schema";
 
 describe("link do cupom: destino", () => {
   it("produto e categoria com slug válido", () => {
@@ -60,5 +64,27 @@ describe("link do cupom: montagem e leitura", () => {
     expect(parseCouponNotice(JSON.stringify({ c: "<b>", m: "x" }))).toBeNull();
     expect(parseCouponNotice(JSON.stringify({ c: "VERAO10" }))).toBeNull();
     expect(parseCouponNotice(JSON.stringify({ c: "VERAO10", m: "x".repeat(500), k: 3 }))).toEqual({ code: "VERAO10", message: "x".repeat(200), kept: null });
+  });
+});
+
+describe("cupom sem JavaScript e recusa no envio", () => {
+  it("erro do campo atravessa o redirect e ignora valor adulterado", () => {
+    expect(parseCouponFieldError(serializeCouponFieldError({ message: "Cupom inválido. Confira o código.", code: "NAOEXISTE9" }))).toEqual({
+      message: "Cupom inválido. Confira o código.",
+      code: "NAOEXISTE9",
+    });
+    expect(parseCouponFieldError(undefined)).toBeNull();
+    expect(parseCouponFieldError("x")).toBeNull();
+    expect(parseCouponFieldError(JSON.stringify({ m: "" }))).toBeNull();
+  });
+
+  it("recusa no envio: relê a prévia só quando ela também vai mostrar a recusa", () => {
+    expect(couponSubmitRefusal("coupon_sold_out")).toEqual({ refreshPreview: true });
+    expect(couponSubmitRefusal("coupon_expired")).toEqual({ refreshPreview: true });
+    expect(couponSubmitRefusal("coupon_customer_limit")).toEqual({ refreshPreview: false });
+    expect(couponSubmitRefusal("coupon_no_shipping")).toEqual({ refreshPreview: false });
+    expect(couponSubmitRefusal("insufficient stock")).toBeNull();
+    expect(friendlyCheckoutError("coupon_sold_out")).toBe("Este cupom esgotou. O pedido não foi criado. O resumo já mostra o total sem o desconto: confira e envie de novo.");
+    expect(friendlyCheckoutError("coupon_customer_limit")).toBe("Você já usou este cupom o número de vezes permitido.");
   });
 });

@@ -12,7 +12,7 @@ import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { sendOrderConfirmationEmail } from "@/lib/email/send-order-confirmation";
 import { checkCheckoutRateLimit } from "./rate-limit";
 import { checkCouponRateLimit } from "@/features/coupons/check";
-import { couponCodeFromForm } from "@/features/coupons/coupon-rules";
+import { couponCodeFromForm, couponSubmitRefusal } from "@/features/coupons/coupon-rules";
 import { createOwnedOrder, type CheckoutShippingSelection } from "./create-owned-order";
 import { orderConfirmationPath } from "./order-access";
 import { checkoutSchema, friendlyCheckoutError, isAddressComplete, type CheckoutActionState, type CheckoutInput } from "./schema";
@@ -196,6 +196,9 @@ export async function createOrderAction(
   });
 
   if (!checkout.ok) {
+    // Cupom recusado no envio (esgotou, venceu...): relê o checkout para o
+    // resumo perder o desconto e o próximo envio ir sem o cupom.
+    if (couponSubmitRefusal(checkout.error)?.refreshPreview) revalidatePath(`/loja/${storeSlug}/checkout`);
     return { status: "error", message: friendlyCheckoutError(checkout.error) };
   }
   const { orderId } = checkout;

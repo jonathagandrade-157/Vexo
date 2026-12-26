@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 
 import { CouponFieldBody, useCartCouponAction } from "@/components/storefront/coupon-field";
 import { OrderSummary, OrderSummaryItems, type OrderSummaryLine } from "@/components/storefront/order-summary";
+import type { CouponFieldError } from "@/features/coupons/coupon-link";
 import type { AppliedCouponView } from "@/features/coupons/coupon-view";
 import { createOrderAction } from "@/features/checkout/actions";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
@@ -451,6 +452,7 @@ export function CheckoutForm({
   whatsappPhone,
   shippingConfigured,
   coupon = null,
+  couponFieldError = null,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -466,6 +468,8 @@ export function CheckoutForm({
   shippingConfigured: boolean;
   /** Cupom gravado no carrinho, conferido contra o subtotal atual (o pedido confere de novo). */
   coupon?: AppliedCouponView | null;
+  /** Erro do campo do cupom num envio sem JavaScript, trazido pelo redirect. */
+  couponFieldError?: CouponFieldError | null;
 }) {
   const couponFormId = useId();
   const [couponState, couponFormAction, couponPending] = useCartCouponAction(storeSlug);
@@ -888,7 +892,7 @@ export function CheckoutForm({
           subtotal={subtotal}
           total={total}
           totalLabel={shippingSummary.totalLabel}
-          footer={<CouponFieldBody applied={couponView} formId={couponFormId} pending={couponPending} state={couponState} />}
+          footer={<CouponFieldBody applied={couponView} formId={couponFormId} initialError={couponFieldError} pending={couponPending} state={couponState} />}
         />
 
         {hasUnavailableItems ? (
