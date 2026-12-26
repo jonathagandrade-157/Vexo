@@ -47,3 +47,20 @@ Mesmo roteiro de captura nos dois builds de produção, no mesmo ambiente local 
 A cor de apoio nos outros 4 modelos não mudou: Commerce (degradê do destaque sem banner), Mercado (fundo do topo), Tecnologia (filete) e Beleza (topo, atalhos e capa sem foto).
 
 Durante esta captura, o botão de busca fechado a 360 px mostrava a lupa e o X ao mesmo tempo. Corrigido em `bde4f58`, e o E2E agora confere um ícone por vez.
+
+## Revisão
+
+Capturas feitas depois dos ajustes da revisão: prévia sem corte, Aparência no celular, cabeçalho agrupado e textos. Mesmo ambiente local isolado e mesmo catálogo sintético. Arquivos em `revisao/`.
+
+| Tela | O que mostra |
+| --- | --- |
+| `360-{modelo}-busca-fechada` e `360-{modelo}-busca-aberta`, nos 8 modelos | Busca, menu e carrinho juntos à direita, com 44 px cada. Busca fechada mostra só a lupa; aberta, só o X e o campo sob o cabeçalho. Mercado e Tecnologia têm o campo sempre à vista numa linha própria, por isso só uma captura. |
+| `360-cadastro-etapa1-erro` e `1280-cadastro-etapa1-erro` | Etapa 1 sem aceitar os termos: o erro aparece junto da caixa. "Continuar" sem ícone de brilho. |
+| `360-cadastro-etapa2-erro` e `1280-cadastro-etapa2-erro` | Etapa 2 com CPF/CNPJ inválido: o erro aparece no campo e há um resumo acima do botão. |
+| `1280-aparencia-previa` | Prévia no computador com a borda direita dentro do quadro e altura até o fim da tela. Menu com "Sair". |
+| `360-aparencia-modelo-tocado` | Depois de tocar no Beleza, o aviso com "Aplicar modelo", "Desfazer" e "Ver prévia" rola para a tela. |
+| `360-aparencia-ver-previa` | "Ver prévia" leva à prévia, já no modo celular, com "Aplicar modelo" e "Desfazer" logo acima. |
+
+As outras telas pedidas na revisão já estão nas seções anteriores:
+- Beleza a 360 e a 1280: `360-beleza-inicio` e `1280-beleza-inicio`.
+- Resultados com a fileira de categorias: `fechamento/depois/360-commerce-categoria` e `360-commerce-ordem-ancora`.
