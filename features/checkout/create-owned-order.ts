@@ -26,6 +26,8 @@ interface CreateOwnedOrderInput {
   requestedPaymentMethod: string | null;
   cashChangeFor: number | null;
   shipping: CheckoutShippingSelection;
+  /** Só o código digitado: desconto, limites e validade são decididos no banco, na mesma transação do pedido. */
+  couponCode?: string | null;
 }
 
 export type CreateOwnedOrderResult =
@@ -46,7 +48,7 @@ export async function createOwnedOrder(input: CreateOwnedOrderInput): Promise<Cr
   const shippingMethod = input.shipping.kind === "method" ? input.shipping : null;
   const melhorEnvio = input.shipping.kind === "melhor_envio" ? input.shipping : null;
 
-  const { data, error } = await createSupabaseServiceRoleClient().rpc("checkout_cart_secure", {
+  const { data, error } = await createSupabaseServiceRoleClient().rpc("checkout_cart_secure_v2", {
     p_tenant_id: input.tenantId,
     p_cart_id: input.cartId,
     p_owner_token_hash: input.ownerTokenHash,
@@ -65,6 +67,7 @@ export async function createOwnedOrder(input: CreateOwnedOrderInput): Promise<Cr
     p_me_service_name: melhorEnvio?.name ?? null,
     p_me_price: melhorEnvio?.price ?? null,
     p_me_estimated_days: melhorEnvio?.estimatedDays ?? null,
+    p_coupon_code: input.couponCode?.trim() ? input.couponCode.trim() : null,
   });
 
   if (error) return { ok: false, error: error.message };

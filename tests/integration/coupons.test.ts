@@ -1,0 +1,468 @@
+import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
+import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
+
+/**
+ * JON-222 Vendas 1 — cupom de desconto no banco. O servidor decide tudo:
+ * o checkout recebe só o código; desconto, limites e datas vêm do banco.
+ * Concorrência com conexões independentes do pool, como em
+ * checkout-concurrency.test.ts: uma conexão extra segura a linha do cupom
+ * até as duas compras estarem bloqueadas nela.
+ */
+
+const runId = randomUUID().slice(0, 8);
+const ADDRESS = {
+  zip: "01310100",
+  street: "Av. Paulista",
+  number: "1000",
+  complement: null,
+  neighborhood: "Bela Vista",
+  city: "São Paulo",
+  state: "SP",
+};
+
+interface CheckoutResult {
+  orderId: string;
+  created: boolean;
+}
+
+interface CouponInput {
+  code: string;
+  kind: "percent" | "fixed" | "free_shipping";
+  percentOff?: number | null;
+  amountOff?: number | null;
+  minSubtotal?: number;
+  startsLocal?: string | null;
+  endsLocal?: string | null;
+  usageLimit?: number | null;
+  perCustomerLimit?: number | null;
+}
+
+describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Cupom de desconto", { timeout: 30_000 }, () => {
+  let fx: Fixtures;
+  let shippingMethodId: string;
+
+  beforeAll(async () => {
+    fx = await buildFixtures();
+    await withSuperuser(async (client) => {
+      await giveUnlimitedPlan(client, [fx.tenantA, fx.tenantB]);
+      await client.query("update public.shipping_settings set enabled = false where tenant_id in ($1, $2)", [fx.tenantA, fx.tenantB]);
+      const { rows } = await client.query<{ id: string }>(
+        "insert into public.shipping_methods (tenant_id, name, price, status) values ($1, 'Entrega cupom', 20, 'active') returning id",
+        [fx.tenantA],
+      );
+      shippingMethodId = rows[0]!.id;
+    });
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  const code = (label: string) => `${label}${runId}`.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 30);
+
+  function createCoupon(input: CouponInput, userId = fx.userAManager, tenantId = fx.tenantA, client?: PoolClient) {
+    const run = (c: PoolClient) =>
+      c.query<{ id: string }>(
+        "select public.coupon_create($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) as id",
+        [
+          tenantId,
+          input.code,
+          input.kind,
+          input.percentOff ?? null,
+          input.amountOff ?? null,
+          input.minSubtotal ?? 0,
+          input.startsLocal ?? null,
+          input.endsLocal ?? null,
+          input.usageLimit ?? null,
+          input.perCustomerLimit ?? null,
+        ],
+      );
+    if (client) return run(client).then((r) => r.rows[0]!.id);
+    return asActor({ role: "authenticated", userId }, run, { commit: true }).then((r) => r.rows[0]!.id);
+  }
+
+  async function createProduct(price: number, stock: number, tenantId = fx.tenantA): Promise<string> {
+    return withSuperuser(async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        "insert into public.products (tenant_id, name, slug, price, status) values ($1, $2, $3, $4, 'active') returning id",
+        [tenantId, `Cupom ${runId}`, `cupom-${runId}-${randomUUID().slice(0, 8)}`, price],
+      );
+      await client.query("insert into public.product_inventory (tenant_id, product_id, stock_quantity) values ($1, $2, $3)", [
+        tenantId,
+        rows[0]!.id,
+        stock,
+      ]);
+      return rows[0]!.id;
+    });
+  }
+
+  async function createCart(productId: string, quantity = 1, tenantId = fx.tenantA) {
+    const cartId = randomUUID();
+    const ownerHash = randomUUID().replaceAll("-", "").padEnd(64, "0");
+    await asActor(
+      { role: "service_role" },
+      async (client) => {
+        await client.query("insert into public.carts (id, tenant_id, owner_token_hash) values ($1, $2, $3)", [cartId, tenantId, ownerHash]);
+        await client.query("insert into public.cart_items (cart_id, tenant_id, product_id, quantity) values ($1, $2, $3, $4)", [
+          cartId,
+          tenantId,
+          productId,
+          quantity,
+        ]);
+      },
+      { commit: true },
+    );
+    return { cartId, ownerHash, tenantId };
+  }
+
+  type Cart = Awaited<ReturnType<typeof createCart>>;
+
+  function checkoutSql(
+    client: PoolClient,
+    cart: Cart,
+    email: string,
+    couponCode: string | null,
+    options: { shipping?: boolean; channel?: "gateway" | "external" } = {},
+  ) {
+    const channel = options.channel ?? "external";
+    return client.query<{ result: CheckoutResult }>(
+      `select public.checkout_cart_secure_v2(
+         $1::uuid, $2::uuid, $3::text, 'Cliente cupom', $4::text, '+5511999999999',
+         $5::jsonb, 'whatsapp', $6::text, $7::text, null::numeric,
+         $8::text, $9::uuid, $10::numeric, null::text, null::text, null::numeric, null::integer,
+         $11::text
+       ) as result`,
+      [
+        cart.tenantId,
+        cart.cartId,
+        cart.ownerHash,
+        email,
+        JSON.stringify(ADDRESS),
+        channel,
+        channel === "external" ? "pix" : null,
+        options.shipping ? "method" : "none",
+        options.shipping ? shippingMethodId : null,
+        options.shipping ? 20 : null,
+        couponCode,
+      ],
+    );
+  }
+
+  async function checkout(cart: Cart, email: string, couponCode: string | null, options: { shipping?: boolean; channel?: "gateway" | "external" } = {}) {
+    const { rows } = await asActor({ role: "service_role" }, (client) => checkoutSql(client, cart, email, couponCode, options), { commit: true });
+    return rows[0]!.result;
+  }
+
+  async function order(orderId: string) {
+    const { rows } = await withSuperuser((client) =>
+      client.query<{
+        subtotal: string;
+        discount_total: string;
+        shipping_total: string;
+        total: string;
+        coupon_code: string | null;
+        coupon_shipping_discount: string;
+      }>("select subtotal, discount_total, shipping_total, total, coupon_code, coupon_shipping_discount from public.orders where id = $1", [orderId]),
+    );
+    return rows[0]!;
+  }
+
+  async function usesOf(couponId: string) {
+    const { rows } = await withSuperuser((client) =>
+      client.query<{ uses_count: number }>("select uses_count from public.coupons where id = $1", [couponId]),
+    );
+    return rows[0]!.uses_count;
+  }
+
+  async function check(codeValue: string, subtotal: number, email: string | null = null, tenantId = fx.tenantA) {
+    const { rows } = await asActor({ role: "service_role" }, (client) =>
+      client.query<{ result: { status: string; discount?: number; code?: string } }>("select public.coupon_check($1, $2, $3, $4) as result", [
+        tenantId,
+        codeValue,
+        subtotal,
+        email,
+      ]),
+    );
+    return rows[0]!.result;
+  }
+
+  describe("painel", () => {
+    it("gerente cria com código normalizado e datas de São Paulo; código repetido é recusado", async () => {
+      const value = code("verao");
+      const id = await createCoupon({
+        code: `  ${value.toLowerCase()} `,
+        kind: "percent",
+        percentOff: 10,
+        startsLocal: "2026-12-01T00:00",
+        endsLocal: "2026-12-31T23:59",
+      });
+      const { rows } = await withSuperuser((client) =>
+        client.query<{ code: string; starts: string; ends: string }>(
+          "select code, to_char(starts_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as starts, to_char(ends_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as ends from public.coupons where id = $1",
+          [id],
+        ),
+      );
+      // São Paulo é UTC-3 o ano todo (sem horário de verão desde 2019).
+      expect(rows[0]).toEqual({ code: value, starts: "2026-12-01 03:00", ends: "2027-01-01 02:59" });
+      const error = await expectPgError(createCoupon({ code: value, kind: "fixed", amountOff: 5 }));
+      expect(error.message).toMatch(/coupons_tenant_code_key/);
+    });
+
+    it("sem permissão ou de outra loja não cria; plano sem cupom não cria nem reativa, mas pausa", async () => {
+      expect((await expectPgError(createCoupon({ code: code("fora"), kind: "fixed", amountOff: 5 }, fx.userBOwner))).message).toMatch(/insufficient permission/);
+      const id = await createCoupon({ code: code("plano"), kind: "fixed", amountOff: 5 });
+      const basic = await withSuperuser(async (client) => {
+        const { rows } = await client.query<{ id: string }>("select id from public.plans where slug = 'basic'");
+        await client.query("update public.subscriptions set plan_id = $2 where tenant_id = $1", [fx.tenantA, rows[0]!.id]);
+        return rows[0]!.id;
+      });
+      try {
+        expect(basic).toBeTruthy();
+        expect((await expectPgError(createCoupon({ code: code("basico"), kind: "fixed", amountOff: 5 }))).message).toMatch(/not included in the current plan/);
+        await asActor({ role: "authenticated", userId: fx.userAManager }, (c) => c.query("select public.coupon_set_status($1, $2, 'paused')", [fx.tenantA, id]), {
+          commit: true,
+        });
+        const reactivate = asActor({ role: "authenticated", userId: fx.userAManager }, (c) =>
+          c.query("select public.coupon_set_status($1, $2, 'active')", [fx.tenantA, id]),
+        );
+        expect((await expectPgError(reactivate)).message).toMatch(/not included in the current plan/);
+        // Loja sem o recurso: nenhum código vale no checkout, nem os já criados.
+        expect((await check(code("plano"), 100)).status).toBe("invalid");
+      } finally {
+        await withSuperuser((client) => giveUnlimitedPlan(client, [fx.tenantA]));
+      }
+    });
+
+    it("isolamento: outra loja não lê os cupons nem o relatório", async () => {
+      await createCoupon({ code: code("isolado"), kind: "fixed", amountOff: 5 });
+      const { rows } = await asActor({ role: "authenticated", userId: fx.userBOwner }, (c) =>
+        c.query("select id from public.coupons where tenant_id = $1", [fx.tenantA]),
+      );
+      expect(rows).toHaveLength(0);
+      const report = asActor({ role: "authenticated", userId: fx.userBOwner }, (c) => c.query("select * from public.coupon_report($1)", [fx.tenantA]));
+      expect((await expectPgError(report)).message).toMatch(/insufficient permission/);
+    });
+  });
+
+  describe("regra do desconto", () => {
+    it("percentual arredonda uma vez em centavos; fixo nunca passa do subtotal; maiúsculas não importam", async () => {
+      await createCoupon({ code: code("quinze"), kind: "percent", percentOff: 15 });
+      // 33,33 × 15% = 4,9995 → 5,00 (um arredondamento, no total, não por item).
+      expect(await check(code("quinze").toLowerCase(), 33.33)).toMatchObject({ status: "ok", discount: 5 });
+      await createCoupon({ code: code("cem"), kind: "fixed", amountOff: 100 });
+      expect(await check(code("cem"), 40)).toMatchObject({ status: "ok", discount: 40 });
+    });
+
+    it("mínimo, validade, pausa, esgotado e cupom de outra loja", async () => {
+      await createCoupon({ code: code("minimo"), kind: "fixed", amountOff: 10, minSubtotal: 100 });
+      expect((await check(code("minimo"), 99.99)).status).toBe("minimum_not_met");
+      expect((await check(code("minimo"), 100)).status).toBe("ok");
+
+      await createCoupon({ code: code("vencido"), kind: "fixed", amountOff: 10, startsLocal: "2020-01-01T00:00", endsLocal: "2020-01-31T23:59" });
+      expect((await check(code("vencido"), 50)).status).toBe("expired");
+      await createCoupon({ code: code("futuro"), kind: "fixed", amountOff: 10, startsLocal: "2099-01-01T00:00" });
+      expect((await check(code("futuro"), 50)).status).toBe("not_started");
+
+      const paused = await createCoupon({ code: code("pausado"), kind: "fixed", amountOff: 10 });
+      await asActor({ role: "authenticated", userId: fx.userAManager }, (c) => c.query("select public.coupon_set_status($1, $2, 'paused')", [fx.tenantA, paused]), {
+        commit: true,
+      });
+      // Pausado responde igual a inexistente: nada sobre o cupom é revelado.
+      expect(await check(code("pausado"), 50)).toEqual({ status: "invalid" });
+      expect(await check("NAOEXISTE", 50)).toEqual({ status: "invalid" });
+
+      await createCoupon({ code: code("dalojab"), kind: "fixed", amountOff: 10 }, fx.userBOwner, fx.tenantB);
+      expect(await check(code("dalojab"), 50)).toEqual({ status: "invalid" });
+      expect((await check(code("dalojab"), 50, null, fx.tenantB)).status).toBe("ok");
+    });
+  });
+
+  describe("checkout", () => {
+    it("percentual com frete: o pedido guarda desconto e total = subtotal + frete − desconto", async () => {
+      await createCoupon({ code: code("dez"), kind: "percent", percentOff: 10 });
+      const product = await createProduct(45.5, 5);
+      const cart = await createCart(product, 2);
+      const result = await checkout(cart, `dez-${runId}@example.com`, code("dez").toLowerCase(), { shipping: true });
+      expect(await order(result.orderId)).toEqual({
+        subtotal: "91.00",
+        discount_total: "9.10",
+        shipping_total: "20.00",
+        total: "101.90",
+        coupon_code: code("dez"),
+        coupon_shipping_discount: "0.00",
+      });
+    });
+
+    it("frete grátis zera o frete cobrado e guarda o valor; sem frete a cobrar é recusado sem criar pedido", async () => {
+      await createCoupon({ code: code("frete"), kind: "free_shipping" });
+      const product = await createProduct(30, 5);
+      const withShipping = await checkout(await createCart(product), `frete-${runId}@example.com`, code("frete"), { shipping: true });
+      expect(await order(withShipping.orderId)).toMatchObject({ subtotal: "30.00", discount_total: "0.00", shipping_total: "0.00", total: "30.00", coupon_shipping_discount: "20.00" });
+
+      const cart = await createCart(product);
+      const error = await expectPgError(checkout(cart, `frete2-${runId}@example.com`, code("frete")));
+      expect(error.message).toBe("coupon_no_shipping");
+      const { rows } = await withSuperuser((c) => c.query("select checkout_order_id from public.carts where id = $1", [cart.cartId]));
+      expect(rows[0]!.checkout_order_id).toBeNull();
+    });
+
+    it("cupom que zeraria um pedido a pagar online é recusado; com pagamento combinado na entrega vale", async () => {
+      await createCoupon({ code: code("tudo"), kind: "percent", percentOff: 100 });
+      const product = await createProduct(25, 5);
+      expect((await expectPgError(checkout(await createCart(product), `zero-${runId}@example.com`, code("tudo"), { channel: "gateway" }))).message).toBe(
+        "coupon_zero_total",
+      );
+      const ok = await checkout(await createCart(product), `zero2-${runId}@example.com`, code("tudo"));
+      expect(await order(ok.orderId)).toMatchObject({ discount_total: "25.00", total: "0.00" });
+    });
+
+    it("cupom de outra loja no checkout: recusado como inválido, sem pedido nem uso", async () => {
+      const couponB = await createCoupon({ code: code("checkoutb"), kind: "fixed", amountOff: 10 }, fx.userBOwner, fx.tenantB);
+      const product = await createProduct(50, 5);
+      const error = await expectPgError(checkout(await createCart(product), `b-${runId}@example.com`, code("checkoutb")));
+      expect(error.message).toBe("coupon_invalid");
+      expect(await usesOf(couponB)).toBe(0);
+    });
+
+    it("limite por cliente conta pelo e-mail normalizado", async () => {
+      await createCoupon({ code: code("umporcliente"), kind: "fixed", amountOff: 5, perCustomerLimit: 1 });
+      const product = await createProduct(50, 5);
+      await checkout(await createCart(product), `Cliente-${runId}@Example.com`, code("umporcliente"));
+      const again = await expectPgError(checkout(await createCart(product), ` cliente-${runId}@example.com `, code("umporcliente")));
+      expect(again.message).toBe("coupon_customer_limit");
+      await checkout(await createCart(product), `outra-${runId}@example.com`, code("umporcliente"));
+    });
+
+    it("checkout antigo (sem cupom) continua igual", async () => {
+      const product = await createProduct(12, 5);
+      const cart = await createCart(product);
+      const { rows } = await asActor(
+        { role: "service_role" },
+        (client) =>
+          client.query<{ result: CheckoutResult }>(
+            `select public.checkout_cart_secure($1::uuid, $2::uuid, $3::text, 'Cliente', $4::text, '+5511999999999', $5::jsonb, 'whatsapp', 'external', 'pix', null::numeric,
+               'none', null::uuid, null::numeric, null::text, null::text, null::numeric, null::integer) as result`,
+            [cart.tenantId, cart.cartId, cart.ownerHash, `antigo-${runId}@example.com`, JSON.stringify(ADDRESS)],
+          ),
+        { commit: true },
+      );
+      expect(await order(rows[0]!.result.orderId)).toMatchObject({ subtotal: "12.00", discount_total: "0.00", total: "12.00", coupon_code: null });
+    });
+  });
+
+  describe("concorrência e cancelamento", () => {
+    /** Segura a linha do cupom numa conexão própria até `release()`. */
+    async function holdCoupon(couponId: string) {
+      const holder = await pool.connect();
+      await holder.query("begin");
+      await holder.query("select id from public.coupons where id = $1 for update", [couponId]);
+      const { rows } = await holder.query<{ pid: number }>("select pg_backend_pid() as pid");
+      return {
+        pid: rows[0]!.pid,
+        async release() {
+          await holder.query("rollback").catch(() => {});
+          holder.release();
+        },
+      };
+    }
+
+    async function waitUntilBlocked(holderPid: number, expected: number) {
+      const deadline = Date.now() + 15_000;
+      for (;;) {
+        const { rows } = await withSuperuser((client) =>
+          client.query<{ total: number }>(
+            `with recursive chain(pid) as (
+               select pid from pg_stat_activity where $1 = any(pg_blocking_pids(pid))
+               union
+               select a.pid from pg_stat_activity a join chain c on c.pid = any(pg_blocking_pids(a.pid))
+             )
+             select count(distinct pid)::int as total from chain`,
+            [holderPid],
+          ),
+        );
+        if (rows[0]!.total >= expected) return;
+        if (Date.now() > deadline) throw new Error(`only ${rows[0]!.total}/${expected} transactions reached the lock`);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    }
+
+    it("dois compradores disputam o último uso: um pedido com desconto, o outro recusado sem resíduo", async () => {
+      const couponId = await createCoupon({ code: code("ultimo"), kind: "fixed", amountOff: 10, usageLimit: 1 });
+      const product = await createProduct(50, 5);
+      const carts = [await createCart(product), await createCart(product)];
+      const lock = await holdCoupon(couponId);
+      const attempts = carts.map((cart, index) =>
+        checkout(cart, `ultimo-${runId}-${index}@example.com`, code("ultimo")).then(
+          (value) => ({ ok: true as const, value }),
+          (error: Error) => ({ ok: false as const, error }),
+        ),
+      );
+      try {
+        await waitUntilBlocked(lock.pid, carts.length);
+      } finally {
+        await lock.release();
+      }
+      const results = await Promise.all(attempts);
+      const winners = results.filter((r) => r.ok);
+      const losers = results.filter((r) => !r.ok);
+      expect(winners).toHaveLength(1);
+      expect(losers).toHaveLength(1);
+      expect(losers[0]!.ok ? "" : losers[0]!.error.message).toBe("coupon_sold_out");
+      expect(await usesOf(couponId)).toBe(1);
+      expect(await order(winners[0]!.ok ? winners[0]!.value.orderId : "")).toMatchObject({ discount_total: "10.00", total: "40.00" });
+
+      // O perdedor não deixa pedido, item nem estoque reservado.
+      const loserCart = carts[results.findIndex((r) => !r.ok)]!;
+      const { rows } = await withSuperuser((c) =>
+        c.query<{ checkout_order_id: string | null; stock: number; redemptions: number }>(
+          `select (select checkout_order_id from public.carts where id = $1) as checkout_order_id,
+                  (select stock_quantity from public.product_inventory where product_id = $2) as stock,
+                  (select count(*)::int from public.coupon_redemptions where coupon_id = $3) as redemptions`,
+          [loserCart.cartId, product, couponId],
+        ),
+      );
+      expect(rows[0]).toEqual({ checkout_order_id: null, stock: 4, redemptions: 1 });
+    });
+
+    it("cancelado sem pagamento libera o uso; cancelado depois de pago mantém", async () => {
+      const couponId = await createCoupon({ code: code("libera"), kind: "fixed", amountOff: 5, usageLimit: 1 });
+      const product = await createProduct(50, 5);
+      const first = await checkout(await createCart(product), `libera-${runId}@example.com`, code("libera"));
+      expect(await usesOf(couponId)).toBe(1);
+      expect((await check(code("libera"), 50)).status).toBe("sold_out");
+
+      await asActor({ role: "authenticated", userId: fx.userAOwner }, (c) => c.query("select public.update_order_status($1, $2, 'CANCELLED')", [fx.tenantA, first.orderId]), {
+        commit: true,
+      });
+      expect(await usesOf(couponId)).toBe(0);
+      const { rows } = await withSuperuser((c) =>
+        c.query<{ status: string }>("select status from public.coupon_redemptions where order_id = $1", [first.orderId]),
+      );
+      expect(rows[0]!.status).toBe("released");
+
+      // Liberado, vale de novo. Este segundo pedido é pago e depois cancelado: o uso fica.
+      const second = await checkout(await createCart(product), `libera2-${runId}@example.com`, code("libera"));
+      await withSuperuser((c) => c.query("update public.orders set status = 'PAID', payment_status = 'APPROVED' where id = $1", [second.orderId]));
+      await asActor({ role: "authenticated", userId: fx.userAOwner }, (c) => c.query("select public.update_order_status($1, $2, 'CANCELLED')", [fx.tenantA, second.orderId]), {
+        commit: true,
+      });
+      expect(await usesOf(couponId)).toBe(1);
+    });
+
+    it("relatório: usos reservados e vendas pagas com o cupom", async () => {
+      const couponId = await createCoupon({ code: code("relatorio"), kind: "fixed", amountOff: 10 });
+      const product = await createProduct(60, 10);
+      const paid = await checkout(await createCart(product), `rel1-${runId}@example.com`, code("relatorio"));
+      await checkout(await createCart(product), `rel2-${runId}@example.com`, code("relatorio"));
+      await withSuperuser((c) => c.query("update public.orders set status = 'PAID', payment_status = 'APPROVED' where id = $1", [paid.orderId]));
+      const { rows } = await asActor({ role: "authenticated", userId: fx.userAManager }, (c) =>
+        c.query("select reserved_uses, paid_orders, paid_total::text, paid_discount::text from public.coupon_report($1) where coupon_id = $2", [fx.tenantA, couponId]),
+      );
+      expect(rows[0]).toEqual({ reserved_uses: 2, paid_orders: 1, paid_total: "50.00", paid_discount: "10.00" });
+    });
+  });
+});

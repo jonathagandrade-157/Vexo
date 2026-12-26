@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { friendlyCouponError } from "@/features/coupons/coupon-rules";
 import { BRAZILIAN_STATES } from "@/lib/br/states";
 
 /** Fase D2-B.2 — movido para `lib/br/states.ts` (reaproveitado também pelo endereço da loja). Re-exportado aqui para não quebrar quem já importava daqui (components/storefront/checkout-form.tsx). */
@@ -92,6 +93,8 @@ export const initialCheckoutState: CheckoutActionState = { status: "idle" };
  * Nunca expõe o texto bruto do erro Postgres ao visitante.
  */
 export function friendlyCheckoutError(message: string): string {
+  const coupon = friendlyCouponError(message);
+  if (coupon) return coupon;
   if (message.includes("cart ownership could not be verified")) {
     return "A sessão do seu carrinho expirou. Volte para a loja e adicione os produtos novamente.";
   }

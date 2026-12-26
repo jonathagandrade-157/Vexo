@@ -1,0 +1,95 @@
+import { z } from "zod";
+
+/**
+ * JON-222 Vendas 1 — regras de apresentação do cupom. O valor do desconto,
+ * os limites e as datas são decididos só no banco (`private.coupon_quote`,
+ * migration 20261226100000_coupons.sql); aqui ficam a normalização do
+ * código, o formulário do painel e as mensagens ao comprador.
+ */
+
+export const COUPON_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,29}$/;
+
+/** Mesma normalização do banco (`private.coupon_normalize`): maiúsculas, sem espaços nas pontas. */
+export function normalizeCouponCode(raw: string | null | undefined): string {
+  return (raw ?? "").trim().toUpperCase();
+}
+
+export function isCouponCodeFormat(raw: string | null | undefined): boolean {
+  return COUPON_CODE_PATTERN.test(normalizeCouponCode(raw));
+}
+
+export const COUPON_STATUSES = ["ok", "invalid", "not_started", "expired", "sold_out", "minimum_not_met", "customer_limit"] as const;
+export type CouponStatus = (typeof COUPON_STATUSES)[number];
+
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/**
+ * Mensagem ao comprador. "invalid" cobre código inexistente, pausado, de
+ * outra loja e loja sem o recurso no plano: nunca diz qual dos casos é.
+ */
+export function couponStatusMessage(status: Exclude<CouponStatus, "ok">, minSubtotal?: number): string {
+  switch (status) {
+    case "invalid":
+      return "Cupom inválido. Confira o código.";
+    case "not_started":
+      return "Este cupom ainda não começou a valer.";
+    case "expired":
+      return "Este cupom expirou.";
+    case "sold_out":
+      return "Este cupom esgotou.";
+    case "minimum_not_met":
+      return minSubtotal !== undefined
+        ? `Este cupom vale para compras a partir de ${brl.format(minSubtotal)} em produtos.`
+        : "O pedido ainda não atingiu o valor mínimo deste cupom.";
+    case "customer_limit":
+      return "Você já usou este cupom o número de vezes permitido.";
+  }
+}
+
+/** Erros `coupon_*` levantados pelo checkout (`checkout_cart_secure_v2`) → mensagem ao comprador, ou `null` se não for de cupom. */
+export function friendlyCouponError(message: string): string | null {
+  const match = /\bcoupon_([a-z_]+)\b/.exec(message);
+  if (!match) return null;
+  const reason = match[1]!;
+  if (reason === "no_shipping") return "Este cupom é de frete grátis, e o pedido não tem frete a pagar.";
+  if (reason === "zero_total") return "Este cupom zeraria o pedido. Fale com a loja para combinar o pagamento.";
+  if ((COUPON_STATUSES as readonly string[]).includes(reason) && reason !== "ok") {
+    return couponStatusMessage(reason as Exclude<CouponStatus, "ok">);
+  }
+  return couponStatusMessage("invalid");
+}
+
+const emptyToNull = (value: unknown) => (value === "" || value === undefined ? null : value);
+const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+/** Formulário do painel. Datas em data/hora local de São Paulo ("2026-12-31T23:59"); o banco converte. */
+export const couponFormSchema = z
+  .object({
+    code: z
+      .string()
+      .transform(normalizeCouponCode)
+      .refine((code) => COUPON_CODE_PATTERN.test(code), "Use de 3 a 30 letras, números, hífen ou sublinhado, começando por letra ou número."),
+    kind: z.enum(["percent", "fixed", "free_shipping"], { message: "Escolha o tipo de desconto." }),
+    percentOff: z.preprocess(emptyToNull, z.coerce.number().gt(0, "Use um percentual maior que zero.").max(100, "O percentual vai até 100.").nullable()),
+    amountOff: z.preprocess(emptyToNull, z.coerce.number().gt(0, "Use um valor maior que zero.").max(99_999_999.99).nullable()),
+    minSubtotal: z.preprocess((value) => (value === "" || value === undefined ? 0 : value), z.coerce.number().min(0, "O mínimo não pode ser negativo.")),
+    startsLocal: z.preprocess(emptyToNull, z.string().regex(LOCAL_DATETIME, "Data de início inválida.").nullable()),
+    endsLocal: z.preprocess(emptyToNull, z.string().regex(LOCAL_DATETIME, "Data de fim inválida.").nullable()),
+    usageLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
+    perCustomerLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind === "percent" && value.percentOff === null) ctx.addIssue({ code: "custom", path: ["percentOff"], message: "Informe o percentual." });
+    if (value.kind === "fixed" && value.amountOff === null) ctx.addIssue({ code: "custom", path: ["amountOff"], message: "Informe o valor do desconto." });
+    // Strings no mesmo formato local comparam na ordem certa.
+    if (value.startsLocal && value.endsLocal && value.endsLocal <= value.startsLocal) {
+      ctx.addIssue({ code: "custom", path: ["endsLocal"], message: "O fim precisa ser depois do início." });
+    }
+  })
+  .transform((value) => ({
+    ...value,
+    percentOff: value.kind === "percent" ? value.percentOff : null,
+    amountOff: value.kind === "fixed" ? value.amountOff : null,
+  }));
+
+export type CouponFormInput = z.infer<typeof couponFormSchema>;
