@@ -150,4 +150,34 @@ test.describe("formatos prontos de Aparência", () => {
       ]);
     }
   });
+  // JON-222 visual 4 (revisão): no computador a prévia cortava a borda direita (clientWidth com padding) e ocupava só o terço de cima.
+  test("prévia no computador: borda direita dentro do quadro e altura cheia, com a largura real de 1280", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await login(page);
+    await page.goto("/painel/aparencia");
+    const container = page.getByTestId("preview-container");
+    const frame = page.locator('iframe[title="Pré-visualização da loja"]');
+    await expect(page.frameLocator('iframe[title="Pré-visualização da loja"]').locator("[data-storefront-template]")).toBeVisible();
+    expect(await frame.getAttribute("width")).toBe("1280");
+    await expect.poll(async () => {
+      const box = (await container.boundingBox())!;
+      const shot = (await frame.boundingBox())!;
+      const inner = await container.evaluate((n) => {
+        const st = getComputedStyle(n);
+        return { left: parseFloat(st.paddingLeft) + n.clientLeft, right: parseFloat(st.paddingRight), top: parseFloat(st.paddingTop), bottom: parseFloat(st.paddingBottom), h: n.clientHeight };
+      });
+      const rightInside = shot.x + shot.width <= box.x + box.width - inner.right + 0.5;
+      const contentHeight = inner.h - inner.top - inner.bottom;
+      const fillsHeight = shot.height >= contentHeight - 2 && shot.height <= contentHeight + 0.5;
+      return { rightInside, fillsHeight };
+    }).toEqual({ rightInside: true, fillsHeight: true });
+    // A loja dentro do quadro mostra o carrinho (último item do cabeçalho), que antes ficava cortado.
+    const cart = page.frameLocator('iframe[title="Pré-visualização da loja"]').getByRole("link", { name: /carrinho/i }).first();
+    await expect(cart).toBeVisible();
+    const cartBox = (await cart.boundingBox())!;
+    const frameBox = (await frame.boundingBox())!;
+    expect(cartBox.x + cartBox.width).toBeLessThanOrEqual(frameBox.x + frameBox.width);
+    expect(errors).toEqual([]);
+  });
 });

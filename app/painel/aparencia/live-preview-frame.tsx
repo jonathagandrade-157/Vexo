@@ -26,6 +26,9 @@ const VIEWPORT = {
  */
 const MAX_MOBILE_SCALE = 3;
 
+/** Piso da altura do viewport no computador quando ela acompanha a coluna (janela muito baixa). */
+const MIN_DESKTOP_HEIGHT = 480;
+
 /**
  * Sprint 1 — Fase B3 — ajuste final. Host do `<iframe>` que mostra a loja
  * de verdade (mesmos componentes de `components/storefront/`) reagindo às
@@ -53,30 +56,38 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [ready, setReady] = useState(false);
   const [scale, setScale] = useState(1);
+  // Altura do viewport do iframe no computador: acompanha a coluna (altura disponível ÷ escala) quando ela tem altura fixa (xl).
+  const [desktopHeight, setDesktopHeight] = useState<number>(VIEWPORT.desktop.height);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const viewport = VIEWPORT[device];
+  const viewport = device === "desktop" ? { width: VIEWPORT.desktop.width, height: desktopHeight } : VIEWPORT.mobile;
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     function recomputeScale() {
-      const availableWidth = container!.clientWidth;
-      const availableHeight = container!.clientHeight;
+      // clientWidth/Height incluem o padding do contêiner: sem descontar, o quadro saía 32 px mais largo e cortava a borda direita.
+      const style = getComputedStyle(container!);
+      const availableWidth = container!.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const availableHeight = container!.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
 
       if (device === "desktop") {
-        // Nunca amplia além do tamanho real — só evita que o quadro fique maior que a coluna.
-        setScale(Math.min(1, availableWidth / viewport.width));
+        // Nunca amplia além do tamanho real — só evita que o quadro fique maior que a coluna. A largura real de 1280 fica.
+        const desktopScale = Math.min(1, availableWidth / VIEWPORT.desktop.width);
+        setScale(desktopScale);
+        // Na coluna de altura fixa (xl), a prévia preenche a altura; empilhada (abaixo de xl), a coluna cresce com o conteúdo e fica 900.
+        const fillsHeight = window.matchMedia("(min-width: 1280px)").matches && availableHeight > 0;
+        setDesktopHeight(fillsHeight ? Math.max(MIN_DESKTOP_HEIGHT, Math.floor(availableHeight / desktopScale)) : VIEWPORT.desktop.height);
         return;
       }
 
       // Mobile: preenche o espaço disponível (largura E altura, o menor
       // dos dois manda — mesma lógica de "object-fit: contain"), sem o
       // teto de 1 — é isso que elimina a moldura preta desproporcional.
-      const scaleToFitWidth = availableWidth / viewport.width;
-      const scaleToFitHeight = availableHeight / viewport.height;
+      const scaleToFitWidth = availableWidth / VIEWPORT.mobile.width;
+      const scaleToFitHeight = availableHeight / VIEWPORT.mobile.height;
       setScale(Math.min(scaleToFitWidth, scaleToFitHeight, MAX_MOBILE_SCALE));
     }
 
@@ -84,7 +95,8 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
     const observer = new ResizeObserver(recomputeScale);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [device, viewport.width, viewport.height]);
+  }, [device]);
+
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
@@ -149,7 +161,9 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
       </div>
 
       <div
-        className="w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4"
+        className="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4"
+        data-testid="preview-container"
+        id="previa"
         ref={containerRef}
       >
         <div
