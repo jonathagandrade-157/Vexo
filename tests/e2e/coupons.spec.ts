@@ -27,7 +27,13 @@ async function resetCouponRateLimit() {
   await query("delete from public.rate_limit_counters where key like 'coupon:%'");
 }
 
+/** Espera as transições (setas que giram ao abrir) terminarem antes da foto. */
+async function animationsSettled(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
+}
+
 async function capture(page: Page, info: TestInfo, label: string) {
+  await animationsSettled(page);
   const dir = process.env.E2E_CAPTURE_DIR;
   const file = dir ? path.join(dir, label + ".png") : info.outputPath(label + ".png");
   if (dir) mkdirSync(dir, { recursive: true });
@@ -463,4 +469,105 @@ test.describe("cupom: capturas 360, 390 e 1280", () => {
       await capture(page, info, `cupom-painel-${width}`);
     });
   }
+});
+
+test.describe("cupom: capturas extras", () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== "chromium", "larguras definidas no próprio teste"));
+
+  /** Códigos curtos e reais de vitrine; recriados a cada rodada no banco local. */
+  async function namedCoupon(code: string, fields: { kind?: "percent" | "fixed" | "free_shipping"; percentOff?: number; minSubtotal?: number } = {}) {
+    const tid = await tenantId();
+    await query("delete from public.coupons c where c.tenant_id = $1 and c.code = $2 and not exists (select 1 from public.orders o where o.coupon_id = c.id)", [tid, code]);
+    await query("update public.coupons set code = code || '-' || substr(md5(random()::text), 1, 4) where tenant_id = $1 and code = $2", [tid, code]);
+    const kind = fields.kind ?? "percent";
+    await query("insert into public.coupons (tenant_id, code, kind, percent_off, min_subtotal) values ($1, $2, $3, $4, $5)", [
+      tid,
+      code,
+      kind,
+      kind === "percent" ? (fields.percentOff ?? 10) : null,
+      fields.minSubtotal ?? 0,
+    ]);
+    return code;
+  }
+
+  test("painel escuro, novo cupom com erros, link e estado vazio", async ({ page }, info) => {
+    await namedCoupon("VERAO10", { percentOff: 10 });
+    await namedCoupon("FRETEGRATIS", { kind: "free_shipping" });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await login(page);
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/painel/cupons");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      const card = page.getByTestId("coupon-card").filter({ hasText: "VERAO10" });
+      await card.getByTestId("coupon-link-toggle").click();
+      await expect(card.getByTestId("coupon-link-url")).toHaveValue(/\/cupom\/VERAO10$/);
+      await noHorizontalScroll(page);
+      await capture(page, info, `cupom-painel-escuro-${width}`);
+
+      if (!(await page.getByTestId("coupon-create-form").isVisible())) await page.getByTestId("coupon-new-toggle").click();
+      await page.getByTestId("coupon-form-code").fill("VERAO10");
+      await page.getByTestId("coupon-form-percentOff").fill("12,345");
+      await page.getByTestId("coupon-form-minSubtotal").fill("cem");
+      await page.getByTestId("coupon-form-save").click();
+      await expect(page.getByText("Use no máximo 2 casas decimais.").first()).toBeVisible();
+      await noHorizontalScroll(page);
+      await capture(page, info, `cupom-novo-erros-escuro-${width}`);
+    }
+
+    const other = (JSON.parse(process.env.E2E_ROLE_EMAILS ?? "{}") as Record<string, string>).OTHER_OWNER;
+    if (other) {
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.context().clearCookies();
+      await login(page, other);
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/painel/cupons");
+        await expect(page.getByText("Nenhum cupom ainda")).toBeVisible();
+        await capture(page, info, `cupom-vazio-${width}`);
+      }
+    }
+  });
+
+  test("celular: faixa do link, aviso de cupom que não vale e carrinho com o teclado aberto", async ({ page }, info) => {
+    await resetCheckoutRateLimit();
+    await resetCouponRateLimit();
+    await namedCoupon("VERAO10", { percentOff: 10, minSubtotal: 200 });
+    const item = await seedBuyerProduct(10);
+    await page.setViewportSize({ width: 360, height: 800 });
+
+    await page.goto(`/loja/${slug}/cupom/VERAO10?produto=${item.productSlug}`);
+    await expect(page.getByTestId("pending-coupon-banner")).toBeVisible();
+    await noHorizontalScroll(page);
+    await capture(page, info, "cupom-link-faixa-360");
+
+    await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+    await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
+    await page.goto("/loja/" + slug + "/carrinho");
+    // 120,00 abaixo do mínimo: o código ficou gravado e o carrinho diz por quê.
+    await expect(page.getByTestId("coupon-warning")).toContainText("O cupom VERAO10 não vale para o carrinho atual");
+    await noHorizontalScroll(page);
+    await capture(page, info, "cupom-aviso-360");
+
+    await page.getByRole("button", { name: "Aumentar quantidade" }).click();
+    await expect(page.getByTestId("cart-discount")).toContainText("Desconto (VERAO10)");
+    await capture(page, info, "cupom-carrinho-verao10-360");
+    await page.getByTestId("coupon-remove").click();
+    await expect(page.getByTestId("coupon-toggle")).toBeVisible();
+
+    // Teclado aberto: sobra cerca de metade da altura de um celular de 360 px.
+    await page.setViewportSize({ width: 360, height: 400 });
+    await page.getByTestId("coupon-toggle").click();
+    const input = page.getByTestId("coupon-input");
+    await input.focus();
+    await input.pressSequentially("verao10");
+    const box = (await input.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(400);
+    const apply = (await page.getByTestId("coupon-apply").boundingBox())!;
+    expect(apply.y + apply.height).toBeLessThanOrEqual(400);
+    await noHorizontalScroll(page);
+    await animationsSettled(page);
+    await page.screenshot({ path: info.outputPath("cupom-carrinho-teclado-360.png") });
+  });
 });

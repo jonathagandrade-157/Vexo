@@ -10,6 +10,23 @@ Dados sintéticos, laboratório local descartável. Geradas pelo teste
 | Checkout com a linha de desconto e o cupom no resumo | `cupom/cupom-checkout-{360,390,1280}.png` |
 | Painel: lista com usos, pagos e aguardando pagamento | `cupom/cupom-painel-{360,390,1280}.png` |
 
+Capturas extras ("capturas extras", mesmo arquivo de teste), com códigos curtos
+como numa loja real (VERAO10, FRETEGRATIS):
+
+| Tela | Arquivos |
+| --- | --- |
+| Painel no tema escuro, com "Link do cupom" aberto (destino, link e "Copiar link") | `cupom/cupom-painel-escuro-{390,1280}.png` |
+| "Novo cupom" aberto com erros (12,345 e "cem"), tema escuro | `cupom/cupom-novo-erros-escuro-{390,1280}.png` |
+| Painel sem cupons (estado vazio) | `cupom/cupom-vazio-{390,1280}.png` |
+| Faixa "Cupom VERAO10 guardado" ao abrir o link, no produto | `cupom/cupom-link-faixa-360.png` |
+| Aviso de cupom que não vale para o carrinho atual (abaixo do mínimo) | `cupom/cupom-aviso-360.png` |
+| Carrinho com VERAO10 aplicado | `cupom/cupom-carrinho-verao10-360.png` |
+| Carrinho em 360 px com o campo aberto e o teclado (tela de 360 × 400) | `cupom/cupom-carrinho-teclado-360.png` |
+
 No painel em 360 e 390, a barra de navegação inferior é fixa e aparece no
 meio da captura de página inteira; na tela ela fica no rodapé. Os códigos
-sintéticos têm 16 caracteres e quebram em linha; códigos reais costumam ser curtos.
+sintéticos têm 16 caracteres e quebram em linha; códigos reais costumam ser
+curtos (ver as capturas extras). Com o teclado aberto, o teste confere que o
+campo e o botão "Aplicar" ficam dentro da área visível. Os campos de data do
+painel aparecem como mm/dd/yyyy porque o navegador do teste está em inglês;
+num navegador em português aparecem como dd/mm/aaaa.
