@@ -213,12 +213,13 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Pagamento recebido em pedid
     expect(await finance(id)).toMatchObject({ status: "paid", paid_cents: "12000", settlements: 1 });
   });
 
-  it("cancelado pelo painel e aprovado depois: estoque volta no cancelamento e a aprovação liquida o título aberto", async () => {
+  it("cancelado pelo painel e aprovado depois: estoque volta e o título fecha no cancelamento; a aprovação reabre e liquida", async () => {
     const id = await newOrder();
     const productId = await reserveStock(id);
     await merchantCancel(id);
     expect(await stockOf(productId)).toBe(10);
-    expect(await finance(id)).toMatchObject({ status: "open", paid_cents: "0", settlements: 0 });
+    // Cancelado sem pagamento: o título não fica aberto no contas a receber.
+    expect(await finance(id)).toMatchObject({ status: "cancelled", paid_cents: "0", settlements: 0 });
 
     await apply(id, `mp-${randomUUID()}`, "APPROVED");
     expect(await order(id)).toMatchObject({ status: "CANCELLED", payment_status: "APPROVED" });
