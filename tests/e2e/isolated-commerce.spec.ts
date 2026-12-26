@@ -211,7 +211,7 @@ test.describe("comércio com Supabase descartável", () => {
     // makes the browser repair the HTML and breaks React hydration.
     const settingsLogout = page.locator("main").getByRole("button", { name: /sair da conta/i, includeHidden: true });
     expect(await settingsLogout.evaluate((button) => button.closest("form")?.querySelector('[name="storeName"]') === null)).toBe(true);
-    const logout = isMobile ? settingsLogout : page.getByRole("button", { name: /logout/i });
+    const logout = isMobile ? settingsLogout : page.getByRole("button", { name: "Sair", exact: true });
     await logout.click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/painel");
