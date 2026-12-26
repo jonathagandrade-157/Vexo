@@ -37,5 +37,5 @@ export async function getCartCoupon(storeSlug: string, tenantId: string, subtota
     };
   }
   if (result.ok) return { code: result.code, ok: true, kind: result.kind, discount: result.discount, warning: null };
-  return { code, ok: false, kind: null, discount: 0, warning: `O cupom ${code} deixou de valer: ${result.message}` };
+  return { code, ok: false, kind: null, discount: 0, warning: `O cupom ${code} não vale para o carrinho atual: ${result.message}` };
 }

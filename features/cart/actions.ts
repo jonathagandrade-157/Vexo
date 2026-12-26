@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 
 import { createSupabasePublicClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { applyPendingCoupon } from "@/features/coupons/pending-coupon";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { setCartCredentials } from "./cart-cookie";
 import { getOwnedActiveCart } from "./ownership";
@@ -136,6 +137,14 @@ export async function addToCartAction(
       return { status: "error", message: "Este produto está esgotado no momento." };
     }
     return { status: "error", message: "Não foi possível adicionar ao carrinho. Tente novamente." };
+  }
+
+  // Cupom guardado por link (features/coupons/coupon-link.ts): entra agora,
+  // com a conferência e o limitador de sempre. Falha no cupom não desfaz a compra.
+  try {
+    await applyPendingCoupon(storeSlug, tenant.id, cartId);
+  } catch {
+    // O carrinho mostra o campo do cupom; a pessoa pode aplicar à mão.
   }
 
   revalidateCartViews(storeSlug, product.slug);

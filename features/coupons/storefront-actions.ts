@@ -9,6 +9,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 import { checkCoupon } from "./check";
 import { couponCodeFromForm } from "./coupon-rules";
+import { applyPendingCoupon, clearCouponLinkCookies } from "./pending-coupon";
 import type { CouponFieldState } from "./coupon-view";
 
 /**
@@ -31,6 +32,9 @@ export async function cartCouponAction(storeSlug: string, _previous: CouponField
     revalidatePath(`/loja/${storeSlug}/checkout`);
   };
 
+  // Mexer no cupom pelo campo encerra o que veio do link (guardado ou aviso).
+  await clearCouponLinkCookies(storeSlug);
+
   if (formData.get("intent") === "remove") {
     await save(null);
     return { status: "removed" };
@@ -44,4 +48,17 @@ export async function cartCouponAction(storeSlug: string, _previous: CouponField
 
   await save(result.code);
   return { status: "applied", message: `Cupom ${result.code} aplicado.` };
+}
+
+/**
+ * Botão "Aplicar" da faixa do cupom guardado pelo link, para quem já tem
+ * produtos no carrinho. Mesmo caminho do carrinho: conferência e limitador.
+ */
+export async function applyPendingCouponAction(storeSlug: string): Promise<void> {
+  const resolution = await resolveStorefrontTenant(storeSlug);
+  if (resolution.status !== "ready") return;
+  const cart = await getOwnedActiveCart(storeSlug, resolution.tenant.id);
+  if (!cart) return;
+  await applyPendingCoupon(storeSlug, resolution.tenant.id, cart.id);
+  revalidatePath(`/loja/${storeSlug}`, "layout");
 }

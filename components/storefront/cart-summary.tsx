@@ -14,12 +14,15 @@ export function CartSummary({
   itemCount,
   subtotal,
   coupon = null,
+  couponNotice = null,
 }: {
   storeSlug: string;
   itemCount: number;
   subtotal: number;
   /** Cupom gravado no carrinho, conferido contra o subtotal atual. */
   coupon?: AppliedCouponView | null;
+  /** Cupom do link que não entrou no carrinho, com o motivo (features/coupons/coupon-link.ts). */
+  couponNotice?: string | null;
 }) {
   const discount = coupon?.ok ? coupon.discount : 0;
   return (
@@ -47,6 +50,12 @@ export function CartSummary({
           </p>
         ) : null}
       </div>
+
+      {couponNotice ? (
+        <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" data-testid="coupon-link-notice" role="status">
+          {couponNotice}
+        </p>
+      ) : null}
 
       <CartCouponField applied={coupon} storeSlug={storeSlug} />
 

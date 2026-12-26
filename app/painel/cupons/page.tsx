@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CouponCardActions } from "@/components/painel/coupons/coupon-card-actions";
 import { CouponCreateForm } from "@/components/painel/coupons/coupon-create-form";
+import { CouponLinkCopy, type CouponLinkOption } from "@/components/painel/coupons/coupon-link-copy";
 import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { UpgradeCta } from "@/components/painel/upgrade-cta";
@@ -12,6 +13,7 @@ import { listCoupons } from "@/features/coupons/panel-data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { formatPrice } from "@/features/products/format-price";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Cupons — VEXO" };
@@ -45,7 +47,16 @@ export default async function CuponsPage() {
   ]);
   if (!canView) return <PanelEmptyState description="Sua função não tem acesso aos cupons da loja." icon="lock" title="Sem permissão" />;
 
-  const [coupons, shippingEnabled] = await Promise.all([listCoupons(supabase, tenant.id), isStorefrontShippingEnabled(tenant.id)]);
+  const [coupons, shippingEnabled, productRows, categoryRows] = await Promise.all([
+    listCoupons(supabase, tenant.id),
+    isStorefrontShippingEnabled(tenant.id),
+    // Destinos do "Link do cupom": produtos ativos e categorias, por nome.
+    supabase.from("products").select("name, slug").eq("tenant_id", tenant.id).eq("status", "active").order("name").limit(500),
+    supabase.from("categories").select("name, slug").eq("tenant_id", tenant.id).order("name").limit(200),
+  ]);
+  const linkProducts: CouponLinkOption[] = (productRows.data ?? []).filter((row) => row.slug);
+  const linkCategories: CouponLinkOption[] = (categoryRows.data ?? []).filter((row) => row.slug);
+  const siteOrigin = getPublicEnv().NEXT_PUBLIC_SITE_URL;
   const now = new Date();
 
   return (
@@ -126,6 +137,8 @@ export default async function CuponsPage() {
                     </dd>
                   </div>
                 </dl>
+
+                <CouponLinkCopy categories={linkCategories} code={coupon.code} origin={siteOrigin} products={linkProducts} storeSlug={tenant.slug} />
 
                 {canManage ? (
                   <CouponCardActions

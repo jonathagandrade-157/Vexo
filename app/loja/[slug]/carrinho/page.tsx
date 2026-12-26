@@ -5,9 +5,12 @@ import { CartItemRow } from "@/components/storefront/cart-item-row";
 import { CartSummary } from "@/components/storefront/cart-summary";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
+import { PendingCouponBanner } from "@/components/storefront/pending-coupon-banner";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
+import { couponNoticeText } from "@/features/coupons/coupon-link";
+import { getCouponNotice } from "@/features/coupons/pending-coupon";
 import { getCartCoupon } from "@/features/coupons/storefront";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
@@ -51,14 +54,15 @@ export default async function CartPage({ params }: PageProps) {
   const { tenant } = resolution;
   const [cart, categories] = await Promise.all([getCart(tenant.slug), getStorefrontCategories(tenant.id)]);
 
-  const [hasPromotions, coupon] = await Promise.all([
+  const [hasPromotions, coupon, linkNotice] = await Promise.all([
     hasStorefrontPromotions(tenant.id),
     cart.items.length > 0 ? getCartCoupon(tenant.slug, tenant.id, cart.subtotal) : Promise.resolve(null),
+    getCouponNotice(tenant.slug),
   ]);
   const store = storefrontStoreFromTenant(tenant, categories.length > 0, hasPromotions);
 
   return (
-    <StorefrontShell cartCount={cart.itemCount} store={store}>
+    <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <h1 className="font-headline text-headline-md text-on-surface">Seu carrinho</h1>
 
@@ -84,7 +88,7 @@ export default async function CartPage({ params }: PageProps) {
               ))}
             </div>
             <div className="md:col-span-1">
-              <CartSummary coupon={coupon} itemCount={cart.itemCount} storeSlug={tenant.slug} subtotal={cart.subtotal} />
+              <CartSummary coupon={coupon} couponNotice={linkNotice ? couponNoticeText(linkNotice) : null} itemCount={cart.itemCount} storeSlug={tenant.slug} subtotal={cart.subtotal} />
             </div>
           </div>
         )}

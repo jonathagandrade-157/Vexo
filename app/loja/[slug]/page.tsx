@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { StorefrontResults } from "@/components/storefront/storefront-results";
+import { PendingCouponBanner } from "@/components/storefront/pending-coupon-banner";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
@@ -109,7 +110,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     const { products, ...listing } = await getStorefrontListing(tenant.id, { categoryId, searchQuery: q, sortOrder, page });
     const suggestions = products.length === 0 ? await getStorefrontSuggestedProducts(tenant.id) : [];
     return (
-      <StorefrontShell cartCount={cart.itemCount} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id))}>
+      <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id))}>
         <StorefrontResults
           activeCategorySlug={categoria}
           categories={categories}
@@ -145,7 +146,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
   const StorefrontHome = getStorefrontHomeComponent(tenant.storefront_template);
 
   return (
-    <StorefrontShell cartCount={cart.itemCount} searchQuery={q} store={store}>
+    <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} searchQuery={q} store={store}>
       {/* Sem produtos/categorias: cada template já mostra seu próprio estado vazio, consistente com a própria cor/tipografia — nunca o StorefrontEmptyState genérico (tokens escuros do app), que quebraria visualmente os 4 templates de fundo claro. */}
       {/* eslint-disable-next-line react-hooks/static-components -- falso positivo: Server Component sem hooks; `StorefrontHome` é sempre uma das 5 referências já existentes no mapa estático de registry.ts, nunca uma definição nova por render. */}
       <StorefrontHome

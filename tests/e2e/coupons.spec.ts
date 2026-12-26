@@ -83,7 +83,7 @@ test.describe("cupom: comprador", () => {
 
     // O carrinho mudou para 120,00: o cupom deixa de valer e a tela avisa por quê.
     await page.getByRole("button", { name: "Diminuir quantidade" }).click();
-    await expect(page.getByTestId("coupon-warning")).toContainText(`O cupom ${code} deixou de valer`);
+    await expect(page.getByTestId("coupon-warning")).toContainText(`O cupom ${code} não vale para o carrinho atual`);
     await expect(page.getByTestId("coupon-warning")).toContainText(/a partir de R\$\s200,00/);
     await expect(page.getByTestId("cart-discount")).toHaveCount(0);
 
@@ -119,8 +119,105 @@ test.describe("cupom: comprador", () => {
   });
 });
 
+test.describe("cupom: link", () => {
+  test.beforeEach(async () => {
+    await resetCheckoutRateLimit();
+    await resetCouponRateLimit();
+  });
+
+  test("link leva ao produto, guarda o cupom e o desconto entra no primeiro item até o pedido", async ({ page }) => {
+    const errors = watchErrors(page);
+    const code = await seedCoupon({ percentOff: 10 });
+    const item = await seedBuyerProduct(10);
+
+    await page.goto(`/loja/${slug}/cupom/${code.toLowerCase()}?produto=${item.productSlug}`);
+    await expect(page).toHaveURL(new RegExp(`/loja/${slug}/produto/${item.productSlug}$`));
+    await expect(page.getByTestId("pending-coupon-banner")).toContainText(`Cupom ${code} guardado. O desconto entra quando você adicionar um produto.`);
+    // Abrir o link não gasta tentativa nem grava no banco.
+    expect((await query("select count(*)::int as n from public.rate_limit_counters where key like 'coupon:%'")).rows[0].n).toBe(0);
+
+    await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+    await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
+
+    await page.goto("/loja/" + slug + "/carrinho");
+    await expect(page.getByTestId("pending-coupon-banner")).toHaveCount(0);
+    await expect(page.getByTestId("cart-discount")).toContainText(`Desconto (${code})`);
+    await expect(page.getByTestId("cart-total")).toHaveText(/R\$\s108,00/);
+
+    const email = await fillCheckout(page);
+    await expect(page.getByTestId("order-summary-discount")).toContainText(`Desconto (${code})`);
+    await page.getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Pedido criado com sucesso!" })).toBeVisible();
+    const order = (await query("select subtotal, discount_total, coupon_code from public.orders where customer_email = $1", [email])).rows[0];
+    expect(order).toEqual({ subtotal: "120.00", discount_total: "12.00", coupon_code: code });
+    expect(errors).toEqual([]);
+  });
+
+  test("destino fora do formato vai para o início da loja; categoria usa o filtro da vitrine", async ({ page }) => {
+    const code = await seedCoupon();
+    await page.goto(`/loja/${slug}/cupom/${code}?produto=${encodeURIComponent("https://example.test/x")}`);
+    await expect(page).toHaveURL(new RegExp(`/loja/${slug}$`));
+    await expect(page.getByTestId("pending-coupon-banner")).toContainText(`Cupom ${code} guardado`);
+
+    const response = await page.request.get(`/loja/${slug}/cupom/${code}?categoria=verao`, { maxRedirects: 0 });
+    expect(response.status()).toBe(302);
+    expect(response.headers()["location"]).toBe(`/loja/${slug}?categoria=verao`);
+    expect(response.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(response.headers()["set-cookie"]).toMatch(/HttpOnly/i);
+  });
+
+  test("carrinho com itens: botão aplica; cupom do link que não vale mantém o atual e avisa no carrinho", async ({ page }) => {
+    const current = await seedCoupon({ kind: "fixed", amountOff: 5 });
+    const expired = await seedCoupon({ percentOff: 50 });
+    await query("update public.coupons set starts_at = now() - interval '2 days', ends_at = now() - interval '1 day' where code = $1", [expired]);
+    const fresh = await seedCoupon({ percentOff: 20 });
+    const item = await seedBuyerProduct(10);
+    await addBuyerProduct(page, item.productSlug);
+    await page.goto("/loja/" + slug + "/carrinho");
+    await applyCoupon(page, current);
+    await expect(page.getByTestId("cart-total")).toHaveText(/R\$\s115,00/);
+
+    // Link com cupom vencido: o atual continua e o carrinho diz por quê.
+    await page.goto(`/loja/${slug}/cupom/${expired}`);
+    await page.getByTestId("pending-coupon-apply").click();
+    await expect(page.getByTestId("pending-coupon-banner")).toHaveCount(0);
+    await page.goto("/loja/" + slug + "/carrinho");
+    await expect(page.getByTestId("coupon-link-notice")).toContainText(`O cupom ${expired} do link não entrou`);
+    await expect(page.getByTestId("coupon-link-notice")).toContainText(`O cupom ${current} continua aplicado.`);
+    await expect(page.getByTestId("cart-total")).toHaveText(/R\$\s115,00/);
+
+    // Link com cupom válido: substitui o atual, e mexer no campo encerra o aviso.
+    await page.goto(`/loja/${slug}/cupom/${fresh}`);
+    await page.getByTestId("pending-coupon-apply").click();
+    await expect(page.getByTestId("pending-coupon-banner")).toHaveCount(0);
+    await page.goto("/loja/" + slug + "/carrinho");
+    await expect(page.getByTestId("cart-discount")).toContainText(`Desconto (${fresh})`);
+    await expect(page.getByTestId("cart-total")).toHaveText(/R\$\s96,00/);
+    await page.getByTestId("coupon-remove").click();
+    await expect(page.getByTestId("coupon-link-notice")).toHaveCount(0);
+  });
+});
+
 test.describe("cupom: painel", () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== "chromium", "o painel tem um único estado por loja"));
+
+  test("link do cupom: destino, campo com o link e cópia", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const code = await seedCoupon();
+    const item = await seedBuyerProduct(5);
+    await login(page);
+    await page.goto("/painel/cupons");
+    const card = page.getByTestId("coupon-card").filter({ hasText: code });
+    await card.getByTestId("coupon-link-toggle").click();
+    await expect(card.getByTestId("coupon-link-url")).toHaveValue(new RegExp(`/loja/${slug}/cupom/${code}$`));
+    await card.getByTestId("coupon-link-kind").selectOption("product");
+    await card.getByTestId("coupon-link-product").selectOption(item.productSlug);
+    await expect(card.getByTestId("coupon-link-url")).toHaveValue(new RegExp(`/loja/${slug}/cupom/${code}\\?produto=${item.productSlug}$`));
+    await card.getByTestId("coupon-link-copy").click();
+    await expect(card.getByTestId("coupon-link-status")).toHaveText("Link copiado.");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await card.getByTestId("coupon-link-url").inputValue());
+  });
 
   test("estado vazio na loja sem cupons", async ({ page }) => {
     const other = (JSON.parse(process.env.E2E_ROLE_EMAILS ?? "{}") as Record<string, string>).OTHER_OWNER;

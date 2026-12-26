@@ -6,6 +6,7 @@ import { ProductGallery } from "@/components/storefront/product-gallery";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
+import { PendingCouponBanner } from "@/components/storefront/pending-coupon-banner";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { getCart } from "@/features/cart/data";
 import { formatPrice } from "@/features/products/format-price";
@@ -154,7 +155,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   );
 
   return (
-    <StorefrontShell cartCount={cart.itemCount} store={store}>
+    <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} store={store}>
       {/* JON-222 visual 3 — Product/Offer e BreadcrumbList só com dados reais; JSON escapado para não fechar a tag. */}
       <script dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} type="application/ld+json" />
       <div className="mx-auto flex max-w-container-max flex-col gap-3 px-margin-mobile pb-6 pt-2 md:gap-8 md:px-margin-desktop md:py-10">

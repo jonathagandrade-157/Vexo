@@ -34,6 +34,12 @@ describe("isStorefrontPath", () => {
     expect(isStorefrontPath("/produto/")).toBe(false);
   });
 
+  it("aceita /cupom/<código> (link que guarda o cupom)", () => {
+    expect(isStorefrontPath("/cupom/VERAO10")).toBe(true);
+    expect(isStorefrontPath("/cupom")).toBe(false);
+    expect(isStorefrontPath("/cupom/VERAO10/extra")).toBe(false);
+  });
+
   it("aceita /pedido/<orderId>", () => {
     expect(isStorefrontPath("/pedido/abc123")).toBe(true);
   });

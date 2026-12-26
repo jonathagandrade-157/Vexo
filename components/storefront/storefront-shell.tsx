@@ -21,6 +21,7 @@ export function StorefrontShell({
   store,
   cartCount = 0,
   searchQuery,
+  notice,
   children,
 }: {
   /**
@@ -32,6 +33,8 @@ export function StorefrontShell({
   store: StorefrontStore;
   cartCount?: number;
   searchQuery?: string;
+  /** Faixa logo abaixo do cabeçalho (ex.: cupom guardado pelo link). Montada pela página, no servidor. */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const theme = storefrontTheme(store.template);
@@ -57,6 +60,7 @@ export function StorefrontShell({
         storeSlug={store.slug}
         variant={store.template}
       />
+      {notice}
       {/* Sem recuo fixo: o cabeçalho é sticky e já reserva a própria altura. */}
       <main className="flex-1">{children}</main>
       <StorefrontFooter
