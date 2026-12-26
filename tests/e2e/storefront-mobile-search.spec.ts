@@ -38,6 +38,44 @@ test.describe("busca no celular nos 8 modelos", () => {
   test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
   test.beforeEach(({}, info) => test.skip(info.project.name !== "chromium", "uma vez, com larguras no próprio teste"));
 
+  // JON-222 visual 4 (revisão): com justify-between, busca, menu e carrinho ficavam espalhados e o menu solto no meio.
+  test("360 px: busca, menu e carrinho agrupados à direita nos 8 modelos, com 44 px", async ({ page }) => {
+    const tid = await tenantId();
+    const before = (await query("select storefront_template from public.tenants where id = $1", [tid])).rows[0].storefront_template as string;
+    try {
+      await page.setViewportSize({ width: 360, height: 800 });
+      for (const template of TEMPLATES) {
+        await query("update public.tenants set storefront_template = $2 where id = $1", [tid, template]);
+        await page.goto(`/loja/${slug}`);
+        const header = page.locator("header").first();
+        const controls = [
+          ...(ROW.has(template) ? [] : [header.getByTestId("header-search-toggle").locator("summary")]),
+          header.getByRole("button", { name: "Abrir menu" }),
+          header.getByRole("link", { name: /^Carrinho/ }),
+        ];
+        const boxes = [];
+        for (const control of controls) {
+          await expect(control, template).toBeVisible();
+          const box = (await control.boundingBox())!;
+          expect(box.width, template).toBeGreaterThanOrEqual(44);
+          expect(box.height, template).toBeGreaterThanOrEqual(44);
+          boxes.push(box);
+        }
+        // Lado a lado, na ordem, colados (até 8 px entre um e outro), terminando na margem direita.
+        for (let i = 1; i < boxes.length; i += 1) {
+          const gap = boxes[i]!.x - (boxes[i - 1]!.x + boxes[i - 1]!.width);
+          expect(gap, `${template} ${i}`).toBeGreaterThanOrEqual(0);
+          expect(gap, `${template} ${i}`).toBeLessThanOrEqual(8);
+        }
+        const last = boxes.at(-1)!;
+        expect(360 - (last.x + last.width), template).toBeLessThanOrEqual(24);
+        expect(boxes[0]!.x, template).toBeGreaterThan(180);
+      }
+    } finally {
+      await query("update public.tenants set storefront_template = $2 where id = $1", [tid, before]);
+    }
+  });
+
   test("360 px: buscar acha o produto e o campo mantém o termo; Premium também a 1280; sem JavaScript", async ({ page, browser }) => {
     test.setTimeout(180000);
     const errors = watchErrors(page);

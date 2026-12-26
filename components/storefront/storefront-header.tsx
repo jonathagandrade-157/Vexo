@@ -237,6 +237,8 @@ export function StorefrontHeader({
           </div>
         </form>
 
+        {/* Busca, menu e carrinho juntos à direita: com justify-between soltos, no celular o menu ficava no meio. Sem position aqui: os painéis (absolute) seguem presos ao header. */}
+        <div className="flex flex-shrink-0 items-center gap-1" data-testid="header-actions">
         {style.mobileSearch === "toggle" ? (
           // <details> nativo: abre e fecha sem JavaScript. Premium mostra em toda largura (não tem campo no cabeçalho).
           <details className={`group static flex-shrink-0 ${variant === "premium" ? "" : "sm:hidden"}`} data-testid="header-search-toggle">
@@ -278,6 +280,7 @@ export function StorefrontHeader({
             </span>
           ) : null}
         </Link>
+        </div>
       </div>
       {style.mobileSearch === "row" ? (
         <div className="sm:hidden" data-testid="header-search-row">
