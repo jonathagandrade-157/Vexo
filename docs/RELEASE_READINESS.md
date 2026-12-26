@@ -1,9 +1,68 @@
 # VEXO — relatório de prontidão comercial
 
-Atualizado em 2026-12-24. **Sem liberação de produção, beta com dados reais
+Atualizado em 2026-12-26. **Sem liberação de produção, beta com dados reais
 ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
+
+## Ordem visual 4 — `claude/jon-222-visual-4` (JON-222) — 26/12 (sem PR, merge, deploy nem migration remota)
+
+Branch a partir da candidata `3de91bd`, que fica intacta, assim como a PR
+#31. O código testado é o de **`7b5adac`**; o commit seguinte muda só este
+documento. `main` e produção seguem em `1630a29`. Testes automatizados
+**não** declaram o VEXO pronto: faltam homologação hospedada (JON-181),
+aparelho físico e piloto (JON-150).
+
+**O que entra**
+- Resultados de busca e categoria, com caminho e botão no celular.
+- Três modelos novos de vitrine (Mercado, Tecnologia, Beleza), escolhidos em Aparência.
+- Lista paginada no servidor (24 por página).
+- Busca sem diferença de acento e de caixa.
+- Cadastro do lojista em duas etapas (link `token_hash`, aceite dos termos na etapa 2).
+- Prévia Computador/Celular em Aparência.
+- Cabeçalho do celular nos 8 modelos.
+- 21 capturas.
+
+**Migrations novas: 3, todas aditivas, 159 no total.** Nenhuma foi aplicada fora do laboratório local.
+
+| Migration | O que faz |
+| --- | --- |
+| `20261225100000_storefront_templates_mercado_tecnologia_beleza` | amplia a lista aceita em `tenants.storefront_template` (NOT VALID, validada em seguida); default segue `commerce` |
+| `20261225110000_products_effective_price` | coluna gerada com o preço pago (promocional ou preço), para ordenar antes do corte de página |
+| `20261225120000_products_search_name` | coluna gerada com o nome normalizado (minúsculas, sem acento) para a busca |
+
+**Validação completa no SHA congelado `7b5adac`** (26/12, hora de Brasília, banco novo, build novo)
+
+| Suíte | Início → fim | Resultado |
+| --- | --- | --- |
+| tsc | 14:42 → 14:43 | 0 erros |
+| eslint | 14:43 → 14:43 | 0 erros (1 aviso em arquivo local fora do Git) |
+| Unitários | 14:43 → 14:43 | 2.019/2.019 |
+| PostgreSQL | 14:44 → 14:44 | 949/949 |
+| E2E, 3 perfis (desktop, Pixel 7, 360 px) | 14:44 → 15:10 | **263 aprovados, 0 falhas**, 70 pulados por perfil (26,0 min) |
+
+O E2E anterior, em `2b127a4`, terminou com 2 falhas e não conta. Os dois testes estavam desatualizados; nenhum era defeito de tela.
+
+- **signup-two-steps**
+  - O teste esperava o PKCE (link inválido em outro navegador e login manual).
+  - A pilha local só passou a usar o modelo `token_hash` de `0f6b674` ao reiniciar com o `config.toml`.
+  - Agora o link confirma e abre a sessão no outro navegador, direto em `/cadastro?confirmed=1`.
+- **master-motion**
+  - O botão duplicado nunca fica visível para a pessoa. Medido com observador de DOM e amostragem por quadro: no máximo 1 linha visível.
+  - A cópia existe por cerca de 1 ms dentro dos segmentos ocultos de streaming do React (`<div hidden id="S:n">`).
+  - O modo estrito do Playwright conta elementos ocultos. O teste agora espera a lista assentar (uma linha) antes de agir.
+
+**Aceite dos termos: proposta, não implementada**
+- Hoje o aceite da etapa 1 vive só no cookie selado de 24 h. Não há registro no banco de qual versão foi aceita, por quem nem quando.
+- Proposta: tabela só de inserção `public.terms_acceptances (id, user_id → auth.users, terms_version text, accepted_at timestamptz default now())`.
+  - RLS: cada usuário lê só as próprias linhas; ninguém altera nem apaga.
+  - Gravada na etapa 1, logo depois de a conta ser criada, com a versão vigente dos termos.
+- Depende de decisão do dono: versão dos termos e texto jurídico.
+
+**Dependem de autorização do dono**
+- Modelo de e-mail do Auth hospedado com `token_hash` (sem ele, o link do cadastro não confirma em produção).
+- As 3 migrations acima.
+- Qualquer PR, merge, deploy ou migration remota.
 
 ## Release candidata `claude/vexo-candidate` (JON-222) — 24/12 (sem PR, merge, deploy nem migration remota)
 
