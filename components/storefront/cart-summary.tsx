@@ -43,7 +43,7 @@ export function CartSummary({
         ) : null}
         {coupon?.ok && coupon.kind === "free_shipping" ? (
           <p className="font-body text-body-sm text-on-surface-variant" data-testid="cart-free-shipping">
-            Frete grátis com o cupom {coupon.code}, calculado no checkout.
+            Frete grátis com o cupom {coupon.code} na entrega com frete, calculado no checkout. Não vale para retirada.
           </p>
         ) : null}
       </div>

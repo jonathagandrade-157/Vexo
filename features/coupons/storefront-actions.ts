@@ -21,7 +21,7 @@ export async function cartCouponAction(storeSlug: string, _previous: CouponField
   if (resolution.status !== "ready") return { status: "error", message: "Loja indisponível no momento." };
   const tenantId = resolution.tenant.id;
   const cart = await getOwnedActiveCart(storeSlug, tenantId);
-  if (!cart) return { status: "error", message: "Seu carrinho está vazio." };
+  if (!cart) return { status: "error", message: "Seu carrinho está vazio.", code: couponCodeFromForm(formData)?.slice(0, 30) };
 
   const supabase = createSupabaseServiceRoleClient();
   const save = async (code: string | null) => {
@@ -40,7 +40,7 @@ export async function cartCouponAction(storeSlug: string, _previous: CouponField
   if (!code) return { status: "error", message: "Digite o código do cupom." };
   const { subtotal } = await getCart(storeSlug);
   const result = await checkCoupon({ tenantId, cartId: cart.id, code, subtotal });
-  if (!result.ok) return { status: "error", message: result.message };
+  if (!result.ok) return { status: "error", message: result.message, code: code.slice(0, 30) };
 
   await save(result.code);
   return { status: "applied", message: `Cupom ${result.code} aplicado.` };

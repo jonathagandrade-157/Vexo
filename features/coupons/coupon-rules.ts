@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { parseBrNumber } from "@/lib/number/br-number";
+
 /**
  * JON-222 Vendas 1 — regras de apresentação do cupom. O valor do desconto,
  * os limites e as datas são decididos só no banco (`private.coupon_quote`,
@@ -66,7 +68,33 @@ export function friendlyCouponError(message: string): string | null {
   return couponStatusMessage("invalid");
 }
 
-const emptyToNull = (value: unknown) => (value === "" || value === undefined ? null : value);
+const emptyToNull = (value: unknown) => (typeof value === "string" && value.trim() === "") || value === undefined ? null : value;
+
+/**
+ * Campo numérico do painel no formato brasileiro ("12,5", "1.500,00").
+ * Vazio vira `null`; texto que não é número, ou com casas demais, recebe
+ * mensagem em português (z.coerce.number transformaria "15,00" em NaN).
+ */
+function brNumberField(maxDecimals: number) {
+  const formatMessage = maxDecimals === 0 ? "Use um número inteiro, como 50." : "Use um número, como 12,5 ou 1.500,00.";
+  const decimalsMessage = maxDecimals === 0 ? "Use um número inteiro." : `Use no máximo ${maxDecimals} casas decimais.`;
+  return z.preprocess(
+    emptyToNull,
+    z.union([z.null(), z.number(), z.string()], { message: formatMessage }).transform((value, ctx) => {
+      if (value === null || typeof value === "number") return value;
+      const parsed = parseBrNumber(value, maxDecimals);
+      if (!parsed.ok) {
+        ctx.addIssue({ code: "custom", message: parsed.reason === "decimals" ? decimalsMessage : formatMessage });
+        return z.NEVER;
+      }
+      return parsed.value;
+    }),
+  );
+}
+
+const MAX_MONEY = 99_999_999.99;
+const positiveInt = () =>
+  brNumberField(0).pipe(z.number().int("Use um número inteiro.").positive("Use um número maior que zero.").max(1_000_000, "Use no máximo 1.000.000.").nullable());
 const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 /** Formulário do painel. Datas em data/hora local de São Paulo ("2026-12-31T23:59"); o banco converte. */
@@ -77,13 +105,15 @@ export const couponFormSchema = z
       .transform(normalizeCouponCode)
       .refine((code) => COUPON_CODE_PATTERN.test(code), "Use de 3 a 30 letras, números, hífen ou sublinhado, começando por letra ou número."),
     kind: z.enum(["percent", "fixed", "free_shipping"], { message: "Escolha o tipo de desconto." }),
-    percentOff: z.preprocess(emptyToNull, z.coerce.number().gt(0, "Use um percentual maior que zero.").max(100, "O percentual vai até 100.").nullable()),
-    amountOff: z.preprocess(emptyToNull, z.coerce.number().gt(0, "Use um valor maior que zero.").max(99_999_999.99).nullable()),
-    minSubtotal: z.preprocess((value) => (value === "" || value === undefined ? 0 : value), z.coerce.number().min(0, "O mínimo não pode ser negativo.")),
+    percentOff: brNumberField(2).pipe(z.number().gt(0, "Use um percentual maior que zero.").max(100, "O percentual vai até 100.").nullable()),
+    amountOff: brNumberField(2).pipe(z.number().gt(0, "Use um valor maior que zero.").max(MAX_MONEY, "O valor vai até R$ 99.999.999,99.").nullable()),
+    minSubtotal: brNumberField(2)
+      .pipe(z.number().min(0, "O mínimo não pode ser negativo.").max(MAX_MONEY, "O mínimo vai até R$ 99.999.999,99.").nullable())
+      .transform((value) => value ?? 0),
     startsLocal: z.preprocess(emptyToNull, z.string().regex(LOCAL_DATETIME, "Data de início inválida.").nullable()),
     endsLocal: z.preprocess(emptyToNull, z.string().regex(LOCAL_DATETIME, "Data de fim inválida.").nullable()),
-    usageLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
-    perCustomerLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
+    usageLimit: positiveInt(),
+    perCustomerLimit: positiveInt(),
   })
   .superRefine((value, ctx) => {
     if (value.kind === "percent" && value.percentOff === null) ctx.addIssue({ code: "custom", path: ["percentOff"], message: "Informe o percentual." });
@@ -103,8 +133,8 @@ export type CouponFormInput = z.infer<typeof couponFormSchema>;
 
 /** Alteração de limites no painel: só limite total, limite por cliente e fim. Código, tipo e valor ficam fixos. */
 export const couponLimitsSchema = z.object({
-  usageLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
-  perCustomerLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
+  usageLimit: positiveInt(),
+  perCustomerLimit: positiveInt(),
   endsLocal: z.preprocess(emptyToNull, z.string().regex(LOCAL_DATETIME, "Data de fim inválida.").nullable()),
 });
 

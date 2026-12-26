@@ -599,7 +599,15 @@ export function CheckoutForm({
   const baseShippingSummary = checkoutShippingSummary(shippingStatus, formatPrice);
   // Cupom: a mesma conta do pedido (checkout_cart_secure_v2). Desconto nos
   // produtos; frete grátis zera o frete escolhido. O servidor é quem decide.
-  const appliedCoupon = coupon?.ok ? coupon : null;
+  // Frete grátis com retirada ou entrega sem custo: não há frete a zerar, e o
+  // pedido recusaria o cupom (coupon_no_shipping). Avisa antes do envio e não
+  // manda o código; o pedido segue sem ele.
+  const freeShippingUnusable = coupon?.ok === true && coupon.kind === "free_shipping" && shippingStatus.kind === "chosen" && shippingStatus.price <= 0;
+  const appliedCoupon = coupon?.ok && !freeShippingUnusable ? coupon : null;
+  const couponView =
+    coupon && freeShippingUnusable
+      ? { ...coupon, ok: false, warning: `O cupom ${coupon.code} é de frete grátis, e a entrega escolhida não tem frete a pagar. O pedido segue sem o cupom.` }
+      : coupon;
   const discountTotal = appliedCoupon && appliedCoupon.kind !== "free_shipping" ? appliedCoupon.discount : 0;
   const shippingSummary =
     appliedCoupon?.kind === "free_shipping" && shippingStatus.kind === "chosen" && shippingStatus.price > 0
@@ -880,7 +888,7 @@ export function CheckoutForm({
           subtotal={subtotal}
           total={total}
           totalLabel={shippingSummary.totalLabel}
-          footer={<CouponFieldBody applied={coupon} formId={couponFormId} pending={couponPending} state={couponState} />}
+          footer={<CouponFieldBody applied={couponView} formId={couponFormId} pending={couponPending} state={couponState} />}
         />
 
         {hasUnavailableItems ? (

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getOwnedActiveCart } from "@/features/cart/ownership";
+import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 import { quoteCoupon } from "./check";
@@ -25,6 +26,16 @@ export async function getCartCoupon(storeSlug: string, tenantId: string, subtota
   if (!code) return null;
 
   const result = await quoteCoupon({ tenantId, code, subtotal });
+  if (result.ok && result.kind === "free_shipping" && !(await isStorefrontShippingEnabled(tenantId))) {
+    // O pedido recusaria (coupon_no_shipping): a loja não cobra frete pelo site. Não prometer o que ela não oferece.
+    return {
+      code: result.code,
+      ok: false,
+      kind: result.kind,
+      discount: 0,
+      warning: `O cupom ${result.code} é de frete grátis, e esta loja combina a entrega sem cobrar frete pelo site. Ele não vale para este pedido.`,
+    };
+  }
   if (result.ok) return { code: result.code, ok: true, kind: result.kind, discount: result.discount, warning: null };
   return { code, ok: false, kind: null, discount: 0, warning: `O cupom ${code} deixou de valer: ${result.message}` };
 }

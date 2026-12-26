@@ -13,6 +13,11 @@ export interface AppliedCouponView {
   warning: string | null;
 }
 
-export type CouponFieldState = { status: "idle" } | { status: "error"; message: string } | { status: "applied"; message: string } | { status: "removed" };
+/** `code` no erro: o que a pessoa digitou, para o campo não se apagar junto com a mensagem. */
+export type CouponFieldState =
+  | { status: "idle" }
+  | { status: "error"; message: string; code?: string }
+  | { status: "applied"; message: string }
+  | { status: "removed" };
 
 export const COUPON_FIELD_IDLE: CouponFieldState = { status: "idle" };

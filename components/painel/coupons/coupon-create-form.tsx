@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -31,7 +32,8 @@ const KIND_OPTIONS: Array<{ value: Kind; label: string }> = [
 ];
 
 /** Criação de cupom. Depois de criado, código, tipo e valor não mudam (só limites, fim e pausa). */
-export function CouponCreateForm() {
+/** `shippingEnabled`: a loja calcula frete no checkout. Sem ele, cupom de frete grátis não tem o que zerar. */
+export function CouponCreateForm({ shippingEnabled }: { shippingEnabled: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -103,6 +105,14 @@ export function CouponCreateForm() {
             ))}
           </div>
         </fieldset>
+        {values.kind === "free_shipping" && !shippingEnabled ? (
+          <p className="rounded-lg border border-outline-variant/50 bg-surface-container px-3 py-2 font-body text-body-sm text-on-surface" data-testid="coupon-form-shipping-warning" role="status">
+            A loja não calcula frete no checkout hoje, então este cupom não terá frete para zerar e o comprador verá que ele não vale.{" "}
+            <Link className="font-label text-primary underline underline-offset-2" href="/painel/configuracoes/entrega">
+              Configurar entrega
+            </Link>
+          </p>
+        ) : null}
         {values.kind === "percent" ? field("percentOff", "Percentual (%)", { inputMode: "decimal", required: true, placeholder: "10" }) : null}
         {values.kind === "fixed" ? field("amountOff", "Valor do desconto (R$)", { inputMode: "decimal", required: true, placeholder: "15,00" }) : null}
         {field("minSubtotal", "Compra mínima em produtos (R$)", { inputMode: "decimal", placeholder: "0,00" }, "Vazio: sem mínimo.")}

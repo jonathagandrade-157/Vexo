@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CouponCardActions } from "@/components/painel/coupons/coupon-card-actions";
 import { CouponCreateForm } from "@/components/painel/coupons/coupon-create-form";
+import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { UpgradeCta } from "@/components/painel/upgrade-cta";
 import { getTenantCommercialContext, hasFeature } from "@/features/commercial/tenant-plan";
@@ -44,7 +45,7 @@ export default async function CuponsPage() {
   ]);
   if (!canView) return <PanelEmptyState description="Sua função não tem acesso aos cupons da loja." icon="lock" title="Sem permissão" />;
 
-  const coupons = await listCoupons(supabase, tenant.id);
+  const [coupons, shippingEnabled] = await Promise.all([listCoupons(supabase, tenant.id), isStorefrontShippingEnabled(tenant.id)]);
   const now = new Date();
 
   return (
@@ -63,7 +64,7 @@ export default async function CuponsPage() {
             </span>
           </summary>
           <div className="border-t border-surface-container-highest p-4">
-            <CouponCreateForm />
+            <CouponCreateForm shippingEnabled={shippingEnabled} />
           </div>
         </details>
       ) : null}

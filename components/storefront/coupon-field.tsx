@@ -26,6 +26,10 @@ export function CouponFieldBody({
   const inputId = useId();
   const errorId = `${inputId}-error`;
   const error = state.status === "error" ? state.message : null;
+  // Depois do envio o React limpa o formulário e devolve cada campo ao seu
+  // defaultValue: com o código digitado aqui, a mensagem de erro não fica
+  // pedindo para conferir um campo vazio (sem JavaScript, vem no HTML).
+  const typed = state.status === "error" ? (state.code ?? "") : "";
 
   if (applied) {
     return (
@@ -91,6 +95,7 @@ export function CouponFieldBody({
             autoComplete="off"
             className="min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/60 bg-surface px-3 py-2 font-body text-body-md uppercase text-on-surface placeholder:normal-case placeholder:text-on-surface-variant aria-[invalid=true]:border-error"
             data-testid="coupon-input"
+            defaultValue={typed}
             form={formId}
             id={inputId}
             maxLength={30}

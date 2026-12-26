@@ -146,7 +146,7 @@ test.describe("cupom: painel", () => {
     await expect(page.getByTestId("coupon-form-message")).toHaveText("Confira os campos destacados.");
     await expect(page.getByText("Use um percentual maior que zero.")).toBeVisible();
 
-    await page.getByTestId("coupon-form-percentOff").fill("12,5".replace(",", "."));
+    await page.getByTestId("coupon-form-percentOff").fill("12,5");
     await page.getByTestId("coupon-form-minSubtotal").fill("50");
     await page.getByTestId("coupon-form-usageLimit").fill("3");
     await page.getByTestId("coupon-form-save").click();
