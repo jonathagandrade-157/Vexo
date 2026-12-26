@@ -8,6 +8,7 @@ import { StorefrontNotFound } from "@/components/storefront/storefront-not-found
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
+import { getCartCoupon } from "@/features/coupons/storefront";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
@@ -50,7 +51,11 @@ export default async function CartPage({ params }: PageProps) {
   const { tenant } = resolution;
   const [cart, categories] = await Promise.all([getCart(tenant.slug), getStorefrontCategories(tenant.id)]);
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
+  const [hasPromotions, coupon] = await Promise.all([
+    hasStorefrontPromotions(tenant.id),
+    cart.items.length > 0 ? getCartCoupon(tenant.slug, tenant.id, cart.subtotal) : Promise.resolve(null),
+  ]);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, hasPromotions);
 
   return (
     <StorefrontShell cartCount={cart.itemCount} store={store}>
@@ -79,7 +84,7 @@ export default async function CartPage({ params }: PageProps) {
               ))}
             </div>
             <div className="md:col-span-1">
-              <CartSummary itemCount={cart.itemCount} storeSlug={tenant.slug} subtotal={cart.subtotal} />
+              <CartSummary coupon={coupon} itemCount={cart.itemCount} storeSlug={tenant.slug} subtotal={cart.subtotal} />
             </div>
           </div>
         )}

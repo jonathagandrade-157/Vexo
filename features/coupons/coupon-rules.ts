@@ -100,3 +100,20 @@ export const couponFormSchema = z
   }));
 
 export type CouponFormInput = z.infer<typeof couponFormSchema>;
+
+/** Alteração de limites no painel: só limite total, limite por cliente e fim. Código, tipo e valor ficam fixos. */
+export const couponLimitsSchema = z.object({
+  usageLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
+  perCustomerLimit: z.preprocess(emptyToNull, z.coerce.number().int("Use um número inteiro.").positive("Use um número maior que zero.").nullable()),
+  endsLocal: z.preprocess(emptyToNull, z.string().regex(LOCAL_DATETIME, "Data de fim inválida.").nullable()),
+});
+
+/** Primeira mensagem de cada campo, para mostrar ao lado do campo. */
+export function firstFieldErrors(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    if (!(key in out)) out[key] = issue.message;
+  }
+  return out;
+}

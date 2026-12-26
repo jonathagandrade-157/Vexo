@@ -573,6 +573,17 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Cupom de desconto", { timeo
     });
   });
 
+  it("cupom gravado no carrinho: só o servidor escreve (anon e usuário logado não alcançam carts) e o formato é o do código", async () => {
+    const cart = await createCart(await createProduct(10, 5), 1);
+    for (const actor of [{ role: "anon" as const }, { role: "authenticated" as const, userId: fx.userAOwner }]) {
+      const err = await expectPgError(asActor(actor, (c) => c.query("update public.carts set coupon_code = 'ADIVINHA1' where id = $1", [cart.cartId])));
+      expect(err.message).toMatch(/permission denied/);
+    }
+    const bad = await expectPgError(asActor({ role: "service_role" }, (c) => c.query("update public.carts set coupon_code = 'x y' where id = $1", [cart.cartId])));
+    expect(bad.message).toMatch(/check constraint/);
+    await asActor({ role: "service_role" }, (c) => c.query("update public.carts set coupon_code = 'VALIDO10' where id = $1", [cart.cartId]));
+  });
+
   describe("leitores do desconto", () => {
     async function multiCart(lines: Array<{ price: number; quantity: number }>) {
       const cart = await createCart(await createProduct(lines[0]!.price, 50), lines[0]!.quantity);

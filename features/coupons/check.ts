@@ -47,9 +47,19 @@ export async function checkCoupon(input: {
   subtotal: number;
   customerEmail?: string | null;
 }): Promise<CouponCheckResult> {
-  const code = normalizeCouponCode(input.code);
   const limit = await checkCouponRateLimit(input.tenantId, input.cartId);
   if (limit.limited) return { ok: false, status: "rate_limited", message: limit.message };
+  return quoteCoupon(input);
+}
+
+/**
+ * A mesma conferência, sem o limitador. Só para o código que o servidor já
+ * gravou no carrinho do visitante (`carts.coupon_code`), que passou pelo
+ * limitador quando foi aplicado: reler a prévia a cada página não pode
+ * gastar as tentativas do cliente.
+ */
+export async function quoteCoupon(input: { tenantId: string; code: string; subtotal: number; customerEmail?: string | null }): Promise<CouponCheckResult> {
+  const code = normalizeCouponCode(input.code);
   if (!isCouponCodeFormat(code)) return { ok: false, status: "invalid", message: couponStatusMessage("invalid") };
 
   const { data, error } = await createSupabaseServiceRoleClient().rpc("coupon_check", {

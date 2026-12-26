@@ -71,6 +71,14 @@ export function formatBrasilia(value: string | Date, style: BrasiliaDateStyle = 
   }
 }
 
+/** Valor para <input type="datetime-local"> no horário de Brasília (AAAA-MM-DDTHH:mm); vazio sem data. */
+export function brasiliaLocalInput(value: string | null): string {
+  if (!value) return "";
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) return "";
+  return `${ISO_DAY.format(instant)}T${TIME.format(instant)}`;
+}
+
 /** Diferença de Brasília para UTC, em minutos, no instante dado (hoje -180; sem horário de verão desde 2019, mas lido do fuso, não fixo). */
 function brasiliaOffsetMinutes(instant: Date): number {
   const name = OFFSET.formatToParts(instant).find((p) => p.type === "timeZoneName")?.value ?? "GMT-03:00";

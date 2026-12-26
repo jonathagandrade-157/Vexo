@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
@@ -78,15 +79,19 @@ export function OrderSummary({
   subtotal,
   shippingTotal,
   discountTotal,
+  discountLabel = "Desconto",
   total,
   shippingText,
   totalLabel = "Total",
   showThumbnails = false,
+  footer,
 }: {
   items: OrderSummaryLine[];
   subtotal: number;
   shippingTotal: number;
   discountTotal: number;
+  /** Checkout com cupom: "Desconto (CÓDIGO)". */
+  discountLabel?: string;
   total: number;
   /** Texto do frete: no checkout `checkoutShippingSummary`; no pedido gravado `recordedShippingDisplay`. */
   shippingText?: string;
@@ -94,6 +99,8 @@ export function OrderSummary({
   totalLabel?: string;
   /** Checkout: miniatura do produto em cada linha. */
   showThumbnails?: boolean;
+  /** Checkout: campo do cupom, dentro do mesmo cartão, depois do total. */
+  footer?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
@@ -111,8 +118,8 @@ export function OrderSummary({
           <span data-testid="order-summary-shipping">{shippingText ?? (shippingTotal === 0 ? "Grátis" : formatPrice(shippingTotal))}</span>
         </div>
         {discountTotal > 0 ? (
-          <div className="flex items-center justify-between">
-            <span>Desconto</span>
+          <div className="flex items-center justify-between" data-testid="order-summary-discount">
+            <span>{discountLabel}</span>
             <span>-{formatPrice(discountTotal)}</span>
           </div>
         ) : null}
@@ -121,6 +128,7 @@ export function OrderSummary({
           <span>{formatPrice(total)}</span>
         </div>
       </div>
+      {footer ? <div className="border-t border-outline-variant/20 pt-2">{footer}</div> : null}
     </div>
   );
 }

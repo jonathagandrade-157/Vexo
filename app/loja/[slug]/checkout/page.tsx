@@ -8,6 +8,7 @@ import { StorefrontNotFound } from "@/components/storefront/storefront-not-found
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { getCart } from "@/features/cart/data";
+import { getCartCoupon } from "@/features/coupons/storefront";
 import { effectivePrice, lineSubtotal } from "@/features/cart/pricing";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
 import { getStorePixSettings } from "@/features/checkout/pix-settings";
@@ -109,6 +110,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   }
 
   const availableItems = cart.items.filter((item) => item.available);
+  const coupon = availableItems.length > 0 ? await getCartCoupon(tenant.slug, tenant.id, cart.subtotal) : null;
 
   // Checkout vazio é bloqueado (prompt §23.1) — nenhum item disponível, nada para finalizar.
   if (availableItems.length === 0) {
@@ -137,6 +139,7 @@ export default async function CheckoutPage({ params }: PageProps) {
         <h1 className="font-headline text-headline-md text-on-surface">Finalizar compra</h1>
         <CheckoutForm
           checkoutMode={tenant.checkout_mode}
+          coupon={coupon}
           gatewayConnected={gatewayConnected}
           hasUnavailableItems={cart.items.length !== availableItems.length}
           pixSettings={pixSettings}

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, startTransition, useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 
+import { CouponFieldBody, useCartCouponAction } from "@/components/storefront/coupon-field";
 import { OrderSummary, OrderSummaryItems, type OrderSummaryLine } from "@/components/storefront/order-summary";
+import type { AppliedCouponView } from "@/features/coupons/coupon-view";
 import { createOrderAction } from "@/features/checkout/actions";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
 import { withConnectionRecovery } from "@/features/checkout/connection-recovery";
@@ -448,6 +450,7 @@ export function CheckoutForm({
   storeAddress,
   whatsappPhone,
   shippingConfigured,
+  coupon = null,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -461,7 +464,11 @@ export function CheckoutForm({
   whatsappPhone: string | null;
   /** Frete ligado no checkout (`shipping_settings.enabled`); desligado = "A combinar com a loja" no resumo. */
   shippingConfigured: boolean;
+  /** Cupom gravado no carrinho, conferido contra o subtotal atual (o pedido confere de novo). */
+  coupon?: AppliedCouponView | null;
 }) {
+  const couponFormId = useId();
+  const [couponState, couponFormAction, couponPending] = useCartCouponAction(storeSlug);
   // D14.1 — o que a loja realmente oferece AGORA, sempre pela mesma
   // função pura da página de checkout (features/checkout/
   // checkout-availability.ts) — nunca uma segunda conta feita aqui à
@@ -588,13 +595,24 @@ export function CheckoutForm({
     (quote.kind === "loaded" &&
       (quote.result.status === "unavailable" || (quote.result.status === "ok" && !selectedOption)));
   // JON-222 visual 1: o resumo só afirma o frete que se sabe (ver checkout-shipping-summary.ts).
-  const shippingSummary = checkoutShippingSummary(checkoutShippingStatus(shippingConfigured, quote, selectedOption), formatPrice);
-  const total = subtotal + shippingSummary.shippingTotal;
+  const shippingStatus = checkoutShippingStatus(shippingConfigured, quote, selectedOption);
+  const baseShippingSummary = checkoutShippingSummary(shippingStatus, formatPrice);
+  // Cupom: a mesma conta do pedido (checkout_cart_secure_v2). Desconto nos
+  // produtos; frete grátis zera o frete escolhido. O servidor é quem decide.
+  const appliedCoupon = coupon?.ok ? coupon : null;
+  const discountTotal = appliedCoupon && appliedCoupon.kind !== "free_shipping" ? appliedCoupon.discount : 0;
+  const shippingSummary =
+    appliedCoupon?.kind === "free_shipping" && shippingStatus.kind === "chosen" && shippingStatus.price > 0
+      ? { ...baseShippingSummary, shippingText: `Grátis (cupom ${appliedCoupon.code})`, shippingTotal: 0 }
+      : baseShippingSummary;
+  const total = subtotal - discountTotal + shippingSummary.shippingTotal;
   const submitDisabled = hasUnavailableItems || shippingBlocksSubmit;
   const itemCount = checkoutItemCount(items);
 
   return (
+    <>
     <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3" onSubmit={hydrated ? handleHydratedSubmit : undefined}>
+      {appliedCoupon ? <input name="couponCode" type="hidden" value={appliedCoupon.code} /> : null}
       {/*
         JON-222 ordem visual 2 (C) — no celular o comprador vê o que compra e
         quanto custa desde o topo. <details> nativo: abre sem JavaScript e o
@@ -853,7 +871,8 @@ export function CheckoutForm({
         data-testid="checkout-summary-column"
       >
         <OrderSummary
-          discountTotal={0}
+          discountLabel={appliedCoupon ? `Desconto (${appliedCoupon.code})` : undefined}
+          discountTotal={discountTotal}
           items={items}
           showThumbnails
           shippingText={shippingSummary.shippingText}
@@ -861,6 +880,7 @@ export function CheckoutForm({
           subtotal={subtotal}
           total={total}
           totalLabel={shippingSummary.totalLabel}
+          footer={<CouponFieldBody applied={coupon} formId={couponFormId} pending={couponPending} state={couponState} />}
         />
 
         {hasUnavailableItems ? (
@@ -876,5 +896,8 @@ export function CheckoutForm({
         <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} submitting={submitting} />
       </div>
     </form>
+    {/* Formulário do cupom, fora do formulário do pedido; os controles apontam para ele por `form`. */}
+    <form action={couponFormAction} hidden id={couponFormId} />
+    </>
   );
 }

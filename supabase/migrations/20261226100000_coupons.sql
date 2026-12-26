@@ -119,6 +119,14 @@ alter table public.orders
 
 create index orders_coupon_idx on public.orders (tenant_id, coupon_id) where coupon_id is not null;
 
+-- Cupom escolhido no carrinho, gravado só pelo servidor (ação com limite de
+-- tentativas) no carrinho do próprio visitante. A prévia do carrinho e do
+-- checkout relê daqui, sem passar pelo limitador: quem não tem o carrinho
+-- não consegue gravar, então isso não abre um caminho para adivinhar
+-- códigos. A palavra final continua sendo a do checkout.
+alter table public.carts
+  add column coupon_code text check (coupon_code is null or coupon_code ~ '^[A-Z0-9][A-Z0-9_-]{2,29}$');
+
 alter table public.orders drop constraint orders_discount_total_check;
 alter table public.orders
   add constraint orders_discount_total_range check (discount_total >= 0 and discount_total <= subtotal) not valid;
