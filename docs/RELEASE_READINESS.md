@@ -1,9 +1,72 @@
 # VEXO — relatório de prontidão comercial
 
-Atualizado em 2026-12-24. **Sem liberação de produção, beta com dados reais
+Atualizado em 2026-12-26. **Sem liberação de produção, beta com dados reais
 ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
+
+## Correção do financeiro do checkout — `claude/jon-222-financeiro-checkout` (JON-222) — 26/12 (sem PR, merge, deploy nem migration remota)
+
+**`3de91bd` não deve ser publicada sem esta correção.** O aceite da
+candidata está suspenso até a revisão.
+
+**Defeito.** `create_order_from_cart` insere o pedido com total 0 e grava o
+total (e o frete) depois, na mesma transação. O título a receber era criado
+no INSERT com esse 0, e `finance_upsert_title` ignora valor <= 0. Resultado:
+nenhum pedido criado pelo checkout tinha conta a receber, nem depois de
+pago. Os testes anteriores criavam o pedido por INSERT direto, já com o
+total, e não pegavam o caso.
+
+**Correção**, no próprio `20261222420000_finance_site_order_paid_after_retry.sql`
+(ainda não aplicada em produção; a lista continua com 28 migrations):
+
+- o título nasce num trigger adiado para o commit
+  (`finance_site_order_on_commit`), que relê o pedido e usa o total final,
+  com frete. Se o pedido for pago, recusado ou cancelado na mesma
+  transação, esse estado já é aplicado;
+- APPROVED sem título cria o título e o liquida. Isso cobre o pedido criado
+  antes da migration e pago depois;
+- pedido cancelado sem pagamento (`update_order_status` muda só
+  `orders.status`) cancela o título, no gateway e no external. O trigger do
+  financeiro passa a ouvir também `status`. A coluna nova
+  `finance_titles.cancelled_by_order` marca esse caso: só ele reabre e
+  liquida se o pagamento chegar depois, porque o dinheiro entrou na loja
+  (comportamento de `paid-after-cancel`). Recusado, cancelado e aprovado
+  depois continua como antes: título cancelado, sem liquidação.
+
+**Limitação.** Pedidos do checkout já pagos antes da migration continuam
+sem título; não há carga retroativa. Um levantamento em produção (só
+leitura, com autorização) diria quantos são.
+
+**Testes.** `tests/integration/finance-checkout.test.ts`, 12 casos, todos
+pelo checkout real:
+
+- com frete e sem frete;
+- gateway: criado, pago e estornado;
+- external: criado e confirmado pelo lojista;
+- recusado, nova tentativa e pago;
+- criado e aprovado na mesma transação;
+- cancelado sem pagar, nos dois canais;
+- cancelado e confirmado depois;
+- pago e depois cancelado;
+- pedido sem título pago depois;
+- notificação e confirmação repetidas não duplicam;
+- um título por pedido, com valor igual a `orders.total`.
+
+Sobre a migration antiga, 11 dos 12 falham. Em `paid-after-cancel`, um caso
+muda: o pedido cancelado pelo painel agora tem o título cancelado já no
+cancelamento (antes ficava aberto), e a aprovação depois o reabre e
+liquida.
+
+**Outros triggers de INSERT em `orders`:**
+
+| Trigger | Lê total? | Resultado |
+| --- | --- | --- |
+| `audit_order_created` | sim, `new.total` | **Grava total 0** no `ORDER_CREATED` dos pedidos do checkout (conferido no banco de teste). Não afeta dinheiro. Não corrigido aqui: exige decisão (migration 29 ou outro arquivo) |
+| `erp_enqueue_site_order` | não | Só enfileira o id quando o pagamento é aprovado. O documento é montado depois, lendo o pedido |
+| `margin_on_site_order` | relê no commit | Já é adiado e relê `orders`. Correto |
+| `notify_new_order` | não | Só número e nome |
+| `orders_live_signal_insert` | não | Só o tópico |
 
 ## Release candidata `claude/vexo-candidate` (JON-222) — 24/12 (sem PR, merge, deploy nem migration remota)
 

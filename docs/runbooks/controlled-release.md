@@ -86,7 +86,7 @@ impressão digital dos dados sintéticos intacta).
 | 25 | `20261222390000_channel_order_finance_after_stock` | Pedido de canal gera financeiro depois do estoque |
 | 26 | `20261222400000_payment_refund_is_final` | Reembolso é final |
 | 27 | `20261222410000_payment_preference_id` | Preferência de pagamento ("Pagar agora") |
-| 28 | `20261222420000_finance_site_order_paid_after_retry` | Pedido recusado/cancelado e pago depois: título reabre (inclusive via PENDING) |
+| 28 | `20261222420000_finance_site_order_paid_after_retry` | Pedido recusado/cancelado e pago depois: título reabre (inclusive via PENDING). Título do pedido do checkout nasce no commit com o total final; aprovado sem título cria e liquida; cancelado sem pagamento fecha o título |
 
 ### Dados e constraints que mudam
 
