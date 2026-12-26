@@ -572,4 +572,148 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Cupom de desconto", { timeo
       expect(results).toEqual(Object.fromEntries(cases.map((item) => [item.label, { panel: item.expected, checkout: item.expected }])));
     });
   });
+
+  describe("leitores do desconto", () => {
+    async function multiCart(lines: Array<{ price: number; quantity: number }>) {
+      const cart = await createCart(await createProduct(lines[0]!.price, 50), lines[0]!.quantity);
+      for (const line of lines.slice(1)) {
+        const productId = await createProduct(line.price, 50);
+        await asActor(
+          { role: "service_role" },
+          (c) => c.query("insert into public.cart_items (cart_id, tenant_id, product_id, quantity) values ($1, $2, $3, $4)", [cart.cartId, cart.tenantId, productId, line.quantity]),
+          { commit: true },
+        );
+      }
+      return cart;
+    }
+
+    async function approve(orderId: string) {
+      const { rows } = await withSuperuser((c) => c.query<{ total: string }>("select total::text from public.orders where id = $1", [orderId]));
+      const total = rows[0]!.total;
+      await asActor({ role: "service_role" }, (c) => c.query("select create_payment_for_order($1, $2, 'mercadopago')", [fx.tenantA, orderId]), { commit: true });
+      await asActor({ role: "service_role" }, (c) => c.query("select apply_payment_update($1, $2, 'mercadopago', $3, 'APPROVED', 'pix', $4)", [fx.tenantA, orderId, `ext-${orderId}`, total]), {
+        commit: true,
+      });
+      return Number(total);
+    }
+
+    type FiscalItem = { quantity: number; unit_cents: number; discount_cents: number };
+    async function fiscalDocument(orderId: string) {
+      const { rows } = await withSuperuser((c) => c.query<{ order_number: string }>("select order_number from public.orders where id = $1", [orderId]));
+      const { rows: doc } = await asActor(
+        { role: "authenticated", userId: fx.userAOwner },
+        (c) =>
+          c.query<{ r: { document: { total_cents: number; items: FiscalItem[] } } }>("select public.fiscal_prepare_document($1, 'site_order', $2, null, null) as r", [
+            fx.tenantA,
+            rows[0]!.order_number,
+          ]),
+        { commit: true },
+      );
+      return doc[0]!.r.document;
+    }
+
+    it("fiscal: desconto rateado por item, soma exata, nenhum item negativo, centavos que não dividem", async () => {
+      const couponCode = code("fiscal");
+      await createCoupon({ code: couponCode, kind: "percent", percentOff: 33.33 });
+      const cart = await multiCart([
+        { price: 10.01, quantity: 3 },
+        { price: 7.77, quantity: 1 },
+        { price: 0.99, quantity: 2 },
+      ]);
+      const placed = await checkout(cart, `fiscal-${runId}@example.com`, couponCode);
+      const placedOrder = await order(placed.orderId);
+      expect([placedOrder.subtotal, placedOrder.discount_total]).toEqual(["39.78", "13.26"]); // 39,78 × 33,33% = 13,2587 → 13,26
+      await approve(placed.orderId);
+
+      const doc = await fiscalDocument(placed.orderId);
+      const gross = doc.items.map((item) => item.unit_cents * item.quantity);
+      const shares = doc.items.map((item) => item.discount_cents);
+      expect(shares.reduce((a, b) => a + b, 0)).toBe(1326);
+      shares.forEach((share, i) => {
+        expect(share).toBeGreaterThanOrEqual(0);
+        expect(share).toBeLessThanOrEqual(gross[i]!);
+        expect(Math.abs(share - (1326 * gross[i]!) / 3978)).toBeLessThan(1); // proporcional, no máximo 1 centavo de diferença
+      });
+      expect(doc.total_cents).toBe(3978 - 1326);
+    });
+
+    it("fiscal e ERP sem cupom: valores de hoje (rateio 0, total = soma dos itens)", async () => {
+      const cart = await multiCart([
+        { price: 10.01, quantity: 3 },
+        { price: 0.99, quantity: 2 },
+      ]);
+      const placed = await checkout(cart, `semcupom-${runId}@example.com`, null);
+      await approve(placed.orderId);
+      const doc = await fiscalDocument(placed.orderId);
+      expect(doc.items.map((item) => item.discount_cents)).toEqual([0, 0]);
+      expect(doc.total_cents).toBe(3003 + 198);
+    });
+
+    it("ERP: documento de venda fecha a conta com desconto e frete (itens − desconto + frete = total)", async () => {
+      const couponCode = code("erp");
+      await createCoupon({ code: couponCode, kind: "fixed", amountOff: 7.5 });
+      const cart = await multiCart([
+        { price: 19.9, quantity: 2 },
+        { price: 5.05, quantity: 1 },
+      ]);
+      const placed = await checkout(cart, `erp-${runId}@example.com`, couponCode, { shipping: true });
+      const { rows } = await withSuperuser((c) =>
+        c.query<{ doc: { total_cents: number; discount_cents: number; shipping_cents: number; coupon_code: string; items: Array<{ quantity: number; unit_price_cents: number }> } }>(
+          `select private.erp_sale_document(jsonb_populate_record(null::public.erp_sync_records,
+             jsonb_build_object('source_type', 'site_order', 'source_id', $1::text, 'idem_key', 'erp-teste'))) as doc`,
+          [placed.orderId],
+        ),
+      );
+      const doc = rows[0]!.doc;
+      const items = doc.items.reduce((sum, item) => sum + item.unit_price_cents * item.quantity, 0);
+      expect({ items, discount: doc.discount_cents, shipping: doc.shipping_cents, total: doc.total_cents, code: doc.coupon_code }).toEqual({
+        items: 4485,
+        discount: 750,
+        shipping: 2000,
+        total: 4485 - 750 + 2000,
+        code: couponCode,
+      });
+    });
+
+    it("confirmação (página e e-mail): lê o desconto gravado no pedido", async () => {
+      const couponCode = code("email");
+      await createCoupon({ code: couponCode, kind: "percent", percentOff: 10 });
+      const placed = await checkout(await multiCart([{ price: 45.5, quantity: 2 }]), `email-${runId}@example.com`, couponCode);
+      const { rows } = await asActor({ role: "service_role" }, (c) =>
+        c.query<{ r: { subtotal: number; discountTotal: number; total: number } }>("select public.get_order_confirmation($1, $2) as r", [fx.tenantA, placed.orderId]),
+      );
+      expect([Number(rows[0]!.r.subtotal), Number(rows[0]!.r.discountTotal), Number(rows[0]!.r.total)]).toEqual([91, 9.1, 81.9]);
+    });
+
+    it("reembolso do pedido do site com cupom: estorna só o que foi pago, sem o frete não cobrado", async () => {
+      const couponCode = code("reembolso");
+      await createCoupon({ code: couponCode, kind: "free_shipping" });
+      const cart = await multiCart([{ price: 30.01, quantity: 3 }]);
+      const placed = await checkout(cart, `reembolso-${runId}@example.com`, couponCode, { shipping: true, channel: "gateway" });
+      expect(await order(placed.orderId)).toMatchObject({ subtotal: "90.03", shipping_total: "0.00", coupon_shipping_discount: "20.00", total: "90.03" });
+
+      // Valor divergente do total líquido (preço cheio + frete) não é aplicado: o pedido segue sem pagamento.
+      await asActor({ role: "service_role" }, (c) => c.query("select apply_payment_update($1, $2, 'mercadopago', 'ext-x', 'APPROVED', 'pix', 110.03)", [fx.tenantA, placed.orderId]), {
+        commit: true,
+      });
+      expect((await withSuperuser((c) => c.query("select payment_status from public.orders where id = $1", [placed.orderId]))).rows[0]).toEqual({ payment_status: "PENDING" });
+
+      const paid = await approve(placed.orderId);
+      await asActor({ role: "service_role" }, (c) => c.query("select apply_payment_update($1, $2, 'mercadopago', $3, 'REFUNDED', 'pix', $4)", [fx.tenantA, placed.orderId, `ext-${placed.orderId}`, paid]), {
+        commit: true,
+      });
+      // O estorno é integral do pagamento (refundPayment sem valor), e o pagamento é o total líquido: 90,03, sem os 20,00 de frete.
+      // (O título financeiro do pedido do site não é conferido aqui: o checkout não gera título hoje, achado relatado à parte.)
+      const { rows } = await withSuperuser((c) =>
+        c.query<{ payment: string; payment_status: string; order_status: string; margin: string }>(
+          `select (select amount::text from public.payments where order_id = $1) as payment,
+                  (select status from public.payments where order_id = $1) as payment_status,
+                  (select payment_status from public.orders where id = $1) as order_status,
+                  (select status from public.sale_margins where source_type = 'site_order' and source_id = $1) as margin`,
+          [placed.orderId],
+        ),
+      );
+      expect(rows[0]).toEqual({ payment: "90.03", payment_status: "REFUNDED", order_status: "REFUNDED", margin: "refunded" });
+    });
+  });
 });

@@ -33,6 +33,10 @@ export interface ErpSaleDocument {
   total_cents: number;
   /** Sempre false: o estoque chega ao ERP pelos movimentos (stock_event). */
   moves_stock: false;
+  /** Pedido do site (JON-222 Vendas 1): desconto do cupom, frete cobrado e código. Soma dos itens − desconto + frete = total. Ausentes no PDV. */
+  discount_cents?: number;
+  shipping_cents?: number;
+  coupon_code?: string | null;
   items: Array<{ external_id: string | null; sku: string | null; name: string; quantity: number; unit_price_cents: number }>;
 }
 
