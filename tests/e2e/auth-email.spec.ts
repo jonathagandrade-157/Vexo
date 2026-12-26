@@ -84,4 +84,65 @@ test.describe("e-mails Auth locais", () => {
     await page.goto("/cadastro");
     await expect(page).toHaveURL(/\/onboarding\/segmento$/);
   });
+  // JON-222 visual 4: cadastro no app do Instagram, e-mail aberto no Safari. O link por token_hash
+  // (supabase/templates/confirmation.html) não depende do navegador de origem; o link antigo, com code
+  // (PKCE), segue valendo no navegador onde a conta foi criada.
+  test("confirmação por token_hash vale em outro navegador; link antigo com code vale no de origem", async ({ page, browser }) => {
+    const signUp = async (target: typeof page, email: string) => {
+      await target.goto("/cadastro");
+      await target.getByLabel("E-mail", { exact: true }).fill(email);
+      await target.getByLabel("Senha", { exact: true }).fill(`Synthetic-cross-${randomBytes(4).toString("hex")}-A9!`);
+      await target.locator('input[name="acceptTerms"]').check();
+      await target.getByRole("button", { name: "Continuar", exact: true }).click();
+      await expect(target.getByRole("heading", { name: "Conclua o cadastro da sua loja" })).toBeVisible();
+      await expect(target.getByText("Se este e-mail já tiver conta, nenhum link chega: entre com sua senha.")).toBeVisible();
+    };
+
+    const crossEmail = `cross-${randomBytes(6).toString("hex")}@example.test`;
+    await signUp(page, crossEmail);
+    const mail = await localAuthEmail(crossEmail);
+    expect(new URL(mail.link).pathname).toBe("/auth/confirm");
+    expect(new URL(mail.link).searchParams.get("type")).toBe("email");
+    const other = await browser.newContext();
+    try {
+      const otherPage = await other.newPage();
+      await otherPage.goto(mail.link);
+      // Etapa 2 já com sessão: e-mail confirmado, sem pedir senha; sem a prova da etapa 1 deste navegador, pede o aceite.
+      await expect(otherPage).toHaveURL(/\/cadastro/);
+      await expect(otherPage.getByRole("heading", { name: "Conclua o cadastro da sua loja" })).toBeVisible();
+      await expect(otherPage.getByText("Seu e-mail está confirmado. Falta só contar sobre a loja.")).toBeVisible();
+      await expect(otherPage.getByLabel("Senha", { exact: true })).toHaveCount(0);
+      await expect(otherPage.locator('input[name="acceptTerms"]')).toHaveCount(1);
+      // O mesmo link não vale de novo: a mensagem leva primeiro a entrar.
+      await otherPage.context().clearCookies();
+      await otherPage.goto(mail.link);
+      await expect(otherPage).toHaveURL(/\/confirmar-email\?error=invalid_link/);
+      await expect(otherPage.locator("main").getByRole("alert")).toContainText("Não deu para confirmar com este link.");
+      await expect(otherPage.getByTestId("confirmation-sign-in")).toHaveAttribute("href", "/login");
+    } finally {
+      await other.close();
+    }
+    const confirmed = await query("select email_confirmed_at is not null as ok from auth.users where email = $1", [crossEmail]);
+    expect(confirmed.rows[0].ok).toBe(true);
+
+    // Link antigo (modelo padrão do Supabase): /auth/v1/verify com o mesmo token, volta ao app com ?code=.
+    const legacyContext = await browser.newContext();
+    try {
+      const legacyPage = await legacyContext.newPage();
+      const legacyEmail = `legacy-${randomBytes(6).toString("hex")}@example.test`;
+      await signUp(legacyPage, legacyEmail);
+      const legacyMail = await localAuthEmail(legacyEmail);
+      const verify = new URL("/auth/v1/verify", process.env.NEXT_PUBLIC_SUPABASE_URL);
+      verify.searchParams.set("token", legacyMail.tokenHash);
+      verify.searchParams.set("type", "signup");
+      verify.searchParams.set("redirect_to", "http://127.0.0.1:3100/auth/confirm?purpose=signup");
+      const codeSeen = legacyPage.waitForRequest((request) => request.url().startsWith("http://127.0.0.1:3100/auth/confirm") && new URL(request.url()).searchParams.has("code"));
+      await legacyPage.goto(verify.toString());
+      await codeSeen;
+      await expect(legacyPage.getByRole("heading", { name: "Conclua o cadastro da sua loja" })).toBeVisible();
+      await expect(legacyPage.getByText("Seu e-mail está confirmado. Falta só contar sobre a loja.")).toBeVisible();
+    } finally {
+      await legacyContext.close();
+    }
+  });
 });

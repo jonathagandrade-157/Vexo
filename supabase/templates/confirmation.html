@@ -1,0 +1,5 @@
+<!-- Modelo de confirmação do cadastro (JON-222). Link por token_hash: vale em qualquer navegador (cadastro no app do Instagram, e-mail aberto no Safari), porque não depende do code_verifier do navegador de origem. /auth/confirm valida com verifyOtp. -->
+<h2>Confirme seu e-mail</h2>
+<p>Para ativar sua conta na VEXO, toque no botão abaixo. O link vale por 1 hora e pode ser aberto em qualquer navegador.</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&purpose=signup">Confirmar e-mail</a></p>
+<p>Se você não criou uma conta na VEXO, ignore este e-mail.</p>

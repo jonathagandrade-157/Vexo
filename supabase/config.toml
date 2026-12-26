@@ -243,6 +243,13 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Confirmação do cadastro por token_hash (JON-222 visual 4): o link vale em
+# qualquer navegador. Só o ambiente local lê este arquivo; o projeto hospedado
+# tem o modelo no painel (passo no docs/runbooks/auth-email-release.md).
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail na VEXO"
+content_path = "./supabase/templates/confirmation.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

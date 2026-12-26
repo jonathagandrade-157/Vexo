@@ -70,7 +70,8 @@ export default async function CadastroPage({ searchParams }: { searchParams: Pro
               {confirmed
                 ? "Seu e-mail está confirmado. Falta só contar sobre a loja."
                 : pendingConfirmation
-                  ? "Conta criada. Agora, os dados da loja; depois é só confirmar o e-mail."
+                  ? // Neutro: com a confirmação ligada, o Auth pode responder a um e-mail já cadastrado como se a conta fosse nova (para não revelar que existe).
+                    "Agora, os dados da loja; depois, confirme pelo link enviado ao seu e-mail. Se este e-mail já tiver conta, nenhum link chega: entre com sua senha."
                   : "Comece com e-mail e senha. Os dados da loja vêm na próxima etapa."}
             </p>
           </div>
