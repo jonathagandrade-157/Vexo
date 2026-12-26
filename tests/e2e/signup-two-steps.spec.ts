@@ -132,22 +132,19 @@ test.describe("cadastro em duas etapas", () => {
     await expect(page.getByLabel("Telefone", { exact: true })).toHaveValue("11988887777");
     expect(errors).toEqual([]);
 
-    // Para aqui e confirma o e-mail em OUTRO navegador. O link confirma o
-    // e-mail, mas a sessão (PKCE) só abre no navegador do cadastro; ali a
-    // pessoa entra na conta e cai na etapa 2, que pede o aceite (sem prova da
-    // etapa 1 neste navegador).
+    // Para aqui e confirma o e-mail em OUTRO navegador (ex.: cadastro no app
+    // do Instagram, e-mail aberto no Safari). O link usa token_hash
+    // (supabase/templates/confirmation.html), então confirma e abre a sessão
+    // ali mesmo, sem depender do navegador do cadastro; a etapa 2 pede o
+    // aceite, porque a prova da etapa 1 ficou no outro navegador.
     const mail = await localAuthEmail(email);
+    expect(mail.link).toContain("/auth/confirm?token_hash=");
     const other = await browser.newContext({ viewport: { width: 390, height: 844 } });
     try {
       const resumed = await other.newPage();
       await resumed.goto(mail.link);
-      await expect(resumed).toHaveURL(/\/confirmar-email\?error=invalid_link/);
+      await expect(resumed).toHaveURL(/\/cadastro\?confirmed=1$/);
       expect((await query("select email_confirmed_at is not null ok from auth.users where email = $1", [email])).rows[0].ok).toBe(true);
-      await resumed.goto("/login");
-      await resumed.getByLabel("E-mail", { exact: true }).fill(email);
-      await resumed.getByLabel("Senha", { exact: true }).fill(password);
-      await resumed.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
-      await expect(resumed).toHaveURL(/\/cadastro$/);
       await expect(resumed.getByRole("heading", { name: "Conclua o cadastro da sua loja" })).toBeVisible();
       await expect(resumed.getByText("Seu e-mail está confirmado.", { exact: false })).toBeVisible();
       await resumed.getByLabel("Nome completo", { exact: true }).fill("Lojista Duas Etapas");

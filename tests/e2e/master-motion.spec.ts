@@ -118,6 +118,9 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       if (!mobile && (otherStatus === "active" || otherStatus === "suspended")) {
         await page.goto(`/master/lojas?q=${otherSlug}`);
         const other = page.getByTestId("master-tenant-row");
+        // Espera a lista assentar (uma linha só) antes de agir, como nos passos acima.
+        await expect(other).toHaveCount(1);
+        await expect(other).toContainText("Outra loja E2E");
         // JON-222 etapa 8: mudar o status fica no menu secundário da linha.
         await other.getByTestId("master-row-menu").click();
         await page.getByRole("menuitem", { name: otherStatus === "suspended" ? "Reativar loja" : "Suspender loja" }).click();
