@@ -15,6 +15,17 @@
 --    era apagada uma hora depois e o teto do dia virava um teto de uma hora.
 --    A limpeza passa a guardar 25 horas (a maior janela em uso é de 24 h).
 --    Mesma assinatura, mesmo retorno; os grants continuam.
+--
+-- 3. Com 25 h guardadas, a tabela cresce (logins, frete, CEP, códigos), e a
+--    limpeza `window_start < agora - 25 h` roda a cada chamada. A chave
+--    primária começa por `key` e não serve a esse filtro: sem índice, cada
+--    chamada varreria a tabela inteira. O índice em window_start, com o
+--    corte calculado numa variável (clock_timestamp() direto no filtro é
+--    volátil e impede o índice), deixa a limpeza num Index Scan do trecho
+--    velho. Tabela interna e pequena hoje
+--    (1 h guardada), então o `create index` comum na publicação é rápido.
+
+create index rate_limit_counters_window_start_idx on public.rate_limit_counters (window_start);
 
 create or replace function public.check_rate_limit(
   p_key text,
@@ -28,6 +39,7 @@ as $$
 declare
   v_window_start timestamptz;
   v_count integer;
+  v_cutoff timestamptz;
 begin
   if p_window_seconds <= 0 or p_max_requests <= 0 then
     raise exception 'check_rate_limit: p_window_seconds and p_max_requests must be positive' using errcode = '22023';
@@ -42,7 +54,10 @@ begin
   returning public.rate_limit_counters.request_count into v_count;
 
   -- Limpeza oportunista: 25 h cobre a maior janela em uso (24 h).
-  delete from public.rate_limit_counters where window_start < clock_timestamp() - interval '25 hours';
+  -- Corte calculado antes: com clock_timestamp() direto no filtro (volátil), o
+  -- índice não é usado e cada chamada varre a tabela inteira.
+  v_cutoff := clock_timestamp() - interval '25 hours';
+  delete from public.rate_limit_counters where window_start < v_cutoff;
 
   return query select
     v_count <= p_max_requests,
