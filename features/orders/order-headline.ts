@@ -6,9 +6,12 @@
  * de pagamento (pendente, recusado, "Pagar agora") ou o do WhatsApp.
  */
 import { isAwaitingStorePayment } from "@/features/checkout/awaiting-store";
-import type { OrderPaymentStatus, OrderStatus, TimelineStepKey } from "./order-timeline";
+import type { CancelledPaymentOrder, OrderPaymentStatus, OrderStatus, TimelineStepKey } from "./order-timeline";
 
+/** Só quando as datas mostram que o pagamento veio depois do cancelamento (a linha do tempo diz o mesmo). */
 export const PAID_AFTER_CANCEL_COPY = "Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução.";
+/** Cancelado com pagamento aprovado sem ordem confirmada, ou pago e depois cancelado: não afirma a ordem. */
+export const CANCELLED_WITH_APPROVED_PAYMENT_COPY = "Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.";
 
 export interface OrderHeadlineInput {
   /** Como vem de get_order_confirmation (texto); valores esperados: OrderStatus. */
@@ -18,6 +21,8 @@ export interface OrderHeadlineInput {
   orderSource: "vexo_checkout" | "whatsapp" | (string & {});
   /** A etapa mais recente que já aconteceu na linha do tempo. */
   latestStep: TimelineStepKey | null;
+  /** Da linha do tempo: em que ordem vieram o cancelamento e o pagamento (null fora desse caso). */
+  cancelledPayment: CancelledPaymentOrder | null;
 }
 
 export interface OrderHeadline {
@@ -39,7 +44,9 @@ export function buildOrderHeadline(input: OrderHeadlineInput): OrderHeadline {
   if (input.status === "CANCELLED") {
     const message =
       input.paymentStatus === "APPROVED"
-        ? PAID_AFTER_CANCEL_COPY
+        ? input.cancelledPayment === "after_cancel"
+          ? PAID_AFTER_CANCEL_COPY
+          : CANCELLED_WITH_APPROVED_PAYMENT_COPY
         : input.paymentStatus === "REFUNDED"
           ? "Este pedido foi cancelado e o valor foi reembolsado."
           : "Este pedido foi cancelado. Fale com a loja se tiver alguma dúvida.";

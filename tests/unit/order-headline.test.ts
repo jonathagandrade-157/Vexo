@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { buildOrderHeadline, PAID_AFTER_CANCEL_COPY, type OrderHeadlineInput } from "@/features/orders/order-headline";
+import { buildOrderHeadline, CANCELLED_WITH_APPROVED_PAYMENT_COPY, PAID_AFTER_CANCEL_COPY, type OrderHeadlineInput } from "@/features/orders/order-headline";
 
 const headline = (input: Partial<OrderHeadlineInput>) =>
-  buildOrderHeadline({ status: "PENDING", paymentStatus: "PENDING", orderSource: "vexo_checkout", latestStep: "received", ...input });
+  buildOrderHeadline({ status: "PENDING", paymentStatus: "PENDING", orderSource: "vexo_checkout", latestStep: "received", cancelledPayment: null, ...input });
 
 describe("topo da página do pedido", () => {
   it("WhatsApp à espera da loja: pede a mensagem (bloco próprio da página)", () => {
@@ -46,9 +46,12 @@ describe("topo da página do pedido", () => {
     });
   });
 
-  it("pago depois do cancelamento fala da devolução, no WhatsApp e online", () => {
+  it("cancelado com pagamento aprovado: 'depois do cancelamento' só com a ordem confirmada, no WhatsApp e online", () => {
     for (const orderSource of ["whatsapp", "vexo_checkout"] as const) {
-      expect(headline({ orderSource, status: "CANCELLED", paymentStatus: "APPROVED", latestStep: "paid" })).toMatchObject({ title: "Pedido cancelado", thanks: false, message: PAID_AFTER_CANCEL_COPY });
+      const base = { orderSource, status: "CANCELLED", paymentStatus: "APPROVED", latestStep: "paid" } as const;
+      expect(headline({ ...base, cancelledPayment: "after_cancel" })).toMatchObject({ title: "Pedido cancelado", thanks: false, message: PAID_AFTER_CANCEL_COPY });
+      expect(headline({ ...base, cancelledPayment: "before_cancel" }).message).toBe(CANCELLED_WITH_APPROVED_PAYMENT_COPY);
+      expect(headline({ ...base, cancelledPayment: "unknown" }).message).toBe(CANCELLED_WITH_APPROVED_PAYMENT_COPY);
     }
   });
 

@@ -184,16 +184,31 @@ describe("linha do tempo do pedido", () => {
     });
     expect(timeline.steps.map((step) => `${step.key}:${step.state}${step.latest ? "*" : ""}`)).toEqual(["received:done", "cancelled:stopped", "paid:done*"]);
     expect(timeline.steps.at(-1)).toMatchObject({ label: "Pagamento recebido depois do cancelamento", at: "2026-12-21T11:00:00Z" });
+    expect(timeline.cancelledPayment).toBe("after_cancel");
   });
 
-  it("WhatsApp confirmado depois do cancelamento, sem data do pagamento: também depois do cancelamento", () => {
-    const keys = view({
+  it("datas comparadas como instante, não como texto (fuso diferente)", () => {
+    // 07:30-03:00 = 10:30Z, depois do cancelamento às 10:00Z; como texto, "07:30" viria antes.
+    const timeline = view({
+      status: "CANCELLED",
+      paymentStatus: "APPROVED",
+      paidAt: "2026-12-21T07:30:00-03:00",
+      statusChanges: [{ status: "CANCELLED", at: "2026-12-21T10:00:00Z" }],
+    });
+    expect(timeline.cancelledPayment).toBe("after_cancel");
+  });
+
+  it("cancelado com pagamento sem data: não afirma a ordem", () => {
+    const timeline = view({
       orderSource: "whatsapp",
       status: "CANCELLED",
       paymentStatus: "APPROVED",
       statusChanges: [{ status: "CANCELLED", at: "2026-12-21T10:00:00Z" }],
-    }).steps.map((step) => step.key);
-    expect(keys).toEqual(["received", "cancelled", "paid"]);
+    });
+    expect(timeline.steps.map((step) => step.key)).toEqual(["received", "cancelled", "paid"]);
+    expect(timeline.steps.at(-1)!.label).toBe("Pagamento consta como aprovado");
+    expect(timeline.steps.map((step) => step.label).join(" ")).not.toContain("depois do cancelamento");
+    expect(timeline.cancelledPayment).toBe("unknown");
   });
 
   it("pago e depois cancelado: o pagamento fica antes do cancelamento", () => {
@@ -205,8 +220,9 @@ describe("linha do tempo do pedido", () => {
         { status: "PAID", at: "2026-12-21T09:00:00Z" },
         { status: "CANCELLED", at: "2026-12-21T10:00:00Z" },
       ],
-    }).steps.map((step) => step.key);
-    expect(keys).toEqual(["received", "paid", "cancelled"]);
+    });
+    expect(keys.steps.map((step) => step.key)).toEqual(["received", "paid", "cancelled"]);
+    expect(keys.cancelledPayment).toBe("before_cancel");
   });
 
   it("volumes de envio e de retirada no mesmo pedido: as etapas contam só os do tipo de entrega do pedido", () => {

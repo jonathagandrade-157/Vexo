@@ -212,6 +212,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
     paymentStatus: order.paymentStatus,
     orderSource: order.orderSource,
     latestStep: timeline.steps.find((step) => step.latest)?.key ?? null,
+    cancelledPayment: timeline.cancelledPayment,
   });
 
   return (

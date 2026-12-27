@@ -65,8 +65,16 @@ export interface TimelinePackage {
   at: string | null;
 }
 
+/**
+ * Pedido cancelado com pagamento aprovado: em que ordem as duas coisas aconteceram. Só "after_cancel" ou
+ * "before_cancel" quando as duas datas existem; sem uma delas, "unknown" (e ninguém afirma a ordem).
+ */
+export type CancelledPaymentOrder = "after_cancel" | "before_cancel" | "unknown";
+
 export interface OrderTimeline {
   steps: TimelineStep[];
+  /** null quando o pedido não está cancelado com pagamento aprovado ou reembolsado. */
+  cancelledPayment: CancelledPaymentOrder | null;
   /** Só quando há mais de um volume, código de rastreio para copiar ou código de retirada para mostrar. */
   packages: TimelinePackage[];
 }
@@ -80,13 +88,25 @@ function lastChange(changes: OrderTimelineInput["statusChanges"], status: string
   return null;
 }
 
+/** Instante em milissegundos; null para data ausente ou ilegível (nunca compara datas como texto). */
+function instant(value: string | null): number | null {
+  if (value === null) return null;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function byInstant(values: (string | null)[]): string[] {
+  return values
+    .filter((value): value is string => instant(value) !== null)
+    .sort((a, b) => instant(a)! - instant(b)!);
+}
+
 function earliest(values: (string | null)[]): string | null {
-  const present = values.filter((value): value is string => value !== null).sort();
-  return present[0] ?? null;
+  return byInstant(values)[0] ?? null;
 }
 
 function latestOf(values: (string | null)[]): string | null {
-  const present = values.filter((value): value is string => value !== null).sort();
+  const present = byInstant(values);
   return present[present.length - 1] ?? null;
 }
 
@@ -132,10 +152,13 @@ export function buildOrderTimeline(input: OrderTimelineInput): OrderTimeline {
   const refunded = input.paymentStatus === "REFUNDED";
   const external = input.orderSource === "whatsapp";
   const paid = paymentConfirmed(input);
-  // Pago depois do cancelamento: pelas datas, quando as duas existem; sem data, quando o pedido não chegou a "pago" antes.
+  // Cancelado com pagamento: a ordem só sai das duas datas; sem uma delas, fica "unknown".
   const paidAt = input.paidAt ?? lastChange(input.statusChanges, "PAID");
   const cancelledAt = lastChange(input.statusChanges, "CANCELLED");
-  const paidAfterCancel = cancelled && paid && (paidAt && cancelledAt ? paidAt > cancelledAt : levelBeforeCancel(input) < LEVEL.PAID);
+  const paidMs = instant(paidAt);
+  const cancelledMs = instant(cancelledAt);
+  const cancelledPayment: CancelledPaymentOrder | null =
+    cancelled && paid ? (paidMs !== null && cancelledMs !== null ? (paidMs > cancelledMs ? "after_cancel" : "before_cancel") : "unknown") : null;
 
   const out = relevant.filter((pkg) => pkg.status === (pickup ? "ready_for_pickup" : "shipped") || pkg.status === "delivered");
   const delivered = relevant.filter((pkg) => pkg.status === "delivered");
@@ -193,11 +216,14 @@ export function buildOrderTimeline(input: OrderTimelineInput): OrderTimeline {
   let steps: TimelineStep[] = definitions.map(toStep);
 
   if (cancelled) {
-    // Cancelado: só o que aconteceu antes, o cancelamento e, se veio depois, o pagamento (na ordem das datas).
+    // Cancelado: só o que aconteceu antes e o cancelamento. O pagamento fica no lugar quando veio antes; depois do
+    // cancelamento quando as datas mostram isso; sem as datas, também depois, com um texto que não afirma a ordem.
     const paidStep = steps.find((step) => step.key === "paid")!;
-    steps = steps.filter((step) => step.state === "done" && !(paidAfterCancel && step.key === "paid"));
+    const moved = cancelledPayment === "after_cancel" || cancelledPayment === "unknown";
+    steps = steps.filter((step) => step.state === "done" && !(moved && step.key === "paid"));
     steps.push({ key: "cancelled", label: "Pedido cancelado", state: "stopped", latest: false, at: cancelledAt, detail: null });
-    if (paidAfterCancel) steps.push({ ...paidStep, label: "Pagamento recebido depois do cancelamento" });
+    if (cancelledPayment === "after_cancel") steps.push({ ...paidStep, label: "Pagamento recebido depois do cancelamento" });
+    if (cancelledPayment === "unknown") steps.push({ ...paidStep, label: "Pagamento consta como aprovado" });
   }
   if (refunded) {
     steps = steps.filter((step) => step.state !== "upcoming");
@@ -221,7 +247,7 @@ export function buildOrderTimeline(input: OrderTimelineInput): OrderTimeline {
       }))
     : [];
 
-  return { steps, packages };
+  return { steps, packages, cancelledPayment };
 }
 
 function packageLabel(pkg: TimelinePackageInput): string {

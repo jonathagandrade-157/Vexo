@@ -34,7 +34,7 @@ vi.mock("@/features/checkout/whatsapp-link", () => ({
   getWhatsappOrderLink: vi.fn(),
 }));
 // JON-222 ordem visual 1: o menu da loja pergunta se há categoria (dado público do catálogo, não do pedido).
-vi.mock("@/features/orders/buyer-timeline", () => ({ getBuyerOrderTimeline: vi.fn(async () => ({ steps: [], packages: [] })) }));
+vi.mock("@/features/orders/buyer-timeline", () => ({ getBuyerOrderTimeline: vi.fn(async () => ({ steps: [], packages: [], cancelledPayment: null })) }));
 vi.mock("@/features/storefront/catalog", () => ({ getStorefrontCategories: vi.fn(async () => []), hasStorefrontPromotions: vi.fn(async () => false) }));
 
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
@@ -333,10 +333,11 @@ describe("OrderConfirmationPage — topo depois de confirmado ou cancelado (JON-
     expect(text).not.toContain("Envie seu pedido pelo WhatsApp");
   });
 
-  it("online pago depois do cancelamento: não diz que o pedido está sendo preparado", async () => {
+  it("online cancelado com pagamento aprovado, sem ordem conhecida: frase neutra, sem 'sendo preparado'", async () => {
     const text = await open({ status: "CANCELLED", paymentStatus: "APPROVED" });
     expect(text).toContain("Pedido cancelado");
-    expect(text).toContain("Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução.");
+    expect(text).toContain("Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.");
+    expect(text).not.toContain("depois do cancelamento");
     expect(text).not.toContain("já está sendo preparado");
   });
 });

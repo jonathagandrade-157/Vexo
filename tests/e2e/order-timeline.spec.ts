@@ -30,18 +30,27 @@ async function placeOrder(page: Page, payment: "cash" | "pix" = "cash") {
   return { url, orderId, tenantId: row.tenant_id, orderNumber: row.order_number };
 }
 
+async function ownerOf(tenantId: string): Promise<string> {
+  return (await query("select m.user_id from public.tenant_members m join public.roles r on r.id = m.role_id where m.tenant_id = $1 and r.key = 'OWNER' and m.status = 'active' limit 1", [tenantId])).rows[0].user_id as string;
+}
+
 /** A loja confirma o pagamento externo pelo mesmo caminho do painel (status PAID e pagamento APPROVED, com motivo). */
 async function confirmPayment(order: { orderId: string; tenantId: string }) {
-  const owner = (await query("select m.user_id from public.tenant_members m join public.roles r on r.id = m.role_id where m.tenant_id = $1 and r.key = 'OWNER' and m.status = 'active' limit 1", [order.tenantId])).rows[0].user_id as string;
-  await query("select public.confirm_external_payment($1, $2, 'Pix conferido (sintético)')", [order.tenantId, order.orderId], owner);
+  await query("select public.confirm_external_payment($1, $2, 'Pix conferido (sintético)')", [order.tenantId, order.orderId], await ownerOf(order.tenantId));
+}
+
+/** Cancela pela função real do painel (grava a mudança de status na auditoria, com a data). */
+async function cancelOrder(order: { orderId: string; tenantId: string }) {
+  await query("select public.update_order_status($1, $2, 'CANCELLED', 'Cancelado (sintético)')", [order.tenantId, order.orderId], await ownerOf(order.tenantId));
 }
 
 /** Pagamento que a loja registra depois de o pedido já estar cancelado (o pedido não reabre). */
 async function confirmPaymentAfterCancel(order: { orderId: string; tenantId: string }) {
   await query("update public.orders set payment_status = 'APPROVED' where id = $1", [order.orderId]);
   await query(
-    `insert into public.audit_logs (tenant_id, actor_type, action, resource_type, resource_id, after)
-     values ($1, 'system', 'ORDER_PAYMENT_CONFIRMED', 'order', $2, '{"payment_status":"APPROVED"}')`,
+    // Dois segundos depois do cancelamento: a ordem fica clara mesmo com as duas gravações no mesmo milissegundo.
+    `insert into public.audit_logs (tenant_id, actor_type, action, resource_type, resource_id, after, created_at)
+     values ($1, 'system', 'ORDER_PAYMENT_CONFIRMED', 'order', $2, '{"payment_status":"APPROVED"}', clock_timestamp() + interval '2 seconds')`,
     [order.tenantId, order.orderId],
   );
 }
@@ -208,9 +217,9 @@ test.describe("linha do tempo do pedido (comprador)", () => {
     }
   });
 
-  test("pago depois do cancelamento: o pagamento vem depois de \"Pedido cancelado\" e o topo fala da devolução", async ({ page }) => {
+  test("pago depois do cancelamento (as duas datas): o pagamento vem depois de \"Pedido cancelado\" e o topo fala da devolução", async ({ page }) => {
     const order = await placeOrder(page);
-    await query("update public.orders set status = 'CANCELLED' where id = $1", [order.orderId]);
+    await cancelOrder(order);
     await confirmPaymentAfterCancel(order);
     await page.goto(order.url);
     await expect(steps(page)).toHaveCount(3);
@@ -220,6 +229,18 @@ test.describe("linha do tempo do pedido (comprador)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pedido cancelado");
     await expect(page.getByTestId("order-headline-message")).toHaveText("Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução.");
     await expect(page.getByText(/^Obrigado,/)).toHaveCount(0);
+  });
+
+  test("pago e depois cancelado pelas funções reais: pagamento antes do cancelamento e frase neutra", async ({ page }) => {
+    const order = await placeOrder(page);
+    await confirmPayment(order);
+    await cancelOrder(order);
+    await page.goto(order.url);
+    await expect(steps(page).nth(1)).toHaveAttribute("data-step", "paid");
+    await expect(steps(page).last()).toHaveAttribute("data-step", "cancelled");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pedido cancelado");
+    await expect(page.getByTestId("order-headline-message")).toHaveText("Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.");
+    await expect(page.getByText(/depois do cancelamento/)).toHaveCount(0);
   });
 
   test("cancelado: a linha termina no cancelamento, sem etapas futuras", async ({ page }) => {
@@ -340,7 +361,7 @@ test.describe("linha do tempo do pedido (comprador)", () => {
     // Pago depois do cancelamento.
     const paidAfterCancel = await placeOrder(page);
     await fictional(paidAfterCancel, "2 days");
-    await query("update public.orders set status = 'CANCELLED' where id = $1", [paidAfterCancel.orderId]);
+    await cancelOrder(paidAfterCancel);
     await confirmPaymentAfterCancel(paidAfterCancel);
     await shoot(paidAfterCancel.url, "pedido-pago-apos-cancelamento", () => expect(page.getByTestId("order-headline-message")).toContainText("devolução"));
   });
