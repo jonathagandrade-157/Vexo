@@ -25,7 +25,7 @@ export async function checkCouponRateLimit(tenantId: string, cartId: string): Pr
 
 export type CouponCheckResult =
   | { ok: true; code: string; kind: "percent" | "fixed" | "free_shipping"; discount: number }
-  | { ok: false; status: Exclude<CouponStatus, "ok"> | "rate_limited" | "unavailable"; message: string };
+  | { ok: false; status: Exclude<CouponStatus, "ok"> | "rate_limited" | "unavailable"; message: string; minSubtotal?: number };
 
 interface CouponCheckRow {
   status?: unknown;
@@ -76,5 +76,6 @@ export async function quoteCoupon(input: { tenantId: string; code: string; subto
   }
   const status = (typeof row.status === "string" ? row.status : "invalid") as Exclude<CouponStatus, "ok">;
   const known = ["invalid", "not_started", "expired", "sold_out", "minimum_not_met", "customer_limit"].includes(status) ? status : "invalid";
-  return { ok: false, status: known, message: couponStatusMessage(known, row.minSubtotal === undefined ? undefined : Number(row.minSubtotal)) };
+  const minSubtotal = row.minSubtotal === undefined || row.minSubtotal === null ? undefined : Number(row.minSubtotal);
+  return { ok: false, status: known, message: couponStatusMessage(known, minSubtotal), ...(minSubtotal === undefined ? {} : { minSubtotal }) };
 }

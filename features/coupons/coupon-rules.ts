@@ -55,6 +55,14 @@ export function couponStatusMessage(status: Exclude<CouponStatus, "ok">, minSubt
   }
 }
 
+/**
+ * Cupom guardado abaixo do mínimo: não é erro, é quanto falta. Ajuda a
+ * vender (o comprador sabe o que acrescentar) em vez de parecer recusa.
+ */
+export function couponMissingMessage(code: string, missing: number): string {
+  return `Faltam ${brl.format(Math.max(0.01, Math.round(missing * 100) / 100))} em produtos para usar o cupom ${code}.`;
+}
+
 /** Erros `coupon_*` levantados pelo checkout (`checkout_cart_secure_v2`) → mensagem ao comprador, ou `null` se não for de cupom. */
 export function friendlyCouponError(message: string): string | null {
   const match = /\bcoupon_([a-z_]+)\b/.exec(message);

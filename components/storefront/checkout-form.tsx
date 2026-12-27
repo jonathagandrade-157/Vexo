@@ -610,7 +610,7 @@ export function CheckoutForm({
   const appliedCoupon = coupon?.ok && !freeShippingUnusable ? coupon : null;
   const couponView =
     coupon && freeShippingUnusable
-      ? { ...coupon, ok: false, warning: `O cupom ${coupon.code} é de frete grátis, e a entrega escolhida não tem frete a pagar. O pedido segue sem o cupom.` }
+      ? { ...coupon, ok: false, tone: "error" as const, warning: `O cupom ${coupon.code} é de frete grátis, e a entrega escolhida não tem frete a pagar. O pedido segue sem o cupom.` }
       : coupon;
   const discountTotal = appliedCoupon && appliedCoupon.kind !== "free_shipping" ? appliedCoupon.discount : 0;
   const shippingSummary =

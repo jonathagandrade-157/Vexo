@@ -28,6 +28,13 @@ describe("link do cupom: destino", () => {
 
   it("caminho sempre interno à loja", () => {
     expect(couponLinkTargetPath("minha-loja", { kind: "home" })).toBe("/loja/minha-loja");
+    // Domínio próprio: caminho limpo, que o proxy reescreve para /loja/<loja>.
+    expect(couponLinkTargetPath("minha-loja", { kind: "home" }, { customDomain: true })).toBe("/");
+    expect(couponLinkTargetPath("minha-loja", { kind: "product", slug: "vaso" }, { customDomain: true })).toBe("/produto/vaso");
+    expect(couponLinkTargetPath("minha-loja", { kind: "category", slug: "casa" }, { customDomain: true })).toBe("/?categoria=casa");
+    expect(buildCouponLink("https://minhaloja.com.br", "minha-loja", "verao10", { kind: "home" }, { customDomain: true })).toBe(
+      "https://minhaloja.com.br/cupom/VERAO10",
+    );
     expect(couponLinkTargetPath("minha-loja", { kind: "product", slug: "camiseta" })).toBe("/loja/minha-loja/produto/camiseta");
     expect(couponLinkTargetPath("minha-loja", { kind: "category", slug: "verao" })).toBe("/loja/minha-loja?categoria=verao");
   });

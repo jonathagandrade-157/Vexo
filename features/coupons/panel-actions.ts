@@ -6,6 +6,8 @@ import { z } from "zod";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+import { likePattern, searchNormalize } from "@/features/storefront/listing-page";
+
 import { couponFormSchema, couponLimitsSchema, firstFieldErrors } from "./coupon-rules";
 
 export type CouponPanelResult = { ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string> };
@@ -78,4 +80,29 @@ export async function setCouponStatusAction(couponId: string, status: "active" |
   if (error) return { ok: false, error: friendlyPanelError(error) };
   revalidatePath("/painel/cupons");
   return { ok: true };
+}
+
+const productSearchSchema = z.string().trim().min(1).max(80);
+
+/**
+ * Busca de produto para o destino do "Link do cupom": nome sem diferença de
+ * acento e de caixa (products.search_name), só produtos ativos com slug, 20
+ * resultados. A lista inicial da página traz só os primeiros por nome; a
+ * busca alcança o catálogo inteiro. RLS de products limita à loja do lojista.
+ */
+export async function searchCouponLinkProductsAction(query: string): Promise<{ name: string; slug: string }[]> {
+  const parsed = productSearchSchema.safeParse(query);
+  if (!parsed.success) return [];
+  const ctx = await context();
+  if (!ctx) return [];
+  const { data } = await ctx.supabase
+    .from("products")
+    .select("name, slug")
+    .eq("tenant_id", ctx.tenantId)
+    .eq("status", "active")
+    .not("slug", "is", null)
+    .ilike("search_name", likePattern(searchNormalize(parsed.data)))
+    .order("name")
+    .limit(20);
+  return (data ?? []).filter((row): row is { name: string; slug: string } => typeof row.slug === "string" && row.slug !== "");
 }

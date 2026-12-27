@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { friendlyCheckoutError } from "@/features/checkout/schema";
-import { couponFormSchema, couponStatusMessage, friendlyCouponError, isCouponCodeFormat, normalizeCouponCode } from "@/features/coupons/coupon-rules";
+import { couponFormSchema, couponMissingMessage, couponStatusMessage, friendlyCouponError, isCouponCodeFormat, normalizeCouponCode } from "@/features/coupons/coupon-rules";
 
 describe("cupom: código", () => {
   it("normaliza como o banco: maiúsculas, sem espaços nas pontas", () => {
@@ -71,5 +71,11 @@ describe("cupom: formulário do painel", () => {
     const period = couponFormSchema.safeParse({ ...base, startsLocal: "2026-12-31T10:00", endsLocal: "2026-12-31T09:00" });
     expect(period.success).toBe(false);
     expect(period.error?.issues[0]?.path).toEqual(["endsLocal"]);
+  });
+
+  it("abaixo do mínimo: diz quanto falta, em reais, sem tom de erro", () => {
+    expect(couponMissingMessage("VERAO10", 80)).toMatch(/^Faltam R\$\s80,00 em produtos para usar o cupom VERAO10\.$/);
+    expect(couponMissingMessage("VERAO10", 0.004)).toMatch(/R\$\s0,01/);
+    expect(couponMissingMessage("VERAO10", 79.995)).toMatch(/R\$\s80,00/);
   });
 });

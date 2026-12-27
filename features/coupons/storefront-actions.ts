@@ -59,6 +59,11 @@ async function runCartCouponAction(storeSlug: string, formData: FormData): Promi
   if (!code) return { status: "error", message: "Digite o código do cupom." };
   const { subtotal } = await getCart(storeSlug);
   const result = await checkCoupon({ tenantId, cartId: cart.id, code, subtotal });
+  // Abaixo do mínimo não é recusa: o código fica guardado e o carrinho diz quanto falta.
+  if (!result.ok && result.status === "minimum_not_met") {
+    await save(code);
+    return { status: "applied", message: `Cupom ${code} guardado.` };
+  }
   if (!result.ok) return { status: "error", message: result.message, code: code.slice(0, 30) };
 
   await save(result.code);

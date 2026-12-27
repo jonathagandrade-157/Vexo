@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { chromium, expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { addBuyerProduct, fillCheckout, login, query, resetCheckoutRateLimit, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
@@ -74,14 +74,17 @@ test.describe("cupom: comprador", () => {
     await expect(page.getByTestId("coupon-error")).toHaveText("Cupom inválido. Confira o código.");
     await expect(page.getByTestId("coupon-input")).toHaveAttribute("aria-invalid", "true");
 
+    // Abaixo do mínimo não é erro: o código fica guardado e o aviso neutro diz quanto falta.
     await applyCoupon(page, code.toLowerCase());
-    await expect(page.getByTestId("coupon-error")).toHaveText(/a partir de R\$\s200,00 em produtos/);
+    await expect(page.getByTestId("coupon-applied")).toContainText(code + " guardado");
+    await expect(page.getByTestId("coupon-warning")).toHaveText(new RegExp(`Faltam R\\$\\s80,00 em produtos para usar o cupom ${code}\\.`));
+    await expect(page.getByTestId("coupon-warning")).toHaveAttribute("data-tone", "neutral");
+    await expect(page.getByTestId("coupon-error")).toHaveCount(0);
     await expect(page.getByTestId("cart-discount")).toHaveCount(0);
 
-    // Carrinho com 240,00: o cupom vale (digitado em minúsculas, normalizado).
+    // Carrinho com 240,00: o cupom guardado passa a valer sozinho.
     await page.getByRole("button", { name: "Aumentar quantidade" }).click();
     await expect(page.getByText(/2 itens/)).toBeVisible();
-    await applyCoupon(page, code.toLowerCase());
     await expect(page.getByTestId("coupon-applied")).toContainText(code + " aplicado");
     await expect(page.getByTestId("cart-discount")).toContainText(`Desconto (${code})`);
     await expect(page.getByTestId("cart-discount")).toContainText(/R\$\s24,00/);
@@ -89,8 +92,7 @@ test.describe("cupom: comprador", () => {
 
     // O carrinho mudou para 120,00: o cupom deixa de valer e a tela avisa por quê.
     await page.getByRole("button", { name: "Diminuir quantidade" }).click();
-    await expect(page.getByTestId("coupon-warning")).toContainText(`O cupom ${code} não vale para o carrinho atual`);
-    await expect(page.getByTestId("coupon-warning")).toContainText(/a partir de R\$\s200,00/);
+    await expect(page.getByTestId("coupon-warning")).toHaveText(new RegExp(`Faltam R\\$\\s80,00 em produtos para usar o cupom ${code}\\.`));
     await expect(page.getByTestId("cart-discount")).toHaveCount(0);
 
     // Voltou a cumprir a regra: o desconto volta sozinho.
@@ -251,12 +253,17 @@ test.describe("cupom: checkout", () => {
       await expect(page.getByTestId("cart-total")).toHaveText(/R\$\s105,00/);
       await expect(page.getByTestId("coupon-error")).toHaveCount(0);
 
-      // No checkout, remover volta ao próprio checkout.
+      // No checkout, remover volta ao próprio checkout. Limitação conhecida:
+      // o cupom é outro formulário, então o que já foi digitado se perde; o
+      // aviso (só sem JavaScript) diz isso antes.
       await page.goto("/loja/" + slug + "/checkout");
       await expect(page.getByTestId("order-summary-discount")).toContainText(`Desconto (${code})`);
+      await expect(page.getByTestId("coupon-noscript-notice")).toHaveText(/apaga os dados já preenchidos/);
+      await page.locator('input[name="customerName"]').fill("Pessoa Sem Script");
       await page.getByTestId("coupon-remove").click();
       await expect(page).toHaveURL(new RegExp(`/loja/${slug}/checkout$`));
       await expect(page.getByTestId("order-summary-discount")).toHaveCount(0);
+      await expect(page.locator('input[name="customerName"]')).toHaveValue("");
     } finally {
       await context.close();
     }
@@ -267,6 +274,52 @@ test.describe("cupom: link", () => {
   test.beforeEach(async () => {
     await resetCheckoutRateLimit();
     await resetCouponRateLimit();
+  });
+
+  test("domínio próprio: link, cookie, redirect e desconto no mesmo host; o painel copia o link no domínio", async ({ page }, info) => {
+    test.skip(info.project.name !== "chromium", "um perfil basta: o comportamento é do servidor e do proxy");
+    const domain = "cupom-e2e.test";
+    const tid = await tenantId();
+    await query("delete from public.tenant_domains where domain = $1", [domain]);
+    await query("insert into public.tenant_domains (tenant_id, domain, domain_type, is_primary, status) values ($1, $2, 'custom', false, 'active')", [tid, domain]);
+    // O navegador resolve o domínio próprio para o servidor local; o Host da requisição continua sendo o do domínio.
+    // Em produção o domínio é https e o cookie sai com Secure; aqui o http local é tratado como origem segura.
+    const port = new URL(String(info.project.use.baseURL)).port;
+    const origin = `http://${domain}:${port}`;
+    const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP ${domain} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=${origin}`] });
+    try {
+      const code = await seedCoupon({ percentOff: 10 });
+      const item = await seedBuyerProduct(10);
+
+      const context = await browser.newContext();
+      const shop = await context.newPage();
+      await shop.goto(`${origin}/cupom/${code.toLowerCase()}?produto=${item.productSlug}`);
+      // Redirect relativo e limpo: mesmo host, sem /loja/<loja>.
+      await expect(shop).toHaveURL(`${origin}/produto/${item.productSlug}`);
+      await expect(shop.getByTestId("pending-coupon-banner")).toContainText(`Cupom ${code} guardado`);
+      // Sem URL: com URL http o Playwright esconde cookies Secure.
+      const cookies = await context.cookies();
+      expect(cookies.find((cookie) => cookie.name === `vexo_cupom_${slug}`)).toMatchObject({ domain, httpOnly: true, value: code });
+
+      await shop.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+      await expect(shop.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
+      await expect(shop.getByTestId("pending-coupon-banner")).toHaveCount(0);
+      await shop.goto(`${origin}/carrinho`);
+      await expect(shop).toHaveURL(`${origin}/carrinho`);
+      await expect(shop.getByTestId("cart-discount")).toContainText(`Desconto (${code})`);
+      await expect(shop.getByTestId("cart-total")).toHaveText(/R\$\s108,00/);
+      await context.close();
+
+      // Painel: com domínio próprio ativo, o link copiado sai nele.
+      await login(page);
+      await page.goto("/painel/cupons");
+      const card = page.getByTestId("coupon-card").filter({ hasText: code });
+      await card.getByTestId("coupon-link-toggle").click();
+      await expect(card.getByTestId("coupon-link-url")).toHaveValue(`https://${domain}/cupom/${code}`);
+    } finally {
+      await browser.close();
+      await query("delete from public.tenant_domains where domain = $1", [domain]);
+    }
   });
 
   test("link leva ao produto, guarda o cupom e o desconto entra no primeiro item até o pedido", async ({ page }) => {
@@ -545,7 +598,7 @@ test.describe("cupom: capturas extras", () => {
     await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
     await page.goto("/loja/" + slug + "/carrinho");
     // 120,00 abaixo do mínimo: o código ficou gravado e o carrinho diz por quê.
-    await expect(page.getByTestId("coupon-warning")).toContainText("O cupom VERAO10 não vale para o carrinho atual");
+    await expect(page.getByTestId("coupon-warning")).toHaveText(/Faltam R\$\s80,00 em produtos para usar o cupom VERAO10\./);
     await noHorizontalScroll(page);
     await capture(page, info, "cupom-aviso-360");
 

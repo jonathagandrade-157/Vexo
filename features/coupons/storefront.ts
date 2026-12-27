@@ -5,6 +5,7 @@ import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 import { quoteCoupon } from "./check";
+import { couponMissingMessage } from "./coupon-rules";
 import type { AppliedCouponView } from "./coupon-view";
 
 /**
@@ -34,8 +35,12 @@ export async function getCartCoupon(storeSlug: string, tenantId: string, subtota
       kind: result.kind,
       discount: 0,
       warning: `O cupom ${result.code} é de frete grátis, e esta loja combina a entrega sem cobrar frete pelo site. Ele não vale para este pedido.`,
+      tone: "error",
     };
   }
   if (result.ok) return { code: result.code, ok: true, kind: result.kind, discount: result.discount, warning: null };
-  return { code, ok: false, kind: null, discount: 0, warning: `O cupom ${code} não vale para o carrinho atual: ${result.message}` };
+  if (result.status === "minimum_not_met" && result.minSubtotal !== undefined && result.minSubtotal > subtotal) {
+    return { code, ok: false, kind: null, discount: 0, warning: couponMissingMessage(code, result.minSubtotal - subtotal), tone: "neutral" };
+  }
+  return { code, ok: false, kind: null, discount: 0, warning: `O cupom ${code} não vale para o carrinho atual: ${result.message}`, tone: "error" };
 }

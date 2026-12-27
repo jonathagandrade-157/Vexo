@@ -15,11 +15,11 @@ como numa loja real (VERAO10, FRETEGRATIS):
 
 | Tela | Arquivos |
 | --- | --- |
-| Painel no tema escuro, com "Link do cupom" aberto (destino, link e "Copiar link") | `cupom/cupom-painel-escuro-{390,1280}.png` |
+| Painel no tema escuro, com "Link do cupom" aberto (destino, link e "Copiar link"); cartões não esticam quando o vizinho abre; aviso no cupom de frete grátis quando não há frete para zerar | `cupom/cupom-painel-escuro-{390,1280}.png` |
 | "Novo cupom" aberto com erros (12,345 e "cem"), tema escuro | `cupom/cupom-novo-erros-escuro-{390,1280}.png` |
 | Painel sem cupons (estado vazio) | `cupom/cupom-vazio-{390,1280}.png` |
 | Faixa "Cupom VERAO10 guardado" ao abrir o link, no produto | `cupom/cupom-link-faixa-360.png` |
-| Aviso de cupom que não vale para o carrinho atual (abaixo do mínimo) | `cupom/cupom-aviso-360.png` |
+| Cupom guardado abaixo do mínimo: aviso neutro "Faltam R$ 80,00 em produtos para usar o cupom VERAO10." | `cupom/cupom-aviso-360.png` |
 | Carrinho com VERAO10 aplicado | `cupom/cupom-carrinho-verao10-360.png` |
 | Carrinho em 360 px com o campo aberto e o teclado (tela de 360 × 400) | `cupom/cupom-carrinho-teclado-360.png` |
 

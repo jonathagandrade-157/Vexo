@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { createCouponAction } from "@/features/coupons/panel-actions";
+import type { FreeShippingReadiness } from "@/features/coupons/free-shipping-readiness";
 
 const input =
   "min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface aria-[invalid=true]:border-error";
@@ -32,8 +33,8 @@ const KIND_OPTIONS: Array<{ value: Kind; label: string }> = [
 ];
 
 /** Criação de cupom. Depois de criado, código, tipo e valor não mudam (só limites, fim e pausa). */
-/** `shippingEnabled`: a loja calcula frete no checkout. Sem ele, cupom de frete grátis não tem o que zerar. */
-export function CouponCreateForm({ shippingEnabled }: { shippingEnabled: boolean }) {
+/** `freeShippingReadiness`: se um cupom de frete grátis tem frete para zerar (features/coupons/free-shipping-readiness.ts). */
+export function CouponCreateForm({ freeShippingReadiness }: { freeShippingReadiness: FreeShippingReadiness }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -105,9 +106,11 @@ export function CouponCreateForm({ shippingEnabled }: { shippingEnabled: boolean
             ))}
           </div>
         </fieldset>
-        {values.kind === "free_shipping" && !shippingEnabled ? (
+        {values.kind === "free_shipping" && freeShippingReadiness !== "ok" ? (
           <p className="rounded-lg border border-outline-variant/50 bg-surface-container px-3 py-2 font-body text-body-sm text-on-surface" data-testid="coupon-form-shipping-warning" role="status">
-            A loja não calcula frete no checkout hoje, então este cupom não terá frete para zerar e o comprador verá que ele não vale.{" "}
+            {freeShippingReadiness === "disabled"
+              ? "A loja não calcula frete no checkout hoje, então este cupom não terá frete para zerar e o comprador verá que ele não vale."
+              : "O frete está ligado, mas todas as formas de entrega ativas custam R$ 0,00. Este cupom não terá frete para zerar e o comprador verá que ele não vale."}{" "}
             <Link className="font-label text-primary underline underline-offset-2" href="/painel/configuracoes/entrega">
               Configurar entrega
             </Link>

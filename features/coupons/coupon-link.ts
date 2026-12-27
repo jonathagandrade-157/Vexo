@@ -39,16 +39,18 @@ export function parseCouponLinkTarget(params: URLSearchParams): CouponLinkTarget
 }
 
 /** Caminho interno da loja para onde o link leva. */
-export function couponLinkTargetPath(storeSlug: string, target: CouponLinkTarget): string {
-  const base = `/loja/${encodeURIComponent(storeSlug)}`;
+export function couponLinkTargetPath(storeSlug: string, target: CouponLinkTarget, options: { customDomain?: boolean } = {}): string {
+  // No domínio próprio da loja o proxy reescreve "/produto/x" para "/loja/<loja>/produto/x": o endereço fica limpo.
+  const base = options.customDomain ? "" : `/loja/${encodeURIComponent(storeSlug)}`;
   if (target.kind === "product") return `${base}/produto/${target.slug}`;
-  if (target.kind === "category") return `${base}?categoria=${target.slug}`;
-  return base;
+  if (target.kind === "category") return `${base || "/"}?categoria=${target.slug}`;
+  return base || "/";
 }
 
 /** Link para divulgar (painel, "Copiar link"). */
-export function buildCouponLink(origin: string, storeSlug: string, code: string, target: CouponLinkTarget): string {
-  const url = new URL(`/loja/${encodeURIComponent(storeSlug)}/cupom/${encodeURIComponent(normalizeCouponCode(code))}`, origin);
+export function buildCouponLink(origin: string, storeSlug: string, code: string, target: CouponLinkTarget, options: { customDomain?: boolean } = {}): string {
+  const base = options.customDomain ? "" : `/loja/${encodeURIComponent(storeSlug)}`;
+  const url = new URL(`${base}/cupom/${encodeURIComponent(normalizeCouponCode(code))}`, origin);
   if (target.kind === "product") url.searchParams.set("produto", target.slug);
   if (target.kind === "category") url.searchParams.set("categoria", target.slug);
   return url.toString();

@@ -11,6 +11,8 @@ export interface AppliedCouponView {
   /** Desconto nos produtos (0 no frete grátis). */
   discount: number;
   warning: string | null;
+  /** "neutral": falta valor para o mínimo (o cupom fica guardado). "error": inválido, vencido, esgotado ou fora da entrega. */
+  tone?: "neutral" | "error";
 }
 
 /** `code` no erro: o que a pessoa digitou, para o campo não se apagar junto com a mensagem. */

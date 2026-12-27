@@ -37,18 +37,29 @@ export function CouponFieldBody({
   const typed = shown.status === "error" ? (shown.code ?? "") : "";
   // Página de volta do envio sem JavaScript (a ação termina em 303).
   const from = <input form={formId} name="from" type="hidden" value={formId ? "checkout" : "carrinho"} />;
+  // Checkout sem JavaScript: o cupom é outro formulário, então aplicar ou
+  // remover recarrega a página sem os dados já digitados. Avisa antes.
+  const noScriptNotice = formId ? (
+    <noscript>
+      <p className="font-body text-body-sm text-on-surface-variant" data-testid="coupon-noscript-notice">
+        Sem JavaScript, aplicar ou remover o cupom recarrega a página e apaga os dados já preenchidos. Use o cupom antes de preencher.
+      </p>
+    </noscript>
+  ) : null;
 
   if (applied) {
     return (
       <div className="flex flex-col gap-2" data-testid="coupon-field">
         {from}
+        {noScriptNotice}
         <div className="flex items-center justify-between gap-3 rounded-lg border border-outline-variant/40 bg-surface px-3 py-2">
           <p className="flex min-w-0 items-center gap-2 font-body text-body-sm text-on-surface" data-testid="coupon-applied">
             <span aria-hidden className="material-symbols-outlined text-lg text-on-surface-variant">
               sell
             </span>
             <span className="min-w-0 break-words">
-              Cupom <strong className="break-all font-label">{applied.code}</strong> {applied.ok ? "aplicado" : "não aplicado"}
+              Cupom <strong className="break-all font-label">{applied.code}</strong>{" "}
+              {applied.ok ? "aplicado" : applied.tone === "neutral" ? "guardado" : "não aplicado"}
             </span>
           </p>
           <button
@@ -64,9 +75,28 @@ export function CouponFieldBody({
           </button>
         </div>
         {applied.warning ? (
-          <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" data-testid="coupon-warning" role="status">
-            {applied.warning}
-          </p>
+          applied.tone === "neutral" ? (
+            <p
+              className="flex items-start gap-2 rounded-lg border border-outline-variant/40 bg-surface-container px-3 py-2 font-body text-body-sm text-on-surface"
+              data-testid="coupon-warning"
+              data-tone="neutral"
+              role="status"
+            >
+              <span aria-hidden className="material-symbols-outlined text-lg text-[var(--store-primary-text)]">
+                add_shopping_cart
+              </span>
+              <span>{applied.warning}</span>
+            </p>
+          ) : (
+            <p
+              className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error"
+              data-testid="coupon-warning"
+              data-tone="error"
+              role="status"
+            >
+              {applied.warning}
+            </p>
+          )
         ) : null}
         {error ? (
           <p className="font-body text-body-sm text-error" role="alert">
@@ -93,6 +123,7 @@ export function CouponFieldBody({
       </summary>
       <div className="flex flex-col gap-2 pt-2">
         {from}
+        {noScriptNotice}
         <label className="font-body text-body-sm text-on-surface-variant" htmlFor={inputId}>
           Código do cupom
         </label>
