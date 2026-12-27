@@ -205,6 +205,16 @@ test.describe("Para fazer agora", () => {
     expect(errors).toEqual([]);
   });
 
+  test("menu sem Marketing (só levava a 'em breve')", async ({ page }) => {
+    await login(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/painel");
+    const sidebar = page.getByTestId("panel-sidebar");
+    await expect(sidebar.locator('a[href="/painel/pedidos"]')).toBeVisible();
+    await expect(sidebar.locator('a[href="/painel/marketing"]')).toHaveCount(0);
+    await expect(sidebar).not.toContainText("Marketing");
+  });
+
   test("função sem acesso a produtos não vê a tarefa de estoque; sem acesso a nada, não vê o bloco", async ({ page }) => {
     await seedBuyerProduct(0);
     const operator = process.env.E2E_OPERATOR_EMAIL ?? roleEmails().OPERATOR;

@@ -45,7 +45,6 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   { href: "/painel/fiscal", label: "Fiscal", icon: "receipt_long", implemented: true, requiresPermission: "fiscal.view" },
   { href: "/painel/clientes", label: "Clientes", icon: "group", implemented: true, featureKey: "customers", requiresPermission: "customers.view" },
   { href: "/painel/cupons", label: "Cupons", icon: "sell", implemented: true, featureKey: "coupons", requiresPermission: "coupons.view" },
-  { href: "/painel/marketing", label: "Marketing", icon: "campaign", implemented: false },
   { href: "/painel/aparencia", label: "Aparência", icon: "palette", implemented: true },
   { href: "/painel/equipe", label: "Equipe", icon: "groups", implemented: true },
   { href: "/painel/historico", label: "Histórico", icon: "history", implemented: true, requiresPermission: "settings.view" },

@@ -13,6 +13,7 @@ import { PanelTasksBlock } from "@/components/painel/panel-tasks";
 import { getSalesSummary } from "@/features/painel/sales-summary";
 import { parseSalesPeriod } from "@/features/painel/sales-summary-logic";
 import { getPanelTasks } from "@/features/painel/panel-tasks";
+import { startSellingStep } from "@/features/painel/start-selling";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -22,7 +23,8 @@ export const metadata: Metadata = {
 /** Situação da loja só aparece quando pede uma ação de quem administra. */
 const STORE_STATUS_NOTICE: Record<string, { text: string; href?: string; cta?: string }> = {
   pending: { text: "Sua loja está esperando aprovação. Você já pode deixar tudo pronto; as vendas começam quando ela for aprovada." },
-  suspended: { text: "Sua loja está suspensa e não recebe pedidos.", href: "/painel/suporte", cta: "Falar com o suporte" },
+  // Sem link: o atendimento ainda não está cadastrado (a página de suporte só diz "em breve").
+  suspended: { text: "Sua loja está suspensa e não recebe pedidos." },
 };
 
 /**
@@ -51,16 +53,21 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
   const { tenant } = membership;
 
   // Uma leitura a mais (as tarefas), no mesmo Promise.all: sem espera em série.
-  const [{ data: trial }, setupChecklist, salesSummary, panelTasks] = await Promise.all([
+  const [{ data: trial }, setupChecklist, salesSummary, panelTasks, { count: activeProducts }] = await Promise.all([
     supabase.from("trial_records").select("ends_at, status").eq("tenant_id", tenant.id).maybeSingle(),
     resolveStoreSetupChecklist(supabase, tenant.id, isBusinessType(tenant.business_type) ? tenant.business_type : null),
     getSalesSummary(tenant.id, period),
     getPanelTasks(tenant.id, tenant.status === "active"),
+    // Só produto ativo está na loja; rascunho e pausado contam no checklist, não aqui.
+    supabase.from("products").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "active"),
   ]);
   const hasSales = Boolean(salesSummary && (salesSummary.totalCount > 0 || salesSummary.lastSaleAt));
-  // "Comece a vender" só para loja sem nenhum pedido (contagem conhecida); com produto já cadastrado, o passo é divulgar a loja.
-  const noOrdersYet = panelTasks.hasOrders === false;
-  const hasProducts = setupChecklist.items.some((item) => item.key === "produtos" && item.completed);
+  const startSelling = startSellingStep({
+    hasOrders: panelTasks.hasOrders,
+    tenantStatus: tenant.status,
+    anyProduct: setupChecklist.items.some((item) => item.key === "produtos" && item.completed),
+    activeProducts: activeProducts ?? null,
+  });
   const shopHref = storefrontHref(tenant.slug);
   const trialDaysLeft = trial && trial.status === "active" ? daysRemaining(trial.ends_at as string) : null;
   const statusNotice = STORE_STATUS_NOTICE[tenant.status];
@@ -95,32 +102,37 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
 
       <StoreSetupChecklistCard checklist={setupChecklist} hasSold={hasSales || panelTasks.hasOrders === true} storefrontHref={shopHref} />
 
-      {noOrdersYet ? (
-        <div className="flex flex-col items-center rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-12 text-center" data-testid="start-selling">
+      {startSelling ? (
+        <div className="flex flex-col items-center rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-12 text-center" data-step={startSelling} data-testid="start-selling">
           <span aria-hidden="true" className="material-symbols-outlined mb-4 text-4xl text-on-surface-variant opacity-50">
             shopping_bag
           </span>
           <h2 className="mb-3 font-headline text-headline-sm text-on-surface">Comece a vender</h2>
           <p className="mb-6 max-w-lg font-body text-body-md text-on-surface-variant">
-            {hasProducts
+            {startSelling === "share"
               ? "Seus produtos já estão na loja. Compartilhe o link com seus clientes para receber os primeiros pedidos."
-              : "Cadastre seu primeiro produto para a loja começar a receber pedidos."}
+              : startSelling === "publish"
+                ? "Seus produtos ainda não aparecem na loja: estão como rascunho ou pausados. Publique um produto para começar a receber pedidos."
+                : "Cadastre seu primeiro produto para a loja começar a receber pedidos."}
           </p>
-          {hasProducts && shopHref ? (
+          {startSelling === "share" ? (
+            shopHref ? (
+              <Link
+                className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
+                href={shopHref}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Ver minha loja
+              </Link>
+            ) : null
+          ) : (
             <Link
               className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
-              href={shopHref}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Ver minha loja
-            </Link>
-          ) : hasProducts ? null : (
-            <Link
-              className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
+              data-testid="start-selling-action"
               href="/painel/produtos"
             >
-              Adicionar meu primeiro produto
+              {startSelling === "publish" ? "Publicar um produto" : "Adicionar meu primeiro produto"}
             </Link>
           )}
         </div>

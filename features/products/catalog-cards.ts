@@ -84,18 +84,18 @@ async function loadChannels(tenantId: string): Promise<ChannelConnectionInfo[]> 
 
 /**
  * Quantos produtos ativos estão sem estoque, pela mesma regra da lista
- * filtrada. `null` = a leitura falhou.
+ * filtrada, contados no banco (`count_active_products_without_stock`):
+ * não para no limite de 1.000 linhas da API. `null` = a leitura falhou ou
+ * faltou permissão.
  */
 export async function countActiveWithoutStock(tenantId: string): Promise<number | null> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from("products").select("status, product_inventory(stock_quantity)").eq("tenant_id", tenantId).eq("status", "active");
-  if (error) {
-    console.error("[countActiveWithoutStock] failed", { tenantId, code: error.code });
+  const { data, error } = await supabase.rpc("count_active_products_without_stock", { p_tenant_id: tenantId });
+  if (error || typeof data !== "number") {
+    console.error("[countActiveWithoutStock] failed", { tenantId, code: error?.code });
     return null;
   }
-  return ((data ?? []) as Array<{ status: string; product_inventory: Array<{ stock_quantity: number }> | null }>).filter((p) =>
-    isActiveWithoutStock({ status: p.status, inventory: p.product_inventory ?? [] }),
-  ).length;
+  return data;
 }
 
 /** Cards do catálogo do lojista: produto, estoque (disponível e reservado) e o estado de cada canal conectado. */
