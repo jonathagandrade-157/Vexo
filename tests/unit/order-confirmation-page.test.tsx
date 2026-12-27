@@ -34,6 +34,7 @@ vi.mock("@/features/checkout/whatsapp-link", () => ({
   getWhatsappOrderLink: vi.fn(),
 }));
 // JON-222 ordem visual 1: o menu da loja pergunta se há categoria (dado público do catálogo, não do pedido).
+vi.mock("@/features/orders/buyer-timeline", () => ({ getBuyerOrderTimeline: vi.fn(async () => ({ steps: [], packages: [] })) }));
 vi.mock("@/features/storefront/catalog", () => ({ getStorefrontCategories: vi.fn(async () => []), hasStorefrontPromotions: vi.fn(async () => false) }));
 
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
@@ -46,6 +47,7 @@ import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import OrderConfirmationPage from "@/app/loja/[slug]/pedido/[orderId]/page";
 import { PayNowButton } from "@/components/storefront/pay-now-button";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
+import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
 
 const TENANT: PublicTenant = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -296,5 +298,45 @@ describe("OrderConfirmationPage — Pagar agora (JON-222)", () => {
     vi.mocked(isPaymentGatewayConnected).mockResolvedValue(false);
     const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
     expect(findByType(element, PayNowButton)).toBeNull();
+  });
+});
+
+describe("OrderConfirmationPage — topo depois de confirmado ou cancelado (JON-222 visual 5)", () => {
+  const open = async (overrides: Partial<OrderConfirmation>) => {
+    vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, ...overrides } as OrderConfirmation);
+    vi.mocked(getWhatsappOrderLink).mockClear();
+    return textOf(await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID))));
+  };
+  const whatsapp = { orderSource: "whatsapp", requestedPaymentMethod: "cash" } as const;
+
+  it("WhatsApp à espera da loja: pede para enviar a mensagem", async () => {
+    const text = await open({ ...whatsapp, status: "PENDING", paymentStatus: "EXTERNAL" });
+    expect(text).toContain("Pedido criado com sucesso!");
+    expect(text).toContain("Envie seu pedido pelo WhatsApp para confirmar com a loja.");
+    expect(getWhatsappOrderLink).toHaveBeenCalledTimes(1);
+  });
+
+  it("WhatsApp confirmado pela loja: não pede mais a mensagem nem monta o link", async () => {
+    const text = await open({ ...whatsapp, status: "PAID", paymentStatus: "APPROVED" });
+    expect(text).toContain("Pedido recebido!");
+    expect(text).toContain("Pagamento confirmado pela loja.");
+    expect(text).not.toContain("Envie seu pedido pelo WhatsApp");
+    expect(text).not.toContain("aguardando confirmação da loja");
+    expect(getWhatsappOrderLink).not.toHaveBeenCalled();
+  });
+
+  it("WhatsApp cancelado: diz que foi cancelado, sem o pedido de mensagem", async () => {
+    const text = await open({ ...whatsapp, status: "CANCELLED", paymentStatus: "EXTERNAL" });
+    expect(text).toContain("Pedido cancelado");
+    expect(text).toContain("Este pedido foi cancelado.");
+    expect(text).not.toContain("Pedido criado com sucesso!");
+    expect(text).not.toContain("Envie seu pedido pelo WhatsApp");
+  });
+
+  it("online pago depois do cancelamento: não diz que o pedido está sendo preparado", async () => {
+    const text = await open({ status: "CANCELLED", paymentStatus: "APPROVED" });
+    expect(text).toContain("Pedido cancelado");
+    expect(text).toContain("Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução.");
+    expect(text).not.toContain("já está sendo preparado");
   });
 });

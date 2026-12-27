@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { OrderSummary } from "@/components/storefront/order-summary";
+import { OrderTimeline } from "@/components/storefront/order-timeline";
+import { getBuyerOrderTimeline } from "@/features/orders/buyer-timeline";
 import { isPayNowEligible } from "@/features/checkout/pay-now-eligibility";
 import { PayNowButton } from "@/components/storefront/pay-now-button";
 import { PixPaymentPanel } from "@/components/storefront/pix-payment-panel";
@@ -176,7 +178,10 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // de posse assinada já ter sido validada acima. Nunca reconstruído no
   // cliente, nunca passado por querystring.
   const isWhatsappOrder = order.orderSource === "whatsapp";
-  const whatsappLink = isWhatsappOrder ? await getWhatsappOrderLink(tenant.id, orderId) : null;
+  const isCancelled = order.status === "CANCELLED";
+  // Pedido pelo WhatsApp ainda à espera da loja: só aí o topo pede para enviar a mensagem. Depois de confirmado ou cancelado, o topo diz o que houve.
+  const awaitingStore = isWhatsappOrder && order.paymentStatus === "EXTERNAL" && !isCancelled;
+  const whatsappLink = awaitingStore ? await getWhatsappOrderLink(tenant.id, orderId) : null;
   const paymentCopy = PAYMENT_STATUS_COPY[order.paymentStatus];
   // JON-222 — pedido online ainda a pagar ganha "Pagar agora" (regra em
   // isPayNowEligible: pendente, recusado, ou pagamento cancelado/vencido com
@@ -185,7 +190,13 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const canPayNow =
     isPayNowEligible(order) && Boolean(accessToken) && (await isPaymentGatewayConnected(tenant.id));
   // Com o botão, recusado e cancelado dizem que dá para pagar de novo aqui (o carrinho já virou pedido).
-  const paymentDescription = canPayNow ? (RETRY_PAYMENT_COPY[order.paymentStatus] ?? paymentCopy.description) : paymentCopy.description;
+  // Pago depois do cancelamento (JON-222 rev4): o pedido não reabre; a descrição de "aprovado" ("já está sendo preparado") não vale.
+  const paymentDescription =
+    isCancelled && order.paymentStatus === "APPROVED"
+      ? "Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução."
+      : canPayNow
+        ? (RETRY_PAYMENT_COPY[order.paymentStatus] ?? paymentCopy.description)
+        : paymentCopy.description;
 
   // Fase D2-B.2 — QR Code/Copia-e-Cola só fazem sentido para o caminho
   // PIX externo; para outros métodos (dinheiro/cartão) ou o checkout
@@ -198,7 +209,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // modalidade/preço/prazo já vieram congelados em shippingMethod/
   // shippingProvider/shippingEstimatedDays via apply_shipping_to_order).
   const isPickupOrder = order.shippingProvider === "pickup";
-  const storeAddress = isPickupOrder ? await getStoreAddress(tenant.id) : null;
+  // Depois da prova de posse (acima): mesma credencial da confirmação.
+  const [storeAddress, timeline] = await Promise.all([isPickupOrder ? getStoreAddress(tenant.id) : null, getBuyerOrderTimeline(tenant.id, orderId, order)]);
 
   return (
     <StorefrontShell store={store}>
@@ -206,16 +218,20 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--store-primary)]">
             <span className="material-symbols-outlined text-3xl text-[var(--store-on-primary)]">
-              {isWhatsappOrder ? "chat" : paymentCopy.icon}
+              {isCancelled ? "cancel" : isWhatsappOrder ? "chat" : paymentCopy.icon}
             </span>
           </div>
           <h1 className="font-headline text-headline-md text-on-surface">
-            {isWhatsappOrder ? "Pedido criado com sucesso!" : "Pedido recebido!"}
+            {isCancelled ? "Pedido cancelado" : awaitingStore ? "Pedido criado com sucesso!" : "Pedido recebido!"}
           </h1>
           <p className="font-body text-body-md text-on-surface-variant">
             Obrigado, {order.customerName}. Seu pedido é o <strong>{order.orderNumber}</strong>.
           </p>
-          {isWhatsappOrder && order.requestedPaymentMethod ? (
+          {isWhatsappOrder && !awaitingStore ? (
+            <p className="font-label text-label-md text-on-surface">
+              {isCancelled ? "Este pedido foi cancelado. Fale com a loja se tiver alguma dúvida." : "Pagamento confirmado pela loja."}
+            </p>
+          ) : isWhatsappOrder && order.requestedPaymentMethod ? (
             <>
               <p className="font-label text-label-md text-on-surface">
                 Envie seu pedido pelo WhatsApp para confirmar com a loja.
@@ -271,6 +287,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
               recipientName={pixPayment.recipientName}
             />
           ) : null}
+
+          <OrderTimeline timeline={timeline} />
 
           <OrderSummary
             discountTotal={order.discountTotal}
