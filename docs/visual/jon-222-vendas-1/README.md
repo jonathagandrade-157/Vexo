@@ -30,3 +30,15 @@ curtos (ver as capturas extras). Com o teclado aberto, o teste confere que o
 campo e o botão "Aplicar" ficam dentro da área visível. Os campos de data do
 painel aparecem como mm/dd/yyyy porque o navegador do teste está em inglês;
 num navegador em português aparecem como dd/mm/aaaa.
+
+## Frete grátis, opção A (só texto)
+
+Cupom de frete grátis abaixo do mínimo, em loja que cobra frete pelo site:
+"Faltam R$ X em produtos para ganhar frete grátis com o cupom CÓDIGO." O
+preço não muda: o frete grátis continua decidido pelo cupom no checkout.
+Sem promessa quando o cupom é recusado por outro motivo (vencido, esgotado,
+limite) ou quando a loja só tem retirada. Cupom comum mantém "Faltam R$ X em
+produtos para usar o cupom CÓDIGO." Regra em
+`features/coupons/cart-coupon-view.ts`, com testes em
+`tests/unit/cart-coupon-view.test.ts` (valor exato, um centavo abaixo, cupom
+comum, só retirada, outras recusas) e em `tests/e2e/coupons.spec.ts`.

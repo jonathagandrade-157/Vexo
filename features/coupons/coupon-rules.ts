@@ -63,6 +63,15 @@ export function couponMissingMessage(code: string, missing: number): string {
   return `Faltam ${brl.format(Math.max(0.01, Math.round(missing * 100) / 100))} em produtos para usar o cupom ${code}.`;
 }
 
+/**
+ * O mesmo aviso para cupom de frete grátis abaixo do mínimo, em loja que
+ * cobra frete pelo site. Só texto: o frete grátis continua sendo decidido
+ * pelo cupom no checkout (vale para entrega com frete, não para retirada).
+ */
+export function couponFreeShippingMissingMessage(code: string, missing: number): string {
+  return `Faltam ${brl.format(Math.max(0.01, Math.round(missing * 100) / 100))} em produtos para ganhar frete grátis com o cupom ${code}.`;
+}
+
 /** Erros `coupon_*` levantados pelo checkout (`checkout_cart_secure_v2`) → mensagem ao comprador, ou `null` se não for de cupom. */
 export function friendlyCouponError(message: string): string | null {
   const match = /\bcoupon_([a-z_]+)\b/.exec(message);

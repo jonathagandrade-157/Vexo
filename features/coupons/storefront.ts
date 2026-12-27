@@ -5,7 +5,7 @@ import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 import { quoteCoupon } from "./check";
-import { couponMissingMessage } from "./coupon-rules";
+import { cartCouponView } from "./cart-coupon-view";
 import type { AppliedCouponView } from "./coupon-view";
 
 /**
@@ -27,20 +27,6 @@ export async function getCartCoupon(storeSlug: string, tenantId: string, subtota
   if (!code) return null;
 
   const result = await quoteCoupon({ tenantId, code, subtotal });
-  if (result.ok && result.kind === "free_shipping" && !(await isStorefrontShippingEnabled(tenantId))) {
-    // O pedido recusaria (coupon_no_shipping): a loja não cobra frete pelo site. Não prometer o que ela não oferece.
-    return {
-      code: result.code,
-      ok: false,
-      kind: result.kind,
-      discount: 0,
-      warning: `O cupom ${result.code} é de frete grátis, e esta loja combina a entrega sem cobrar frete pelo site. Ele não vale para este pedido.`,
-      tone: "error",
-    };
-  }
-  if (result.ok) return { code: result.code, ok: true, kind: result.kind, discount: result.discount, warning: null };
-  if (result.status === "minimum_not_met" && result.minSubtotal !== undefined && result.minSubtotal > subtotal) {
-    return { code, ok: false, kind: null, discount: 0, warning: couponMissingMessage(code, result.minSubtotal - subtotal), tone: "neutral" };
-  }
-  return { code, ok: false, kind: null, discount: 0, warning: `O cupom ${code} não vale para o carrinho atual: ${result.message}`, tone: "error" };
+  const shippingEnabled = result.kind === "free_shipping" ? await isStorefrontShippingEnabled(tenantId) : true;
+  return cartCouponView(code, result, subtotal, shippingEnabled);
 }

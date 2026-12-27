@@ -180,6 +180,40 @@ test.describe("cupom: checkout", () => {
     }
   });
 
+  test("frete grátis com mínimo: um centavo abaixo diz quanto falta; no valor exato vale; sem frete pelo site, nenhuma promessa", async ({ page }) => {
+    const item = await seedBuyerProduct(10);
+    await addBuyerProduct(page, item.productSlug);
+    const restore = await withFlatShipping();
+    try {
+      const below = await seedCoupon({ kind: "free_shipping", minSubtotal: 120.01 });
+      await page.goto("/loja/" + slug + "/carrinho");
+      await applyCoupon(page, below);
+      await expect(page.getByTestId("coupon-warning")).toHaveText(new RegExp(`Faltam R\\$\\s0,01 em produtos para ganhar frete grátis com o cupom ${below}\\.`));
+      await expect(page.getByTestId("cart-free-shipping")).toHaveCount(0);
+
+      const exact = await seedCoupon({ kind: "free_shipping", minSubtotal: 120 });
+      await page.getByTestId("coupon-remove").click();
+      await expect(page.getByTestId("coupon-toggle")).toBeVisible();
+      await applyCoupon(page, exact);
+      await expect(page.getByTestId("coupon-applied")).toContainText(exact + " aplicado");
+      await expect(page.getByTestId("cart-free-shipping")).toContainText(`Frete grátis com o cupom ${exact}`);
+      await expect(page.getByTestId("coupon-warning")).toHaveCount(0);
+    } finally {
+      await restore();
+    }
+
+    // Loja só com retirada (frete pelo site desligado, o padrão do laboratório): o mesmo cupom abaixo do mínimo não promete frete grátis.
+    const pickupOnly = await seedCoupon({ kind: "free_shipping", minSubtotal: 120.01 });
+    await page.goto("/loja/" + slug + "/carrinho");
+    await page.getByTestId("coupon-remove").click();
+    await expect(page.getByTestId("coupon-toggle")).toBeVisible();
+    await applyCoupon(page, pickupOnly);
+    await expect(page.getByTestId("coupon-applied")).toContainText(pickupOnly + " não aplicado");
+    await expect(page.getByTestId("coupon-warning")).toContainText("não vale para este pedido");
+    await expect(page.getByTestId("coupon-warning")).not.toContainText("Faltam");
+    await expect(page.getByTestId("cart-free-shipping")).toHaveCount(0);
+  });
+
   test("aplicar e remover no checkout com nome e endereço preenchidos não apaga nada", async ({ page }) => {
     const code = await seedCoupon({ kind: "fixed", amountOff: 20 });
     const item = await seedBuyerProduct(10);
