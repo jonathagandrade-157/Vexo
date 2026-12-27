@@ -22,7 +22,11 @@ export const metadata: Metadata = {
 
 /** Situação da loja só aparece quando pede uma ação de quem administra. */
 const STORE_STATUS_NOTICE: Record<string, { text: string; href?: string; cta?: string }> = {
-  pending: { text: "Sua loja está esperando aprovação. Você já pode deixar tudo pronto; as vendas começam quando ela for aprovada." },
+  // Conferido no código: loja pendente abre para o cliente e recebe pedidos (RLS de anon e checkout só barram
+  // suspensa e excluída); a expedição pelo painel (fulfillment) exige loja ativa.
+  pending: {
+    text: "Sua loja está esperando aprovação. Ela já abre para os clientes e recebe pedidos; separar e despachar pela Expedição libera quando ela for aprovada.",
+  },
   // Sem link: o atendimento ainda não está cadastrado (a página de suporte só diz "em breve").
   suspended: { text: "Sua loja está suspensa e não recebe pedidos." },
 };
@@ -53,18 +57,22 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
   const { tenant } = membership;
 
   // Uma leitura a mais (as tarefas), no mesmo Promise.all: sem espera em série.
-  const [{ data: trial }, setupChecklist, salesSummary, panelTasks, { count: activeProducts }] = await Promise.all([
+  const [{ data: trial }, setupChecklist, salesSummary, panelTasks, { count: activeProducts }, storefrontBlocked] = await Promise.all([
     supabase.from("trial_records").select("ends_at, status").eq("tenant_id", tenant.id).maybeSingle(),
     resolveStoreSetupChecklist(supabase, tenant.id, isBusinessType(tenant.business_type) ? tenant.business_type : null),
     getSalesSummary(tenant.id, period),
     getPanelTasks(tenant.id, tenant.status === "active"),
     // Só produto ativo está na loja; rascunho e pausado contam no checklist, não aqui.
     supabase.from("products").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "active"),
+    // A mesma checagem que a vitrine faz (billing_blocked); falha de leitura = null.
+    supabase.rpc("is_storefront_blocked", { p_tenant_id: tenant.id }).then(({ data, error }) => (error || typeof data !== "boolean" ? null : data)),
   ]);
   const hasSales = Boolean(salesSummary && (salesSummary.totalCount > 0 || salesSummary.lastSaleAt));
   const startSelling = startSellingStep({
     hasOrders: panelTasks.hasOrders,
     tenantStatus: tenant.status,
+    onboardingCompleted: tenant.onboarding_completed_at !== null,
+    storefrontBlocked,
     anyProduct: setupChecklist.items.some((item) => item.key === "produtos" && item.completed),
     activeProducts: activeProducts ?? null,
   });
