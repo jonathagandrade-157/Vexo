@@ -82,7 +82,7 @@ test.describe("Pix de pedido pelo WhatsApp encerrado", () => {
     expect(errors).toEqual([]);
   });
 
-  test("cancelado: sem Pix e sem pedido de mensagem; pago depois do cancelamento fala da devolução", async ({ page }) => {
+  test("cancelado: sem Pix e sem pedido de mensagem; cancelado e depois pago fala da devolução sem afirmar a ordem", async ({ page }) => {
     const errors = watchErrors(page);
     const order = await placePixOrder(page);
     await expect(pixPanel(page)).toBeVisible();
@@ -99,8 +99,27 @@ test.describe("Pix de pedido pelo WhatsApp encerrado", () => {
     await query("update public.orders set payment_status = 'APPROVED' where id = $1", [order.orderId]);
     await page.goto(order.url);
     await expect(page.getByRole("heading", { name: "Pedido cancelado" })).toBeVisible();
-    await expect(page.getByText("Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.", { exact: true })).toBeVisible();
+    await expect(page.getByText(/depois do cancelamento/)).toHaveCount(0);
     await expect(pixPanel(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("pago e depois cancelado pelas funções reais: mesma frase neutra, sem Pix", async ({ page }) => {
+    const errors = watchErrors(page);
+    const order = await placePixOrder(page);
+    await expect(pixPanel(page)).toBeVisible();
+    const as = await owner(order.tenantId);
+
+    await query("select public.confirm_external_payment($1, $2, 'Pix conferido (sintético)')", [order.tenantId, order.orderId], as);
+    await query("select public.update_order_status($1, $2, 'CANCELLED', 'Cancelado depois de pago (sintético)')", [order.tenantId, order.orderId], as);
+    await page.goto(order.url);
+    await expect(page.getByRole("heading", { name: "Pedido cancelado" })).toBeVisible();
+    await expect(page.getByText("Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.", { exact: true })).toBeVisible();
+    await expect(page.getByText(/depois do cancelamento/)).toHaveCount(0);
+    await expect(pixPanel(page)).toHaveCount(0);
+    await expect(copyPaste(page)).toHaveCount(0);
+    await expect(sendOrder(page)).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

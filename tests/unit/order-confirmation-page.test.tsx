@@ -332,7 +332,7 @@ describe("OrderConfirmationPage — Pix e topo depois de confirmado ou cancelado
     ["confirmado pela loja", { status: "PAID", paymentStatus: "APPROVED" }],
     ["confirmado e em preparação", { status: "PREPARING", paymentStatus: "APPROVED" }],
     ["cancelado", { status: "CANCELLED", paymentStatus: "EXTERNAL" }],
-    ["pago depois do cancelamento", { status: "CANCELLED", paymentStatus: "APPROVED" }],
+    ["cancelado com pagamento aprovado", { status: "CANCELLED", paymentStatus: "APPROVED" }],
   ] as const)("WhatsApp com Pix %s: sem Pix, sem pedir a mensagem e sem montar o link", async (_label, overrides) => {
     const { element, text } = await open({ ...whatsappPix, ...overrides });
     expect(findByType(element, PixPaymentPanel)).toBeNull();
@@ -355,16 +355,16 @@ describe("OrderConfirmationPage — Pix e topo depois de confirmado ou cancelado
     expect(text).toContain("Este pedido foi cancelado.");
   });
 
-  it("WhatsApp pago depois do cancelamento: fala da devolução", async () => {
-    const { text } = await open({ ...whatsappPix, status: "CANCELLED", paymentStatus: "APPROVED" });
+  // A página só vê "cancelado + aprovado": os dois caminhos (pago e depois cancelado; cancelado e depois pago)
+  // chegam aqui iguais, então a frase não afirma a ordem.
+  it.each([
+    ["WhatsApp", whatsappPix],
+    ["online", {}],
+  ] as const)("%s cancelado com pagamento aprovado: frase neutra, sem ordem e sem 'sendo preparado'", async (_label, base) => {
+    const { text } = await open({ ...base, status: "CANCELLED", paymentStatus: "APPROVED" });
     expect(text).toContain("Pedido cancelado");
-    expect(text).toContain("Fale com a loja para combinar a devolução.");
-  });
-
-  it("online pago depois do cancelamento: não diz que o pedido está sendo preparado", async () => {
-    const { text } = await open({ status: "CANCELLED", paymentStatus: "APPROVED" });
-    expect(text).toContain("Pedido cancelado");
-    expect(text).toContain("Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução.");
+    expect(text).toContain("Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.");
+    expect(text).not.toContain("depois do cancelamento");
     expect(text).not.toContain("já está sendo preparado");
   });
 

@@ -78,10 +78,11 @@ const PAYMENT_STATUS_COPY: Record<
   },
 };
 
-/** JON-222 — texto quando o "Pagar agora" aparece para uma tentativa que não deu certo. */
-// JON-222: pagamento que chegou depois do cancelamento (online ou confirmado pela loja). O pedido não reabre.
-const PAID_AFTER_CANCEL_COPY = "Seu pagamento chegou depois do cancelamento. Fale com a loja para combinar a devolução.";
+// JON-222: pedido cancelado com pagamento aprovado. Vale para os dois caminhos (pago e depois cancelado, ou
+// cancelado e depois pago; ver features/orders/paid-after-cancel.ts): a página não sabe a ordem, então não a afirma.
+const CANCELLED_WITH_APPROVED_PAYMENT_COPY = "Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.";
 
+/** JON-222 — texto quando o "Pagar agora" aparece para uma tentativa que não deu certo. */
 const RETRY_PAYMENT_COPY: Partial<Record<string, string>> = {
   REJECTED: "O pagamento não foi aprovado. Seu pedido continua reservado: você pode pagar de novo abaixo.",
   CANCELLED: "O prazo do pagamento venceu ou ele foi cancelado. Seu pedido continua aberto: você pode pagar de novo abaixo.",
@@ -181,7 +182,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // cliente, nunca passado por querystring.
   const isWhatsappOrder = order.orderSource === "whatsapp";
   const isCancelled = order.status === "CANCELLED";
-  const paidAfterCancel = isCancelled && order.paymentStatus === "APPROVED";
+  const cancelledWithApprovedPayment = isCancelled && order.paymentStatus === "APPROVED";
   // JON-222: pedido pelo WhatsApp ainda à espera da loja (regra única com getPixPaymentDetails). Só aí o topo pede
   // a mensagem e mostra o Pix; depois de confirmado ou cancelado, o topo diz o que houve e o Pix some.
   const awaitingStore = isWhatsappOrder && isAwaitingStorePayment(order);
@@ -194,9 +195,9 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const canPayNow =
     isPayNowEligible(order) && Boolean(accessToken) && (await isPaymentGatewayConnected(tenant.id));
   // Com o botão, recusado e cancelado dizem que dá para pagar de novo aqui (o carrinho já virou pedido).
-  // Pago depois do cancelamento: o pedido não reabre; a descrição de "aprovado" ("já está sendo preparado") não vale.
-  const paymentDescription = paidAfterCancel
-    ? PAID_AFTER_CANCEL_COPY
+  // Cancelado com pagamento aprovado: o pedido não reabre; a descrição de "aprovado" ("já está sendo preparado") não vale.
+  const paymentDescription = cancelledWithApprovedPayment
+    ? CANCELLED_WITH_APPROVED_PAYMENT_COPY
     : canPayNow
       ? (RETRY_PAYMENT_COPY[order.paymentStatus] ?? paymentCopy.description)
       : paymentCopy.description;
@@ -230,8 +231,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
           </p>
           {isWhatsappOrder && !awaitingStore ? (
             <p className="font-label text-label-md text-on-surface">
-              {paidAfterCancel
-                ? PAID_AFTER_CANCEL_COPY
+              {cancelledWithApprovedPayment
+                ? CANCELLED_WITH_APPROVED_PAYMENT_COPY
                 : isCancelled
                   ? "Este pedido foi cancelado. Fale com a loja se tiver alguma dúvida."
                   : "Pagamento confirmado pela loja."}

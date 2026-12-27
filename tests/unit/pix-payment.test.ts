@@ -60,7 +60,7 @@ describe("getPixPaymentDetails — só enquanto espera a loja (JON-222)", () => 
     ["pagamento confirmado pela loja", { payment_status: "APPROVED", status: "PAID" }],
     ["confirmado e já em preparação", { payment_status: "APPROVED", status: "PREPARING" }],
     ["pedido cancelado antes do pagamento", { payment_status: "EXTERNAL", status: "CANCELLED" }],
-    ["pago depois do cancelamento", { payment_status: "APPROVED", status: "CANCELLED" }],
+    ["cancelado com pagamento aprovado", { payment_status: "APPROVED", status: "CANCELLED" }],
   ])("%s: não devolve Pix", async (_label, overrides) => {
     rows.orders = { ...WAITING, ...overrides };
     expect(await details()).toBeNull();
