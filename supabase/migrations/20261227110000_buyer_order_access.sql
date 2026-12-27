@@ -13,6 +13,19 @@
 --
 -- Código usado ou vencido é apagado; sessão vencida ou encerrada também
 -- (a cada novo pedido de código, sem cron novo).
+--
+-- Um código por loja + e-mail + navegador (unicidade no banco). Pedir ou
+-- errar código em outro navegador nunca apaga nem trava o código de quem
+-- pediu: quem só sabe o e-mail de alguém não consegue tirar o acesso dela.
+--
+-- Conta dos palpites: cada código aceita 5 tentativas, e só existe código
+-- emitido dentro da cota de emissão do servidor (features/buyer-orders/
+-- limits.ts: 10 por hora e 20 por dia por e-mail e loja). Com vários
+-- códigos ativos para o mesmo e-mail, o total de palpites por dia fica em
+-- no máximo 20 × 5 = 100, contra 1.000.000 de códigos possíveis: chance de
+-- acerto por dia de até 1 em 10.000, e cada código vale só 10 minutos e
+-- só no navegador que o pediu. O limite por IP (servidor) vem antes do
+-- limite por e-mail, então um único IP não esgota a cota de outra pessoa.
 
 create table public.buyer_login_codes (
   id uuid primary key default gen_random_uuid(),
@@ -25,7 +38,7 @@ create table public.buyer_login_codes (
   created_at timestamptz not null default now()
 );
 
-create index buyer_login_codes_lookup_idx on public.buyer_login_codes (tenant_id, email, created_at desc);
+create unique index buyer_login_codes_browser_key on public.buyer_login_codes (tenant_id, email, browser_hash);
 create index buyer_login_codes_expires_idx on public.buyer_login_codes (expires_at);
 
 create table public.buyer_sessions (
@@ -51,11 +64,14 @@ grant select, insert, update, delete on table public.buyer_login_codes to servic
 grant select, insert, update, delete on table public.buyer_sessions to service_role;
 
 comment on table public.buyer_login_codes is
-  'JON-222: código de 6 dígitos de "Meus pedidos". Só hashes; vale 10 minutos, 5 tentativas, um por e-mail e loja. Só service_role.';
+  'JON-222: código de 6 dígitos de "Meus pedidos". Só hashes; vale 10 minutos, 5 tentativas, um por loja, e-mail e navegador. Só service_role.';
 comment on table public.buyer_sessions is
   'JON-222: sessão do comprador em "Meus pedidos", restrita a uma loja e a um e-mail. 30 dias absolutos, revogável. Só service_role.';
 
 -- Lista do comprador: pedidos da loja pelo e-mail normalizado, mais novos primeiro.
+-- Atenção na publicação: criar este índice bloqueia gravações em orders até
+-- terminar (a migration roda numa transação, sem CONCURRENTLY). Tempo
+-- medido no ensaio em docs/runbooks/controlled-release.md.
 create index if not exists orders_tenant_customer_email_idx
   on public.orders (tenant_id, lower(btrim(customer_email)), created_at desc);
 
@@ -98,18 +114,21 @@ begin
     return false;
   end if;
 
-  -- Só o código mais recente vale.
-  delete from public.buyer_login_codes where tenant_id = p_tenant_id and email = p_email;
-
+  -- Só o código mais recente DESTE navegador vale; os de outros navegadores ficam intactos.
   insert into public.buyer_login_codes (tenant_id, email, browser_hash, code_hash, expires_at)
-  values (p_tenant_id, p_email, p_browser_hash, p_code_hash, now() + make_interval(secs => p_ttl_seconds));
+  values (p_tenant_id, p_email, p_browser_hash, p_code_hash, now() + make_interval(secs => p_ttl_seconds))
+  on conflict (tenant_id, email, browser_hash) do update
+    set code_hash = excluded.code_hash, attempts = 0, expires_at = excluded.expires_at, created_at = now();
   return true;
 end;
 $$;
 
--- Confere o código. Erro soma uma tentativa; na 5ª, o código para de valer.
--- No acerto, o código é apagado (uso único) e a sessão nasce na mesma transação.
--- status: ok | invalid | expired | locked
+-- Confere o código do navegador que o pediu. Erro soma uma tentativa nesse
+-- código; na 5ª, ele para de valer. Outro navegador não acha código nenhum
+-- ("invalid") e não toca no alheio. No acerto, o código é apagado (uso
+-- único) e a sessão nasce na mesma transação.
+-- status: ok | invalid | expired | locked. O servidor mostra a mesma tela e
+-- a mesma resposta para invalid, expired e locked (com ou sem pedido).
 create or replace function public.buyer_login_code_verify(
   p_tenant_id uuid,
   p_email text,
@@ -132,9 +151,7 @@ begin
 
   select * into v_code
   from public.buyer_login_codes
-  where tenant_id = p_tenant_id and email = p_email
-  order by created_at desc
-  limit 1
+  where tenant_id = p_tenant_id and email = p_email and browser_hash = p_browser_hash
   for update;
 
   if not found then
@@ -150,7 +167,7 @@ begin
     return jsonb_build_object('status', 'locked');
   end if;
 
-  if v_code.browser_hash is distinct from p_browser_hash or v_code.code_hash is distinct from p_code_hash then
+  if v_code.code_hash is distinct from p_code_hash then
     update public.buyer_login_codes set attempts = attempts + 1 where id = v_code.id;
     return jsonb_build_object('status', case when v_code.attempts + 1 >= 5 then 'locked' else 'invalid' end);
   end if;
@@ -227,6 +244,30 @@ $$;
 revoke all on function public.buyer_login_code_issue(uuid, text, text, text, integer) from public, anon, authenticated;
 revoke all on function public.buyer_login_code_verify(uuid, text, text, text, text, integer) from public, anon, authenticated;
 revoke all on function public.buyer_orders_page(uuid, text, integer, integer) from public, anon, authenticated;
+-- Para o atendimento ao titular (exclusão ou anonimização de um comprador):
+-- encerra sessões e apaga códigos desse e-mail na loja. Ainda não existe o
+-- fluxo de exclusão que vai chamá-la (pendência registrada no runbook).
+create or replace function public.buyer_access_forget(p_tenant_id uuid, p_email text)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text := lower(btrim(p_email));
+  v_count integer;
+begin
+  delete from public.buyer_login_codes where tenant_id = p_tenant_id and email = v_email;
+  with removed as (
+    delete from public.buyer_sessions where tenant_id = p_tenant_id and email = v_email returning 1
+  )
+  select count(*) into v_count from removed;
+  return v_count;
+end;
+$$;
+
 grant execute on function public.buyer_login_code_issue(uuid, text, text, text, integer) to service_role;
 grant execute on function public.buyer_login_code_verify(uuid, text, text, text, text, integer) to service_role;
 grant execute on function public.buyer_orders_page(uuid, text, integer, integer) to service_role;
+revoke all on function public.buyer_access_forget(uuid, text) from public, anon, authenticated;
+grant execute on function public.buyer_access_forget(uuid, text) to service_role;

@@ -70,10 +70,11 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Meus pedidos do comprador (
       await expect(asActor(actor, (c) => c.query("select public.buyer_login_code_issue($1, $2, $3, $4, 600)", [fx.tenantA, email, hex("b"), hex("c")]))).rejects.toThrow(/permission denied/);
       await expect(asActor(actor, (c) => c.query("select public.buyer_login_code_verify($1, $2, $3, $4, $5, 600)", [fx.tenantA, email, hex("b"), hex("c"), hex("t")]))).rejects.toThrow(/permission denied/);
       await expect(asActor(actor, (c) => c.query("select public.buyer_orders_page($1, $2, 20, 0)", [fx.tenantA, email]))).rejects.toThrow(/permission denied/);
+      await expect(asActor(actor, (c) => c.query("select public.buyer_access_forget($1, $2)", [fx.tenantA, email]))).rejects.toThrow(/permission denied/);
     }
   });
 
-  it("e-mail sem pedido na loja: devolve false e não grava nada; com pedido, um único código vale", async () => {
+  it("e-mail sem pedido na loja: devolve false e não grava nada; com pedido, um único código por navegador vale", async () => {
     const email = freshEmail();
     expect(await issue(fx.tenantA, email)).toBe(false);
     expect(await codesFor(fx.tenantA, email)).toHaveLength(0);
@@ -111,17 +112,75 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Meus pedidos do comprador (
     expect(await codesFor(fx.tenantA, email)).toHaveLength(0);
   });
 
-  it("5 erros travam o código, mesmo que o 6º esteja certo; outro navegador conta como erro", async () => {
+  it("5 erros travam o código, mesmo que o 6º esteja certo", async () => {
     const email = freshEmail();
     await newOrder(fx.tenantA, email);
     await issue(fx.tenantA, email);
-    expect((await verify(fx.tenantA, email, "browser-2", "123456")).status).toBe("invalid");
-    for (let attempt = 2; attempt <= 4; attempt += 1) {
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
       expect((await verify(fx.tenantA, email, "browser-1", "000000")).status).toBe("invalid");
     }
     expect((await verify(fx.tenantA, email, "browser-1", "000000")).status).toBe("locked");
     expect((await verify(fx.tenantA, email, "browser-1", "123456")).status).toBe("locked");
     expect((await codesFor(fx.tenantA, email))[0]!.attempts).toBe(5);
+  });
+
+  it("outro navegador não atrapalha: B pede código e erra 5 vezes, e o código de A continua valendo", async () => {
+    const email = freshEmail();
+    await newOrder(fx.tenantA, email);
+    expect(await issue(fx.tenantA, email, "browser-A", "123456")).toBe(true);
+    expect(await issue(fx.tenantA, email, "browser-B", "654321")).toBe(true);
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      await verify(fx.tenantA, email, "browser-B", "000000");
+    }
+    expect((await verify(fx.tenantA, email, "browser-B", "654321")).status).toBe("locked");
+    // Palpite do código de A vindo de um terceiro navegador, sem código próprio: não acha nada e não soma tentativa em A.
+    expect((await verify(fx.tenantA, email, "browser-C", "123456")).status).toBe("invalid");
+    const codes = await codesFor(fx.tenantA, email);
+    expect(codes.find((code) => code.browser_hash === hex("browser-A"))!.attempts).toBe(0);
+    expect((await verify(fx.tenantA, email, "browser-A", "123456")).status).toBe("ok");
+  });
+
+  it("um código por loja + e-mail + navegador garantido no banco", async () => {
+    const email = freshEmail();
+    await newOrder(fx.tenantA, email);
+    await issue(fx.tenantA, email, "browser-1", "111111");
+    await expect(
+      withSuperuser((c) =>
+        c.query("insert into public.buyer_login_codes (tenant_id, email, browser_hash, code_hash, expires_at) values ($1, $2, $3, $4, now() + interval '5 minutes')", [
+          fx.tenantA,
+          email,
+          hex("browser-1"),
+          hex("999999"),
+        ]),
+      ),
+    ).rejects.toMatchObject({ code: "23505" });
+  });
+
+  it("sem pedido e com pedido: os erros que a tela mostra iguais vêm do banco como invalid, expired ou locked", async () => {
+    // A tela e a resposta são as mesmas para os três (features/buyer-orders/actions.ts); aqui só a origem de cada um.
+    const without = freshEmail();
+    expect(await issue(fx.tenantA, without)).toBe(false);
+    expect((await verify(fx.tenantA, without, "browser-1", "123456")).status).toBe("invalid");
+    const withOrder = freshEmail();
+    await newOrder(fx.tenantA, withOrder);
+    await issue(fx.tenantA, withOrder);
+    expect((await verify(fx.tenantA, withOrder, "browser-1", "000000")).status).toBe("invalid");
+  });
+
+  it("esquecer o comprador: apaga códigos e sessões desse e-mail só nessa loja", async () => {
+    const email = freshEmail();
+    await newOrder(fx.tenantA, email);
+    await newOrder(fx.tenantB, email);
+    await issue(fx.tenantA, email);
+    expect((await verify(fx.tenantA, email)).status).toBe("ok");
+    await issue(fx.tenantA, email, "browser-2");
+    await issue(fx.tenantB, email);
+    const removed = await service<{ n: number }>("select public.buyer_access_forget($1, $2) as n", [fx.tenantA, email.toUpperCase()]);
+    expect(removed[0]!.n).toBe(1);
+    expect(await codesFor(fx.tenantA, email)).toHaveLength(0);
+    expect(await codesFor(fx.tenantB, email)).toHaveLength(1);
+    const sessions = await withSuperuser(async (c) => (await c.query("select 1 from public.buyer_sessions where tenant_id = $1 and email = $2", [fx.tenantA, email])).rows);
+    expect(sessions).toHaveLength(0);
   });
 
   it("código de uma loja não abre outra", async () => {
