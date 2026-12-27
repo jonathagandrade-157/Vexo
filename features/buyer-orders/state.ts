@@ -24,4 +24,4 @@ export const initialBuyerAccessState: BuyerAccessState = { step: "email" };
  */
 export const CODE_REJECTED = "Código incorreto ou vencido. Peça um novo.";
 export const NEW_CODE_REQUESTED = "Pedimos um novo código. Se houver pedidos com este e-mail, ele chega em instantes; o anterior deixa de valer.";
-export const RESEND_WAIT = "Aguarde um pouco para pedir outro código.";
+export const RESEND_WAIT = "Já pedimos um código para este e-mail há pouco. Use esse código ou aguarde para pedir outro.";

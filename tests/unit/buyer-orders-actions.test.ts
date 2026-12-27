@@ -18,8 +18,10 @@ const redirect = vi.fn((path: string) => {
 });
 const limits = {
   checkIpCodeRequestLimit: vi.fn(async () => "ok"),
-  checkResendWait: vi.fn(async () => "ok"),
-  checkEmailCodeRequestLimit: vi.fn(async () => "ok"),
+  resendWaitRemaining: vi.fn(async (): Promise<number | "unavailable"> => 0),
+  startResendWait: vi.fn(async () => true),
+  checkEmailSoftLimit: vi.fn(async () => "ok"),
+  checkEmailHardLimit: vi.fn(async () => "ok"),
   checkCodeVerifyLimit: vi.fn(async () => "ok"),
 };
 const turnstile = { configured: false, verdict: "ok" as "ok" | "failed" | "unavailable" };
@@ -71,7 +73,9 @@ beforeEach(() => {
   ownDomain = false;
   turnstile.configured = false;
   turnstile.verdict = "ok";
-  for (const fn of Object.values(limits)) fn.mockReset().mockResolvedValue("ok");
+  for (const fn of Object.values(limits)) (fn as ReturnType<typeof vi.fn>).mockReset().mockResolvedValue("ok");
+  limits.resendWaitRemaining.mockReset().mockResolvedValue(0);
+  limits.startResendWait.mockReset().mockResolvedValue(true);
   vi.stubEnv("RESEND_API_KEY", "re_sintetica");
   vi.stubEnv("EMAIL_FROM", "loja@example.test");
 });
@@ -126,8 +130,9 @@ describe("Meus pedidos: limites e Turnstile", () => {
     limits.checkIpCodeRequestLimit.mockResolvedValueOnce("blocked");
     const result = await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }));
     expect(result).toMatchObject({ step: "email", error: expect.stringContaining("15 minutos") });
-    expect(limits.checkResendWait).not.toHaveBeenCalled();
-    expect(limits.checkEmailCodeRequestLimit).not.toHaveBeenCalled();
+    expect(limits.resendWaitRemaining).not.toHaveBeenCalled();
+    expect(limits.checkEmailSoftLimit).not.toHaveBeenCalled();
+    expect(limits.checkEmailHardLimit).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -136,7 +141,7 @@ describe("Meus pedidos: limites e Turnstile", () => {
     const result = await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }));
     expect(result).toMatchObject({ step: "email", error: expect.stringContaining("15 minutos") });
     expect(result).not.toHaveProperty("captcha");
-    expect(limits.checkEmailCodeRequestLimit).not.toHaveBeenCalled();
+    expect(limits.checkEmailSoftLimit).not.toHaveBeenCalled();
   });
 
   it("IP acima do limite suave, Turnstile configurado e não resolvido: pede a verificação, sem contar o e-mail", async () => {
@@ -145,33 +150,49 @@ describe("Meus pedidos: limites e Turnstile", () => {
     limits.checkIpCodeRequestLimit.mockResolvedValueOnce("captcha");
     const result = await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }));
     expect(result).toMatchObject({ step: "email", captcha: true });
-    expect(limits.checkEmailCodeRequestLimit).not.toHaveBeenCalled();
+    expect(limits.checkEmailSoftLimit).not.toHaveBeenCalled();
   });
 
   it("Turnstile resolvido no passo do IP vale também para o limite suave do e-mail", async () => {
     turnstile.configured = true;
     limits.checkIpCodeRequestLimit.mockResolvedValueOnce("captcha");
-    limits.checkEmailCodeRequestLimit.mockResolvedValueOnce("captcha");
+    limits.checkEmailSoftLimit.mockResolvedValueOnce("captcha");
     rpc.mockResolvedValueOnce({ data: false, error: null });
     const result = await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }));
     expect(result).toEqual({ ...codeStep, resendIn: 60 });
   });
 
-  it("e-mail acima do limite suave sem Turnstile: recusa; acima do teto: recusa mesmo com Turnstile", async () => {
-    limits.checkEmailCodeRequestLimit.mockResolvedValueOnce("captcha");
+  it("e-mail acima do limite suave sem Turnstile: recusa sem contar hora nem dia; acima do teto: recusa mesmo com Turnstile", async () => {
+    limits.checkEmailSoftLimit.mockResolvedValueOnce("captcha");
     expect(await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }))).toMatchObject({ step: "email" });
+    expect(limits.checkEmailHardLimit).not.toHaveBeenCalled();
     turnstile.configured = true;
-    limits.checkEmailCodeRequestLimit.mockResolvedValueOnce("blocked");
+    turnstile.verdict = "failed";
+    limits.checkEmailSoftLimit.mockResolvedValueOnce("captcha");
+    expect(await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }))).toMatchObject({ step: "email", captcha: true });
+    expect(limits.checkEmailHardLimit).not.toHaveBeenCalled();
+    turnstile.verdict = "ok";
+    limits.checkEmailHardLimit.mockResolvedValueOnce("blocked");
     expect(await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }))).toMatchObject({ step: "email" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(limits.startResendWait).not.toHaveBeenCalled();
+  });
+
+  it("novo pedido antes de 60 s no mesmo navegador: passo do código com os segundos que faltam, sem gastar a cota do e-mail", async () => {
+    limits.resendWaitRemaining.mockResolvedValueOnce(42);
+    const result = await buyerAccessAction("loja", { ...codeStep, step: "code" }, form({ email: "ana@example.test", intent: "resend" }));
+    expect(result).toEqual({ ...codeStep, notice: RESEND_WAIT, resendIn: 42 });
+    expect(limits.checkEmailSoftLimit).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("novo pedido antes de 60 s no mesmo navegador: fica no passo do código com aviso, sem gastar a cota do e-mail", async () => {
-    limits.checkResendWait.mockResolvedValueOnce("wait");
-    const result = await buyerAccessAction("loja", { ...codeStep, step: "code" }, form({ email: "ana@example.test", intent: "resend" }));
-    expect(result).toEqual({ ...codeStep, notice: RESEND_WAIT, resendIn: 60 });
-    expect(limits.checkEmailCodeRequestLimit).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalled();
+  it("a espera só começa com o código emitido: banco fora do ar não faz ninguém esperar", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "XX000" } });
+    expect(await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }))).toMatchObject({ step: "email" });
+    expect(limits.startResendWait).not.toHaveBeenCalled();
+    rpc.mockResolvedValueOnce({ data: false, error: null });
+    await requestBuyerCodeAction("loja", { step: "email" }, form({ email: "ana@example.test" }));
+    expect(limits.startResendWait).toHaveBeenCalledTimes(1);
   });
 });
 

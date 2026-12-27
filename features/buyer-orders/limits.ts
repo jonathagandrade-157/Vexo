@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isDisposableBrowserLab } from "@/features/auth/rate-limit";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimit, cooldownRemaining, startCooldown } from "@/lib/security/rate-limit";
 
 import { rateLimitKey } from "./crypto";
 
@@ -12,10 +12,15 @@ import { rateLimitKey } from "./crypto";
  * 1. IP: até 10 pedidos em 15 minutos sem verificação, depois só com o
  *    Turnstile; teto de 30 por hora. Recusado aqui, para aqui: nada do
  *    e-mail é contado, então um IP barrado não gasta a cota de ninguém.
- * 2. Espera de 60 s entre pedidos do mesmo navegador para o mesmo e-mail
- *    (não conta na cota do e-mail).
- * 3. E-mail (só depois do IP liberado ou do Turnstile resolvido): até 3 em
- *    15 minutos sem verificação; tetos de 10 por hora e 20 por dia.
+ * 2. Espera de 60 s entre códigos do mesmo navegador para o mesmo e-mail:
+ *    só lida aqui. Ela começa quando o código é emitido (startResendWait),
+ *    então um pedido recusado depois daqui (Turnstile, cota, banco) não faz
+ *    ninguém esperar por um código que não existe.
+ * 3. E-mail, limite suave: até 3 em 15 minutos sem verificação; depois, só
+ *    com o Turnstile.
+ * 4. E-mail, tetos de 10 por hora e 20 por dia: contados só depois do
+ *    suave liberado ou do Turnstile resolvido. Quem é barrado no Turnstile
+ *    não gasta o teto do e-mail de outra pessoa.
  *
  * Sem Turnstile configurado (TURNSTILE_SECRET_KEY ou a site key ausentes),
  * passar do limite suave recusa até a janela passar. Com 5 tentativas por
@@ -48,25 +53,37 @@ export async function checkIpCodeRequestLimit(ip: string): Promise<RequestLimitV
   return soft.allowed ? "ok" : "captcha";
 }
 
-/** Passo 2: o mesmo navegador pediu código para este e-mail há menos de 60 s. */
-export async function checkResendWait(tenantId: string, email: string, browserHash: string): Promise<"ok" | "wait" | "unavailable"> {
-  const key = rateLimitKey(`${tenantId}\n${email}\n${browserHash}`);
-  const result = await checkRateLimit(`buyer:code:wait:${key}`, BUYER_LIMITS.resendWait.windowSeconds, BUYER_LIMITS.resendWait.max);
-  if (!result) return "unavailable";
-  return result.allowed ? "ok" : "wait";
+const resendWaitKey = (tenantId: string, email: string, browserHash: string) => `buyer:code:cooldown:${rateLimitKey(`${tenantId}\n${email}\n${browserHash}`)}`;
+
+/** Passo 2: segundos até este navegador poder pedir outro código para este e-mail (0 = pode). Só lê. */
+export async function resendWaitRemaining(tenantId: string, email: string, browserHash: string): Promise<number | "unavailable"> {
+  const remaining = await cooldownRemaining(resendWaitKey(tenantId, email, browserHash), BUYER_LIMITS.resendWait.windowSeconds);
+  return remaining === null ? "unavailable" : remaining;
 }
 
-/** Passo 3: cotas do e-mail nesta loja. */
-export async function checkEmailCodeRequestLimit(tenantId: string, email: string): Promise<RequestLimitVerdict> {
-  const emailKey = rateLimitKey(`${tenantId}\n${email}`);
-  const [soft, hour, day] = await Promise.all([
-    checkRateLimit(`buyer:code:email:${emailKey}`, BUYER_LIMITS.requestSoftEmail.windowSeconds, BUYER_LIMITS.requestSoftEmail.max),
+/** Depois de emitir o código: a espera de 60 s começa agora. */
+export async function startResendWait(tenantId: string, email: string, browserHash: string): Promise<boolean> {
+  return startCooldown(resendWaitKey(tenantId, email, browserHash));
+}
+
+const emailKeyFor = (tenantId: string, email: string) => rateLimitKey(`${tenantId}\n${email}`);
+
+/** Passo 3: limite suave do e-mail nesta loja. */
+export async function checkEmailSoftLimit(tenantId: string, email: string): Promise<"ok" | "captcha" | "unavailable"> {
+  const soft = await checkRateLimit(`buyer:code:email:${emailKeyFor(tenantId, email)}`, BUYER_LIMITS.requestSoftEmail.windowSeconds, BUYER_LIMITS.requestSoftEmail.max);
+  if (!soft) return "unavailable";
+  return soft.allowed ? "ok" : "captcha";
+}
+
+/** Passo 4: tetos do e-mail (hora e dia), só depois do suave liberado ou do Turnstile resolvido. */
+export async function checkEmailHardLimit(tenantId: string, email: string): Promise<"ok" | "blocked" | "unavailable"> {
+  const emailKey = emailKeyFor(tenantId, email);
+  const [hour, day] = await Promise.all([
     checkRateLimit(`buyer:code:email:hour:${emailKey}`, BUYER_LIMITS.requestHardEmail.windowSeconds, BUYER_LIMITS.requestHardEmail.max),
     checkRateLimit(`buyer:code:email:day:${emailKey}`, BUYER_LIMITS.requestDailyEmail.windowSeconds, BUYER_LIMITS.requestDailyEmail.max),
   ]);
-  if (!soft || !hour || !day) return "unavailable";
-  if (!hour.allowed || !day.allowed) return "blocked";
-  return soft.allowed ? "ok" : "captcha";
+  if (!hour || !day) return "unavailable";
+  return hour.allowed && day.allowed ? "ok" : "blocked";
 }
 
 export async function checkCodeVerifyLimit(ip: string): Promise<"ok" | "blocked" | "unavailable"> {

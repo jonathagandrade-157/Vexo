@@ -24,6 +24,7 @@ export const metadata: Metadata = { title: "Meus pedidos", robots: { index: fals
 // Foco visível além da cor da borda (mesmo anel do formulário de entrada).
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]";
 const pageLink = `inline-flex min-h-11 items-center rounded-md font-label text-label-md text-[var(--store-primary-text)] underline ${focusRing}`;
+const primaryLink = `inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--store-primary)] px-5 font-label text-label-md text-[var(--store-on-primary)] ${focusRing}`;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -49,6 +50,7 @@ export default async function BuyerOrdersPage({ params, searchParams }: PageProp
     headers().then((requestHeaders) => isOwnDomainRequest(requestHeaders, slug)),
   ]);
   const basePath = storePagePath(slug, "/meus-pedidos", ownDomain);
+  const storeHome = ownDomain ? "/" : `/loja/${encodeURIComponent(slug)}`;
   const store = storefrontStoreFromTenant(tenant, categories.length > 0, promotions, { myOrders: isBuyerOrdersEnabled() });
   const pageParam = Number(typeof query.pagina === "string" ? query.pagina : "1");
   const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
@@ -56,25 +58,41 @@ export default async function BuyerOrdersPage({ params, searchParams }: PageProp
   // Página além da última (link antigo, pedido cancelado e apagado): vai para a última.
   const lastPage = list?.status === "ok" ? Math.max(1, Math.ceil(list.total / BUYER_ORDERS_PAGE_SIZE)) : 1;
   if (list?.status === "ok" && page > lastPage) redirect(lastPage === 1 ? basePath : `${basePath}?pagina=${lastPage}`);
+  const currentPath = page === 1 ? basePath : `${basePath}?pagina=${page}`;
 
   return (
     <StorefrontShell store={store}>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-margin-mobile py-10 md:px-0">
         <h1 className="font-headline text-headline-md text-on-surface">Meus pedidos</h1>
         {!session ? (
-          <>
-            <p className="font-body text-body-md text-on-surface-variant">Digite o e-mail que você usou na compra. Vamos enviar um código para você ver seus pedidos nesta loja.</p>
-            <BuyerAccessForm slug={slug} />
-          </>
+          <BuyerAccessForm slug={slug} />
         ) : list?.status !== "ok" ? (
-          <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error" data-testid="buyer-orders-error">
-            Não deu para carregar seus pedidos agora. Tente de novo em alguns minutos.
-          </p>
+          <div className="flex flex-col gap-3 rounded-lg border border-error/30 bg-error-container/10 px-4 py-3" data-testid="buyer-orders-error" role="alert">
+            <p className="font-body text-body-sm text-error">Não deu para carregar seus pedidos agora. Tente de novo em alguns minutos.</p>
+            <a className={`${primaryLink} w-fit`} data-testid="buyer-orders-retry" href={currentPath}>
+              Tentar de novo
+            </a>
+          </div>
+        ) : list.total === 0 ? (
+          <div className="flex flex-col gap-4" data-testid="buyer-orders-empty">
+            <p className="font-body text-body-md text-on-surface">Nenhum pedido com este e-mail nesta loja.</p>
+            <p className="font-body text-body-md text-on-surface-variant">O pedido pode ter sido feito com outro e-mail. Confira na confirmação da compra ou entre com outro endereço.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <form action={signOutBuyerAction.bind(null, slug)}>
+                <button className={primaryLink} data-testid="buyer-orders-other-email" type="submit">
+                  Usar outro e-mail
+                </button>
+              </form>
+              <Link className={pageLink} data-testid="buyer-orders-store" href={storeHome}>
+                Ver a loja
+              </Link>
+            </div>
+          </div>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="font-body text-body-sm text-on-surface-variant" data-testid="buyer-orders-count">
-                {list.total === 0 ? "Nenhum pedido com este e-mail nesta loja." : list.total === 1 ? "1 pedido" : `${list.total} pedidos`}
+                {list.total === 1 ? "1 pedido" : `${list.total} pedidos`}
               </p>
               <form action={signOutBuyerAction.bind(null, slug)}>
                 <button className={`min-h-11 rounded-md font-label text-label-md text-[var(--store-primary-text)] underline ${focusRing}`} type="submit">

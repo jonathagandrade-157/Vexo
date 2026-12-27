@@ -76,8 +76,14 @@ Variáveis (na Vercel, nunca no Git): o "Meus pedidos" só aparece com
 opcional e vale junto com `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Os limites para
 pedir código, na ordem: IP (10 em 15 minutos sem verificação, teto de 30 por
 hora; recusado aqui, nada do e-mail é contado), espera de 60 s por navegador e
-e-mail, e-mail na loja (3 em 15 minutos sem verificação; tetos de 10 por hora
-e 20 por dia).
+e-mail (só lida aqui; começa quando o código é emitido, então um pedido
+recusado depois não faz ninguém esperar), e-mail na loja: primeiro o limite
+suave (3 em 15 minutos sem verificação) e, só depois dele liberado ou do
+Turnstile resolvido, os tetos de 10 por hora e 20 por dia. Quem é barrado no
+Turnstile não gasta o teto de outra pessoa. A espera e a limpeza dos
+contadores vêm da migration `20261227140000_buyer_code_resend_wait.sql`, que
+também corrige a limpeza de `check_rate_limit`: antes ela apagava a janela de
+24 h uma hora depois de começar, e o teto do dia não valia.
 
 - **Com as duas chaves do Turnstile:** passou do limite suave, a tela mostra a
   verificação e o pedido segue depois dela.
@@ -87,6 +93,12 @@ e 20 por dia).
 
 Nos dois casos os tetos valem sempre. Conferir na Vercel só se a variável
 existe, sem ler o valor.
+
+O que os limites ainda deixam passar (aceito para o piloto): quem não resolve
+o Turnstile ainda faz 3 pedidos sem verificação a cada 15 minutos; ao longo do
+dia, isso chega ao teto de 20 do e-mail e bloqueia a dona dele até a janela
+virar. Nesse caso o link de acompanhamento do pedido, que vai no e-mail da
+compra, continua funcionando; só o "Meus pedidos" espera.
 
 Pendência: ainda não existe fluxo de exclusão ou anonimização do comprador
 (atendimento ao titular). Quando existir, ele deve chamar

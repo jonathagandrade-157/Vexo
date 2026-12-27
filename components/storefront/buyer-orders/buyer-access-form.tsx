@@ -9,6 +9,9 @@ import { BUYER_RESEND_WAIT_SECONDS, initialBuyerAccessState, type BuyerAccessSta
 // Foco visível além da cor da borda: anel na cor da loja, com espaço, em campos, botões e links.
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]";
 const input = `min-h-12 w-full rounded-lg border border-outline-variant bg-surface px-4 font-body text-body-md text-on-surface focus:border-[var(--store-primary)] ${focusRing}`;
+// Um campo só para o código (bom para colar e para leitor de tela), com os números grandes e centralizados;
+// o recuo à esquerda compensa o espaço que o tracking deixa depois do último número.
+const codeInput = `min-h-14 w-full rounded-lg border border-outline-variant bg-surface py-2 pl-[calc(1rem+0.5em)] pr-4 text-center font-headline text-headline-md tabular-nums tracking-[0.5em] text-on-surface focus:border-[var(--store-primary)] ${focusRing}`;
 const primary = `inline-flex min-h-12 items-center justify-center rounded-lg bg-[var(--store-primary)] px-6 font-label text-label-md text-[var(--store-on-primary)] disabled:opacity-60 ${focusRing}`;
 const secondary = `min-h-11 rounded-md font-label text-label-md text-[var(--store-primary-text)] underline disabled:no-underline disabled:opacity-60 ${focusRing}`;
 
@@ -66,7 +69,7 @@ export function BuyerAccessForm({ slug }: { slug: string }) {
           <span className="font-label text-label-md text-on-surface">Código</span>
           <input
             autoComplete="one-time-code"
-            className={`${input} tracking-[0.4em]`}
+            className={codeInput}
             data-testid="buyer-code-input"
             inputMode="numeric"
             maxLength={6}
@@ -101,6 +104,7 @@ export function BuyerAccessForm({ slug }: { slug: string }) {
 
   return (
     <form action={action} className="flex flex-col gap-4" data-testid="buyer-email-form" key={`email:${state.email ?? ""}`}>
+      <p className="font-body text-body-md text-on-surface-variant">Digite o e-mail que você usou na compra. Vamos enviar um código para você ver seus pedidos nesta loja.</p>
       <label className="flex flex-col gap-2">
         <span className="font-label text-label-md text-on-surface">E-mail usado na compra</span>
         <input autoComplete="email" className={input} data-testid="buyer-email-input" defaultValue={state.email ?? ""} inputMode="email" name="email" required type="email" />

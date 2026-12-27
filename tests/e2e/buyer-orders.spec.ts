@@ -138,7 +138,7 @@ test.describe("Meus pedidos do comprador", () => {
 
     // O campo do código vazio não impede pedir outro (formNoValidate).
     await page.clock.fastForward(61_000);
-    await query("delete from public.rate_limit_counters where key like 'buyer:code:wait:%'");
+    await query("delete from public.rate_limit_counters where key like 'buyer:code:cooldown:%'");
     await expect(resend).toBeEnabled();
     await expect(resend).toHaveText("Pedir um novo código");
     await resend.click();
@@ -157,7 +157,10 @@ test.describe("Meus pedidos do comprador", () => {
 
     await page.goto(`/loja/${slug}/meus-pedidos?pagina=99`);
     await expect(page).toHaveURL(new RegExp(`/loja/${slug}/meus-pedidos$`));
-    await expect(page.getByTestId("buyer-orders-count")).toHaveText("Nenhum pedido com este e-mail nesta loja.");
+    const empty = page.getByTestId("buyer-orders-empty");
+    await expect(empty).toContainText("Nenhum pedido com este e-mail nesta loja.");
+    await expect(empty).toContainText("outro e-mail");
+    await expect(page.getByTestId("buyer-orders-store")).toHaveAttribute("href", `/loja/${slug}`);
 
     // O mesmo segredo, no cookie de outra loja: não abre nada lá.
     await useSessionCookie(context, otherSlug, token);
@@ -168,6 +171,50 @@ test.describe("Meus pedidos do comprador", () => {
     await query("update public.buyer_sessions set revoked_at = now() where token_hash = $1", [createHash("sha256").update(token).digest("hex")]);
     await page.goto(`/loja/${slug}/meus-pedidos`);
     await expect(page.getByTestId("buyer-email-form")).toBeVisible();
+  });
+
+  test("lista vazia: usar outro e-mail volta ao passo do e-mail; ver a loja leva à loja", async ({ page, context }) => {
+    await useSessionCookie(context, slug, await seedSession(slug, `vazio-${unique()}@example.test`));
+    await page.goto(`/loja/${slug}/meus-pedidos`);
+    await page.getByTestId("buyer-orders-other-email").click();
+    await expect(page.getByTestId("buyer-email-form")).toBeVisible();
+    await expect(page.getByTestId("buyer-email-form")).toContainText("Digite o e-mail que você usou na compra");
+
+    await useSessionCookie(context, slug, await seedSession(slug, `vazio-${unique()}@example.test`));
+    await page.goto(`/loja/${slug}/meus-pedidos`);
+    await page.getByTestId("buyer-orders-store").click();
+    await expect(page).toHaveURL(new RegExp(`/loja/${slug}$`));
+  });
+
+  test("falha da lista: aviso com tentar de novo, que carrega quando o banco volta", async ({ page, context }) => {
+    await useSessionCookie(context, slug, await seedSession(slug, `falha-${unique()}@example.test`));
+    // Banco descartável, um teste por vez (workers: 1): tira por um instante a permissão da função da lista.
+    await query("revoke execute on function public.buyer_orders_page(uuid, text, integer, integer) from service_role");
+    try {
+      await page.goto(`/loja/${slug}/meus-pedidos?pagina=2`);
+      await expect(page.getByTestId("buyer-orders-error")).toContainText("Não deu para carregar seus pedidos agora");
+      await expect(page.getByTestId("buyer-orders-retry")).toHaveAttribute("href", `/loja/${slug}/meus-pedidos?pagina=2`);
+    } finally {
+      await query("grant execute on function public.buyer_orders_page(uuid, text, integer, integer) to service_role");
+    }
+    await page.getByTestId("buyer-orders-retry").click();
+    await expect(page.getByTestId("buyer-orders-empty")).toBeVisible();
+  });
+
+  test("passo do código: sem a frase do passo do e-mail; um campo só, números grandes e centralizados", async ({ page }) => {
+    await requestCode(page, `campo-${unique()}@example.test`);
+    const form = page.getByTestId("buyer-code-form");
+    await expect(form).not.toContainText("Digite o e-mail que você usou na compra");
+    await expect(page.locator("main")).not.toContainText("Digite o e-mail que você usou na compra");
+    const input = page.getByTestId("buyer-code-input");
+    await expect(form.locator("input[name=code]")).toHaveCount(1);
+    await expect(input).toHaveAttribute("autocomplete", "one-time-code");
+    const style = await input.evaluate((element) => {
+      const css = getComputedStyle(element);
+      return { align: css.textAlign, size: parseFloat(css.fontSize) };
+    });
+    expect(style.align).toBe("center");
+    expect(style.size).toBeGreaterThanOrEqual(24);
   });
 
   test("link do rodapé com pelo menos 44 px de altura", async ({ page }) => {

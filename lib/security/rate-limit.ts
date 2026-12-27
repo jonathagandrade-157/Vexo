@@ -38,6 +38,24 @@ export async function checkRateLimit(key: string, windowSeconds: number, maxRequ
 }
 
 /**
+ * Espera que começa num momento escolhido pelo chamador (não numa janela
+ * fixa): `cooldownRemaining` só lê quantos segundos faltam (0 = livre) e
+ * `startCooldown` marca o início agora. `null`/`false` = limiter fora do ar.
+ */
+export async function cooldownRemaining(key: string, seconds: number): Promise<number | null> {
+  const supabase = createSupabaseServiceRoleClient();
+  const { data, error } = await supabase.rpc("rate_limit_cooldown_remaining", { p_key: key, p_seconds: seconds });
+  if (error || typeof data !== "number") return null;
+  return data;
+}
+
+export async function startCooldown(key: string): Promise<boolean> {
+  const supabase = createSupabaseServiceRoleClient();
+  const { error } = await supabase.rpc("rate_limit_cooldown_start", { p_key: key });
+  return !error;
+}
+
+/**
  * IP do cliente a partir de headers confiáveis do Vercel — nunca de um
  * campo de formulário/query/body (não é dado do cliente, é o que o edge
  * da Vercel já resolveu e anexou à requisição antes dela chegar aqui).

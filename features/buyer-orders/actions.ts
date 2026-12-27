@@ -14,7 +14,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { isBuyerOrdersEnabled } from "./availability";
 import { generateLoginCode, hashLoginCode } from "./crypto";
 import { maskEmail, normalizeBuyerEmail } from "./email";
-import { checkCodeVerifyLimit, checkEmailCodeRequestLimit, checkIpCodeRequestLimit, checkResendWait } from "./limits";
+import { checkCodeVerifyLimit, checkEmailHardLimit, checkEmailSoftLimit, checkIpCodeRequestLimit, resendWaitRemaining, startResendWait } from "./limits";
 import { BUYER_CODE_TTL_SECONDS, BUYER_SESSION_DAYS, browserBinding, currentBrowserHash, endBuyerSession, newSessionToken, storeSession } from "./session";
 import { sendBuyerLoginCode } from "./send-code";
 import { BUYER_RESEND_WAIT_SECONDS, CODE_REJECTED, NEW_CODE_REQUESTED, RESEND_WAIT, type BuyerAccessState } from "./state";
@@ -72,17 +72,19 @@ export async function requestBuyerCodeAction(slug: string, _prev: BuyerAccessSta
   }
 
   const browserHash = await browserBinding(slug);
-  const wait = await checkResendWait(tenant.id, email, browserHash);
+  const wait = await resendWaitRemaining(tenant.id, email, browserHash);
   if (wait === "unavailable") return { step: "email", email, error: UNAVAILABLE };
-  if (wait === "wait") return { ...codeStep, notice: RESEND_WAIT, resendIn: BUYER_RESEND_WAIT_SECONDS };
+  if (wait > 0) return { ...codeStep, notice: RESEND_WAIT, resendIn: wait };
 
-  const byEmail = await checkEmailCodeRequestLimit(tenant.id, email);
-  if (byEmail === "unavailable") return { step: "email", email, error: UNAVAILABLE };
-  if (byEmail === "blocked") return { step: "email", email, error: TOO_MANY };
-  if (byEmail === "captcha" && !captchaPassed) {
+  const soft = await checkEmailSoftLimit(tenant.id, email);
+  if (soft === "unavailable") return { step: "email", email, error: UNAVAILABLE };
+  if (soft === "captcha" && !captchaPassed) {
     const refused = await passCaptcha();
     if (refused) return refused;
   }
+  const hard = await checkEmailHardLimit(tenant.id, email);
+  if (hard === "unavailable") return { step: "email", email, error: UNAVAILABLE };
+  if (hard === "blocked") return { step: "email", email, error: TOO_MANY };
 
   const code = generateLoginCode();
   const supabase = createSupabaseServiceRoleClient();
@@ -97,6 +99,8 @@ export async function requestBuyerCodeAction(slug: string, _prev: BuyerAccessSta
     console.error("[buyer-orders] failed to issue code", { code: error.code });
     return { step: "email", email, error: UNAVAILABLE };
   }
+  // A espera de 60 s começa agora, com código emitido (com ou sem pedido: a resposta é a mesma).
+  if (!(await startResendWait(tenant.id, email, browserHash))) console.error("[buyer-orders] failed to start resend wait");
   // Envio depois da resposta: o tempo de resposta não muda entre e-mail com e sem pedido,
   // e o Resend fora do ar não muda a tela (a falha vai só para o Sentry, sem e-mail nem código).
   if (hasOrders === true) {
