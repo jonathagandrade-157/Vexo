@@ -24,7 +24,8 @@ it("does not enrich a profile or create a tenant/trial before email confirmation
   } as never);
   const form = new FormData();
   for (const [key, value] of Object.entries({ storeName: "Loja sintética", fullName: "Conta sintética", email: "confirmation@example.test", phone: "11999999999", document: "11144477735", password: "Synthetic-password-A9!", acceptTerms: "on" })) form.set(key, value);
-  await expect(signUpAction(initialSignUpState, form)).rejects.toThrow("REDIRECT:/confirmar-email");
+  // Etapa 1 (JON-222 visual 4): só a conta; os dados da loja vêm na etapa 2.
+  await expect(signUpAction(initialSignUpState, form)).rejects.toThrow("REDIRECT:/cadastro");
   expect(from).not.toHaveBeenCalled();
   expect(rpc).not.toHaveBeenCalled();
   expect(createSupabaseServiceRoleClient).not.toHaveBeenCalled();

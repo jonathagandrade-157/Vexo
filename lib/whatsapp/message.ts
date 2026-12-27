@@ -69,6 +69,11 @@ export interface WhatsappOrderData {
   /** Modalidade gravada no pedido (`orders.shipping_method`); nula = loja sem frete no checkout, entrega a combinar. */
   shippingMethod: string | null;
   total: number;
+  /** JON-222 Vendas 1 — desconto do cupom gravado no pedido (nunca do navegador). Ausente = 0. */
+  discountTotal?: number;
+  couponCode?: string | null;
+  /** Frete que o cupom de frete grátis dispensou (o frete cobrado já é 0). */
+  couponShippingDiscount?: number;
   delivery: WhatsappOrderDelivery;
   requestedPaymentMethod: RequestedPaymentMethod;
   /**
@@ -127,6 +132,12 @@ function formatDeliveryLines(delivery: WhatsappOrderDelivery): string {
   return formatAddressLines(delivery.address);
 }
 
+function couponLines(order: WhatsappOrderData): string[] {
+  const discount = order.discountTotal ?? 0;
+  if (discount <= 0) return [];
+  return [`Desconto${order.couponCode ? ` (cupom ${order.couponCode})` : ""}: −${formatBRL(discount)}`];
+}
+
 /**
  * Função pura — recebe só dados já resolvidos no servidor
  * (`features/checkout/whatsapp-link.ts`, a partir de `orders`/
@@ -159,7 +170,8 @@ export function buildOrderWhatsappMessage(order: WhatsappOrderData): string {
     productLines,
     "",
     `Subtotal: ${formatBRL(order.subtotal)}`,
-    `Entrega: ${shipping.shippingText}`,
+    ...couponLines(order),
+    `Entrega: ${shipping.shippingText}${(order.couponShippingDiscount ?? 0) > 0 && order.couponCode ? ` (cupom ${order.couponCode})` : ""}`,
     "",
     `💰 ${shipping.totalLabel.toUpperCase()}: ${formatBRL(order.total)}`,
     "",

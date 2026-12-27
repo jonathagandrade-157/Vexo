@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
+import { ProductBuyBox } from "@/components/storefront/product-buy-box";
 import { ProductGallery } from "@/components/storefront/product-gallery";
-import { ProductVariantSelector } from "@/components/storefront/product-variant-selector";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
+import { PendingCouponBanner } from "@/components/storefront/pending-coupon-banner";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { getCart } from "@/features/cart/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
-import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages } from "@/features/storefront/catalog";
+import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts, hasStorefrontPromotions } from "@/features/storefront/catalog";
+import { productBreadcrumb } from "@/features/storefront/product-page";
+import { productPageLayout } from "@/features/storefront/product-page-layout";
+import { productStructuredData, serializeJsonLd } from "@/features/storefront/product-structured-data";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
@@ -42,12 +46,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const canonical = `${NEXT_PUBLIC_SITE_URL}/loja/${slug}/produto/${productSlug}`;
   const description = product.description ?? `${product.name} — disponível em ${resolution.tenant.name}.`;
+  // JON-222 visual 3 — foto real no compartilhamento (mesma ordem da galeria; leitura deduplicada por `cache`).
+  const gallery = await getStorefrontProductImages(resolution.tenant.id, product.id);
+  const imagePath = gallery[0]?.path ?? product.main_image;
+  const images = imagePath ? [{ url: getProductImagePublicUrl(imagePath), alt: product.name }] : undefined;
 
   return {
     title: `${product.name} — ${resolution.tenant.name}`,
     description,
     alternates: { canonical },
-    openGraph: { title: product.name, description, url: canonical, type: "website" },
+    openGraph: { title: product.name, description, url: canonical, type: "website", siteName: resolution.tenant.name, images },
+    twitter: { card: images ? "summary_large_image" : "summary", title: product.name, description, images: images?.map((image) => image.url) },
   };
 }
 
@@ -84,7 +93,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
     getStorefrontCategories(tenant.id),
   ]);
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
 
   if (!product) {
     return (
@@ -106,10 +115,12 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   // D20.6 Fase 3.4 — opções/valores/variantes públicas deste produto,
   // buscadas junto (mesma regra: só na página de detalhe, nunca na grade).
   // JON-222 ordem visual 1 — "Entrega e pagamento" entra no mesmo Promise.all (leituras independentes).
-  const [galleryRows, variantsData, purchaseInfo] = await Promise.all([
+  // JON-222 visual 3 — relacionados: uma consulta só, no mesmo Promise.all.
+  const [galleryRows, variantsData, purchaseInfo, related] = await Promise.all([
     getStorefrontProductImages(tenant.id, product.id),
     getStorefrontProductVariantsData(tenant.id, product.id),
     getStorefrontPurchaseInfo(tenant),
+    product.category ? getStorefrontRelatedProducts(tenant.id, product.category.id, product.id) : Promise.resolve([]),
   ]);
   const galleryImages =
     galleryRows.length > 0
@@ -117,72 +128,105 @@ export default async function StorefrontProductPage({ params }: PageProps) {
       : product.main_image
         ? [{ id: product.id, url: getProductImagePublicUrl(product.main_image) }]
         : [];
+  const breadcrumb = productBreadcrumb(tenant.slug, product);
+  const layout = productPageLayout(store.template);
+  const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
+  const structuredData = productStructuredData({
+    url: `${NEXT_PUBLIC_SITE_URL}/loja/${slug}/produto/${productSlug}`,
+    siteUrl: NEXT_PUBLIC_SITE_URL,
+    storeName: tenant.name,
+    product,
+    variants: variantsData.variants,
+    images: galleryImages.map((image) => image.url),
+    breadcrumb,
+  });
+
+  // Um só bloco de descrição; o modelo decide onde ele fica (na coluna de compra ou, no editorial, em destaque ao lado).
+  const description = (
+    <details className={layout.description} data-testid="product-description" open>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-body text-body-md font-semibold text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
+        Descrição
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">
+          expand_more
+        </span>
+      </summary>
+      <p className={layout.descriptionText}>{product.description}</p>
+    </details>
+  );
 
   return (
-    <StorefrontShell cartCount={cart.itemCount} store={store}>
-      <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
-        <Link
-          className="flex w-fit items-center gap-1 font-label text-label-sm text-on-surface-variant transition-colors hover:text-[var(--store-primary-text)]"
-          href={`/loja/${tenant.slug}`}
-        >
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-          Voltar para a loja
-        </Link>
-
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-          <ProductGallery images={galleryImages} productName={product.name} />
-
-          <div className="flex flex-col gap-4">
-            {product.category ? (
-              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                {product.category.name}
-              </span>
-            ) : null}
-            <h1 className="font-display text-display-lg-mobile text-on-surface md:text-display-lg">
-              {product.name}
-            </h1>
-            {variantsData.options.length === 0 ? (
-              <div className="flex items-center gap-3">
-                {product.promotional_price !== null ? (
-                  <>
-                    <span className="font-headline text-headline-md text-on-surface">
-                      {formatPrice(product.promotional_price)}
-                    </span>
-                    <span className="font-body text-body-lg text-on-surface-variant line-through">
-                      {formatPrice(product.price)}
-                    </span>
-                  </>
+    <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} store={store}>
+      {/* JON-222 visual 3 — Product/Offer e BreadcrumbList só com dados reais; JSON escapado para não fechar a tag. */}
+      <script dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} type="application/ld+json" />
+      <div className="mx-auto flex max-w-container-max flex-col gap-3 px-margin-mobile pb-6 pt-2 md:gap-8 md:px-margin-desktop md:py-10">
+        <nav aria-label="Caminho" data-testid="product-breadcrumb">
+          {/* JON-222 visual 4 — numa linha só: os links não encolhem, o nome do produto corta com reticências. */}
+          <ol className="flex min-w-0 items-center gap-1 whitespace-nowrap font-body text-body-sm text-on-surface-variant">
+            {breadcrumb.map((item, index) => (
+              <li className={`flex items-center gap-1 ${index === 0 ? "shrink-0" : item.href ? "min-w-0 max-w-[45%]" : "min-w-0 flex-1"}`} key={item.name + index}>
+                {index > 0 ? (
+                  <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px]">
+                    chevron_right
+                  </span>
+                ) : null}
+                {item.href ? (
+                  <Link
+                    className="flex min-h-11 min-w-0 items-center underline-offset-4 transition-colors hover:text-[var(--store-primary-text)] hover:underline"
+                    href={item.href}
+                    title={item.name}
+                  >
+                    <span className="truncate">{item.name}</span>
+                  </Link>
                 ) : (
-                  <span className="font-headline text-headline-md text-on-surface">
-                    {formatPrice(product.price)}
+                  <span aria-current="page" className="min-w-0 truncate text-on-surface" title={item.name}>
+                    {item.name}
                   </span>
                 )}
-              </div>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div className={layout.grid} data-product-layout={store.template}>
+          <div className={layout.galleryCell}>
+            <ProductGallery images={galleryImages} layout={layout.gallery} productName={product.name} />
+          </div>
+
+          {/* JON-222 visual 3 — no computador a coluna de compra acompanha a rolagem enquanto a galeria for mais alta. */}
+          <div className={layout.column} data-testid="product-purchase-column">
+            {product.category ? (
+              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">{product.category.name}</span>
             ) : null}
-            {product.description ? (
-              <p className="font-body text-body-lg text-on-surface-variant">{product.description}</p>
-            ) : null}
-            {/*
-              D20.6 Fase 3.4 — produto sem nenhuma opção cadastrada: mesmo
-              AddToCartButton de sempre (Etapa 9/D20.4), comportamento
-              intocado. Produto com opções: ProductVariantSelector assume o
-              preço (variante resolvida prevalece, D20 §H) + seleção +
-              adicionar ao carrinho, nunca os dois ao mesmo tempo.
-            */}
-            {variantsData.options.length > 0 ? (
-              <ProductVariantSelector
-                options={variantsData.options}
-                product={{ price: product.price, promotional_price: product.promotional_price }}
-                productId={product.id}
-                storeSlug={tenant.slug}
-                variants={variantsData.variants}
-              />
-            ) : (
-              <AddToCartButton inStock={product.inStock} productId={product.id} storeSlug={tenant.slug} />
-            )}
+            <h1 className="font-display text-display-lg-mobile text-on-surface md:text-display-lg">{product.name}</h1>
+            <ProductBuyBox
+              options={variantsData.options}
+              product={{ price: product.price, promotional_price: product.promotional_price, inStock: product.inStock }}
+              productId={product.id}
+              productName={product.name}
+              centered={layout.centered}
+              storeSlug={tenant.slug}
+              variants={variantsData.variants}
+            />
+            {product.description && !layout.descriptionCell ? description : null}
             <ProductPurchaseInfo info={purchaseInfo} />
           </div>
+          {/* Editorial: descrição em destaque, na largura toda, abaixo da foto e da compra. */}
+          {product.description && layout.descriptionCell ? <div className={layout.descriptionCell}>{description}</div> : null}
         </div>
+
+        {/* Mesma categoria, sem o atual e sem esgotados; a seção some se não houver. */}
+        {related.length > 0 ? (
+          <section aria-labelledby="produtos-relacionados" className="flex flex-col gap-4 pt-4" data-testid="product-related">
+            <h2 className="font-headline text-headline-md text-on-surface" id="produtos-relacionados">
+              Da mesma categoria
+            </h2>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+              {related.map((item) => (
+                <StorefrontProductCard key={item.id} product={item} storeSlug={tenant.slug} variant={store.template} />
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </StorefrontShell>
   );

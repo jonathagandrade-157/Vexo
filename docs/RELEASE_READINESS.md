@@ -1,9 +1,120 @@
 # VEXO — relatório de prontidão comercial
 
-Atualizado em 2026-12-26. **Sem liberação de produção, beta com dados reais
+Atualizado em 2026-12-27. **Sem liberação de produção, beta com dados reais
 ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
+
+## Vendas 1, cupom de desconto: `claude/jon-222-vendas-1` (JON-222), 27/12 (sem PR, merge, deploy nem migration remota)
+
+Branch a partir da visual 4 (`7b5adac`), com o financeiro do checkout
+(`26761c4`) trazido por merge, sem rebase. A candidata e a PR #31 ficam
+intactas. O código testado é o de **`e18f66c`**; o commit seguinte muda só
+este documento. `main` e produção seguem em `1630a29`. Testes automatizados
+**não** declaram o VEXO pronto: faltam homologação hospedada (JON-181),
+aparelho físico e piloto (JON-150).
+
+**O que entra**
+- Cupom percentual, fixo ou de frete grátis, com pedido mínimo, validade, limite total e por cliente, pausa e contagem de usos.
+- Campo do cupom no carrinho e no checkout, com o pedido do site e do WhatsApp; o desconto vai para a nota, o ERP, o reembolso e a confirmação.
+- Link do cupom: guarda o cupom no navegador (cookie httpOnly) e leva ao início, a um produto ou a uma categoria. O GET não grava no banco.
+- Abaixo do pedido mínimo, aviso neutro: "Faltam R$ 80,00 em produtos para usar o cupom VERAO10." O vermelho fica para cupom inválido, vencido ou esgotado.
+- Painel: aviso quando um cupom de frete grátis não serve. Isso acontece com o frete desligado ou com todas as formas ativas a R$ 0. O frete calculado pela transportadora conta como pago.
+- "Copiar link" de cupom pausado, vencido, esgotado ou agendado avisa que o link não dá desconto agora.
+- Destino do link:
+  - listas de até 200 produtos e 200 categorias ativos;
+  - acima disso, busca no servidor, aplicando só a resposta da última busca;
+  - sem resultado, o link não é gerado e a cópia fica desligada.
+- Domínio próprio: link, cookie, redirect e desconto no mesmo host; o painel copia o link já no domínio.
+- `ORDER_CREATED` grava o total final do pedido (antes gravava 0 quando o total era calculado depois da inserção).
+
+**Migrations além da candidata: 6, todas aditivas, 162 no total.** Nenhuma foi aplicada fora do laboratório local.
+
+| Migration | O que faz |
+| --- | --- |
+| `20261225100000` a `20261225120000` | as 3 da visual 4 (seção abaixo) |
+| `20261226100000_coupons` | tabelas de cupom e de uso, RLS e validação/reserva no checkout |
+| `20261226110000_coupon_readers` | desconto do cupom para nota, ERP, reembolso e confirmação |
+| `20261226120000_audit_order_created_on_commit` | `ORDER_CREATED` adiado para o commit, relendo `orders`: um registro por pedido, ator mantido; registros antigos não são alterados |
+
+**Financeiro com cupom:** testes Postgres com cupom percentual, fixo e de frete grátis no gateway e no externo. Em todos, o título tem o valor de `orders.total` e o `ORDER_CREATED`, o mesmo total. Uma transação desfeita não deixa registro de auditoria.
+
+**Validação completa no SHA congelado `e18f66c`** (27/12, horário UTC, banco novo, build novo)
+
+| Suíte | Resultado |
+| --- | --- |
+| tsc | 0 erros |
+| eslint | 0 erros (1 aviso em arquivo local fora do Git) |
+| Unitários | 2.074/2.074 |
+| PostgreSQL | 992/992 (82 arquivos) |
+| E2E, 3 perfis (desktop, Pixel 7, 360 px) | **298 aprovados, 0 falhas**, 92 pulados pelos perfis (24,0 min) |
+
+**Limitação registrada**
+- Sem JavaScript, aplicar ou remover o cupom no checkout recarrega a página e apaga os dados já preenchidos. Um aviso aparece antes (`<noscript>`): "Use o cupom antes de preencher." No carrinho não há dado a perder.
+- O teste de domínio próprio roda em http local, com o Chromium tratando a origem como segura (o cookie de `next start` é `Secure`). Em produção o domínio é https.
+
+**Dependem de autorização do dono**
+- As 6 migrations acima, em janela própria depois do passo 5 do runbook, com `--dry-run` mostrando exatamente estas.
+- Qualquer PR, merge, deploy ou migration remota.
+
+## Ordem visual 4 — `claude/jon-222-visual-4` (JON-222) — 26/12 (sem PR, merge, deploy nem migration remota)
+
+Branch a partir da candidata `3de91bd`, que fica intacta, assim como a PR
+#31. O código testado é o de **`7b5adac`**; o commit seguinte muda só este
+documento. `main` e produção seguem em `1630a29`. Testes automatizados
+**não** declaram o VEXO pronto: faltam homologação hospedada (JON-181),
+aparelho físico e piloto (JON-150).
+
+**O que entra**
+- Resultados de busca e categoria, com caminho e botão no celular.
+- Três modelos novos de vitrine (Mercado, Tecnologia, Beleza), escolhidos em Aparência.
+- Lista paginada no servidor (24 por página).
+- Busca sem diferença de acento e de caixa.
+- Cadastro do lojista em duas etapas (link `token_hash`, aceite dos termos na etapa 2).
+- Prévia Computador/Celular em Aparência.
+- Cabeçalho do celular nos 8 modelos.
+- 21 capturas.
+
+**Migrations novas: 3, todas aditivas, 159 no total.** Nenhuma foi aplicada fora do laboratório local.
+
+| Migration | O que faz |
+| --- | --- |
+| `20261225100000_storefront_templates_mercado_tecnologia_beleza` | amplia a lista aceita em `tenants.storefront_template` (NOT VALID, validada em seguida); default segue `commerce` |
+| `20261225110000_products_effective_price` | coluna gerada com o preço pago (promocional ou preço), para ordenar antes do corte de página |
+| `20261225120000_products_search_name` | coluna gerada com o nome normalizado (minúsculas, sem acento) para a busca |
+
+**Validação completa no SHA congelado `7b5adac`** (26/12, hora de Brasília, banco novo, build novo)
+
+| Suíte | Início → fim | Resultado |
+| --- | --- | --- |
+| tsc | 14:42 → 14:43 | 0 erros |
+| eslint | 14:43 → 14:43 | 0 erros (1 aviso em arquivo local fora do Git) |
+| Unitários | 14:43 → 14:43 | 2.019/2.019 |
+| PostgreSQL | 14:44 → 14:44 | 949/949 |
+| E2E, 3 perfis (desktop, Pixel 7, 360 px) | 14:44 → 15:10 | **263 aprovados, 0 falhas**, 70 pulados por perfil (26,0 min) |
+
+O E2E anterior, em `2b127a4`, terminou com 2 falhas e não conta. Os dois testes estavam desatualizados; nenhum era defeito de tela.
+
+- **signup-two-steps**
+  - O teste esperava o PKCE (link inválido em outro navegador e login manual).
+  - A pilha local só passou a usar o modelo `token_hash` de `0f6b674` ao reiniciar com o `config.toml`.
+  - Agora o link confirma e abre a sessão no outro navegador, direto em `/cadastro?confirmed=1`.
+- **master-motion**
+  - O botão duplicado nunca fica visível para a pessoa. Medido com observador de DOM e amostragem por quadro: no máximo 1 linha visível.
+  - A cópia existe por cerca de 1 ms dentro dos segmentos ocultos de streaming do React (`<div hidden id="S:n">`).
+  - O modo estrito do Playwright conta elementos ocultos. O teste agora espera a lista assentar (uma linha) antes de agir.
+
+**Aceite dos termos: proposta, não implementada**
+- Hoje o aceite da etapa 1 vive só no cookie selado de 24 h. Não há registro no banco de qual versão foi aceita, por quem nem quando.
+- Proposta: tabela só de inserção `public.terms_acceptances (id, user_id → auth.users, terms_version text, accepted_at timestamptz default now())`.
+  - RLS: cada usuário lê só as próprias linhas; ninguém altera nem apaga.
+  - Gravada na etapa 1, logo depois de a conta ser criada, com a versão vigente dos termos.
+- Depende de decisão do dono: versão dos termos e texto jurídico.
+
+**Dependem de autorização do dono**
+- Modelo de e-mail do Auth hospedado com `token_hash` (sem ele, o link do cadastro não confirma em produção).
+- As 3 migrations acima.
+- Qualquer PR, merge, deploy ou migration remota.
 
 ## Correção do financeiro do checkout — `claude/jon-222-financeiro-checkout` (JON-222) — 26/12 (sem PR, merge, deploy nem migration remota)
 
@@ -345,6 +456,154 @@ Antes do merge (em `e678a03`):
 | E2E novo (`storefront-identity.spec.ts`) | navegador local, 3 perfis | tema em home → produto → carrinho → checkout → pedido (commerce claro, fashion escuro), sem rolagem lateral, fonte de texto, foco visível; entrega e pagamento só com dado; bloco não refeito no cliente; categorias somem nos 5 modelos; primeiro produto na primeira tela em 360×800 |
 
 Capturas antes/depois: [docs/visual/jon-222-visual-1](visual/jon-222-visual-1/README.md).
+
+### Ordem visual 2 — hero, checkout e cabeçalho (branch `claude/jon-222-visual-2`, fora da candidata)
+
+Base `3de91bd`; a candidata e o PR #31 não mudaram. Sem migration,
+biblioteca nova, merge, deploy ou gasto.
+
+- **A. Hero compacto sem banner** (fashion, editorial, premium e commerce;
+  minimal já era): a 360×800 foto e preço do primeiro produto inteiros na
+  primeira tela (commerce: uma coluna, o produto começa na primeira tela);
+  a 1280×720 a primeira fileira aparece em mais da metade. Com banner, a
+  altura de antes. "Sale Season" → "Temporada de ofertas", "Sale
+  Exclusiva" → "Ofertas exclusivas", aba "Checkout" → "Finalizar compra".
+- **B. Checkout no computador:** resumo e botão acompanham a rolagem
+  abaixo do cabeçalho, com rolagem própria se forem mais altos que a tela;
+  miniatura por linha com a foto que o carrinho já lê (sem consulta a
+  mais), alt vazio porque o nome está ao lado, substituto sem foto.
+- **C. Checkout no celular:** resumo recolhido no topo (`<details>`, sem
+  JavaScript, alvo de 44 px, foco visível) com quantidade, rótulo e total
+  da mesma conta do resumo completo do fim.
+- **D. `tenant-domains-verification`:** confere só os próprios registros e
+  o SQL da migration (nenhum `update`/`insert`/gatilho/`status`); três
+  rodadas de integração em banco novo, 935/935.
+- **Revisão: cabeçalho.** Era `fixed` com 64 px reservados para todos os
+  modelos; o Premium no celular (cerca de 190 px) cobria o nome da loja,
+  o botão do hero e o título do checkout. Agora `sticky`, ocupando a
+  própria altura; Premium em uma linha no celular com nome longo
+  truncado; menu e carrinho com 44 px; lupa da busca fora do texto em
+  editorial e minimal. O E2E novo mede com `boundingBox` e falhava em
+  `f602dc0` (título em 104 px, cabeçalho até 193 px).
+
+**No SHA final `c215453`:**
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Build de produção | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2872 aprovados**, 17 pulados, 0 falhas |
+| Integração isolada (banco novo) | Postgres local | **935/935** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **229 aprovados, 0 falhas** (21,7 min) |
+
+Em `f602dc0` (antes da revisão do cabeçalho): unitários + integração 2872
+aprovados; E2E completo 228 aprovados, 0 falhas.
+
+Capturas antes/depois: [docs/visual/jon-222-visual-2](visual/jon-222-visual-2/README.md).
+
+### Ordem visual 3 — página do produto, lista e formatos prontos (branch `claude/jon-222-visual-3`, fora da candidata)
+
+Base `4995e33` (ponta validada da visual 2); a candidata `3de91bd` e o
+PR #31 não mudaram. Sem migration, biblioteca nova, merge, deploy ou
+gasto. Um commit por item.
+
+- **1. Página do produto** (`6981f4f`): no celular, carrossel deslizável
+  nativo (funciona sem JavaScript) com contador e barra fixa (opção,
+  preço, botão) só quando o botão principal sai da tela por cima, com
+  recuo e `scroll-padding` do mesmo tamanho para não cobrir conteúdo nem
+  foco; no computador, coluna de compra sticky abaixo do cabeçalho. Opção
+  esgotada riscada e desativada (combinação que nunca existiu mantém o
+  aviso de antes); quantidade ao lado do botão. Descrição e entrega em
+  `<details>` nativos, só com conteúdo real (não há campo de troca).
+  Caminho Início > Categoria > Produto. Economia só com promoção real.
+  A loja não tem configuração de parcelas nem de desconto no Pix, então
+  nenhum dos dois aparece.
+- **Correção do item 1** (`63e8b96`, pedida na revisão): opção
+  desativada só quando esgotada em todas as variantes ativas; esgotada
+  só na combinação atual fica riscada e clicável (matriz 2x2: de
+  Preto+M chega-se a Azul+P e adiciona). Âncora `#comprar`: sem margem o
+  preço ficava em y=0 sob o cabeçalho (69–77 px) nos 5 modelos; agora
+  abaixo. Barra: mensagem do envio presa à seleção, recuo acompanha a
+  altura; e, achado no teste, a barra não aparecia quando o botão
+  começava abaixo da primeira tela e era pulado de uma vez (End, âncora).
+  Foto principal: uma com prioridade por largura e a versão oculta não é
+  pedida (medido em contexto novo a 390 e 1280 px).
+- **2. Relacionados** (`3c91f3f`): mesma categoria, uma consulta no mesmo
+  `Promise.all`, sem o atual e sem esgotados, até 4; a seção some sem
+  categoria ou sem disponíveis.
+- **3. Dados estruturados** (`a904f45`): `Product` com `Offer` (ou
+  `AggregateOffer` com variantes) e `BreadcrumbList`, só com nome,
+  descrição, fotos, preço cobrado, BRL e estoque reais, sem avaliação.
+  JSON com `<`, `>`, `&`, U+2028 e U+2029 escapados (E2E com nome contendo
+  `</script>`). `og:image` e cartão grande com a primeira foto real.
+- **4. Lista** (`7b6e1c1`): duas colunas no celular também no commerce
+  (substitui a uma coluna aceita na visual 1); total de produtos e
+  "Ordenar por" (recentes, menor e maior preço, nome) por `?ordem=` no
+  servidor, mantendo categoria e busca; sem JavaScript, botão "Ordenar".
+- **5. Produto por modelo** (`12ef509`): tabela única por modelo —
+  commerce com miniaturas embaixo; premium com foto grande e texto
+  centralizado; minimal com carrossel e contador também no computador;
+  editorial com foto larga em paisagem e descrição em destaque na largura
+  toda; fashion com fotos duas a duas (uma foto ocupa a largura).
+- **6. Formatos prontos** (`050cd4a`, `b6714bc`): 50 combinações dos 5
+  modelos com cores por segmento, catálogo no código, filtro por
+  segmento, prévia real sem salvar, "Desfazer" e "Aplicar formato" com
+  confirmação, pela mesma ação e permissão de Aparência. Loja que não
+  escolhe formato não muda. Contraste AA (4,5:1) da primária contra o
+  texto do botão e contra todos os fundos do tema do modelo: os 50
+  passaram sem ajuste. **Cor secundária:** hoje só aparece no hero do
+  commerce sem banner (tom leve no degradê); nos outros 4 modelos é salva
+  e não aparece. Nenhum efeito novo foi criado.
+
+**Para a fase 2 (precisam de migration, não feitos):** fundo da loja,
+fonte, arredondamento dos botões e ordem das seções por formato.
+
+Capturas antes/depois em `docs/visual/jon-222-visual-3/` (20).
+
+**No SHA final `db05139`:**
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros (1 aviso antigo) |
+| Build de produção | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2903 aprovados**, 17 pulados, 0 falhas |
+| Integração isolada (banco novo) | Postgres local | **935/935** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **242 aprovados, 0 falhas, 34 pulados** (21,5 min) |
+
+Os 34 pulados são 17 testes que só rodam no perfil desktop, porque
+definem as próprias larguras (página do produto 10, hero 3, lista 2,
+formatos 1, resumo do checkout 1), pulados nos outros 2 perfis. Na
+visual 2 eram 8 (4 testes). Unitários, integração, `tsc` e lint rodaram em
+`63e8b96`: de lá para `db05139` só mudou um arquivo de teste, com `tsc`
+e lint repetidos em `db05139`.
+
+Em `63e8b96` o E2E completo deu 239 aprovados e 3 falhas, o mesmo
+teste nos 3 perfis. O teste dos cards contava 8 em vez de 4 na busca: a
+seção de ofertas da página inicial não segue a busca e mostrava produtos
+em promoção que os testes novos deixam na mesma loja de teste. Corrigido
+o teste em `db05139`. O defeito de tela (a busca mostra ofertas que não
+têm a ver com ela) entra no primeiro commit da visual 4.
+
+### Ordem visual 4 — migrations (branch `claude/jon-222-visual-4`, fora da candidata; seção completa no fechamento)
+
+Três migrations aditivas, aplicadas só no banco local. Nenhuma foi aplicada
+no banco remoto: isso depende de autorização própria.
+
+| Ordem | Migration | O que faz | Custo ao aplicar |
+| --- | --- | --- | --- |
+| 1 | `20261225100000_storefront_templates_mercado_tecnologia_beleza` | aceita os modelos Mercado, Tecnologia e Beleza | só troca a restrição de valores |
+| 2 | `20261225110000_products_effective_price` | coluna gerada `effective_price` e 2 índices parciais (ordem por preço e recentes na lista paginada) | coluna STORED: reescreve `products` com bloqueio enquanto é criada |
+| 3 | `20261225120000_products_search_name` | função `search_normalize` e coluna gerada `search_name` (busca sem acento nem caixa) | coluna STORED: reescreve `products` com bloqueio enquanto é criada |
+
+- As três vão ao banco **antes** do código da visual 4: a vitrine pede
+  `effective_price` e `search_name` ao PostgREST, e sem as colunas a lista e a
+  busca respondem com erro.
+- Cada coluna STORED reescreve a tabela `products` inteira uma vez, e as
+  escritas na tabela esperam até o fim. Com o catálogo do piloto é coisa de
+  segundos, mas a aplicação deve ser feita fora do horário de venda.
+- `search_normalize` e `searchNormalize` (em
+  `features/storefront/listing-page.ts`) usam as mesmas duas listas de
+  letras; mudar uma exige mudar a outra e reaplicar a coluna.
 
 ## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
 

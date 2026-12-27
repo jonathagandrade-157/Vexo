@@ -82,7 +82,22 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Aparência da loja — tena
     expect(result.rows[0]).toMatchObject({ storefront_template: "minimal" });
   });
 
-  it("MANAGER sem settings.update é bloqueado (RLS não afeta nenhuma linha)", async () => {
+  it.each(["mercado", "tecnologia", "beleza"])("JON-222 visual 4: OWNER salva o modelo novo %s", async (template) => {
+    const result = await asActor(
+      { role: "authenticated", userId: fx.userAOwner },
+      (c) => c.query("update public.tenants set storefront_template = $1 where id = $2 returning storefront_template", [template, fx.tenantA]),
+      { commit: false },
+    );
+    expect(result.rows[0]).toMatchObject({ storefront_template: template });
+  });
+
+  it("JON-222 visual 4: modelo fora da lista continua recusado pelo CHECK", async () => {
+    await expect(
+      withSuperuser((c) => c.query("update public.tenants set storefront_template = 'lookbook' where id = $1", [fx.tenantA])),
+    ).rejects.toThrow(/tenants_storefront_template_check/);
+  });
+
+    it("MANAGER sem settings.update é bloqueado (RLS não afeta nenhuma linha)", async () => {
     const result = await asActor(
       { role: "authenticated", userId: fx.userAManager },
       (c) => c.query("update public.tenants set storefront_template = 'fashion' where id = $1", [fx.tenantA]),

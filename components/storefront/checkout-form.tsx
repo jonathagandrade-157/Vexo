@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, startTransition, useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 
-import { OrderSummary, type OrderSummaryLine } from "@/components/storefront/order-summary";
+import { CouponFieldBody, useCartCouponAction } from "@/components/storefront/coupon-field";
+import { OrderSummary, OrderSummaryItems, type OrderSummaryLine } from "@/components/storefront/order-summary";
+import type { CouponFieldError } from "@/features/coupons/coupon-link";
+import type { AppliedCouponView } from "@/features/coupons/coupon-view";
 import { createOrderAction } from "@/features/checkout/actions";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
 import { withConnectionRecovery } from "@/features/checkout/connection-recovery";
@@ -21,6 +24,7 @@ import { TextField } from "@/components/ui/text-field";
 import { businessDaysLabel } from "@/lib/br/business-days";
 import { formatPrice } from "@/features/products/format-price";
 import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
+import { checkoutItemCount, itemCountLabel } from "@/features/storefront/checkout-mini-summary";
 
 const STATE_OPTIONS = BRAZILIAN_STATES.map((uf) => ({ value: uf, label: uf }));
 
@@ -447,6 +451,8 @@ export function CheckoutForm({
   storeAddress,
   whatsappPhone,
   shippingConfigured,
+  coupon = null,
+  couponFieldError = null,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -460,7 +466,13 @@ export function CheckoutForm({
   whatsappPhone: string | null;
   /** Frete ligado no checkout (`shipping_settings.enabled`); desligado = "A combinar com a loja" no resumo. */
   shippingConfigured: boolean;
+  /** Cupom gravado no carrinho, conferido contra o subtotal atual (o pedido confere de novo). */
+  coupon?: AppliedCouponView | null;
+  /** Erro do campo do cupom num envio sem JavaScript, trazido pelo redirect. */
+  couponFieldError?: CouponFieldError | null;
 }) {
+  const couponFormId = useId();
+  const [couponState, couponFormAction, couponPending] = useCartCouponAction(storeSlug);
   // D14.1 — o que a loja realmente oferece AGORA, sempre pela mesma
   // função pura da página de checkout (features/checkout/
   // checkout-availability.ts) — nunca uma segunda conta feita aqui à
@@ -587,12 +599,65 @@ export function CheckoutForm({
     (quote.kind === "loaded" &&
       (quote.result.status === "unavailable" || (quote.result.status === "ok" && !selectedOption)));
   // JON-222 visual 1: o resumo só afirma o frete que se sabe (ver checkout-shipping-summary.ts).
-  const shippingSummary = checkoutShippingSummary(checkoutShippingStatus(shippingConfigured, quote, selectedOption), formatPrice);
-  const total = subtotal + shippingSummary.shippingTotal;
+  const shippingStatus = checkoutShippingStatus(shippingConfigured, quote, selectedOption);
+  const baseShippingSummary = checkoutShippingSummary(shippingStatus, formatPrice);
+  // Cupom: a mesma conta do pedido (checkout_cart_secure_v2). Desconto nos
+  // produtos; frete grátis zera o frete escolhido. O servidor é quem decide.
+  // Frete grátis com retirada ou entrega sem custo: não há frete a zerar, e o
+  // pedido recusaria o cupom (coupon_no_shipping). Avisa antes do envio e não
+  // manda o código; o pedido segue sem ele.
+  const freeShippingUnusable = coupon?.ok === true && coupon.kind === "free_shipping" && shippingStatus.kind === "chosen" && shippingStatus.price <= 0;
+  const appliedCoupon = coupon?.ok && !freeShippingUnusable ? coupon : null;
+  const couponView =
+    coupon && freeShippingUnusable
+      ? { ...coupon, ok: false, tone: "error" as const, warning: `O cupom ${coupon.code} é de frete grátis, e a entrega escolhida não tem frete a pagar. O pedido segue sem o cupom.` }
+      : coupon;
+  const discountTotal = appliedCoupon && appliedCoupon.kind !== "free_shipping" ? appliedCoupon.discount : 0;
+  const shippingSummary =
+    appliedCoupon?.kind === "free_shipping" && shippingStatus.kind === "chosen" && shippingStatus.price > 0
+      ? { ...baseShippingSummary, shippingText: `Grátis (cupom ${appliedCoupon.code})`, shippingTotal: 0 }
+      : baseShippingSummary;
+  const total = subtotal - discountTotal + shippingSummary.shippingTotal;
   const submitDisabled = hasUnavailableItems || shippingBlocksSubmit;
+  const itemCount = checkoutItemCount(items);
 
   return (
+    <>
     <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3" onSubmit={hydrated ? handleHydratedSubmit : undefined}>
+      {appliedCoupon ? <input name="couponCode" type="hidden" value={appliedCoupon.code} /> : null}
+      {/*
+        JON-222 ordem visual 2 (C) — no celular o comprador vê o que compra e
+        quanto custa desde o topo. <details> nativo: abre sem JavaScript e o
+        leitor de tela anuncia aberto/fechado. Total e rótulo são os mesmos
+        valores do resumo completo do fim (uma conta só, logo acima).
+      */}
+      <details className="group rounded-xl border border-outline-variant/20 bg-surface-container-low lg:hidden" data-testid="checkout-mini-summary">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 items-center gap-2 font-body text-body-sm text-on-surface">
+            <span aria-hidden className="material-symbols-outlined text-xl text-on-surface-variant transition-transform group-open:rotate-180">
+              expand_more
+            </span>
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate">Resumo do pedido</span>
+              <span className="text-on-surface-variant" data-testid="checkout-mini-summary-count">
+                {itemCountLabel(itemCount)}
+              </span>
+            </span>
+          </span>
+          <span className="flex flex-shrink-0 flex-col items-end leading-tight">
+            <span className="whitespace-nowrap font-body text-body-sm text-on-surface-variant" data-testid="checkout-mini-summary-total-label">
+              {shippingSummary.totalLabel}
+            </span>
+            <span className="whitespace-nowrap font-label text-label-lg text-on-surface" data-testid="checkout-mini-summary-total">
+              {formatPrice(total)}
+            </span>
+          </span>
+        </summary>
+        <div className="border-t border-outline-variant/20 px-4 py-3">
+          <OrderSummaryItems items={items} showThumbnails />
+        </div>
+      </details>
+
       <div className="flex flex-col gap-6 lg:col-span-2">
         {/*
           D14.1 — só aparece quando o WhatsApp está sendo oferecido como
@@ -808,15 +873,26 @@ export function CheckoutForm({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-4">
+      {/*
+        JON-222 ordem visual 2 (B) — a partir de lg, resumo e botão acompanham a
+        rolagem abaixo do cabeçalho fixo; se forem mais altos que a tela, a
+        coluna rola sozinha e o botão continua alcançável.
+      */}
+      <div
+        className="flex flex-col gap-4 lg:sticky lg:top-28 lg:-mx-1 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto lg:px-1 lg:pb-1"
+        data-testid="checkout-summary-column"
+      >
         <OrderSummary
-          discountTotal={0}
+          discountLabel={appliedCoupon ? `Desconto (${appliedCoupon.code})` : undefined}
+          discountTotal={discountTotal}
           items={items}
+          showThumbnails
           shippingText={shippingSummary.shippingText}
           shippingTotal={shippingSummary.shippingTotal}
           subtotal={subtotal}
           total={total}
           totalLabel={shippingSummary.totalLabel}
+          footer={<CouponFieldBody applied={couponView} formId={couponFormId} initialError={couponFieldError} pending={couponPending} state={couponState} />}
         />
 
         {hasUnavailableItems ? (
@@ -832,5 +908,8 @@ export function CheckoutForm({
         <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} submitting={submitting} />
       </div>
     </form>
+    {/* Formulário do cupom, fora do formulário do pedido; os controles apontam para ele por `form`. */}
+    <form action={couponFormAction} hidden id={couponFormId} />
+    </>
   );
 }

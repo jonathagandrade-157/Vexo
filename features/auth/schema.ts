@@ -28,7 +28,16 @@ export const signUpSchema = z.object({
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
-export const completeSignupSchema = signUpSchema.omit({ email: true, password: true });
+/** Etapa 1 do cadastro (JON-222 visual 4, item B): a conta. */
+export const signUpAccountSchema = signUpSchema.pick({ email: true, password: true, acceptTerms: true });
+/**
+ * Etapa 2: os dados da loja. O aceite só vem aqui quando não há prova da
+ * etapa 1 para esta conta (quem retoma em outro navegador); a action decide.
+ */
+export const storeDetailsSchema = signUpSchema
+  .pick({ storeName: true, fullName: true, phone: true, document: true })
+  .extend({ acceptTerms: z.literal("on").optional() });
+export type SignUpEcho = Partial<Record<"email" | "storeName" | "fullName" | "phone" | "document" | "acceptTerms", string>>;
 
 export const signInSchema = z.object({
   email: z.string().trim().toLowerCase().email("E-mail inválido"),
@@ -74,6 +83,8 @@ export interface SignUpActionState {
   status: "idle" | "error";
   message?: string;
   fieldErrors?: Partial<Record<keyof SignUpInput, string>>;
+  /** O que a pessoa digitou (nunca a senha), devolvido para o formulário não se apagar num erro. */
+  values?: SignUpEcho;
 }
 
 export const initialSignUpState: SignUpActionState = { status: "idle" };

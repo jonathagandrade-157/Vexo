@@ -50,6 +50,9 @@ test.describe("matriz real de permissões da equipe", () => {
       await page.goto("/painel/aparencia");
       const color=page.getByLabel("Cor primária",{exact:true});
       if(entry.settings) await expect(color).toBeEnabled(); else await expect(color).toBeDisabled();
+      // JON-222 visual 3: formatos prontos seguem a mesma permissão de Aparência.
+      const format=page.getByRole("button",{name:"Ver Sola na prévia",exact:true});
+      if(entry.settings) await expect(format).toBeEnabled(); else await expect(format).toBeDisabled();
       const identity=page.locator("section").filter({has:page.getByRole("heading",{name:"Identidade visual",exact:true})});
       await expect(identity.locator('input[type="file"]')).toHaveCount(entry.settings?1:0);
       expect(errors).toEqual([]);

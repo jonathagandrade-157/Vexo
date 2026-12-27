@@ -24,7 +24,10 @@ const NAV_ITEMS: { label: string; anchor: string }[] = [
   { label: "Promoções", anchor: "#promocoes" },
   { label: "Sobre", anchor: "#sobre" },
 ];
-const NAV_ITEMS_WITHOUT_CATEGORIES = NAV_ITEMS.filter((item) => item.anchor !== "#categorias");
+/** Sem categoria ativa a Home não tem `#categorias`; sem promoção, não tem `#promocoes`: o link sai. */
+function navItemsFor(showCategories: boolean, showPromotions: boolean) {
+  return NAV_ITEMS.filter((item) => (showCategories || item.anchor !== "#categorias") && (showPromotions || item.anchor !== "#promocoes"));
+}
 
 /**
  * Sprint 1 — Fase B3. `logoUrl` normalmente é um PATH no bucket
@@ -54,7 +57,19 @@ interface HeaderVariantStyle {
   searchWrap: string;
   searchInput: string;
   icon: string;
+  /**
+   * JON-222 visual 4 — busca abaixo de 640 px (antes não havia). "row": campo
+   * inteiro numa linha sob o cabeçalho (Mercado e Tecnologia, em que buscar é o
+   * caminho principal). "toggle": botão de 44 px que abre o campo; Premium usa
+   * o botão em toda largura, porque não tem campo no cabeçalho.
+   */
+  mobileSearch: "row" | "toggle";
+  /** Classe do campo aberto pelo botão / da linha do celular (tema do modelo). */
+  panelInput: string;
 }
+
+const LIGHT_PANEL_INPUT =
+  "min-h-11 w-full rounded-lg border border-neutral-300 bg-white py-2 pl-10 pr-3 font-body text-body-md text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40";
 
 const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
   commerce: {
@@ -67,17 +82,22 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/30",
     icon: "text-neutral-700",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   premium: {
     wrapper: "border-b border-neutral-200 bg-white",
-    bar: "flex-col items-center gap-4 py-5 md:flex-row md:justify-between md:py-6",
-    logo: "font-display text-xl font-semibold uppercase tracking-[0.3em] text-neutral-900",
+    // Uma linha também no celular: o nome em caixa alta e espaçado continua sendo a assinatura do modelo.
+    bar: "flex-row items-center justify-between gap-3 py-4 md:py-6",
+    logo: "font-display text-lg font-semibold uppercase tracking-[0.2em] text-neutral-900 md:text-xl md:tracking-[0.3em]",
     nav: "hidden items-center gap-8 md:flex",
     navLink:
       "font-label text-label-sm uppercase tracking-widest text-neutral-500 transition-colors hover:text-[var(--store-primary-text)]",
     searchWrap: "hidden",
     searchInput: "hidden",
     icon: "text-neutral-800",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   minimal: {
     wrapper: "border-b border-neutral-100 bg-white",
@@ -87,8 +107,10 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     navLink: "font-label text-label-sm uppercase tracking-wide text-neutral-500 transition-colors hover:text-neutral-900",
     searchWrap: "hidden sm:block",
     searchInput:
-      "w-40 border-0 border-b border-neutral-200 bg-transparent py-1.5 pl-6 pr-2 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
+      "w-48 border-0 border-b border-neutral-200 bg-transparent py-1.5 pl-9 pr-2 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
     icon: "text-neutral-500",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   editorial: {
     wrapper: "border-b border-neutral-200 bg-white",
@@ -98,8 +120,10 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
     searchWrap: "hidden flex-1 max-w-xs sm:block",
     searchInput:
-      "w-full rounded-none border-0 border-b border-neutral-300 bg-transparent py-1.5 pl-1 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
+      "w-full rounded-none border-0 border-b border-neutral-300 bg-transparent py-1.5 pl-9 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
     icon: "text-neutral-700",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT,
   },
   fashion: {
     wrapper: "border-b border-white/10 bg-neutral-950",
@@ -111,6 +135,49 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     searchInput:
       "w-full rounded-lg border border-white/15 bg-white/5 py-1.5 pl-10 pr-3 font-body text-body-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
     icon: "text-white",
+    mobileSearch: "toggle",
+    panelInput:
+      "min-h-11 w-full rounded-lg border border-white/25 bg-white/10 py-2 pl-10 pr-3 font-body text-body-md text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/50",
+  },
+  // JON-222 visual 4 — mercado: a busca é o caminho principal, então fica larga.
+  mercado: {
+    wrapper: "border-b border-neutral-200 bg-white",
+    bar: "flex-row items-center justify-between gap-4 py-3",
+    logo: "font-display text-lg font-bold tracking-tight text-neutral-900",
+    nav: "hidden items-center gap-5 lg:flex",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
+    searchWrap: "hidden flex-1 max-w-xl sm:block",
+    searchInput:
+      "w-full rounded-full border border-neutral-300 bg-white py-2 pl-10 pr-4 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
+    icon: "text-neutral-800",
+    mobileSearch: "row",
+    panelInput: LIGHT_PANEL_INPUT.replace("rounded-lg", "rounded-full"),
+  },
+  tecnologia: {
+    wrapper: "border-b border-neutral-200 bg-white",
+    bar: "flex-row items-center justify-between gap-4 py-3",
+    logo: "font-display text-lg font-semibold tracking-tight text-neutral-900",
+    nav: "hidden items-center gap-6 md:flex",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
+    searchWrap: "hidden flex-1 max-w-md sm:block",
+    searchInput:
+      "w-full rounded-md border border-neutral-300 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
+    icon: "text-neutral-800",
+    mobileSearch: "row",
+    panelInput: LIGHT_PANEL_INPUT.replace("rounded-lg", "rounded-md"),
+  },
+  beleza: {
+    wrapper: "border-b border-neutral-200/70 bg-white",
+    bar: "flex-row items-center justify-between gap-4 py-4",
+    logo: "font-display text-xl tracking-tight text-neutral-900",
+    nav: "hidden items-center gap-7 md:flex",
+    navLink: "font-label text-label-md text-neutral-600 transition-colors hover:text-[var(--store-primary-text)]",
+    searchWrap: "hidden max-w-xs flex-1 sm:block",
+    searchInput:
+      "w-full rounded-full border border-neutral-200 bg-neutral-50 py-1.5 pl-10 pr-3 font-body text-body-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/30",
+    icon: "text-neutral-800",
+    mobileSearch: "toggle",
+    panelInput: LIGHT_PANEL_INPUT.replace("rounded-lg", "rounded-full"),
   },
 };
 
@@ -122,6 +189,7 @@ export function StorefrontHeader({
   logoUrl,
   variant = "commerce",
   showCategories,
+  showPromotions,
 }: {
   storeName: string;
   storeSlug: string;
@@ -131,15 +199,17 @@ export function StorefrontHeader({
   variant?: StorefrontTemplate;
   /** Sem categoria ativa a Home não tem `#categorias`: o link sai do menu. */
   showCategories: boolean;
+  showPromotions: boolean;
 }) {
   const style = VARIANT_STYLES[variant] ?? VARIANT_STYLES.commerce;
-  const navItems = showCategories ? NAV_ITEMS : NAV_ITEMS_WITHOUT_CATEGORIES;
+  const navItems = navItemsFor(showCategories, showPromotions);
   const homeHref = `/loja/${storeSlug}`;
 
   return (
-    <header className={`fixed top-0 z-50 w-full ${style.wrapper}`}>
+    // sticky (não fixed): o cabeçalho ocupa o próprio espaço, então a página começa sempre abaixo dele, qualquer que seja a altura do modelo, do nome da loja ou da largura.
+    <header className={`sticky top-0 z-50 w-full ${style.wrapper}`}>
       <div className={`mx-auto flex max-w-container-max px-margin-mobile md:px-margin-desktop ${style.bar}`}>
-        <Link className={style.logo} href={homeHref}>
+        <Link className={`min-w-0 truncate ${style.logo}`} href={homeHref}>
           {/* Fallback obrigatório (Sprint 1 Fase B2 §12): sem logo, o nome da loja em texto continua sendo a identidade — nunca um espaço em branco. */}
           {logoUrl ? (
             <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full">
@@ -163,9 +233,32 @@ export function StorefrontHeader({
             <span className={`material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] ${style.icon}`}>
               search
             </span>
-            <input className={style.searchInput} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+            <input aria-label="Buscar produtos" className={style.searchInput} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
           </div>
         </form>
+
+        {/* Busca, menu e carrinho juntos à direita: com justify-between soltos, no celular o menu ficava no meio. Sem position aqui: os painéis (absolute) seguem presos ao header. */}
+        <div className="flex flex-shrink-0 items-center gap-1" data-testid="header-actions">
+        {style.mobileSearch === "toggle" ? (
+          // <details> nativo: abre e fecha sem JavaScript. Premium mostra em toda largura (não tem campo no cabeçalho).
+          <details className={`group static flex-shrink-0 ${variant === "premium" ? "" : "sm:hidden"}`} data-testid="header-search-toggle">
+            <summary
+              aria-label="Buscar produtos"
+              className={`inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full transition-opacity hover:opacity-70 [&::-webkit-details-marker]:hidden ${style.icon}`}
+            >
+              {/* hidden fica no invólucro: a folha da fonte de ícones define display fora das camadas do Tailwind e venceria no próprio ícone. */}
+              <span aria-hidden className="flex group-open:hidden">
+                <span className="material-symbols-outlined text-2xl">search</span>
+              </span>
+              <span aria-hidden className="hidden group-open:flex">
+                <span className="material-symbols-outlined text-2xl">close</span>
+              </span>
+            </summary>
+            <div className={`absolute inset-x-0 top-full border-b shadow-sm ${style.wrapper}`}>
+              <SearchForm action={homeHref} iconClassName={style.icon} inputClassName={style.panelInput} searchQuery={searchQuery} />
+            </div>
+          </details>
+        ) : null}
 
         <StorefrontMobileNav
           homeHref={homeHref}
@@ -177,7 +270,7 @@ export function StorefrontHeader({
 
         <Link
           aria-label={`Carrinho${cartCount > 0 ? ` — ${cartCount} ${cartCount === 1 ? "item" : "itens"}` : ""}`}
-          className={`relative rounded-full p-2 transition-opacity hover:opacity-70 ${style.icon}`}
+          className={`relative inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-70 ${style.icon}`}
           href={`${homeHref}/carrinho`}
         >
           <span className="material-symbols-outlined text-2xl">shopping_cart</span>
@@ -187,7 +280,50 @@ export function StorefrontHeader({
             </span>
           ) : null}
         </Link>
+        </div>
       </div>
+      {style.mobileSearch === "row" ? (
+        <div className="sm:hidden" data-testid="header-search-row">
+          <SearchForm action={homeHref} iconClassName={style.icon} inputClassName={style.panelInput} searchQuery={searchQuery} padTop={false} />
+        </div>
+      ) : null}
     </header>
+  );
+}
+
+/** Busca do celular (e do Premium): GET para a página da loja, mantém o termo buscado; funciona sem JavaScript. */
+function SearchForm({
+  action,
+  searchQuery,
+  inputClassName,
+  iconClassName,
+  padTop = true,
+}: {
+  action: string;
+  searchQuery?: string;
+  inputClassName: string;
+  iconClassName: string;
+  padTop?: boolean;
+}) {
+  return (
+    <form
+      action={action}
+      className={`mx-auto flex max-w-container-max items-center gap-2 px-margin-mobile pb-3 md:px-margin-desktop ${padTop ? "pt-3" : ""}`}
+      method="get"
+      role="search"
+    >
+      <div className="relative flex-1">
+        <span aria-hidden className={`material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] ${iconClassName}`}>
+          search
+        </span>
+        <input aria-label="Buscar produtos" className={inputClassName} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+      </div>
+      <button
+        className="inline-flex min-h-11 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--store-primary)] px-4 font-label text-label-md text-[var(--store-on-primary)]"
+        type="submit"
+      >
+        Buscar
+      </button>
+    </form>
   );
 }

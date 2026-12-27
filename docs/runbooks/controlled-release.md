@@ -43,6 +43,23 @@ interromper e voltar ao ponto de retorno.
    deployment publicado.
 5. Smoke do PDV pós-deploy (abaixo).
 
+### Migrations além da candidata (branch `claude/jon-222-vendas-1`)
+
+As 28 acima são a release da candidata (156 no total). Esta branch traz
+mais 6, todas aditivas, **162 no total**, última
+`20261226120000`. Não fazem parte da janela das 28: entram
+numa janela própria, depois do passo 5, com a mesma ordem (banco antes do
+código) e `--dry-run` mostrando exatamente estas, nesta ordem.
+
+| Migration | Origem |
+| --- | --- |
+| `20261225100000_storefront_templates_mercado_tecnologia_beleza` | visual 4 |
+| `20261225110000_products_effective_price` | visual 4 |
+| `20261225120000_products_search_name` | visual 4 |
+| `20261226100000_coupons` | vendas 1 |
+| `20261226110000_coupon_readers` | vendas 1 |
+| `20261226120000_audit_order_created_on_commit` | vendas 1 (ORDER_CREATED com o total final) |
+
 **O código da `main` funciona sobre o banco migrado** (evidência local,
 24/12/2026): `main` `1630a29` contra o banco com as 156 migrations —
 testes HTTP e E2E completo aprovados (números em `docs/RELEASE_READINESS.md`,

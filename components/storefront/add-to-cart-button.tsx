@@ -13,12 +13,21 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <button
-      className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--store-primary)] px-4 py-2 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 sm:px-6"
       disabled={pending}
       type="submit"
     >
-      <span className="material-symbols-outlined text-[18px]">shopping_cart</span>
-      {pending ? "Adicionando…" : "Adicionar ao carrinho"}
+      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+        shopping_cart
+      </span>
+      {/* JON-222 visual 4 — numa linha só a 360 px: o texto visível encurta, o nome acessível continua "Adicionar ao carrinho". */}
+      {pending ? (
+        "Adicionando…"
+      ) : (
+        <span>
+          Adicionar<span className="sr-only sm:not-sr-only"> ao carrinho</span>
+        </span>
+      )}
     </button>
   );
 }
@@ -40,6 +49,8 @@ function AddToCartForm({
   variantId,
   disabled = false,
   disabledLabel,
+  formId,
+  onResult,
 }: {
   productId: string;
   storeSlug: string;
@@ -47,7 +58,7 @@ function AddToCartForm({
   inStock?: boolean;
   /**
    * D20.6 Fase 3.4 — variante já resolvida pela seleção do cliente
-   * (ProductVariantSelector). `undefined`/omitido preserva 100% o
+   * (ProductBuyBox). `undefined`/omitido preserva 100% o
    * comportamento de produto simples (Etapa 9/D20.4) — nenhum input
    * `variantId` é renderizado no form, exatamente como antes desta fase.
    * Nunca confiado como está: `addToCartAction` (D20.4) já revalida que a
@@ -62,6 +73,10 @@ function AddToCartForm({
    */
   disabled?: boolean;
   disabledLabel?: string;
+  /** JON-222 visual 3 — id do formulário, para a barra de compra do celular enviar este mesmo formulário (atributo `form`, sem JavaScript). */
+  formId?: string;
+  /** Avisa quem está fora do formulário (a barra de compra) do resultado do envio. */
+  onResult?: (state: { status: string; message?: string }) => void;
 }) {
   const action = addToCartAction.bind(null, storeSlug);
   const [state, formAction] = useActionState(action, initialCartActionState);
@@ -70,13 +85,14 @@ function AddToCartForm({
   const busy = useRef(false);
   useEffect(() => {
     busy.current = false;
-  }, [state]);
+    if (state.status !== "idle") onResult?.(state);
+  }, [state, onResult]);
 
   if (!inStock || disabled) {
     return (
       <div className="flex flex-col gap-2">
         <button
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-surface-container-highest px-6 py-3 font-label text-label-md text-on-surface-variant"
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-surface-container-highest px-6 py-3 font-label text-label-md text-on-surface-variant"
           disabled
           type="button"
         >
@@ -90,6 +106,7 @@ function AddToCartForm({
     <form
       action={formAction}
       className="flex flex-col gap-3"
+      id={formId}
       onSubmit={(event) => {
         if (busy.current) event.preventDefault();
         busy.current = true;
@@ -101,7 +118,7 @@ function AddToCartForm({
         <div className="flex items-center rounded-lg border border-outline-variant/50">
           <button
             aria-label="Diminuir quantidade"
-            className="px-3 py-2 text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
             disabled={quantity <= 1}
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             type="button"
@@ -110,7 +127,7 @@ function AddToCartForm({
           </button>
           <input
             aria-label="Quantidade"
-            className="w-12 border-x border-outline-variant/50 bg-transparent py-2 text-center font-label text-label-md text-on-surface focus:outline-none"
+            className="min-h-11 w-12 border-x border-outline-variant/50 bg-transparent py-2 text-center font-label text-label-md text-on-surface focus:outline-none"
             max={CART_ITEM_MAX_QUANTITY}
             min={1}
             name="quantity"
@@ -123,7 +140,7 @@ function AddToCartForm({
           />
           <button
             aria-label="Aumentar quantidade"
-            className="px-3 py-2 text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
             disabled={quantity >= CART_ITEM_MAX_QUANTITY}
             onClick={() => setQuantity((q) => Math.min(CART_ITEM_MAX_QUANTITY, q + 1))}
             type="button"

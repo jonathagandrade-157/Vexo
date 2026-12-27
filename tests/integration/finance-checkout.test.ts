@@ -68,7 +68,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro do pedido do che
   });
 
   /** Carrinho com 2 unidades (R$ 91,00) e a compra pelo checkout, na conexão dada. */
-  async function checkoutWith(client: PoolClient, channel: Channel, shipping: boolean) {
+  async function checkoutWith(client: PoolClient, channel: Channel, shipping: boolean, couponCode: string | null = null) {
     const cartId = randomUUID();
     const ownerHash = randomUUID().replace(/-/g, "").padEnd(64, "0");
     await client.query("insert into public.carts (id, tenant_id, owner_token_hash) values ($1, $2, $3)", [cartId, fx.tenantA, ownerHash]);
@@ -78,10 +78,10 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro do pedido do che
       productId,
     ]);
     const { rows } = await client.query<{ result: { orderId: string } }>(
-      `select public.checkout_cart_secure(
+      `select public.${couponCode ? "checkout_cart_secure_v2" : "checkout_cart_secure"}(
          $1::uuid, $2::uuid, $3::text, 'Cliente Sintético', 'cliente@example.test', '+5511912345678',
          $4::jsonb, $5::text, $6::text, $7::text, null::numeric,
-         $8::text, $9::uuid, $10::numeric, null::text, null::text, null::numeric, null::integer
+         $8::text, $9::uuid, $10::numeric, null::text, null::text, null::numeric, null::integer${couponCode ? ", $11::text" : ""}
        ) as result`,
       [
         fx.tenantA,
@@ -94,6 +94,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro do pedido do che
         shipping ? "method" : "none",
         shipping ? shippingMethodId : null,
         shipping ? 19.9 : null,
+        ...(couponCode ? [couponCode] : []),
       ],
     );
     const orderId = rows[0]!.result.orderId;
@@ -104,8 +105,8 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro do pedido do che
     return orderId;
   }
 
-  function checkout(channel: Channel, shipping = false) {
-    return asActor({ role: "service_role" }, (client) => checkoutWith(client, channel, shipping), { commit: true });
+  function checkout(channel: Channel, shipping = false, couponCode: string | null = null) {
+    return asActor({ role: "service_role" }, (client) => checkoutWith(client, channel, shipping, couponCode), { commit: true });
   }
 
   async function totalOf(orderId: string) {
@@ -158,6 +159,40 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Financeiro do pedido do che
     expect(t.count).toBe(1);
     expect(Number(t.amount_cents)).toBe(cents);
     return { t, cents };
+  }
+
+  // Cupom: o título e o ORDER_CREATED usam o total já com o desconto (e com o frete zerado no frete grátis).
+  const COUPON_CASES = [
+    { kind: "percent", label: "percentual de 10%", shipping: false, total: 81.9 },
+    { kind: "fixed", label: "fixo de R$ 15,00", shipping: false, total: 76 },
+    { kind: "free_shipping", label: "frete grátis", shipping: true, total: 91 },
+  ] as const;
+  for (const channel of ["gateway", "external"] as const) {
+    for (const coupon of COUPON_CASES) {
+      it(`cupom ${coupon.label} (${channel}): título = orders.total = R$ ${coupon.total.toFixed(2)} e ORDER_CREATED com o mesmo total`, async () => {
+        const code = `FIN${coupon.kind.slice(0, 3).toUpperCase()}${channel.slice(0, 3).toUpperCase()}${runId.slice(0, 6).toUpperCase()}`;
+        await withSuperuser((c) =>
+          c.query(
+            `insert into public.coupons (tenant_id, code, kind, percent_off, amount_off)
+             values ($1, $2, $3, $4, $5)`,
+            [fx.tenantA, code, coupon.kind, coupon.kind === "percent" ? 10 : null, coupon.kind === "fixed" ? 15 : null],
+          ),
+        );
+        const orderId = await checkout(channel, coupon.shipping, code);
+        expect(await totalOf(orderId)).toBe(coupon.total);
+        const { t } = await expectOneTitleMatchingTotal(orderId);
+        expect(Number(t.amount_cents)).toBe(Math.round(coupon.total * 100));
+        expect(t.status).toBe("open");
+        const audit = await withSuperuser((c) =>
+          c.query<{ total: string }>(
+            "select (after->>'total') as total from public.audit_logs where tenant_id = $1 and resource_id = $2 and action = 'ORDER_CREATED'",
+            [fx.tenantA, orderId],
+          ),
+        );
+        expect(audit.rows).toHaveLength(1);
+        expect(Number(audit.rows[0]!.total)).toBe(coupon.total);
+      });
+    }
   }
 
   it("sem frete: o título nasce aberto com o total do pedido (R$ 91,00)", async () => {

@@ -18,6 +18,9 @@ export async function localAuthEmail(email: string, excludeId?: string) {
   }, { timeout: 20_000, message: "Synthetic Auth email must arrive in local Mailpit" }).toBe(true);
   const message = await fetch(`${origin}/api/v1/message/${id}`).then((response) => response.json()) as { HTML: string };
   const links = [...message.HTML.matchAll(/href=["']([^"']+)["']/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
+  // Confirmação de cadastro vem por token_hash direto para o app (supabase/templates/confirmation.html); recuperação, pelo /auth/v1/verify do Auth.
+  const app = links.find((value) => { try { const url = new URL(value); return url.origin === "http://127.0.0.1:3100" && url.pathname === "/auth/confirm" && url.searchParams.has("token_hash"); } catch { return false; } });
+  if (app) return { id: id!, link: app, tokenHash: new URL(app).searchParams.get("token_hash")! };
   const link = links.find((value) => { try { return new URL(value).pathname === "/auth/v1/verify"; } catch { return false; } });
   if (!link) throw new Error("Synthetic email has no Auth verification link; message body withheld.");
   const target = new URL(link);
@@ -25,7 +28,7 @@ export async function localAuthEmail(email: string, excludeId?: string) {
   if (!["127.0.0.1", "localhost"].includes(target.hostname) || target.port !== api.port) throw new Error("Email verification link escaped the local Auth origin.");
   const redirect = target.searchParams.get("redirect_to");
   if (redirect && new URL(redirect).origin !== "http://127.0.0.1:3100") throw new Error("Auth email redirect escaped the disposable app.");
-  return { id: id!, link };
+  return { id: id!, link, tokenHash: target.searchParams.get("token") ?? "" };
 }
 
 export function syntheticDocument(bytes: Uint8Array) {

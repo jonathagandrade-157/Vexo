@@ -8,18 +8,20 @@ import { StorefrontNotFound } from "@/components/storefront/storefront-not-found
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { getCart } from "@/features/cart/data";
+import { getCouponFieldError } from "@/features/coupons/pending-coupon";
+import { getCartCoupon } from "@/features/coupons/storefront";
 import { effectivePrice, lineSubtotal } from "@/features/cart/pricing";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
 import { getStorePixSettings } from "@/features/checkout/pix-settings";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
-import { getStorefrontCategories } from "@/features/storefront/catalog";
+import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Checkout", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Finalizar compra", robots: { index: false, follow: false } };
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -80,7 +82,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   // configuração.
   const pixSettings = whatsappAllowed ? await getStorePixSettings(tenant.id) : null;
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
 
   // Bloqueia ANTES do formulário, nunca mostra um "pagar" que não
   // funciona nem cria um pedido sem como ser pago (prompt Etapa 11 §19).
@@ -109,6 +111,10 @@ export default async function CheckoutPage({ params }: PageProps) {
   }
 
   const availableItems = cart.items.filter((item) => item.available);
+  const [coupon, couponFieldError] = await Promise.all([
+    availableItems.length > 0 ? getCartCoupon(tenant.slug, tenant.id, cart.subtotal) : Promise.resolve(null),
+    getCouponFieldError(tenant.slug),
+  ]);
 
   // Checkout vazio é bloqueado (prompt §23.1) — nenhum item disponível, nada para finalizar.
   if (availableItems.length === 0) {
@@ -137,6 +143,8 @@ export default async function CheckoutPage({ params }: PageProps) {
         <h1 className="font-headline text-headline-md text-on-surface">Finalizar compra</h1>
         <CheckoutForm
           checkoutMode={tenant.checkout_mode}
+          coupon={coupon}
+          couponFieldError={couponFieldError}
           gatewayConnected={gatewayConnected}
           hasUnavailableItems={cart.items.length !== availableItems.length}
           pixSettings={pixSettings}
@@ -153,6 +161,8 @@ export default async function CheckoutPage({ params }: PageProps) {
             // (a partir do carrinho ao vivo) nunca os preenchia até agora.
             variantLabel: item.variant?.label ?? null,
             variantId: item.variantId,
+            // JON-222 visual 2 — a mesma foto que o carrinho já lê, sem consulta extra por item.
+            imagePath: item.product.main_image,
           }))}
           storeSlug={tenant.slug}
           subtotal={cart.subtotal}

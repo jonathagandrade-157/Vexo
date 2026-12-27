@@ -36,5 +36,8 @@ describe("readableTextOn", () => {
   it("o tema da loja expõe --store-on-primary", () => {
     expect(buildStoreThemeStyle("#FDE047", null)).toMatchObject({ "--store-primary": "#FDE047", "--store-on-primary": "#111827" });
     expect(buildStoreThemeStyle(null, null)).toMatchObject({ "--store-on-primary": "#FFFFFF" });
+    // Cor de apoio só quando a loja escolhe uma: sem ela, o destaque dos modelos que não a usavam fica igual.
+    expect(buildStoreThemeStyle(null, null)).toMatchObject({ "--store-secondary-accent": "transparent" });
+    expect(buildStoreThemeStyle(null, "#1E8A4C")).toMatchObject({ "--store-secondary-accent": "#1E8A4C", "--store-secondary": "#1E8A4C" });
   });
 });

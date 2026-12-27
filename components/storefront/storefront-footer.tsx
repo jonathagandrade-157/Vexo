@@ -64,6 +64,30 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
     legend: "text-white/30",
     bottomBorder: "border-white/10",
   },
+  mercado: {
+    wrapper: "bg-neutral-100 text-neutral-900",
+    name: "font-display text-lg font-bold text-neutral-900",
+    description: "text-neutral-600",
+    linkClassName: "text-neutral-700 hover:text-[var(--store-primary-text)]",
+    legend: "text-neutral-500",
+    bottomBorder: "border-neutral-300",
+  },
+  tecnologia: {
+    wrapper: "bg-neutral-900 text-white",
+    name: "font-display text-lg font-semibold text-white",
+    description: "text-white/70",
+    linkClassName: "text-white/75 hover:text-white",
+    legend: "text-white/60",
+    bottomBorder: "border-white/15",
+  },
+  beleza: {
+    wrapper: "bg-neutral-50 text-neutral-900",
+    name: "font-display text-xl text-neutral-900",
+    description: "text-neutral-600",
+    linkClassName: "text-neutral-600 hover:text-[var(--store-primary-text)]",
+    legend: "text-neutral-500",
+    bottomBorder: "border-neutral-200",
+  },
 };
 
 export function StorefrontFooter({

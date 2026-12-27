@@ -13,7 +13,13 @@ import { buildStoreThemeStyle, DEFAULT_STORE_PRIMARY_COLOR, DEFAULT_STORE_SECOND
 describe("buildStoreThemeStyle", () => {
   it("usa as cores personalizadas do tenant quando presentes", () => {
     const style = buildStoreThemeStyle("#111111", "#222222");
-    expect(style).toEqual({ "--store-primary": "#111111", "--store-secondary": "#222222", "--store-on-primary": "#FFFFFF", "--store-primary-text": "#111111" });
+    expect(style).toEqual({
+      "--store-primary": "#111111",
+      "--store-secondary": "#222222",
+      "--store-secondary-accent": "#222222",
+      "--store-on-primary": "#FFFFFF",
+      "--store-primary-text": "#111111",
+    });
   });
 
   it("usa os defaults do VEXO quando o tenant não personalizou nenhuma cor (fallback obrigatório)", () => {
@@ -21,6 +27,8 @@ describe("buildStoreThemeStyle", () => {
     expect(style).toEqual({
       "--store-primary": DEFAULT_STORE_PRIMARY_COLOR,
       "--store-secondary": DEFAULT_STORE_SECONDARY_COLOR,
+      // Sem cor de apoio escolhida, a faixa decorativa fica transparente (JON-222 visual 4).
+      "--store-secondary-accent": "transparent",
       "--store-on-primary": "#FFFFFF",
       "--store-primary-text": DEFAULT_STORE_PRIMARY_COLOR,
     });
@@ -31,6 +39,7 @@ describe("buildStoreThemeStyle", () => {
     expect(style).toEqual({
       "--store-primary": "#111111",
       "--store-secondary": DEFAULT_STORE_SECONDARY_COLOR,
+      "--store-secondary-accent": "transparent",
       "--store-on-primary": "#FFFFFF",
       "--store-primary-text": "#111111",
     });
@@ -38,9 +47,10 @@ describe("buildStoreThemeStyle", () => {
 
   // JON-222 etapa 9: a terceira é a cor do texto sobre a principal (branco ou quase preto, o que contrastar mais).
   // JON-222 ordem visual 1: a quarta é a cor da loja usada como texto, legível no fundo do tema.
-  it("nunca produz nenhuma outra propriedade além das quatro custom properties escopadas à storefront", () => {
+  // JON-222 ordem visual 4: a quinta é a cor de apoio só quando a loja escolheu uma (senão, transparente).
+  it("nunca produz nenhuma outra propriedade além das cinco custom properties escopadas à storefront", () => {
     const style = buildStoreThemeStyle("#111111", "#222222");
-    expect(Object.keys(style).sort()).toEqual(["--store-on-primary", "--store-primary", "--store-primary-text", "--store-secondary"]);
+    expect(Object.keys(style).sort()).toEqual(["--store-on-primary", "--store-primary", "--store-primary-text", "--store-secondary", "--store-secondary-accent"]);
   });
 
   it("a cor da loja como texto muda com o tema só quando precisa; a cor da loja em si nunca muda", () => {

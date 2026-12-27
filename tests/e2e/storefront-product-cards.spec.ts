@@ -68,6 +68,7 @@ test.describe("cards da vitrine (JON-222 etapa 7)", () => {
     for (const width of [360, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`/loja/${slug}?q=${data.s}`);
+      // JON-222 visual 4: a busca mostra só os resultados (sem a seção de ofertas), então a página inteira tem os 4.
       await expect(page.getByTestId("storefront-card")).toHaveCount(4);
 
       await expect(card(page, `Caneca cards ${data.s}`)).toHaveAttribute("data-state", "add");

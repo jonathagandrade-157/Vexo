@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 
 import { createSupabasePublicClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
+import { applyPendingCoupon } from "@/features/coupons/pending-coupon";
+import { isNativeFormSubmission } from "@/features/storefront/native-form";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { setCartCredentials } from "./cart-cookie";
 import { getOwnedActiveCart } from "./ownership";
@@ -16,15 +17,6 @@ async function resolveReadyTenant(storeSlug: string) {
   const resolution = await resolveStorefrontTenant(storeSlug);
   if (resolution.status !== "ready") return null;
   return resolution.tenant;
-}
-
-/**
- * Envio nativo do formulário, antes do JavaScript carregar ou sem ele: o
- * cliente do Next marca toda chamada feita pelo navegador com o cabeçalho
- * `Next-Action`; o POST nativo do `<form>` não leva esse cabeçalho.
- */
-async function isNativeFormSubmission(): Promise<boolean> {
-  return !(await headers()).has("next-action");
 }
 
 function revalidateCartViews(storeSlug: string, productSlug?: string) {
@@ -136,6 +128,14 @@ export async function addToCartAction(
       return { status: "error", message: "Este produto está esgotado no momento." };
     }
     return { status: "error", message: "Não foi possível adicionar ao carrinho. Tente novamente." };
+  }
+
+  // Cupom guardado por link (features/coupons/coupon-link.ts): entra agora,
+  // com a conferência e o limitador de sempre. Falha no cupom não desfaz a compra.
+  try {
+    await applyPendingCoupon(storeSlug, tenant.id, cartId);
+  } catch {
+    // O carrinho mostra o campo do cupom; a pessoa pode aplicar à mão.
   }
 
   revalidateCartViews(storeSlug, product.slug);

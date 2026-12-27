@@ -19,7 +19,8 @@ test.describe("jornada pública essencial", () => {
     await page.getByRole("banner").getByRole("link", { name: "Começar", exact: true }).click();
     await expect(page).toHaveURL(/\/cadastro$/, { timeout: 60_000 });
     await expect(page.getByRole("heading", { level: 1, name: "Crie sua conta" })).toBeVisible();
-    await expect(page.getByLabel("Nome da loja")).toBeVisible();
+    await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("signup-steps").locator('[aria-current="step"]')).toContainText("Conta");
     await expect(page.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Termos de Uso" })).toHaveAttribute("href", "/termos");
     await expect(page.getByRole("link", { name: "Política de Privacidade" })).toHaveAttribute(

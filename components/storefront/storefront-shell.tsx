@@ -21,6 +21,7 @@ export function StorefrontShell({
   store,
   cartCount = 0,
   searchQuery,
+  notice,
   children,
 }: {
   /**
@@ -32,12 +33,18 @@ export function StorefrontShell({
   store: StorefrontStore;
   cartCount?: number;
   searchQuery?: string;
+  /** Faixa logo abaixo do cabeçalho (ex.: cupom guardado pelo link). Montada pela página, no servidor. */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const theme = storefrontTheme(store.template);
   return (
+    // Âncoras (#produtos, #categorias, #promocoes, coleções) param abaixo do cabeçalho fixo no topo, não atrás dele:
+    // 69 px; no Mercado e na Tecnologia, abaixo de 640 px, 125 px (a busca fica numa linha dentro do cabeçalho).
     <div
-      className="flex min-h-dvh flex-col bg-background text-on-background"
+      className={`flex min-h-dvh flex-col bg-background text-on-background ${
+        store.template === "mercado" || store.template === "tecnologia" ? "[&_[id]]:scroll-mt-36 sm:[&_[id]]:scroll-mt-24" : "[&_[id]]:scroll-mt-24"
+      }`}
       data-storefront=""
       data-storefront-template={store.template}
       data-theme={theme}
@@ -48,11 +55,14 @@ export function StorefrontShell({
         logoUrl={store.logoUrl}
         searchQuery={searchQuery}
         showCategories={store.hasCategories}
+        showPromotions={store.hasPromotions}
         storeName={store.name}
         storeSlug={store.slug}
         variant={store.template}
       />
-      <main className="flex-1 pt-16">{children}</main>
+      {notice}
+      {/* Sem recuo fixo: o cabeçalho é sticky e já reserva a própria altura. */}
+      <main className="flex-1">{children}</main>
       <StorefrontFooter
         contactEmail={store.footer.contactEmail}
         description={store.footer.description}

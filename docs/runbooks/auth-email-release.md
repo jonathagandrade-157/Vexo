@@ -43,6 +43,23 @@ SMTP do Supabase nem entrega de confirmação/recuperação.
    próprio, revisar o link para não eliminar `/auth/confirm`, propósito e fluxo.
    Alternativa token_hash deve usar o tipo correto e passar pelo mesmo handler.
    Não apontar e-mails de homologação para produção.
+   **Modelo de confirmação por token_hash (JON-222 visual 4).** O link padrão
+   (`{{ .ConfirmationURL }}`, fluxo PKCE com `code`) só funciona no navegador
+   onde a conta foi criada, porque a troca do `code` precisa do verificador
+   guardado nele. No celular é comum criar a conta dentro do app do Instagram
+   e abrir o e-mail no Safari: o link falha. O modelo versionado em
+   `supabase/templates/confirmation.html` (usado pelo ambiente local via
+   `[auth.email.template.confirmation]` em `supabase/config.toml`) aponta
+   direto para o app com `token_hash`, que vale em qualquer navegador:
+   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&purpose=signup`.
+   No projeto hospedado, com autorização do dono: Authentication → Email
+   Templates → "Confirm signup", colar o mesmo corpo e assunto; Site URL igual
+   a `NEXT_PUBLIC_SITE_URL`. Links já enviados com `code` continuam
+   funcionando no navegador de origem (`/auth/confirm` aceita os dois). Em
+   outro navegador, o link com `code` cai em "Não deu para confirmar com este
+   link", que oferece primeiro "Entrar" e depois o reenvio. Coberto no E2E
+   `auth-email.spec.ts` (conta criada num navegador, link aberto em outro,
+   link reutilizado; link antigo com `code` no navegador de origem).
 4. Habilitar confirmação somente no ambiente aprovado e provar entrega real
    na caixa sintética autorizada, cadastro no mesmo navegador e em outro,
    expiração/reenvio, recuperação, reutilização negada e mensagens genéricas.

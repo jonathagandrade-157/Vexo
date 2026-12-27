@@ -116,8 +116,8 @@ test.describe("comércio com Supabase descartável", () => {
     await expect(page.getByRole("button", { name: "Indisponível", exact: true })).toBeDisabled();
     await page.goto(`/loja/${slug}/produto/variantes`);
     await expect(page.getByRole("button", { name: "Selecione: Cor", exact: true })).toBeDisabled();
-    await page.getByRole("button", { name: "Branco", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Indisponível", exact: true })).toBeDisabled();
+    // JON-222 visual 3: valor esgotado fica riscado e não selecionável.
+    await expect(page.getByRole("button", { name: "Branco (esgotado)", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Azul", exact: true }).click();
     await expect(page.getByRole("button", { name: "Esta combinação não está disponível", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Preto", exact: true }).focus();
@@ -211,7 +211,7 @@ test.describe("comércio com Supabase descartável", () => {
     // makes the browser repair the HTML and breaks React hydration.
     const settingsLogout = page.locator("main").getByRole("button", { name: /sair da conta/i, includeHidden: true });
     expect(await settingsLogout.evaluate((button) => button.closest("form")?.querySelector('[name="storeName"]') === null)).toBe(true);
-    const logout = isMobile ? settingsLogout : page.getByRole("button", { name: /logout/i });
+    const logout = isMobile ? settingsLogout : page.getByRole("button", { name: "Sair", exact: true });
     await logout.click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/painel");
@@ -285,23 +285,22 @@ test.describe("comércio com Supabase descartável", () => {
     }
     const document = digits.join("");
     const password = `Cadastro-local-${suffix}-A9!`;
+    // JON-222 visual 4 (item B): etapa 1 só a conta, etapa 2 a loja.
     await page.goto("/cadastro");
-    await page.getByLabel("Nome da loja", { exact: true }).fill(storeName);
-    await page.getByLabel("Nome completo", { exact: true }).fill("Lojista E2E Sintético");
     await page.getByLabel("E-mail", { exact: true }).fill(email);
-    await page.getByLabel("Telefone", { exact: true }).fill("11999999999");
-    await page.getByLabel("CPF / CNPJ", { exact: true }).fill(document);
     await page.getByLabel("Senha", { exact: true }).fill(password);
-    await page.getByLabel("Confirmar senha", { exact: true }).fill(password);
-    await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await expect(page.locator("form").getByRole("alert")).toHaveText("É necessário aceitar os termos para continuar.");
     expect((await query("select count(*)::int as total from auth.users where email = $1", [email])).rows[0].total).toBe(0);
     await page.locator('input[name="acceptTerms"]').check();
-    await page.getByLabel("Confirmar senha", { exact: true }).fill("Senha-diferente-A9!");
-    await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
-    await expect(page.getByText("As senhas não coincidem", { exact: true })).toBeVisible();
-    expect((await query("select count(*)::int as total from auth.users where email = $1", [email])).rows[0].total).toBe(0);
-    await page.getByLabel("Confirmar senha", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Conclua o cadastro da sua loja" })).toBeVisible();
+    expect((await query("select count(*)::int as total from public.tenants t join auth.users u on u.id=t.created_by where u.email=$1", [email])).rows[0].total).toBe(0);
+    await page.getByLabel("Nome da loja", { exact: true }).fill(storeName);
+    await page.getByLabel("Nome completo", { exact: true }).fill("Lojista E2E Sintético");
+    await page.getByLabel("Telefone", { exact: true }).fill("11999999999");
+    await page.getByLabel("CPF / CNPJ", { exact: true }).fill(document);
+    await expect(page.locator('input[name="acceptTerms"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
     if (process.env.E2E_EMAIL_CONFIRMATION === "1") {
       await expect(page).toHaveURL(/\/confirmar-email$/);
@@ -312,7 +311,8 @@ test.describe("comércio com Supabase descartável", () => {
       const firstEmail = await localAuthEmail(email);
       await query("update auth.users set confirmation_sent_at=now()-interval '2 hours' where email=$1", [email]);
       await page.goto(firstEmail.link);
-      await expect(page.locator("main").getByRole("alert")).toContainText("inválido, expirou ou já foi utilizado");
+      await expect(page.locator("main").getByRole("alert")).toContainText("Não deu para confirmar com este link.");
+      await expect(page.getByTestId("confirmation-sign-in")).toBeVisible();
       await page.getByLabel("E-mail", { exact: true }).fill(email);
       await page.getByRole("button", { name: "Reenviar confirmação", exact: true }).click();
       await expect(page.getByRole("status")).toContainText("confirmação pendente");

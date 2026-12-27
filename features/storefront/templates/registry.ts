@@ -1,10 +1,13 @@
 import type { FunctionComponent } from "react";
 
+import { BelezaHome } from "@/components/storefront/templates/beleza/home";
 import { CommerceHome } from "@/components/storefront/templates/commerce/home";
 import { EditorialHome } from "@/components/storefront/templates/editorial/home";
 import { FashionHome } from "@/components/storefront/templates/fashion/home";
+import { MercadoHome } from "@/components/storefront/templates/mercado/home";
 import { MinimalHome } from "@/components/storefront/templates/minimal/home";
 import { PremiumHome } from "@/components/storefront/templates/premium/home";
+import { TecnologiaHome } from "@/components/storefront/templates/tecnologia/home";
 import { STOREFRONT_TEMPLATES, type StorefrontTemplate } from "@/features/settings/appearance-schema";
 import type { StorefrontHomeProps } from "./types";
 
@@ -20,6 +23,9 @@ const STOREFRONT_HOME_COMPONENTS: Record<StorefrontTemplate, FunctionComponent<S
   minimal: MinimalHome,
   editorial: EditorialHome,
   fashion: FashionHome,
+  mercado: MercadoHome,
+  tecnologia: TecnologiaHome,
+  beleza: BelezaHome,
 };
 
 /**
@@ -29,8 +35,10 @@ const STOREFRONT_HOME_COMPONENTS: Record<StorefrontTemplate, FunctionComponent<S
  * exigir que o chamador valide antes.
  */
 export function getStorefrontHomeComponent(template: string | null | undefined): FunctionComponent<StorefrontHomeProps> {
-  if (template && (STOREFRONT_TEMPLATES as readonly string[]).includes(template)) {
-    return STOREFRONT_HOME_COMPONENTS[template as StorefrontTemplate];
-  }
-  return STOREFRONT_HOME_COMPONENTS.commerce;
+  return STOREFRONT_HOME_COMPONENTS[resolveStorefrontTemplate(template)];
+}
+
+/** Modelo conhecido, ou commerce para qualquer valor inesperado (mesma regra do componente da página inicial). */
+export function resolveStorefrontTemplate(template: string | null | undefined): StorefrontTemplate {
+  return template && (STOREFRONT_TEMPLATES as readonly string[]).includes(template) ? (template as StorefrontTemplate) : "commerce";
 }

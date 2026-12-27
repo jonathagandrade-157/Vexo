@@ -12,13 +12,16 @@ import type { StorefrontThemeMode } from "@/lib/color/store-theme";
  * (`StorefrontStore`), e o tema sai do modelo aqui, numa função só.
  */
 
-/** Fundo real de cada home (components/storefront/templates/*\/home.tsx): branco nos 4 primeiros, neutral-950 no fashion. */
+/** Fundo real de cada home (components/storefront/templates/*\/home.tsx): claro em todos, menos o fashion (neutral-950). */
 export const STOREFRONT_THEME_BY_TEMPLATE: Record<StorefrontTemplate, StorefrontThemeMode> = {
   commerce: "light",
   editorial: "light",
   minimal: "light",
   premium: "light",
   fashion: "dark",
+  mercado: "light",
+  tecnologia: "light",
+  beleza: "light",
 };
 
 export function storefrontTheme(template: StorefrontTemplate): StorefrontThemeMode {
@@ -47,6 +50,8 @@ export interface StorefrontStore {
    * para que nenhuma página esqueça de informar).
    */
   hasCategories: boolean;
+  /** Sem promoção ativa, o link "Promoções" sai do cabeçalho (JON-222 visual 4). */
+  hasPromotions: boolean;
 }
 
 export interface StorefrontTenantIdentity {
@@ -62,7 +67,7 @@ export interface StorefrontTenantIdentity {
   storefront_template: StorefrontTemplate;
 }
 
-export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasCategories: boolean): StorefrontStore {
+export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasCategories: boolean, hasPromotions: boolean): StorefrontStore {
   return {
     name: tenant.name,
     slug: tenant.slug,
@@ -77,6 +82,7 @@ export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasC
       contactEmail: tenant.contact_email,
     },
     hasCategories,
+    hasPromotions,
   };
 }
 
@@ -91,5 +97,6 @@ export function unconfiguredStorefrontStore(name: string, slug: string): Storefr
     template: "commerce",
     footer: { description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null },
     hasCategories: false,
+    hasPromotions: false,
   };
 }

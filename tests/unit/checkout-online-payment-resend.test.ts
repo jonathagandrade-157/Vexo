@@ -21,6 +21,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/features/storefront/resolve-tenant", () => ({ resolveStorefrontTenant: vi.fn() }));
 vi.mock("@/features/checkout/rate-limit", () => ({ checkCheckoutRateLimit: vi.fn(async () => ({ limited: false })) }));
+vi.mock("@/features/coupons/check", () => ({ checkCouponRateLimit: vi.fn(async () => ({ limited: false })) }));
 vi.mock("@/features/cart/ownership", () => ({ getOwnedCartForCheckout: vi.fn() }));
 vi.mock("@/features/checkout/create-owned-order", () => ({ createOwnedOrder: vi.fn() }));
 vi.mock("@/features/checkout/order-access", () => ({
@@ -34,6 +35,7 @@ vi.mock("@/lib/payments/vault", () => ({ getPaymentCredentials: vi.fn(async () =
 vi.mock("@/lib/payments/registry", () => ({ getGateway: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServiceRoleClient: vi.fn(), createSupabasePublicClient: vi.fn() }));
 
+import { checkCouponRateLimit } from "@/features/coupons/check";
 import { createOwnedOrder } from "@/features/checkout/create-owned-order";
 import { createOrderAction } from "@/features/checkout/actions";
 import { getOwnedCartForCheckout } from "@/features/cart/ownership";
@@ -120,7 +122,7 @@ function serviceClient() {
   };
 }
 
-function form() {
+function form(extra: Record<string, string> = {}) {
   const f = new FormData();
   for (const [k, v] of Object.entries({
     customerName: "Cliente Sintético",
@@ -132,15 +134,16 @@ function form() {
     neighborhood: "Centro",
     city: "São Paulo",
     state: "SP",
+    ...extra,
   }))
     f.set(k, v);
   return f;
 }
 
 /** Roda a action e devolve para onde ela redirecionou (ou o estado, se não redirecionou). */
-async function submit(): Promise<string | object> {
+async function submit(extra: Record<string, string> = {}): Promise<string | object> {
   try {
-    return await createOrderAction(SLUG, { status: "idle" } as never, form());
+    return await createOrderAction(SLUG, { status: "idle" } as never, form(extra));
   } catch (err) {
     const digest = (err as { digest?: string }).digest ?? "";
     if (!digest.startsWith("NEXT_REDIRECT")) throw err;
@@ -215,5 +218,25 @@ describe("checkout online: reenvio depois de resposta perdida (JON-222)", () => 
     expect(createOwnedOrder).toHaveBeenCalledTimes(1);
     expect([db.orders.size, db.stock, sim.preferences.size]).toEqual([1, 2, 1]);
     expect([...db.payments.values()]).toEqual([{ amount: 120, external_id: null }]);
+  });
+});
+
+describe("checkout online: cupom (JON-222 Vendas 1)", () => {
+  it("com cupom, a cota de tentativas de cupom vale antes de criar o pedido", async () => {
+    vi.mocked(checkCouponRateLimit).mockResolvedValueOnce({ limited: true, message: "Muitas tentativas de cupom. Aguarde alguns minutos e tente de novo." });
+    expect(await submit({ couponCode: " verao10 " })).toEqual({ status: "error", message: "Muitas tentativas de cupom. Aguarde alguns minutos e tente de novo." });
+    expect(checkCouponRateLimit).toHaveBeenCalledWith(TENANT, CART);
+    expect(createOwnedOrder).not.toHaveBeenCalled();
+  });
+
+  it("dentro da cota, só o código normalizado vai para o checkout; o valor é do banco", async () => {
+    await submit({ couponCode: " verao10 " });
+    expect(vi.mocked(createOwnedOrder).mock.calls[0]![0]).toMatchObject({ couponCode: "VERAO10" });
+  });
+
+  it("sem cupom, a cota de cupom nem é consultada", async () => {
+    await submit();
+    expect(checkCouponRateLimit).not.toHaveBeenCalled();
+    expect(vi.mocked(createOwnedOrder).mock.calls[0]![0]).toMatchObject({ couponCode: null });
   });
 });

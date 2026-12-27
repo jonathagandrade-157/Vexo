@@ -1,7 +1,11 @@
 import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
+import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -13,16 +17,22 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * entra como camada extra por cima quando há banners; texto já é branco
  * de origem, então nenhuma cor muda.
  */
-export function PremiumHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
+export function PremiumHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   return (
     <div className="bg-white text-neutral-900">
-      <section className="relative flex min-h-[480px] flex-col items-center justify-center overflow-hidden bg-neutral-950 px-margin-mobile py-24 text-center text-white md:px-margin-desktop">
+      <section
+        data-testid="storefront-hero"
+        className={`relative flex flex-col items-center justify-center overflow-hidden bg-neutral-950 px-margin-mobile text-center text-white md:px-margin-desktop ${storefrontHeroBoxClass(banners.length > 0, "min-h-[480px]")}`}
+      >
         {banners.length > 0 ? (
           <>
             <StorefrontHeroCarousel banners={banners} />
             <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
           </>
         ) : null}
+        {/* Cor de apoio (só se a loja escolheu uma): faixa na base do destaque, decorativa, sem texto sobre ela; sem cor, transparente. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[var(--store-secondary-accent)]" data-testid="storefront-secondary-accent" />
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-6">
           <h1 className="font-display text-3xl font-light leading-tight md:text-5xl">{tenant.name}</h1>
           {tenant.description ? <p className="max-w-lg font-body text-body-lg text-white/70">{tenant.description}</p> : null}
@@ -55,19 +65,27 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
 
         <section className="text-center" id="produtos">
           <h2 className="mb-10 font-label text-label-sm uppercase tracking-[0.3em] text-neutral-400">
-            {activeCategorySlug ? categories.find((c) => c.slug === activeCategorySlug)?.name ?? "Produtos" : "Coleção Exclusiva"}
+            Coleção Exclusiva
           </h2>
           {products.length === 0 ? (
             <p className="font-body text-body-sm text-neutral-400">
-              {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
+              Em breve, novos produtos por aqui.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-4">
-              {products.map((product) => (
-                <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="premium" />
-              ))}
-            </div>
+            <>
+              <StorefrontListingToolbar
+                count={pages.total}
+                sortOrder={sortOrder ?? "recentes"}
+                storeSlug={tenant.slug}
+              />
+              <div className="grid grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-4">
+                {products.map((product) => (
+                  <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="premium" />
+                ))}
+              </div>
+            </>
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </section>
 
         {promotions.length > 0 ? (
@@ -80,9 +98,7 @@ export function PremiumHome({ tenant, categories, products, promotions, banners,
               ))}
             </div>
           </section>
-        ) : (
-          <p className="text-center font-body text-body-sm text-neutral-500" id="promocoes">Nenhuma promoção no momento.</p>
-        )}
+        ) : null}
 
         <section className="mx-auto max-w-xl text-center" id="sobre">
           <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-neutral-400">Nossa história</p>

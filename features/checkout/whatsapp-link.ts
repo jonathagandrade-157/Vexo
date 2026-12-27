@@ -17,6 +17,9 @@ interface OrderRow {
   shipping_total: number;
   shipping_method: string | null;
   total: number;
+  discount_total: number;
+  coupon_code: string | null;
+  coupon_shipping_discount: number;
   requested_payment_method: RequestedPaymentMethod | null;
   cash_change_for: number | null;
   /** D3.1 — sinal de verdade de "é retirada na loja", nunca inferido de `shipping_address IS NULL` (uma consequência, não a fonte). */
@@ -54,7 +57,7 @@ export const getWhatsappOrderLink = cache(async (tenantId: string, orderId: stri
     supabase
       .from("orders")
       .select(
-        "order_number, order_source, customer_name, customer_phone, subtotal, shipping_total, shipping_method, total, requested_payment_method, cash_change_for, shipping_provider, shipping_address",
+        "order_number, order_source, customer_name, customer_phone, subtotal, shipping_total, shipping_method, total, discount_total, coupon_code, coupon_shipping_discount, requested_payment_method, cash_change_for, shipping_provider, shipping_address",
       )
       .eq("id", orderId)
       .eq("tenant_id", tenantId)
@@ -131,6 +134,9 @@ export const getWhatsappOrderLink = cache(async (tenantId: string, orderId: stri
     shippingTotal: order.shipping_total,
     shippingMethod: order.shipping_method,
     total: order.total,
+    discountTotal: Number(order.discount_total ?? 0),
+    couponCode: order.coupon_code,
+    couponShippingDiscount: Number(order.coupon_shipping_discount ?? 0),
     delivery,
     requestedPaymentMethod: order.requested_payment_method,
     cashChangeFor: order.cash_change_for,

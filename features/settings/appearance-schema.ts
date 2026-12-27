@@ -10,7 +10,8 @@ import { z } from "zod";
 export const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
 /** Os 5 modelos visuais da Sprint 1 — nomes fixos definidos no relatório da Fase A. Só controla a escolha no painel nesta fase; renderização real na loja pública é uma fase futura. */
-export const STOREFRONT_TEMPLATES = ["commerce", "premium", "minimal", "editorial", "fashion"] as const;
+/** JON-222 visual 4: mercado, tecnologia e beleza (migration 20261225100000 amplia o CHECK da coluna). */
+export const STOREFRONT_TEMPLATES = ["commerce", "premium", "minimal", "editorial", "fashion", "mercado", "tecnologia", "beleza"] as const;
 export type StorefrontTemplate = (typeof STOREFRONT_TEMPLATES)[number];
 
 export const STOREFRONT_TEMPLATE_LABELS: Record<StorefrontTemplate, string> = {
@@ -19,6 +20,9 @@ export const STOREFRONT_TEMPLATE_LABELS: Record<StorefrontTemplate, string> = {
   minimal: "VEXO Minimal",
   editorial: "VEXO Editorial",
   fashion: "VEXO Fashion",
+  mercado: "VEXO Mercado",
+  tecnologia: "VEXO Tecnologia",
+  beleza: "VEXO Beleza",
 };
 
 const optionalHexColor = z

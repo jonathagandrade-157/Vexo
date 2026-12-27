@@ -1,8 +1,12 @@
 import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
+import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import { segmentLabel } from "@/features/settings/segments";
+import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 
 /**
@@ -17,16 +21,15 @@ import type { StorefrontHomeProps } from "@/features/storefront/templates/types"
  * IDÊNTICO ao de antes (mesmo gradiente colorido, mesmo texto escuro) —
  * zero regressão para lojas que não configurarem banner.
  */
-export function CommerceHome({ tenant, categories, products, promotions, banners, activeCategorySlug, searchQuery }: StorefrontHomeProps) {
+export function CommerceHome({ tenant, categories, products, listing, promotions, banners, sortOrder }: StorefrontHomeProps) {
+  const pages = listing ?? singlePage(products.length);
   const hasBanners = banners.length > 0;
 
   return (
     <div className="bg-white text-neutral-900">
-      {/* JON-222 ordem visual 1 — sem banner, no celular o hero encolhe para o início do primeiro produto caber na primeira tela (360x800). Com banner e no desktop, igual a antes. */}
+      {/* JON-222 ordens visuais 1 e 2 — sem banner o hero é compacto também no desktop (a primeira fileira aparece a 1280x720); com banner, igual a antes. */}
       <section
-        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:min-h-[420px] md:px-margin-desktop md:py-24 ${
-          hasBanners ? "min-h-[420px] py-24" : "py-10"
-        }`}
+        className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:px-margin-desktop ${storefrontHeroBoxClass(hasBanners, "min-h-[420px]")}`}
         data-testid="storefront-hero"
       >
         {hasBanners ? (
@@ -81,33 +84,39 @@ export function CommerceHome({ tenant, categories, products, promotions, banners
 
         <section id="produtos">
           <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">
-            {activeCategorySlug ? categories.find((c) => c.slug === activeCategorySlug)?.name ?? "Produtos" : "Destaques da Coleção"}
+            Destaques da Coleção
           </h2>
           {products.length === 0 ? (
             <p className="text-center font-body text-body-sm text-neutral-500">
-              {searchQuery ? `Nenhum produto encontrado para "${searchQuery}".` : "Em breve, novos produtos por aqui."}
+              Em breve, novos produtos por aqui.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {products.map((product) => (
-                <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="commerce" />
-              ))}
-            </div>
+            <>
+              <StorefrontListingToolbar
+                count={pages.total}
+                sortOrder={sortOrder ?? "recentes"}
+                storeSlug={tenant.slug}
+              />
+              <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+                {products.map((product) => (
+                  <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="commerce" />
+                ))}
+              </div>
+            </>
           )}
+          <StorefrontPagination listing={pages} sortOrder={sortOrder} storeSlug={tenant.slug} />
         </section>
 
         {promotions.length > 0 ? (
           <section id="promocoes">
             <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">Ofertas Imperdíveis</h2>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
               {promotions.map((product) => (
                 <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="commerce" />
               ))}
             </div>
           </section>
-        ) : (
-          <p className="text-center font-body text-body-sm text-neutral-500" id="promocoes">Nenhuma promoção no momento.</p>
-        )}
+        ) : null}
 
         <section className="mx-auto max-w-2xl text-center" id="sobre">
           <h2 className="mb-3 font-headline text-headline-sm text-neutral-900">Sobre a {tenant.name}</h2>
