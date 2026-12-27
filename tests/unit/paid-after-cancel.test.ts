@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn() }));
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { countPaidAfterCancelOrders, listOrders } from "@/features/orders/data";
+import { countOrders, listOrders } from "@/features/orders/data";
 import {
   cancelledAt,
   isPaidAfterCancel,
@@ -118,7 +118,7 @@ describe("textos", () => {
 function recordingClient(result: { data?: unknown; count?: number | null; error?: unknown }) {
   const calls: unknown[][] = [];
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "in", "gte", "or", "order", "range"]) {
+  for (const method of ["select", "eq", "neq", "in", "gte", "or", "order", "range"]) {
     chain[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
       return chain;
@@ -142,7 +142,7 @@ describe("lista filtrada e card do painel usam a mesma condição", () => {
     const listEq = eqCalls(list.calls);
 
     const count = recordingClient({ count: 2 });
-    await expect(countPaidAfterCancelOrders(TENANT)).resolves.toBe(2);
+    await expect(countOrders(TENANT, { alert: PAID_AFTER_CANCEL_ALERT })).resolves.toBe(2);
     const countEq = eqCalls(count.calls);
 
     const expected = [
@@ -152,7 +152,8 @@ describe("lista filtrada e card do painel usam a mesma condição", () => {
     ];
     expect(listEq).toEqual(expected);
     expect(countEq).toEqual(expected);
-    expect(count.calls.find((c) => c[0] === "select")).toEqual(["select", "id", { count: "exact", head: true }]);
+    const [, listColumns] = list.calls.find((c) => c[0] === "select")!;
+    expect(count.calls.find((c) => c[0] === "select")).toEqual(["select", listColumns, { count: "exact", head: true }]);
   });
 
   it("sem o filtro, a lista não restringe por pagamento; valor desconhecido é ignorado", async () => {
@@ -163,11 +164,11 @@ describe("lista filtrada e card do painel usam a mesma condição", () => {
     }
   });
 
-  it("erro de leitura na contagem: registra o erro e o painel segue (card não aparece)", async () => {
+  it("erro de leitura na contagem: registra o erro e devolve null (o painel diz que não carregou, nunca zero)", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     recordingClient({ count: null, error: { message: "permission denied" } });
-    await expect(countPaidAfterCancelOrders(TENANT)).resolves.toBe(0);
-    expect(log).toHaveBeenCalledWith("[countPaidAfterCancelOrders] failed", { tenantId: TENANT, error: "permission denied" });
+    await expect(countOrders(TENANT, { alert: PAID_AFTER_CANCEL_ALERT })).resolves.toBeNull();
+    expect(log).toHaveBeenCalledWith("[countOrders] failed", { tenantId: TENANT, error: "permission denied" });
     log.mockRestore();
   });
 });

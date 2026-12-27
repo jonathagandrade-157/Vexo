@@ -41,9 +41,41 @@ export interface FulfillmentDetail {
 }
 
 export async function getFulfillmentQueue(tenantId: string): Promise<QueueEntry[]> {
+  const result = await loadFulfillmentQueue(tenantId);
+  return result.status === "ok" ? result.entries : [];
+}
+
+/**
+ * Etapas da fila que o painel conta ("Para fazer agora"): pedido com algum
+ * volume conferido esperando o despacho, ou pronto esperando o cliente
+ * retirar. O número do painel é o tamanho desta lista filtrada.
+ */
+export const FULFILLMENT_STAGES = { despachar: "packed", retirada: "ready_for_pickup" } as const;
+export type FulfillmentStage = keyof typeof FULFILLMENT_STAGES;
+
+export function parseFulfillmentStage(value: string | undefined): FulfillmentStage | undefined {
+  return value && Object.hasOwn(FULFILLMENT_STAGES, value) ? (value as FulfillmentStage) : undefined;
+}
+
+export type FulfillmentQueueResult = { status: "ok"; entries: QueueEntry[] } | { status: "error" };
+
+/** A fila (com ou sem etapa). `error` = a leitura falhou: a tela não pode mostrar "nenhum pedido" nem zero. */
+export async function loadFulfillmentQueue(tenantId: string, stage?: FulfillmentStage): Promise<FulfillmentQueueResult> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("fulfillment_queue", { p_tenant_id: tenantId });
-  return (data ?? []) as QueueEntry[];
+  const [queue, packages] = await Promise.all([
+    supabase.rpc("fulfillment_queue", { p_tenant_id: tenantId }),
+    stage
+      ? supabase.from("fulfillment_packages").select("fulfillment_id").eq("tenant_id", tenantId).eq("status", FULFILLMENT_STAGES[stage])
+      : Promise.resolve({ data: [] as Array<{ fulfillment_id: string }>, error: null }),
+  ]);
+  if (queue.error || packages.error) {
+    console.error("[loadFulfillmentQueue] failed", { tenantId, code: queue.error?.code ?? packages.error?.code });
+    return { status: "error" };
+  }
+  const entries = (queue.data ?? []) as QueueEntry[];
+  if (!stage) return { status: "ok", entries };
+  const withStage = new Set(((packages.data ?? []) as Array<{ fulfillment_id: string }>).map((p) => p.fulfillment_id));
+  return { status: "ok", entries: entries.filter((entry) => entry.fulfillment_id !== null && withStage.has(entry.fulfillment_id)) };
 }
 
 export async function getFulfillment(tenantId: string, id: string): Promise<FulfillmentDetail | null> {

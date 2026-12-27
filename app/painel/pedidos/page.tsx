@@ -22,6 +22,7 @@ import {
 } from "@/features/orders/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PaidAfterCancelBadge } from "@/components/painel/paid-after-cancel";
+import { AWAITING_STORE_PAYMENT_ALERT, parseOrderAlert } from "@/features/orders/order-alerts";
 import { isPaidAfterCancel, PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_FILTER_LABEL } from "@/features/orders/paid-after-cancel";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
@@ -103,7 +104,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
   const validPayment =
     paymentParam && (ORDER_PAYMENT_FILTERS as readonly string[]).includes(paymentParam) ? paymentParam : undefined;
   const validPeriod = periodParam && (ORDER_PERIOD_FILTERS as readonly string[]).includes(periodParam) ? periodParam : undefined;
-  const validAlert = alertParam === PAID_AFTER_CANCEL_ALERT ? PAID_AFTER_CANCEL_ALERT : undefined;
+  const validAlert = parseOrderAlert(alertParam);
 
   const { orders, total, pageCount } = await listOrders(tenant.id, {
     search: q,
@@ -122,7 +123,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-headline text-headline-md text-on-surface">Pedidos</h1>
-        <p className="mt-1 font-body text-body-md text-on-surface-variant">
+        <p className="mt-1 font-body text-body-md text-on-surface-variant" data-testid="orders-total" data-total={total}>
           {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`}
         </p>
       </div>
@@ -237,7 +238,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
           <label className="flex items-center gap-2 font-body text-body-sm text-on-surface sm:pb-2.5" htmlFor="alerta">
             <input
               className="h-4 w-4 accent-[rgb(var(--color-error))]"
-              defaultChecked={Boolean(validAlert)}
+              defaultChecked={validAlert === PAID_AFTER_CANCEL_ALERT}
               id="alerta"
               name="alerta"
               type="checkbox"
@@ -264,7 +265,17 @@ export default async function PedidosPage({ searchParams }: PageProps) {
         </div>
       </form>
 
-      {validAlert ? (
+      {validAlert === AWAITING_STORE_PAYMENT_ALERT ? (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="awaiting-payment-filter" role="status">
+          Mostrando só pedidos com pagamento combinado com a loja que ainda não foi confirmado. Abra cada um, confira se o dinheiro
+          chegou e confirme o pagamento.{" "}
+          <Link className="font-semibold underline" href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod })}>
+            Mostrar todos
+          </Link>
+        </p>
+      ) : null}
+
+      {validAlert === PAID_AFTER_CANCEL_ALERT ? (
         <p className="rounded-lg border border-error/40 bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container" role="status">
           Mostrando só pedidos cancelados com pagamento recebido. Em cada um, confira o pagamento e devolva o valor ao cliente ou
           combine com ele.{" "}

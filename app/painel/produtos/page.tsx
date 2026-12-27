@@ -8,13 +8,15 @@ import { PlanLimitIndicator } from "@/components/painel/plan-limit-indicator";
 import { CatalogGridClient } from "@/components/painel/products/catalog-grid-client";
 import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
 import { listCatalogCards } from "@/features/products/catalog-cards";
+import { OUT_OF_STOCK_FILTER } from "@/features/products/out-of-stock";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { LiveRefresh } from "@/components/painel/live-refresh";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Produtos — VEXO" };
 
-export default async function ProdutosPage() {
+export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
+  const onlyOutOfStock = (await searchParams).filtro === OUT_OF_STOCK_FILTER;
   const supabase = await createSupabaseServerClient();
 
   const membership = await getCurrentMembership();
@@ -42,7 +44,9 @@ export default async function ProdutosPage() {
     );
   }
 
-  const products = await listCatalogCards(tenant.id);
+  const allProducts = await listCatalogCards(tenant.id);
+  // O limite do plano conta o catálogo inteiro; o filtro só muda o que a grade mostra.
+  const products = onlyOutOfStock ? allProducts.filter((card) => card.outOfStock) : allProducts;
 
   return (
     <div className="flex flex-col gap-8">
@@ -69,9 +73,20 @@ export default async function ProdutosPage() {
         ) : null}
       </div>
 
-      <PlanLimitIndicator count={products.length} limit={commercialContext.limits.productsLimit} resourceLabel="produtos" />
+      <PlanLimitIndicator count={allProducts.length} limit={commercialContext.limits.productsLimit} resourceLabel="produtos" />
 
-      {products.length === 0 ? (
+      {onlyOutOfStock ? (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="out-of-stock-filter" data-total={products.length} role="status">
+          {products.length === 0
+            ? "Nenhum produto ativo sem estoque."
+            : `Mostrando ${products.length === 1 ? "1 produto ativo" : `${products.length} produtos ativos`} sem estoque. Reponha o estoque ou pause a venda.`}{" "}
+          <Link className="font-semibold underline" href="/painel/produtos">
+            Mostrar todos
+          </Link>
+        </p>
+      ) : null}
+
+      {products.length === 0 && onlyOutOfStock ? null : products.length === 0 ? (
         <PanelEmptyState
           action={
             canCreate ? (

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { OpenFulfillmentButton } from "@/components/painel/fulfillment/fulfillment-forms";
-import { getFulfillmentQueue } from "@/features/fulfillment/fulfillment-data";
+import { loadFulfillmentQueue, parseFulfillmentStage, type FulfillmentStage } from "@/features/fulfillment/fulfillment-data";
 import { FULFILLMENT_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -11,14 +11,21 @@ import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Expedição — VEXO" };
 
-export default async function FulfillmentQueuePage() {
+const STAGE_NOTICE: Record<FulfillmentStage, string> = {
+  despachar: "Mostrando só pedidos com volume conferido esperando o despacho.",
+  retirada: "Mostrando só pedidos prontos esperando o cliente retirar.",
+};
+
+export default async function FulfillmentQueuePage({ searchParams }: { searchParams: Promise<{ etapa?: string }> }) {
+  const stage = parseFulfillmentStage((await searchParams).etapa);
   const membership = await getCurrentMembership();
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
   const supabase = await createSupabaseServerClient();
   const { data: canOperate } = await supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "fulfillment.operate" });
   if (!canOperate) return <p className="font-body text-body-md text-on-surface-variant">Você não tem permissão para a expedição desta loja.</p>;
-  const queue = await getFulfillmentQueue(tenant.id);
+  const result = await loadFulfillmentQueue(tenant.id, stage);
+  const queue = result.status === "ok" ? result.entries : [];
   const channels = [...new Set(queue.map((q) => q.channel))];
 
   return (
@@ -31,7 +38,20 @@ export default async function FulfillmentQueuePage() {
         </p>
       </div>
 
-      {queue.length === 0 ? (
+      {stage ? (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="fulfillment-stage" data-total={queue.length} role="status">
+          {STAGE_NOTICE[stage]}{" "}
+          <Link className="font-semibold underline" href="/painel/expedicao">
+            Mostrar todos
+          </Link>
+        </p>
+      ) : null}
+
+      {result.status === "error" ? (
+        <p className="rounded-xl border border-error/30 bg-error-container/10 p-6 font-body text-body-md text-error" data-testid="fulfillment-error" role="alert">
+          Não deu para carregar a fila agora. Atualize a página em alguns instantes.
+        </p>
+      ) : queue.length === 0 ? (
         <p className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-6 font-body text-body-md text-on-surface-variant" data-testid="fulfillment-empty">
           Nenhum pedido aguardando expedição.
         </p>
