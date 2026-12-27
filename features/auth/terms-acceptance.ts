@@ -1,10 +1,6 @@
 import "server-only";
 
-import { createHmac } from "node:crypto";
-
-import { LEGAL_VERSIONS, type LegalDocument } from "@/features/legal/versions";
-import { getServerEnv } from "@/lib/env";
-import { getClientIp } from "@/lib/security/rate-limit";
+import type { LegalDocument, LegalVersions } from "@/features/legal/versions";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export type TermsSource = "signup_account" | "store_details_form";
@@ -13,22 +9,18 @@ export interface TermsAcceptance {
   /** Quando a pessoa marcou o aceite (etapa 1, pela prova selada, ou o formulário da etapa 2). */
   acceptedAt: number;
   source: TermsSource;
+  /** Versões que ela aceitou naquele momento (as da prova selada, não as vigentes ao criar a loja). */
+  versions: LegalVersions;
 }
 
-/** IP só como HMAC, com contexto próprio (não cruza com outros hashes do sistema). */
-export function hashAcceptanceIp(ip: string, secret: string): string {
-  return createHmac("sha256", secret).update("vexo:terms-acceptance-ip:v1:").update(ip).digest("hex");
-}
-
-export function acceptanceRows(userId: string, acceptance: TermsAcceptance, request: { ip: string | null; userAgent: string | null }, secret: string) {
-  return (Object.keys(LEGAL_VERSIONS) as LegalDocument[]).map((document) => ({
+/** Conta, documento, versão, hora e origem. Nada de IP nem navegador. */
+export function acceptanceRows(userId: string, acceptance: TermsAcceptance) {
+  return (Object.keys(acceptance.versions) as LegalDocument[]).map((document) => ({
     user_id: userId,
     document,
-    version: LEGAL_VERSIONS[document],
+    version: acceptance.versions[document],
     accepted_at: new Date(acceptance.acceptedAt).toISOString(),
     source: acceptance.source,
-    ip_hash: request.ip ? hashAcceptanceIp(request.ip, secret) : null,
-    user_agent: request.userAgent ? request.userAgent.slice(0, 300) : null,
   }));
 }
 
@@ -37,16 +29,10 @@ export function acceptanceRows(userId: string, acceptance: TermsAcceptance, requ
  * versão; repetir não duplica nem altera a primeira). `false` = não gravou:
  * o cadastro não cria a loja sem o registro.
  */
-export async function recordTermsAcceptance(userId: string, acceptance: TermsAcceptance, requestHeaders: Headers): Promise<boolean> {
-  const rows = acceptanceRows(
-    userId,
-    acceptance,
-    { ip: getClientIp(requestHeaders), userAgent: requestHeaders.get("user-agent") },
-    getServerEnv().TRIAL_HASH_SECRET,
-  );
+export async function recordTermsAcceptance(userId: string, acceptance: TermsAcceptance): Promise<boolean> {
   const { error } = await createSupabaseServiceRoleClient()
     .from("terms_acceptances")
-    .upsert(rows, { onConflict: "user_id,document,version", ignoreDuplicates: true });
+    .upsert(acceptanceRows(userId, acceptance), { onConflict: "user_id,document,version", ignoreDuplicates: true });
   if (error) {
     console.error("[recordTermsAcceptance] failed", { code: error.code });
     return false;

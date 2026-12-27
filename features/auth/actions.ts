@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { getPublicEnv, getServerEnv } from "@/lib/env";
+import { LEGAL_VERSIONS } from "@/features/legal/versions";
 import { hashDocument } from "@/lib/security/hash-identifier";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { resolvePostLoginDestination } from "./post-login-destination";
@@ -166,8 +167,8 @@ export async function completeSignupAction(_prevState: SignUpActionState, formDa
     // Aceite da etapa 1 desta conta (hora da prova) ou, sem ela, o do formulário agora.
     const terms =
       account?.userId === user.id
-        ? { termsAcceptedAt: account.termsAcceptedAt, termsSource: "signup_account" as const }
-        : { termsAcceptedAt: Date.now(), termsSource: "store_details_form" as const };
+        ? { termsAcceptedAt: account.termsAcceptedAt, termsSource: "signup_account" as const, termsVersions: account.termsVersions }
+        : { termsAcceptedAt: Date.now(), termsSource: "store_details_form" as const, termsVersions: { ...LEGAL_VERSIONS } };
     const result = await completeEnrollment({ ...details, ...terms, userId: user.id });
     if (result.status === "complete") {
       await clearSignupAccount();
@@ -177,7 +178,13 @@ export async function completeSignupAction(_prevState: SignUpActionState, formDa
   }
 
   if (!user && account) {
-    await rememberPendingSignup({ ...details, userId: account.userId, termsAcceptedAt: account.termsAcceptedAt, termsSource: "signup_account" });
+    await rememberPendingSignup({
+      ...details,
+      userId: account.userId,
+      termsAcceptedAt: account.termsAcceptedAt,
+      termsSource: "signup_account",
+      termsVersions: account.termsVersions,
+    });
     redirect("/confirmar-email");
   }
   return { status: "error", message: "Entre na conta com o e-mail confirmado para continuar.", values };

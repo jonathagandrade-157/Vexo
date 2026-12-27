@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { openPendingSignup, PENDING_SIGNUP_TTL, sealPendingSignup } from "@/features/auth/pending-signup";
 const secret = "synthetic-envelope-secret-only-not-production";
 const userId = "11111111-1111-4111-8111-111111111111";
-const input = { userId, storeName: "Loja sintética", fullName: "Nome sintético", phone: "11999999999", documentHash: "a".repeat(64), termsAcceptedAt: 1767225600000, termsSource: "signup_account" as const };
+const input = { userId, storeName: "Loja sintética", fullName: "Nome sintético", phone: "11999999999", documentHash: "a".repeat(64), termsAcceptedAt: 1767225600000, termsSource: "signup_account" as const, termsVersions: { terms: "2026-09-30", privacy: "2026-09-30" } };
 const now = 1_800_000_000_000;
 it("retains only server-trusted enrollment data in an opaque randomized envelope", () => {
   const value = sealPendingSignup(input, secret, now);

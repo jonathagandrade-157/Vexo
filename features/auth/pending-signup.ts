@@ -1,15 +1,23 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
 
+import { LEGAL_VERSIONS, type LegalVersions } from "@/features/legal/versions";
+
 export const PENDING_SIGNUP_COOKIE = "vexo_pending_signup";
 export const PENDING_SIGNUP_TTL = 3600;
 const context = Buffer.from("vexo:pending-signup:v1");
+const legalVersion = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** Versões de cada documento que a pessoa aceitou, seladas junto com a hora do aceite. */
+const termsVersionsSchema = z.object({ terms: legalVersion, privacy: legalVersion }).strict();
+// Envelope sem os campos de aceite (emitido antes desta versão) não passa no schema estrito:
+// vira "sem envelope" e a pessoa, já com a conta, preenche de novo os dados da loja.
 const pendingSchema = z.object({
   userId: z.string().uuid(), storeName: z.string().min(2).max(120),
   fullName: z.string().min(2).max(120), phone: z.string().min(10).max(32),
   documentHash: z.string().regex(/^[a-f0-9]{64}$/),
   // Quando e onde os termos foram aceitos: vai para terms_acceptances quando a loja é criada.
   termsAcceptedAt: z.number().int().positive(), termsSource: z.enum(["signup_account", "store_details_form"]),
+  termsVersions: termsVersionsSchema,
   expiresAt: z.number().int().positive(),
 }).strict();
 export type EnrollmentInput = Omit<z.infer<typeof pendingSchema>, "expiresAt">;
@@ -60,17 +68,24 @@ export function openPendingSignup(value: string | undefined, userId: string, sec
 export const SIGNUP_ACCOUNT_COOKIE = "vexo_signup_account";
 export const SIGNUP_ACCOUNT_TTL = 24 * 3600;
 const accountContext = Buffer.from("vexo:signup-account:v1");
-const accountSchema = z.object({ userId: z.string().uuid(), termsAcceptedAt: z.number().int().positive(), expiresAt: z.number().int().positive() }).strict();
+const accountSchema = z
+  .object({ userId: z.string().uuid(), termsAcceptedAt: z.number().int().positive(), termsVersions: termsVersionsSchema, expiresAt: z.number().int().positive() })
+  .strict();
 export type SignupAccount = Omit<z.infer<typeof accountSchema>, "expiresAt">;
 
-export function sealSignupAccount(userId: string, secret: string, now = Date.now()): string {
-  return seal(accountSchema.parse({ userId, termsAcceptedAt: now, expiresAt: now + SIGNUP_ACCOUNT_TTL * 1000 }), accountContext, secret);
+/** A prova leva as versões vigentes NA ETAPA 1: é o que a pessoa leu e aceitou. */
+export function sealSignupAccount(userId: string, secret: string, now = Date.now(), termsVersions: LegalVersions = LEGAL_VERSIONS): string {
+  return seal(
+    accountSchema.parse({ userId, termsAcceptedAt: now, termsVersions: { ...termsVersions }, expiresAt: now + SIGNUP_ACCOUNT_TTL * 1000 }),
+    accountContext,
+    secret,
+  );
 }
 
 export function openSignupAccount(value: string | undefined, secret: string, now = Date.now()): SignupAccount | null {
   try {
     const data = accountSchema.parse(open(value, accountContext, secret));
     if (data.expiresAt <= now || data.expiresAt > now + SIGNUP_ACCOUNT_TTL * 1000) return null;
-    return { userId: data.userId, termsAcceptedAt: data.termsAcceptedAt };
+    return { userId: data.userId, termsAcceptedAt: data.termsAcceptedAt, termsVersions: data.termsVersions };
   } catch { return null; }
 }

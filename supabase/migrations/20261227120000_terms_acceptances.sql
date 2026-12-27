@@ -3,10 +3,11 @@
 --
 -- Até aqui o aceite só existia numa prova selada no navegador (cookie da
 -- etapa 1). Agora cada conta que cria loja deixa uma linha por documento e
--- versão: quando aceitou, de onde veio o aceite (etapa 1 do cadastro ou o
--- formulário da etapa 2) e, da requisição que gravou, o IP só como HMAC e o
--- navegador (user agent, cortado). Sem e-mail, nome, documento ou IP em
--- claro.
+-- versão: quando aceitou e de onde veio o aceite (etapa 1 do cadastro ou o
+-- formulário da etapa 2). A versão é a que a pessoa aceitou (selada na prova
+-- da etapa 1), não a vigente quando a loja é criada. Conta, documento,
+-- versão, hora e origem bastam: nada de IP, navegador, e-mail, nome ou
+-- documento.
 --
 -- Só inclusão: nenhum papel tem UPDATE/DELETE e um trigger recusa as duas
 -- operações mesmo que um GRANT futuro as devolva (o mesmo desenho da
@@ -26,15 +27,14 @@ create table public.terms_acceptances (
   accepted_at timestamptz not null,
   recorded_at timestamptz not null default now(),
   source text not null check (source in ('signup_account', 'store_details_form')),
-  ip_hash text check (ip_hash is null or ip_hash ~ '^[0-9a-f]{64}$'),
-  user_agent text check (user_agent is null or char_length(user_agent) <= 300),
-  -- O aceite vem antes do registro (até 24 h antes, a validade da prova da etapa 1); nunca no futuro.
-  constraint terms_acceptances_time check (accepted_at <= recorded_at + interval '1 minute' and accepted_at >= recorded_at - interval '25 hours'),
+  -- O aceite vem antes do registro: até 24 h da prova da etapa 1 + 1 h do envelope até a
+  -- confirmação do e-mail, com folga (26 h). Nunca no futuro (1 minuto de relógio).
+  constraint terms_acceptances_time check (accepted_at <= recorded_at + interval '1 minute' and accepted_at >= recorded_at - interval '26 hours'),
   constraint terms_acceptances_once unique (user_id, document, version)
 );
 
 comment on table public.terms_acceptances is
-  'JON-222: aceite dos Termos e da Política de Privacidade por conta e versão. Só inclusão; IP só como HMAC.';
+  'JON-222: aceite dos Termos e da Política de Privacidade por conta e versão. Só inclusão; sem IP nem navegador.';
 
 alter table public.terms_acceptances enable row level security;
 

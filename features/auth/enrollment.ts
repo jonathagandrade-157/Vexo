@@ -1,5 +1,4 @@
 import "server-only";
-import { headers } from "next/headers";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { slugify, slugifyWithSuffix } from "@/lib/utils/slugify";
 import { resolvePostLoginDestination } from "./post-login-destination";
@@ -56,7 +55,7 @@ export async function completeEnrollment(input: EnrollmentInput): Promise<SignUp
   }
 
   // Sem o registro do aceite, a loja não é criada (repetir não duplica).
-  if (!(await recordTermsAcceptance(user.id, { acceptedAt: input.termsAcceptedAt, source: input.termsSource }, await headers()))) {
+  if (!(await recordTermsAcceptance(user.id, { acceptedAt: input.termsAcceptedAt, source: input.termsSource, versions: input.termsVersions }))) {
     return { status: "error", message: "Não foi possível registrar o aceite dos termos. Tente novamente." };
   }
 

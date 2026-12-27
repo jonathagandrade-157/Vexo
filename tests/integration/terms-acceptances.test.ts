@@ -3,14 +3,13 @@
  *
  * Só o servidor (service_role) grava; o dono lê só as próprias linhas;
  * ninguém altera nem apaga, nem o superusuário pelo SQL comum (o trigger
- * recusa); a mesma versão não entra duas vezes; IP só como HMAC.
+ * recusa); a mesma versão não entra duas vezes; só conta, documento,
+ * versão, hora e origem (sem IP nem navegador); aceite até 26 h antes.
  */
 import { describe, expect, it, beforeAll } from "vitest";
 
 import { asActor, withSuperuser } from "./helpers/db";
 import { buildFixtures, type Fixtures } from "./helpers/fixtures";
-
-const HASH = "a".repeat(64);
 
 describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Aceite dos termos (JON-222 visual 5 C)", () => {
   let fx: Fixtures;
@@ -21,9 +20,9 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Aceite dos termos (JON-222 
   const insertAs = (actor: Parameters<typeof asActor>[0], userId: string, extra: Partial<Record<string, string | null>> = {}) =>
     asActor(actor, (c) =>
       c.query(
-        `insert into public.terms_acceptances (user_id, document, version, accepted_at, source, ip_hash, user_agent)
-         values ($1, $2, $3, now() - interval '1 minute', $4, $5, $6)`,
-        [userId, extra.document ?? "terms", extra.version ?? "2026-09-30", extra.source ?? "signup_account", extra.ip_hash === undefined ? HASH : extra.ip_hash, extra.user_agent ?? "Navegador sintético"],
+        `insert into public.terms_acceptances (user_id, document, version, accepted_at, source)
+         values ($1, $2, $3, now() - $5::interval, $4)`,
+        [userId, extra.document ?? "terms", extra.version ?? "2026-09-30", extra.source ?? "signup_account", extra.age ?? "1 minute"],
       ),
     { commit: true });
 
@@ -64,9 +63,20 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Aceite dos termos (JON-222 
     expect(rows).toEqual([{ source: "signup_account" }]);
   });
 
-  it("recusa IP em claro, documento, versão ou origem desconhecidos e aceite no futuro", async () => {
+  it("colunas: só conta, documento, versão, horas e origem (nada de IP ou navegador)", async () => {
+    const { rows } = await withSuperuser((c) =>
+      c.query("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'terms_acceptances' order by column_name"),
+    );
+    expect(rows.map((r) => r.column_name)).toEqual(["accepted_at", "document", "id", "recorded_at", "source", "user_id", "version"]);
+  });
+
+  it("aceite até 26 h antes do registro (24 h da prova + 1 h do envelope, com folga); mais antigo é recusado", async () => {
+    await insertAs({ role: "service_role" }, fx.userBOwner, { version: "2026-03-01", age: "25 hours 50 minutes" });
+    await expect(insertAs({ role: "service_role" }, fx.userBOwner, { version: "2026-03-02", age: "26 hours 1 minute" })).rejects.toMatchObject({ code: "23514" });
+  });
+
+  it("recusa documento, versão ou origem desconhecidos e aceite no futuro", async () => {
     const bad = [
-      { ip_hash: "203.0.113.7" },
       { document: "cookies" },
       { version: "v2" },
       { source: "imported" },

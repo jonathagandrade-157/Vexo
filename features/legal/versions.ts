@@ -6,3 +6,5 @@
  */
 export const LEGAL_VERSIONS = { terms: "2026-09-30", privacy: "2026-09-30" } as const;
 export type LegalDocument = keyof typeof LEGAL_VERSIONS;
+/** Versões que a pessoa aceitou (podem ser anteriores às vigentes, se a página mudou no meio do cadastro). */
+export type LegalVersions = Record<LegalDocument, string>;

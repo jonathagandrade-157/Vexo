@@ -40,7 +40,7 @@ it("handles expired codes without echoing provider diagnostics", async () => {
   expect(JSON.stringify([...response.headers])).not.toContain("provider diagnostic");
 });
 it("enrolls only using the authenticated envelope and redirects without tokens", async () => {
-  const pending = { userId, fullName: "Synthetic", storeName: "Synthetic", phone: "11999999999", documentHash: "a".repeat(64), termsAcceptedAt: 1767225600000, termsSource: "signup_account" as const };
+  const pending = { userId, fullName: "Synthetic", storeName: "Synthetic", phone: "11999999999", documentHash: "a".repeat(64), termsAcceptedAt: 1767225600000, termsSource: "signup_account" as const, termsVersions: { terms: "2026-09-30", privacy: "2026-09-30" } };
   vi.mocked(pendingSignupForUser).mockResolvedValue(pending);
   vi.mocked(completeEnrollment).mockResolvedValue({ status: "complete", destination: "/trial/sucesso?tenant=synthetic" });
   const response = await call("token_hash=synthetic&type=signup");

@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { localAuthEmail, syntheticDocument } from "./local-auth-mail";
 import { query, watchErrors } from "./local-commerce";
+import { LEGAL_VERSIONS } from "../../features/legal/versions";
 
 /**
  * JON-222 visual 4 (item B) — cadastro do lojista em duas etapas.
@@ -169,18 +170,18 @@ test.describe("cadastro em duas etapas", () => {
     ).rows[0];
     expect(signup).toEqual({ tenants: 1, trials: 1 });
     // O aceite ficou registrado (marcado no formulário da etapa 2, porque a
-    // prova da etapa 1 ficou no outro navegador): Termos e Política, IP só
-    // como HMAC.
+    // prova da etapa 1 ficou no outro navegador): Termos e Política, com a
+    // versão vigente quando a pessoa marcou.
     const acceptances = (
       await query(
-        `select a.document, a.source, a.ip_hash is null or a.ip_hash ~ '^[0-9a-f]{64}$' ip_ok
+        `select a.document, a.source, a.version
            from public.terms_acceptances a join auth.users u on u.id = a.user_id where u.email = $1 order by a.document`,
         [email],
       )
     ).rows;
     expect(acceptances).toEqual([
-      { document: "privacy", source: "store_details_form", ip_ok: true },
-      { document: "terms", source: "store_details_form", ip_ok: true },
+      { document: "privacy", source: "store_details_form", version: LEGAL_VERSIONS.privacy },
+      { document: "terms", source: "store_details_form", version: LEGAL_VERSIONS.terms },
     ]);
 
     // Mesmo documento em outra conta: o banco nega o segundo teste grátis.
