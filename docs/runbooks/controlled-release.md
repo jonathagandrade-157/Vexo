@@ -60,6 +60,22 @@ código) e `--dry-run` mostrando exatamente estas, nesta ordem.
 | `20261226110000_coupon_readers` | vendas 1 |
 | `20261226120000_audit_order_created_on_commit` | vendas 1 (ORDER_CREATED com o total final) |
 
+#### "Meus pedidos" (branch `claude/jon-222-comprador-1`, em andamento)
+
+`20261227110000_buyer_order_access` (aditiva) cria
+`orders_tenant_customer_email_idx` em `orders`. A migration roda numa
+transação, sem `CONCURRENTLY`: **gravações em `orders` ficam bloqueadas até o
+índice terminar**, ou seja, um checkout nesse intervalo espera. Medição no
+ensaio (27/12/2026, Postgres 16 local, 4 CPUs, tabela sintética com as mesmas
+três colunas): 1.000.000 de linhas em ~1,0 s. O tempo cresce com o número de
+pedidos; aplicar fora do horário de venda e conferir antes o tamanho da tabela
+pelo catálogo (`pg_class.reltuples`), sem ler dados.
+
+Pendência: ainda não existe fluxo de exclusão ou anonimização do comprador
+(atendimento ao titular). Quando existir, ele deve chamar
+`public.buyer_access_forget(tenant_id, email)`, que encerra as sessões e apaga
+os códigos desse e-mail na loja.
+
 **O código da `main` funciona sobre o banco migrado** (evidência local,
 24/12/2026): `main` `1630a29` contra o banco com as 156 migrations —
 testes HTTP e E2E completo aprovados (números em `docs/RELEASE_READINESS.md`,

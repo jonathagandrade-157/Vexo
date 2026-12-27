@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
@@ -20,6 +21,11 @@ import type { BuyerAccessState } from "./state";
 const CAPTCHA_ACTION = "buyer_orders";
 const UNAVAILABLE = "Não deu para continuar agora. Tente de novo em alguns minutos.";
 const TOO_MANY = "Muitos pedidos de código em pouco tempo. Aguarde 15 minutos e tente de novo.";
+/**
+ * Mesma frase, mesmo passo e mesma resposta para código errado, vencido, travado ou pedido em outro navegador,
+ * e para e-mail com ou sem pedido: a tela nunca revela quem é cliente da loja nem quantas tentativas restam.
+ */
+export const CODE_REJECTED = "Código incorreto ou vencido. Peça um novo.";
 
 async function storeFor(slug: string) {
   if (!isBuyerOrdersEnabled()) return null;
@@ -68,8 +74,9 @@ export async function requestBuyerCodeAction(slug: string, _prev: BuyerAccessSta
     console.error("[buyer-orders] failed to issue code", { code: error.code });
     return { step: "email", email, error: UNAVAILABLE };
   }
+  // Envio depois da resposta: o tempo de resposta não muda entre e-mail com e sem pedido.
   if (hasOrders === true) {
-    await sendBuyerLoginCode({ to: email, storeName: tenant.name, code, minutes: BUYER_CODE_TTL_SECONDS / 60, tenantId: tenant.id });
+    after(() => sendBuyerLoginCode({ to: email, storeName: tenant.name, code, minutes: BUYER_CODE_TTL_SECONDS / 60, tenantId: tenant.id }));
   }
   return { step: "code", email, maskedEmail: maskEmail(email) };
 }
@@ -88,8 +95,9 @@ export async function verifyBuyerCodeAction(slug: string, _prev: BuyerAccessStat
   if (limit === "unavailable") return { ...back, error: UNAVAILABLE };
   if (limit === "blocked") return { ...back, error: "Muitas tentativas. Aguarde 15 minutos e tente de novo." };
 
+  const rejected = { ...back, error: CODE_REJECTED };
   const browserHash = await currentBrowserHash(slug);
-  if (!browserHash) return { step: "email", email, error: "O código venceu ou foi pedido em outro navegador. Peça um novo." };
+  if (!browserHash) return rejected;
 
   const session = newSessionToken();
   const supabase = createSupabaseServiceRoleClient();
@@ -105,10 +113,8 @@ export async function verifyBuyerCodeAction(slug: string, _prev: BuyerAccessStat
     console.error("[buyer-orders] failed to verify code", { code: error.code });
     return { ...back, error: UNAVAILABLE };
   }
-  const status = (data as { status?: string } | null)?.status;
-  if (status === "expired") return { step: "email", email, error: "O código venceu. Peça um novo." };
-  if (status === "locked") return { step: "email", email, error: "Muitas tentativas com este código. Peça um novo." };
-  if (status !== "ok") return { ...back, error: "Código incorreto. Confira o e-mail e tente de novo." };
+  // invalid, expired e locked: a mesma resposta (o banco distingue só para os testes e a limpeza).
+  if ((data as { status?: string } | null)?.status !== "ok") return rejected;
 
   await storeSession(slug, session.token);
   redirect(`/loja/${slug}/meus-pedidos`);
