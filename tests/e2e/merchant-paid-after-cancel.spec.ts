@@ -38,16 +38,15 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
 
     await login(page);
 
-    // 1. Resumo do painel.
+    // 1. "Para fazer agora" no início do painel, em destaque.
     await page.goto("/painel");
-    const card = page.getByTestId("paid-after-cancel-card");
-    await expect(card).toBeVisible();
-    await expect(card.getByRole("heading")).toHaveText(/^\d+ pedidos? cancelados? com pagamento recebido$/);
-    await expect(card).toContainText("devolva o valor ao cliente ou combine com ele");
+    const task = page.getByTestId("panel-task-paid_after_cancel");
+    await expect(task).toBeVisible();
+    await expect(task).toHaveText(/\d+ pedidos? cancelados? com pagamento recebido: devolva o valor ou combine com o cliente/);
     await noHorizontalScroll(page);
 
-    // 2. Lista filtrada pelo link do card (mesma consulta da contagem).
-    await card.getByRole("link", { name: "Ver pedidos" }).click();
+    // 2. Lista filtrada pelo link da tarefa (mesma consulta da contagem).
+    await task.click();
     await expect(page).toHaveURL(/\/painel\/pedidos\?alerta=cancelado-com-pagamento$/);
     await expect(page.getByRole("status").filter({ hasText: "Mostrando só pedidos cancelados com pagamento recebido" })).toBeVisible();
     await expect(page.getByLabel("Só cancelados com pagamento")).toBeChecked();
