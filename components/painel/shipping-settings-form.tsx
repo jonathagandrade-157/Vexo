@@ -1,24 +1,11 @@
 "use client";
 
 import { useActionState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { toggleShippingEnabledAction, updateShippingSettingsAction } from "@/features/shipping/actions";
 import { initialShippingSettingsState } from "@/features/shipping/schema";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Salvando…" : "Salvar"}
-    </button>
-  );
-}
 
 /** Liga/desliga a entrega da loja — ação própria e imediata (mesmo padrão do toggle de status de categoria), não um campo dentro do form de CEP de origem. */
 function EnabledToggle({ enabled, canManage }: { enabled: boolean; canManage: boolean }) {
@@ -96,7 +83,7 @@ export function ShippingSettingsForm({
             required={false}
           />
         </div>
-        {canManage ? <SaveButton /> : null}
+        {canManage ? <SubmitButton pendingLabel="Salvando…" result={state}>Salvar</SubmitButton> : null}
       </form>
 
       {state.status === "error" && state.message ? (
@@ -105,7 +92,7 @@ export function ShippingSettingsForm({
         </p>
       ) : null}
       {state.status === "success" ? (
-        <p className="font-body text-body-sm text-emerald-400">{state.message}</p>
+        <p className="font-body text-body-sm text-tone-success" role="status">{state.message}</p>
       ) : null}
     </section>
   );

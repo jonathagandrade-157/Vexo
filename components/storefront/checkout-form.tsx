@@ -19,7 +19,10 @@ import { initialCheckoutWhatsappState } from "@/features/checkout/whatsapp-schem
 import type { CheckoutMode } from "@/features/settings/checkout-schema";
 import { PIX_KEY_TYPE_LABELS } from "@/features/settings/pix-schema";
 import { REQUESTED_PAYMENT_METHODS, REQUESTED_PAYMENT_METHOD_LABELS, type RequestedPaymentMethod } from "@/lib/whatsapp/message";
+import { buttonClassName } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { SelectField } from "@/components/ui/select-field";
+import { PhaseLabels } from "@/components/ui/phase-labels";
 import { TextField } from "@/components/ui/text-field";
 import { businessDaysLabel } from "@/lib/br/business-days";
 import { formatPrice } from "@/features/products/format-price";
@@ -90,13 +93,23 @@ function SubmitButton({ disabled, label, submitting }: { disabled: boolean; labe
   const { pending: nativePending } = useFormStatus();
   const pending = submitting || nativePending;
   return (
-    <button
-      className="w-full rounded-lg bg-[var(--store-primary)] px-6 py-3.5 text-center font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={disabled || pending}
-      type="submit"
-    >
-      {pending ? "Finalizando…" : label}
-    </button>
+    <>
+      {/* JON-222 visual 6 — botão base da loja; trabalhando com spinner, largura fixa entre os rótulos. */}
+      <button
+        className={buttonClassName({ surface: "store", fullWidth: true, className: "min-h-12" })}
+        data-phase={pending ? "working" : "ready"}
+        data-testid="checkout-submit"
+        disabled={disabled || pending}
+        type="submit"
+      >
+        <PhaseLabels pendingLabel="Finalizando…" phase={pending ? "working" : "ready"}>
+          {label}
+        </PhaseLabels>
+      </button>
+      <span aria-live="polite" className="sr-only" role="status">
+        {pending ? "Finalizando…" : ""}
+      </span>
+    </>
   );
 }
 
@@ -217,29 +230,6 @@ const PAYMENT_METHOD_ICON: Record<RequestedPaymentMethod, string> = {
 };
 
 /** Copia a chave PIX para a área de transferência — nenhum dado sai do navegador, é só um utilitário de UX. */
-function CopyPixKeyButton({ pixKey }: { pixKey: string }) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <button
-      className="flex items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-md text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
-      onClick={() => {
-        navigator.clipboard
-          .writeText(pixKey)
-          .then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          })
-          .catch(() => undefined);
-      }}
-      type="button"
-    >
-      <span className="material-symbols-outlined text-[18px]">{copied ? "check" : "content_copy"}</span>
-      {copied ? "Chave copiada!" : "Copiar chave Pix"}
-    </button>
-  );
-}
-
 /**
  * Fase D2-B (revisão final). Bloco exibido quando PIX é escolhido — a
  * chave/nome do recebedor vêm sempre de `pixSettings` (prop resolvida no
@@ -269,7 +259,15 @@ function PixInstructions({ pixSettings, total }: { pixSettings: StorePixSettings
         </p>
         <p className="break-all font-label text-label-md text-on-surface">{pixSettings.pixKey}</p>
       </div>
-      <CopyPixKeyButton pixKey={pixSettings.pixKey} />
+      <CopyButton
+        copiedAnnouncement="Chave Pix copiada."
+        copiedLabel="Chave copiada"
+        data-testid="checkout-pix-copy"
+        failedNotice="Não deu para copiar. Selecione a chave acima e copie."
+        label="Copiar chave Pix"
+        surface="store"
+        value={pixSettings.pixKey}
+      />
       <ol className="list-decimal space-y-1 pl-5 font-body text-body-sm text-on-surface-variant">
         <li>Copie a chave Pix.</li>
         <li>Faça o pagamento pelo aplicativo do seu banco.</li>

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
+import { PhaseLabels, useActionPhase } from "@/components/ui/phase-labels";
 import { setCouponStatusAction, updateCouponLimitsAction } from "@/features/coupons/panel-actions";
 
 const input =
@@ -27,8 +29,12 @@ export function CouponCardActions({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [running, setRunning] = useState<"toggle" | "limits" | null>(null);
+  const togglePhase = useActionPhase(pending && running === "toggle", running === "toggle" ? message : null, message?.kind === "success");
+  const limitsPhase = useActionPhase(pending && running === "limits", running === "limits" ? message : null, message?.kind === "success");
 
-  const run = (action: () => Promise<{ ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string> }>, success: string) =>
+  const run = (which: "toggle" | "limits", action: () => Promise<{ ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string> }>, success: string) => {
+    setRunning(which);
     start(async () => {
       const result = await action();
       if (!result.ok) {
@@ -40,6 +46,7 @@ export function CouponCardActions({
       setMessage({ kind: "success", text: success });
       router.refresh();
     });
+  };
 
   const field = (key: keyof typeof values, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="flex min-w-0 flex-col gap-1">
@@ -60,15 +67,18 @@ export function CouponCardActions({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <button
-          className="min-h-11 rounded-lg border border-outline-variant/50 px-4 font-label text-label-md text-on-surface hover:border-primary/50 disabled:opacity-60"
+          className={buttonClassName({ variant: "secondary" })}
+          data-phase={togglePhase}
           data-testid="coupon-toggle-status"
           disabled={pending}
           onClick={() =>
-            run(() => setCouponStatusAction(couponId, status === "active" ? "paused" : "active"), status === "active" ? `Cupom ${code} pausado.` : `Cupom ${code} reativado.`)
+            run("toggle", () => setCouponStatusAction(couponId, status === "active" ? "paused" : "active"), status === "active" ? `Cupom ${code} pausado.` : `Cupom ${code} reativado.`)
           }
           type="button"
         >
-          {status === "active" ? "Pausar" : "Reativar"}
+          <PhaseLabels pendingLabel={status === "active" ? "Pausando…" : "Reativando…"} phase={togglePhase === "success" ? "ready" : togglePhase} phases={["ready", "working", "failed"]}>
+            {status === "active" ? "Pausar" : "Reativar"}
+          </PhaseLabels>
         </button>
       </div>
       <details className="group rounded-lg border border-outline-variant/30">
@@ -82,7 +92,7 @@ export function CouponCardActions({
           className="flex flex-col gap-3 border-t border-outline-variant/30 p-3"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => updateCouponLimitsAction(couponId, values), `Limites do cupom ${code} salvos.`);
+            run("limits", () => updateCouponLimitsAction(couponId, values), `Limites do cupom ${code} salvos.`);
           }}
         >
           <div className="grid gap-3 sm:grid-cols-3">
@@ -93,9 +103,13 @@ export function CouponCardActions({
           <p className="font-body text-body-sm text-on-surface-variant">
             Já usado {usesCount} {usesCount === 1 ? "vez" : "vezes"}: o limite total não pode ficar abaixo disso. Código, tipo e valor não mudam.
           </p>
-          <button className="min-h-11 w-fit rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-60" data-testid="coupon-limits-save" disabled={pending} type="submit">
-            Salvar limites
-          </button>
+          <div>
+            <button className={buttonClassName()} data-phase={limitsPhase} data-testid="coupon-limits-save" disabled={pending} type="submit">
+              <PhaseLabels phase={limitsPhase} phases={["ready", "working", "success", "failed"]}>
+                Salvar limites
+              </PhaseLabels>
+            </button>
+          </div>
         </form>
       </details>
       {message ? (

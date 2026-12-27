@@ -21,13 +21,13 @@ export function ConfirmationForm({ confirmed, invalidLink }: { confirmed: boolea
     {confirmed ? <form action={finishAction} className="space-y-4">
       <p>Seu e-mail está confirmado. Você pode concluir o cadastro da loja.</p>
       {finish.message ? <p role="alert">{finish.message}</p> : null}
-      <SubmitButton pendingLabel="Concluindo cadastro…">Concluir cadastro</SubmitButton>
+      <SubmitButton fullWidth pendingLabel="Concluindo cadastro…">Concluir cadastro</SubmitButton>
     </form> : null}
     {invalidLink ? <p className="font-body text-body-sm text-on-surface-variant">Não conseguiu entrar? Peça um novo link de confirmação.</p> : null}
     <form action={resendAction} className="space-y-4" noValidate>
       <TextField id="confirmation-email" name="email" label="E-mail" icon="mail" type="email" autoComplete="email" />
       <TurnstileWidget action="resend_confirmation" resetSignal={resend} />
-      <SubmitButton pendingLabel="Solicitando…">Reenviar confirmação</SubmitButton>
+      <SubmitButton fullWidth pendingLabel="Solicitando…">Reenviar confirmação</SubmitButton>
       {resend.message ? <p role={resend.status === "error" ? "alert" : "status"}>{resend.message}</p> : null}
     </form>
     <p className="font-body text-body-sm text-on-surface-variant">Se este e-mail já tiver conta, nenhum link novo chega: entre com sua senha.</p>

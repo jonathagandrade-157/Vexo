@@ -94,7 +94,7 @@ function PendingButton({ idle, busy, disabled, variant = "primary" }: { idle: st
   const { pending } = useFormStatus();
   const styles =
     variant === "primary"
-      ? "bg-primary-container text-on-primary-container hover:bg-[#8B5CF6]"
+      ? "bg-primary-container text-on-primary-container hover:brightness-110"
       : "border border-outline-variant/50 text-on-surface hover:border-primary/50";
   return (
     <button

@@ -154,7 +154,7 @@ export function LineLinker({ orderId, lineId, listingId, lineTitle, sellerSku, h
       ) : null}
       <div className="flex flex-wrap gap-2">
         <button
-          className="rounded-lg bg-primary-container px-4 py-2 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-primary-container px-4 py-2 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           disabled={!selected || pending}
           onClick={confirm}
           type="button"

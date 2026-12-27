@@ -1,24 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { updatePickupSettingsAction } from "@/features/shipping/actions";
 import { initialPickupSettingsState } from "@/features/shipping/schema";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Salvando…" : "Salvar"}
-    </button>
-  );
-}
 
 /** Mesmo padrão visual de EnabledToggle (ShippingSettingsForm/PixSettingsForm) — checkbox oculto + trilho estilizado, salvo junto com o resto do form. */
 function ActiveToggle({ active, onToggle, canManage }: { active: boolean; onToggle: (next: boolean) => void; canManage: boolean }) {
@@ -105,11 +92,11 @@ export function PickupSettingsForm({
           {state.message}
         </p>
       ) : null}
-      {state.status === "success" ? <p className="font-body text-body-sm text-emerald-400">{state.message}</p> : null}
+      {state.status === "success" ? <p className="font-body text-body-sm text-tone-success" role="status">{state.message}</p> : null}
 
       {canManage ? (
         <div>
-          <SaveButton />
+          <SubmitButton pendingLabel="Salvando…" result={state}>Salvar</SubmitButton>
         </div>
       ) : null}
     </form>

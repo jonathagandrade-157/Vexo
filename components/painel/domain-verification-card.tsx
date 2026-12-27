@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { CopyButton } from "@/components/ui/copy-button";
 import { VercelBindingSection } from "@/components/painel/vercel-binding-section";
 import type { TenantDomainRow } from "@/features/settings/domain-actions";
 import {
@@ -10,7 +11,6 @@ import {
   type CheckDomainVerificationResult,
 } from "@/features/settings/domain-verification-actions";
 import {
-  copyToClipboard,
   DNS_TXT_RECORD_TYPE,
   DNS_TXT_TTL_SECONDS,
   resolveVerificationMessage,
@@ -30,28 +30,6 @@ const STATUS_STYLES: Record<TenantDomainRow["status"], string> = {
   active: "bg-emerald-500/10 text-emerald-400",
 };
 
-/** Mesmo padrão local de `components/storefront/pix-payment-panel.tsx::CopyButton` — cópia pequena, não vale uma abstração compartilhada só para isto. */
-function CopyButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <button
-      className="flex items-center gap-1.5 rounded-lg border border-outline-variant/50 px-3 py-1.5 font-label text-label-sm text-on-surface transition-colors hover:border-primary/50"
-      onClick={() => {
-        const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-        void copyToClipboard(clipboard, value).then((ok) => {
-          if (!ok) return;
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        });
-      }}
-      type="button"
-    >
-      <span className="material-symbols-outlined text-[16px]">{copied ? "check" : "content_copy"}</span>
-      {copied ? "Copiado" : label}
-    </button>
-  );
-}
 
 interface VisibleChallenge {
   dnsRecordName: string;
@@ -168,7 +146,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
             <p className="font-label text-label-sm uppercase text-on-surface-variant">Host</p>
             <p className="break-all font-body text-body-sm text-on-surface">{challenge.dnsRecordName}</p>
             <div className="mt-1">
-              <CopyButton label="Copiar host" value={challenge.dnsRecordName} />
+              <CopyButton data-testid="domain-copy-host" failedNotice="Não deu para copiar. Selecione o host acima e copie." label="Copiar host" size="sm" value={challenge.dnsRecordName} />
             </div>
           </div>
 
@@ -176,7 +154,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
             <p className="font-label text-label-sm uppercase text-on-surface-variant">Valor</p>
             <p className="break-all font-body text-body-sm text-on-surface">{challenge.verificationToken}</p>
             <div className="mt-1">
-              <CopyButton label="Copiar valor" value={challenge.verificationToken} />
+              <CopyButton data-testid="domain-copy-value" failedNotice="Não deu para copiar. Selecione o valor acima e copie." label="Copiar valor" size="sm" value={challenge.verificationToken} />
             </div>
           </div>
 
@@ -197,7 +175,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
         <div className="flex flex-wrap gap-3">
           {uiState.showStartButton ? (
             <button
-              className="rounded-lg bg-primary-container px-4 py-2 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-primary-container px-4 py-2 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               disabled={busy}
               onClick={handleStart}
               type="button"

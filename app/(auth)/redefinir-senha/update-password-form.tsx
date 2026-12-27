@@ -133,7 +133,7 @@ export function UpdatePasswordForm({ invalidLink = false }: { invalidLink?: bool
       ) : null}
 
       <div className="pt-4">
-        <SubmitButton pendingLabel="Salvando…">Salvar nova senha</SubmitButton>
+        <SubmitButton fullWidth pendingLabel="Salvando…">Salvar nova senha</SubmitButton>
       </div>
     </form>
   );

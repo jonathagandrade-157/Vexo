@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TextareaField } from "@/components/ui/textarea-field";
@@ -16,20 +16,6 @@ interface DefaultValues {
   description: string;
   instagram: string;
   email: string;
-}
-
-function SaveButton({ canEdit }: { canEdit: boolean }) {
-  const { pending } = useFormStatus();
-  if (!canEdit) return null;
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90 disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Salvando…" : "Salvar alterações"}
-    </button>
-  );
 }
 
 export function StoreProfileForm({
@@ -115,7 +101,11 @@ export function StoreProfileForm({
       ) : null}
 
       <div className="flex items-center justify-between">
-        <SaveButton canEdit={canEdit} />
+        {canEdit ? (
+          <SubmitButton pendingLabel="Salvando…" result={state}>
+            Salvar alterações
+          </SubmitButton>
+        ) : null}
       </div>
     </form>
   );

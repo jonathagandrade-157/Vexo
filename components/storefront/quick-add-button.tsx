@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { PhaseLabels } from "@/components/ui/phase-labels";
 import { addToCartAction } from "@/features/cart/actions";
 import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { initialCartActionState } from "@/features/cart/schema";
@@ -14,7 +15,9 @@ function Submit({ productName, className }: { productName: string; className: st
   const { pending } = useFormStatus();
   return (
     <button aria-label={`Adicionar ${productName} ao carrinho`} className={`${className} disabled:cursor-wait disabled:opacity-70`} disabled={pending} type="submit">
-      {pending ? "Adicionando…" : "Adicionar"}
+      <PhaseLabels pendingLabel="Adicionando…" phase={pending ? "working" : "ready"}>
+        Adicionar
+      </PhaseLabels>
     </button>
   );
 }

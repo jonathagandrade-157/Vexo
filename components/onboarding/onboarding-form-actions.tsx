@@ -53,7 +53,7 @@ export function OnboardingFormActions({
           </button>
         ) : null}
         <button
-          className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-[transform,background-color] duration-150 hover:bg-[#8B5CF6] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-[transform,background-color] duration-150 hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
           disabled={pending}
           type="submit"
         >

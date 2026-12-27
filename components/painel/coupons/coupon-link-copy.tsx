@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { CopyButton } from "@/components/ui/copy-button";
 import { buildCouponLink, type CouponLinkTarget } from "@/features/coupons/coupon-link";
 import { searchCouponLinkTargetsAction } from "@/features/coupons/panel-actions";
 
@@ -109,16 +110,6 @@ export function CouponLinkCopy({
     kind === "product" ? (productSlug ? { kind: "product", slug: productSlug } : null) : kind === "category" ? (categorySlug ? { kind: "category", slug: categorySlug } : null) : { kind: "home" };
   const link = target ? buildCouponLink(origin, storeSlug, code, target, { customDomain }) : "";
 
-  async function copy() {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied("ok");
-    } catch {
-      setCopied("manual");
-    }
-  }
-
 
   return (
     <details className="group" data-testid="coupon-link">
@@ -220,15 +211,16 @@ export function CouponLinkCopy({
             readOnly
             value={link}
           />
-          <button
-            className="min-h-11 flex-shrink-0 rounded-lg border border-primary px-4 font-label text-label-md text-primary transition-colors hover:bg-primary hover:text-on-primary disabled:cursor-not-allowed disabled:border-outline-variant disabled:text-on-surface-variant disabled:hover:bg-transparent"
+          <CopyButton
+            className="flex-shrink-0"
+            // O aviso abaixo (aria-live) já anuncia a cópia.
+            copiedAnnouncement=""
             data-testid="coupon-link-copy"
-            disabled={!link}
-            onClick={copy}
-            type="button"
-          >
-            Copiar link
-          </button>
+            label="Copiar link"
+            onResult={(ok) => setCopied(ok ? "ok" : "manual")}
+            showNotice={false}
+            value={link}
+          />
         </div>
         <p aria-live="polite" className="min-h-5 font-body text-body-sm text-on-surface-variant" data-testid="coupon-link-status">
           {copied === "ok" ? (inactiveReason ? "Link copiado. Ele só dá desconto quando o cupom voltar a valer." : "Link copiado.") : copied === "manual" ? "Não deu para copiar automaticamente. Selecione o link acima e copie." : ""}

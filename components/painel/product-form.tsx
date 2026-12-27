@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -19,24 +18,18 @@ import {
   type StagedConfigProgress,
 } from "@/features/products/persist-staged-configuration";
 import { computeSaveStatus, isCriticalSaveInProgress, saveButtonLabel } from "@/features/products/save-status";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { initialProductState, type ProductGalleryImage } from "@/features/products/schema";
 import type { ProductOptionWithValues, ProductVariantRow } from "@/features/products/variants-data";
 
 type ConfigPersistStatus = "idle" | "pending" | "success" | "error";
 
+/** JON-222 visual 6 — botão base com estados; o rótulo pós-criação (salvando imagens, falhou, salvo) vem de `saveButtonLabel`. */
 function SaveButton({ label, disabled }: { label: string; disabled?: boolean }) {
-  const { pending } = useFormStatus();
   return (
-    <button
-      className="flex items-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90 disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending || disabled}
-      type="submit"
-    >
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-        save
-      </span>
-      {pending ? "Salvando…" : label}
-    </button>
+    <SubmitButton disabled={disabled} icon="save" pendingLabel="Salvando…">
+      {label}
+    </SubmitButton>
   );
 }
 

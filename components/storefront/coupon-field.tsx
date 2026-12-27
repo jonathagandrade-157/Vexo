@@ -2,6 +2,8 @@
 
 import { useActionState, useId } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
+import { PhaseLabels } from "@/components/ui/phase-labels";
 import { cartCouponAction } from "@/features/coupons/storefront-actions";
 import type { CouponFieldError } from "@/features/coupons/coupon-link";
 import { COUPON_FIELD_IDLE, type AppliedCouponView, type CouponFieldState } from "@/features/coupons/coupon-view";
@@ -143,7 +145,7 @@ export function CouponFieldBody({
             spellCheck={false}
           />
           <button
-            className="min-h-11 flex-shrink-0 rounded-lg border border-[var(--store-primary)] px-4 font-label text-label-md text-[var(--store-primary-text)] transition-colors hover:bg-[var(--store-primary)] hover:text-[var(--store-on-primary)] disabled:opacity-60"
+            className={buttonClassName({ surface: "store", variant: "secondary", className: "flex-shrink-0 border-[var(--store-primary)] text-[var(--store-primary-text)]" })}
             data-testid="coupon-apply"
             disabled={pending}
             form={formId}
@@ -151,7 +153,9 @@ export function CouponFieldBody({
             type="submit"
             value="apply"
           >
-            {pending ? "Aplicando…" : "Aplicar"}
+            <PhaseLabels pendingLabel="Aplicando…" phase={pending ? "working" : "ready"}>
+              Aplicar
+            </PhaseLabels>
           </button>
         </div>
         {error ? (

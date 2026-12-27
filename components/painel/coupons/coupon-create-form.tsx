@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
+import { PhaseLabels, useActionPhase } from "@/components/ui/phase-labels";
 import { createCouponAction } from "@/features/coupons/panel-actions";
 import type { FreeShippingReadiness } from "@/features/coupons/free-shipping-readiness";
 
 const input =
   "min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface aria-[invalid=true]:border-error";
-const primary = "min-h-11 w-fit rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-60";
 
 type Kind = "percent" | "fixed" | "free_shipping";
 type Values = {
@@ -40,6 +41,7 @@ export function CouponCreateForm({ freeShippingReadiness }: { freeShippingReadin
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const phase = useActionPhase(pending, message, message?.kind === "success");
 
   const field = (key: keyof Values, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
     <label className="flex min-w-0 flex-col gap-1">
@@ -124,9 +126,13 @@ export function CouponCreateForm({ freeShippingReadiness }: { freeShippingReadin
         {field("startsLocal", "Começa em", { type: "datetime-local" }, "Horário de Brasília. Vazio: já vale.")}
         {field("endsLocal", "Termina em", { type: "datetime-local" }, "Vazio: sem data de fim.")}
       </div>
-      <button className={primary} data-testid="coupon-form-save" disabled={pending} type="submit">
-        {pending ? "Criando…" : "Criar cupom"}
-      </button>
+      <div>
+        <button className={buttonClassName({ className: "w-fit" })} data-phase={phase} data-testid="coupon-form-save" disabled={pending} type="submit">
+          <PhaseLabels pendingLabel="Criando…" phase={phase} phases={["ready", "working", "success", "failed"]} successLabel="Criado">
+            Criar cupom
+          </PhaseLabels>
+        </button>
+      </div>
       {message ? (
         <p
           className={`font-body text-body-sm ${message.kind === "error" ? "text-error" : "text-primary"}`}

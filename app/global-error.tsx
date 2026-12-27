@@ -35,7 +35,7 @@ export default function GlobalError({
             </p>
           </div>
           <button
-            className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6]"
+            className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110"
             onClick={() => reset()}
             type="button"
           >

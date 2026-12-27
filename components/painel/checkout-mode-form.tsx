@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { updateCheckoutModeAction } from "@/features/settings/checkout-actions";
 import {
   CHECKOUT_MODES,
@@ -11,19 +11,6 @@ import {
   initialCheckoutModeState,
   type CheckoutMode,
 } from "@/features/settings/checkout-schema";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="w-fit rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Salvando…" : "Salvar"}
-    </button>
-  );
-}
 
 /**
  * Fase D1. "Como deseja receber seus pedidos?" — 3 opções fechadas
@@ -79,12 +66,16 @@ export function CheckoutModeForm({ canEdit, currentMode }: { canEdit: boolean; c
         </p>
       ) : null}
       {state.status === "success" && state.message ? (
-        <p className="font-body text-body-sm text-emerald-400" role="status">
+        <p className="font-body text-body-sm text-tone-success" role="status">
           {state.message}
         </p>
       ) : null}
 
-      {canEdit ? <SaveButton /> : null}
+      {canEdit ? (
+        <SubmitButton className="w-fit" pendingLabel="Salvando…" result={state}>
+          Salvar
+        </SubmitButton>
+      ) : null}
     </form>
   );
 }

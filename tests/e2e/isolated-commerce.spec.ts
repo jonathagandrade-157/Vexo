@@ -315,7 +315,7 @@ test.describe("comércio com Supabase descartável", () => {
       await expect(page.getByTestId("confirmation-sign-in")).toBeVisible();
       await page.getByLabel("E-mail", { exact: true }).fill(email);
       await page.getByRole("button", { name: "Reenviar confirmação", exact: true }).click();
-      await expect(page.getByRole("status")).toContainText("confirmação pendente");
+      await expect(page.getByRole("status").filter({ hasText: "confirmação pendente" })).toBeVisible();
       const resent = await localAuthEmail(email, firstEmail.id);
       await page.goto(resent.link);
     }

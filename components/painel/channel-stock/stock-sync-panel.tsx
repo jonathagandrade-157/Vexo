@@ -87,7 +87,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
             <span
               aria-disabled={!enabled && !connected}
               className={`w-fit rounded-lg px-5 py-2.5 font-label text-label-md transition-colors ${
-                enabled ? "border border-outline-variant/50 text-on-surface hover:border-primary/50" : "bg-primary-container text-on-primary-container hover:bg-[#8B5CF6]"
+                enabled ? "border border-outline-variant/50 text-on-surface hover:border-primary/50" : "bg-primary-container text-on-primary-container hover:brightness-110"
               }`}
             >
               {enabled ? "Pausar atualização de estoque" : "Ativar atualização de estoque"}

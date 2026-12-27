@@ -1,23 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { updateOrderStatusAction } from "@/features/orders/actions";
 import { ALLOWED_TRANSITIONS, ORDER_STATUS_LABELS, initialUpdateOrderStatusState, type OrderStatus } from "@/features/orders/schema";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Atualizando…" : "Avançar status"}
-    </button>
-  );
-}
 
 /**
  * Só oferece as transições permitidas a partir do status atual
@@ -82,9 +69,17 @@ export function OrderStatusForm({ orderId, currentStatus }: { orderId: string; c
           {state.message}
         </p>
       ) : null}
-      {state.status === "success" ? <p className="font-body text-body-sm text-emerald-400">{state.message}</p> : null}
+      {state.status === "success" ? (
+        <p className="font-body text-body-sm text-tone-success" role="status">
+          {state.message}
+        </p>
+      ) : null}
 
-      <SubmitButton />
+      <div>
+        <SubmitButton data-testid="order-status-submit" pendingLabel="Atualizando…" result={state} successLabel="Atualizado">
+          Avançar status
+        </SubmitButton>
+      </div>
     </form>
   );
 }

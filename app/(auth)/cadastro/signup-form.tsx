@@ -181,7 +181,7 @@ export function AccountStepForm() {
       <TurnstileWidget action="sign_up" resetSignal={state} />
 
       <div className="pt-2">
-        <SubmitButton pendingLabel="Criando sua conta…" sparkle={false}>Continuar</SubmitButton>
+        <SubmitButton fullWidth pendingLabel="Criando sua conta…">Continuar</SubmitButton>
       </div>
     </form>
   );
@@ -267,7 +267,7 @@ export function StoreStepForm({ askTerms, pendingConfirmation }: { askTerms: boo
       <FormError state={state} />
 
       <div className="pt-2">
-        <SubmitButton pendingLabel="Criando sua loja…">Começar teste grátis</SubmitButton>
+        <SubmitButton fullWidth pendingLabel="Criando sua loja…">Começar teste grátis</SubmitButton>
       </div>
 
       <div className="mt-6 space-y-3 border-t border-surface-container-highest pt-4 text-center">

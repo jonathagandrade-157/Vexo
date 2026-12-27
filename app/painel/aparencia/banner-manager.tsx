@@ -26,7 +26,7 @@ export function BannerManager({ banners, canEdit }: { banners: StaffBanner[]; ca
           ) : (
             <BannerFormDialog
               trigger={
-                <span className="flex w-fit items-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6]">
+                <span className="flex w-fit items-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110">
                   <span className="material-symbols-outlined text-[20px]">add</span>
                   Adicionar banner
                 </span>

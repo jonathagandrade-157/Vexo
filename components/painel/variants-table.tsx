@@ -262,7 +262,7 @@ export function VariantsTable({
           onClick={handleGenerate}
           type="button"
         >
-          <span className="material-symbols-outlined text-[18px]">{isGenerating ? "progress_activity" : "auto_awesome"}</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{isGenerating ? "progress_activity" : "dataset"}</span>
           {generateLabel}
         </button>
       </div>

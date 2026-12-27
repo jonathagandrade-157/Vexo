@@ -2,6 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
+import { PhaseLabels } from "@/components/ui/phase-labels";
 import { confirmExternalPaymentAction } from "@/features/orders/actions";
 
 /**
@@ -43,7 +45,7 @@ export function ConfirmExternalPaymentDialog({ orderId, onConfirmed }: { orderId
   return (
     <>
       <button
-        className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 font-label text-label-md text-white transition-opacity hover:opacity-90"
+        className={buttonClassName({ fullWidth: true })}
         onClick={handleOpen}
         type="button"
       >
@@ -75,26 +77,32 @@ export function ConfirmExternalPaymentDialog({ orderId, onConfirmed }: { orderId
           </div>
 
           {error ? (
-            <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error">
+            <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">
               {error}
             </p>
           ) : null}
 
+          <span aria-live="polite" className="sr-only" role="status">
+            {isPending ? "Confirmando…" : ""}
+          </span>
           <div className="mt-2 flex justify-end gap-3">
             <button
-              className="rounded-lg px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:text-on-surface"
+              className={buttonClassName({ variant: "ghost" })}
               onClick={() => dialogRef.current?.close()}
               type="button"
             >
               Cancelar
             </button>
             <button
-              className="rounded-lg bg-emerald-500 px-4 py-2 font-label text-label-md text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className={buttonClassName()}
+              data-testid="confirm-payment-submit"
               disabled={isPending || reason.trim().length === 0}
               onClick={handleConfirm}
               type="button"
             >
-              {isPending ? "Confirmando…" : "Confirmar pagamento"}
+              <PhaseLabels pendingLabel="Confirmando…" phase={isPending ? "working" : "ready"}>
+                Confirmar pagamento
+              </PhaseLabels>
             </button>
           </div>
         </div>

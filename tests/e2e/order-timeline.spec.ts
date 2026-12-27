@@ -142,7 +142,8 @@ test.describe("linha do tempo do pedido (comprador)", () => {
     if (info.project.name === "chromium") {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await cards.nth(0).getByTestId("tracking-copy").click();
-      await expect(cards.nth(0).getByTestId("tracking-copy")).toContainText("Copiado");
+      await expect(cards.nth(0).getByTestId("tracking-copy")).toHaveAccessibleName(/Copiado/);
+      await expect(cards.nth(0).getByTestId("tracking-copy")).toHaveAttribute("data-state", "ok");
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(tracking);
       // Área de transferência bloqueada: o aviso aparece na tela, não só para leitor de tela.
       await page.evaluate(() => {

@@ -2,36 +2,13 @@
 
 import { useState } from "react";
 
+import { CopyButton } from "@/components/ui/copy-button";
 import { PIX_KEY_TYPE_LABELS, type PixKeyType } from "@/lib/pix/key-types";
 
 function formatBRL(value: number): string {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-/** Mesmo padrão de `components/storefront/checkout-form.tsx::CopyPixKeyButton` — cópia local pequena, não vale uma abstração compartilhada só para isto. Se o clipboard não estiver disponível (`navigator.clipboard` ausente/bloqueado), falha silenciosamente para o texto original — nunca expõe erro técnico ao cliente. */
-function CopyButton({ value, label, copiedLabel }: { value: string; label: string; copiedLabel: string }) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <button
-      className="flex items-center justify-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
-      onClick={() => {
-        if (!navigator.clipboard) return;
-        navigator.clipboard
-          .writeText(value)
-          .then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          })
-          .catch(() => undefined);
-      }}
-      type="button"
-    >
-      <span className="material-symbols-outlined text-[18px]">{copied ? "check" : "content_copy"}</span>
-      {copied ? copiedLabel : label}
-    </button>
-  );
-}
 
 export interface PixPaymentPanelProps {
   amount: number;
@@ -86,7 +63,7 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
         </p>
         <p className="mt-1 break-all font-label text-label-md text-on-surface">{pixKey}</p>
         <div className="mt-3">
-          <CopyButton copiedLabel="Chave copiada!" label="Copiar chave Pix" value={pixKey} />
+          <CopyButton copiedLabel="Chave copiada" data-testid="pix-copy-key" failedNotice="Não deu para copiar. Selecione a chave acima e copie." label="Copiar chave Pix" surface="store" value={pixKey} />
         </div>
       </div>
 
@@ -94,7 +71,7 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
         <p className="font-body text-body-sm text-on-surface-variant">Pix Copia e Cola</p>
         <p className="mt-1 max-h-24 overflow-y-auto break-all font-mono text-body-sm text-on-surface">{copyPasteCode}</p>
         <div className="mt-3">
-          <CopyButton copiedLabel="Código copiado!" label="Copiar código Pix" value={copyPasteCode} />
+          <CopyButton copiedLabel="Código copiado" data-testid="pix-copy-code" failedNotice="Não deu para copiar. Selecione o código acima e copie." label="Copiar código Pix" surface="store" value={copyPasteCode} />
         </div>
       </div>
 

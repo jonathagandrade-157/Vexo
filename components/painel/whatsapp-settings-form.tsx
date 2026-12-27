@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { initialWhatsappSettingsState } from "@/features/settings/whatsapp-schema";
 import { updateWhatsappSettingsAction } from "@/features/settings/whatsapp-actions";
@@ -10,19 +10,6 @@ import { buildWhatsappLink } from "@/lib/whatsapp/link";
 import { normalizeBrazilianPhone } from "@/lib/whatsapp/phone";
 
 const TEST_MESSAGE = "Olá! Esta é uma mensagem de teste da configuração de WhatsApp para pedidos da sua loja na VEXO.";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Salvando…" : "Salvar"}
-    </button>
-  );
-}
 
 /**
  * Fase D2-B.1 — única tela onde `tenants.whatsapp_phone` é editado (saiu
@@ -93,11 +80,11 @@ export function WhatsappSettingsForm({ canEdit, initialWhatsappPhone }: { canEdi
           {state.message}
         </p>
       ) : null}
-      {state.status === "success" ? <p className="font-body text-body-sm text-emerald-400">{state.message}</p> : null}
+      {state.status === "success" ? <p className="font-body text-body-sm text-tone-success" role="status">{state.message}</p> : null}
 
       {canEdit ? (
         <div>
-          <SaveButton />
+          <SubmitButton pendingLabel="Salvando…" result={state}>Salvar</SubmitButton>
         </div>
       ) : null}
     </form>

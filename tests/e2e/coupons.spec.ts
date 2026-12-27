@@ -571,7 +571,7 @@ test.describe("cupom: painel", () => {
 
     await card.getByTestId("coupon-toggle-status").click();
     await expect(card.getByTestId("coupon-card-state")).toHaveText("Pausado");
-    await expect(card.getByTestId("coupon-toggle-status")).toHaveText("Reativar");
+    await expect(card.getByTestId("coupon-toggle-status")).toHaveAccessibleName("Reativar");
     await card.getByTestId("coupon-toggle-status").click();
     await expect(card.getByTestId("coupon-card-state")).toHaveText("Ativo");
 

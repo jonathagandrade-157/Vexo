@@ -47,7 +47,7 @@ export function ResetPasswordForm() {
       <TurnstileWidget action="password_reset" resetSignal={state} />
 
       <div className="pt-4">
-        <SubmitButton pendingLabel="Enviando…">Enviar link de recuperação</SubmitButton>
+        <SubmitButton fullWidth pendingLabel="Enviando…">Enviar link de recuperação</SubmitButton>
       </div>
 
       <div className="mt-6 text-center">

@@ -1,25 +1,12 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { lookupStoreAddressAction, updateStoreAddressAction } from "@/features/settings/address-actions";
 import { initialStoreAddressState } from "@/features/settings/address-schema";
 import { BRAZILIAN_STATES } from "@/lib/br/states";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Salvando…" : "Salvar"}
-    </button>
-  );
-}
 
 function formatZipDisplay(digits: string): string {
   return digits.length === 8 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
@@ -207,11 +194,11 @@ export function StoreAddressForm({ canEdit, defaultValues }: { canEdit: boolean;
           {state.message}
         </p>
       ) : null}
-      {state.status === "success" ? <p className="font-body text-body-sm text-emerald-400">{state.message}</p> : null}
+      {state.status === "success" ? <p className="font-body text-body-sm text-tone-success" role="status">{state.message}</p> : null}
 
       {canEdit ? (
         <div>
-          <SaveButton />
+          <SubmitButton pendingLabel="Salvando…" result={state}>Salvar</SubmitButton>
         </div>
       ) : null}
     </form>

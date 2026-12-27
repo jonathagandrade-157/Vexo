@@ -104,7 +104,7 @@ export function LoginForm() {
       <TurnstileWidget action="sign_in" resetSignal={state} />
 
       <div className="relative">
-        <SubmitButton pendingLabel="Entrando…">Entrar no VEXO</SubmitButton>
+        <SubmitButton fullWidth pendingLabel="Entrando…" result={state}>Entrar no VEXO</SubmitButton>
       </div>
 
       <div className="relative flex items-center gap-4">

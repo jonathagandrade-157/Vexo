@@ -14,6 +14,9 @@ import { getSalesSummary } from "@/features/painel/sales-summary";
 import { parseSalesPeriod } from "@/features/painel/sales-summary-logic";
 import { getPanelTasks } from "@/features/painel/panel-tasks";
 import { startSellingStep } from "@/features/painel/start-selling";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -77,6 +80,7 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
     activeProducts: activeProducts ?? null,
   });
   const shopHref = storefrontHref(tenant.slug);
+  const storeLink = `${getPublicEnv().NEXT_PUBLIC_SITE_URL}${shopHref}`;
   const trialDaysLeft = trial && trial.status === "active" ? daysRemaining(trial.ends_at as string) : null;
   const statusNotice = STORE_STATUS_NOTICE[tenant.status];
 
@@ -124,24 +128,22 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
                 : "Cadastre seu primeiro produto para a loja começar a receber pedidos."}
           </p>
           {startSelling === "share" ? (
-            shopHref ? (
-              <Link
-                className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
-                href={shopHref}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Ver minha loja
-              </Link>
-            ) : null
+            <div className="flex w-full max-w-lg flex-col items-center gap-3">
+              {/* JON-222 visual 6 — o link fica visível e selecionável (copia à mão sem JavaScript ou com a área de transferência bloqueada). */}
+              <p className="w-full break-all rounded-lg border border-outline-variant bg-surface-container px-3 py-2 font-body text-body-sm text-on-surface" data-testid="start-selling-link">
+                {storeLink}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <CopyButton copiedAnnouncement="Link da loja copiado." data-testid="start-selling-copy" failedNotice="Não deu para copiar. Selecione o link acima e copie." label="Copiar link da loja" value={storeLink} variant="primary" />
+                <Button href={shopHref} rel="noopener noreferrer" target="_blank" variant="secondary">
+                  Ver minha loja
+                </Button>
+              </div>
+            </div>
           ) : (
-            <Link
-              className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
-              data-testid="start-selling-action"
-              href="/painel/produtos"
-            >
+            <Button data-testid="start-selling-action" href="/painel/produtos">
               {startSelling === "publish" ? "Publicar um produto" : "Adicionar meu primeiro produto"}
-            </Link>
+            </Button>
           )}
         </div>
       ) : null}

@@ -1,36 +1,13 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { addToCartAction } from "@/features/cart/actions";
 import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
 import { ActionErrorBoundary } from "./action-error-boundary";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--store-primary)] px-4 py-2 font-label text-label-md text-[var(--store-on-primary)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 sm:px-6"
-      disabled={pending}
-      type="submit"
-    >
-      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
-        shopping_cart
-      </span>
-      {/* JON-222 visual 4 — numa linha só a 360 px: o texto visível encurta, o nome acessível continua "Adicionar ao carrinho". */}
-      {pending ? (
-        "Adicionando…"
-      ) : (
-        <span>
-          Adicionar<span className="sr-only sm:not-sr-only"> ao carrinho</span>
-        </span>
-      )}
-    </button>
-  );
-}
 
 /** Formulário real (prompt Etapa 9 §9: "não criar botões meramente visuais") — quantidade + submit, confirmação inline, sem navegar (o contador do header atualiza via revalidatePath da própria action). */
 /** JON-222 etapa 9 — falha de conexão vira mensagem com nova tentativa, sem derrubar a página. */
@@ -148,7 +125,21 @@ function AddToCartForm({
             <span className="material-symbols-outlined text-[18px]">add</span>
           </button>
         </div>
-        <SubmitButton />
+        {/* JON-222 visual 6 — botão base da loja: "Adicionado" só depois da confirmação do servidor; numa linha só a 360 px (o nome acessível continua "Adicionar ao carrinho"). */}
+        <SubmitButton
+          className="min-w-0 flex-1"
+          data-testid="add-to-cart-submit"
+          failedAnnouncement="Não foi possível adicionar. Veja o aviso e tente de novo."
+          icon="shopping_cart"
+          pendingLabel="Adicionando…"
+          result={state}
+          successLabel="Adicionado"
+          surface="store"
+        >
+          <span>
+            Adicionar<span className="sr-only sm:not-sr-only"> ao carrinho</span>
+          </span>
+        </SubmitButton>
       </div>
       {state.status === "success" ? (
         <p className="font-body text-body-sm text-[var(--store-primary-text)]" role="status">

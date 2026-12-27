@@ -51,7 +51,7 @@ export function ReviewDecision({ orderId, canRestock }: { orderId: string; canRe
           onConfirmed={() => router.refresh()}
           title="Devolver ao estoque"
           trigger={
-            <span className="w-fit rounded-lg bg-primary-container px-4 py-2 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6]">
+            <span className="w-fit rounded-lg bg-primary-container px-4 py-2 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110">
               Devolver ao estoque
             </span>
           }
