@@ -1,9 +1,61 @@
 # VEXO — relatório de prontidão comercial
 
-Atualizado em 2026-12-26. **Sem liberação de produção, beta com dados reais
+Atualizado em 2026-12-27. **Sem liberação de produção, beta com dados reais
 ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
+
+## Vendas 1, cupom de desconto: `claude/jon-222-vendas-1` (JON-222), 27/12 (sem PR, merge, deploy nem migration remota)
+
+Branch a partir da visual 4 (`7b5adac`), com o financeiro do checkout
+(`26761c4`) trazido por merge, sem rebase. A candidata e a PR #31 ficam
+intactas. O código testado é o de **`e18f66c`**; o commit seguinte muda só
+este documento. `main` e produção seguem em `1630a29`. Testes automatizados
+**não** declaram o VEXO pronto: faltam homologação hospedada (JON-181),
+aparelho físico e piloto (JON-150).
+
+**O que entra**
+- Cupom percentual, fixo ou de frete grátis, com pedido mínimo, validade, limite total e por cliente, pausa e contagem de usos.
+- Campo do cupom no carrinho e no checkout, com o pedido do site e do WhatsApp; o desconto vai para a nota, o ERP, o reembolso e a confirmação.
+- Link do cupom: guarda o cupom no navegador (cookie httpOnly) e leva ao início, a um produto ou a uma categoria. O GET não grava no banco.
+- Abaixo do pedido mínimo, aviso neutro: "Faltam R$ 80,00 em produtos para usar o cupom VERAO10." O vermelho fica para cupom inválido, vencido ou esgotado.
+- Painel: aviso quando um cupom de frete grátis não serve. Isso acontece com o frete desligado ou com todas as formas ativas a R$ 0. O frete calculado pela transportadora conta como pago.
+- "Copiar link" de cupom pausado, vencido, esgotado ou agendado avisa que o link não dá desconto agora.
+- Destino do link:
+  - listas de até 200 produtos e 200 categorias ativos;
+  - acima disso, busca no servidor, aplicando só a resposta da última busca;
+  - sem resultado, o link não é gerado e a cópia fica desligada.
+- Domínio próprio: link, cookie, redirect e desconto no mesmo host; o painel copia o link já no domínio.
+- `ORDER_CREATED` grava o total final do pedido (antes gravava 0 quando o total era calculado depois da inserção).
+
+**Migrations além da candidata: 6, todas aditivas, 162 no total.** Nenhuma foi aplicada fora do laboratório local.
+
+| Migration | O que faz |
+| --- | --- |
+| `20261225100000` a `20261225120000` | as 3 da visual 4 (seção abaixo) |
+| `20261226100000_coupons` | tabelas de cupom e de uso, RLS e validação/reserva no checkout |
+| `20261226110000_coupon_readers` | desconto do cupom para nota, ERP, reembolso e confirmação |
+| `20261226120000_audit_order_created_on_commit` | `ORDER_CREATED` adiado para o commit, relendo `orders`: um registro por pedido, ator mantido; registros antigos não são alterados |
+
+**Financeiro com cupom:** testes Postgres com cupom percentual, fixo e de frete grátis no gateway e no externo. Em todos, o título tem o valor de `orders.total` e o `ORDER_CREATED`, o mesmo total. Uma transação desfeita não deixa registro de auditoria.
+
+**Validação completa no SHA congelado `e18f66c`** (27/12, horário UTC, banco novo, build novo)
+
+| Suíte | Resultado |
+| --- | --- |
+| tsc | 0 erros |
+| eslint | 0 erros (1 aviso em arquivo local fora do Git) |
+| Unitários | 2.074/2.074 |
+| PostgreSQL | 992/992 (82 arquivos) |
+| E2E, 3 perfis (desktop, Pixel 7, 360 px) | **298 aprovados, 0 falhas**, 92 pulados pelos perfis (24,0 min) |
+
+**Limitação registrada**
+- Sem JavaScript, aplicar ou remover o cupom no checkout recarrega a página e apaga os dados já preenchidos. Um aviso aparece antes (`<noscript>`): "Use o cupom antes de preencher." No carrinho não há dado a perder.
+- O teste de domínio próprio roda em http local, com o Chromium tratando a origem como segura (o cookie de `next start` é `Secure`). Em produção o domínio é https.
+
+**Dependem de autorização do dono**
+- As 6 migrations acima, em janela própria depois do passo 5 do runbook, com `--dry-run` mostrando exatamente estas.
+- Qualquer PR, merge, deploy ou migration remota.
 
 ## Ordem visual 4 — `claude/jon-222-visual-4` (JON-222) — 26/12 (sem PR, merge, deploy nem migration remota)
 
