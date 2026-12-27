@@ -20,9 +20,16 @@ const browserCookie = (slug: string) => `vexo_buyer_browser_${slug}`;
 const sessionCookie = (slug: string) => `vexo_buyer_session_${slug}`;
 const secure = () => process.env.NODE_ENV === "production";
 
-export async function newBrowserBinding(slug: string): Promise<string> {
-  const value = newRandomSecret();
-  (await cookies()).set(browserCookie(slug), value, { httpOnly: true, sameSite: "lax", secure: secure(), path: "/", maxAge: BROWSER_COOKIE_SECONDS });
+/**
+ * Amarra o pedido de código a este navegador. Reaproveita o cookie que já
+ * existe (só renova o prazo): pedir de novo no mesmo navegador troca o
+ * código desse navegador, em vez de deixar outro código valendo ao lado.
+ */
+export async function browserBinding(slug: string): Promise<string> {
+  const jar = await cookies();
+  const existing = jar.get(browserCookie(slug))?.value;
+  const value = existing && /^[A-Za-z0-9_-]{43}$/.test(existing) ? existing : newRandomSecret();
+  jar.set(browserCookie(slug), value, { httpOnly: true, sameSite: "lax", secure: secure(), path: "/", maxAge: BROWSER_COOKIE_SECONDS });
   return sha256Hex(value);
 }
 

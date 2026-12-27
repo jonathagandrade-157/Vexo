@@ -22,6 +22,7 @@ const STOREFRONT_PATH_PATTERNS: RegExp[] = [
   /^\/produto\/[^/]+\/?$/, // app/loja/[slug]/produto/[productSlug]/page.tsx
   /^\/pedido\/[^/]+\/?$/, // app/loja/[slug]/pedido/[orderId]/page.tsx
   /^\/cupom\/[^/]+\/?$/, // app/loja/[slug]/cupom/[code]/route.ts (link que guarda o cupom)
+  /^\/meus-pedidos\/?$/, // app/loja/[slug]/meus-pedidos/page.tsx (pedidos do comprador)
 ];
 
 /**

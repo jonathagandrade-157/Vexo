@@ -2,9 +2,11 @@
  * JON-222 "Meus pedidos": o comprador entra com o e-mail da compra e um
  * código. E-mails vão para o Resend falso em loopback (tests/e2e/resend-stub.mjs).
  */
-import { expect, test, type Page } from "@playwright/test";
+import { createHash, randomBytes } from "node:crypto";
 
-import { addBuyerProduct, fillCheckout, query, resetCheckoutRateLimit, seedBuyerProduct, slug, unique, watchErrors } from "./local-commerce";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+import { addBuyerProduct, fillCheckout, otherSlug, query, resetCheckoutRateLimit, seedBuyerProduct, slug, unique, watchErrors } from "./local-commerce";
 
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1" || !process.env.E2E_RESEND_STUB_URL, "Only disposable loopback services.");
 
@@ -31,6 +33,21 @@ async function codeSentTo(email: string): Promise<string | null> {
 
 async function resetBuyerLimits() {
   await query("delete from public.rate_limit_counters where key like 'buyer:%'");
+}
+
+/** Sessão sintética direto no banco descartável (só o SHA-256 do segredo, como o servidor grava). */
+async function seedSession(storeSlug: string, email: string): Promise<string> {
+  const token = randomBytes(32).toString("base64url");
+  await query(
+    `insert into public.buyer_sessions (tenant_id, email, token_hash, expires_at)
+     select id, $2, $3, now() + interval '1 day' from public.tenants where slug = $1`,
+    [storeSlug, email, createHash("sha256").update(token).digest("hex")],
+  );
+  return token;
+}
+
+async function useSessionCookie(context: BrowserContext, storeSlug: string, token: string) {
+  await context.addCookies([{ name: `vexo_buyer_session_${storeSlug}`, value: token, url: "http://127.0.0.1:3100" }]);
 }
 
 async function requestCode(page: Page, email: string) {
@@ -104,5 +121,58 @@ test.describe("Meus pedidos do comprador", () => {
     await page.getByTestId("buyer-code-input").fill(code);
     await page.getByRole("button", { name: "Ver meus pedidos" }).click();
     await expect(page.getByTestId("buyer-orders-list")).toBeVisible();
+  });
+
+  test("pedir outro código: espera de 60 s visível, aviso de código novo e usar outro e-mail", async ({ page }) => {
+    await page.clock.install();
+    const nobody = `espera-${unique()}@example.test`;
+    await requestCode(page, nobody);
+    const resend = page.getByTestId("buyer-resend");
+    await expect(resend).toBeDisabled();
+    await expect(resend).toHaveText(/Pedir um novo código em \d+ s/);
+    // Um código errado não zera a espera.
+    await page.getByTestId("buyer-code-input").fill("123456");
+    await page.getByRole("button", { name: "Ver meus pedidos" }).click();
+    await expect(page.getByTestId("buyer-access-error")).toHaveText(REJECTED);
+    await expect(resend).toBeDisabled();
+
+    // O campo do código vazio não impede pedir outro (formNoValidate).
+    await page.clock.fastForward(61_000);
+    await query("delete from public.rate_limit_counters where key like 'buyer:code:wait:%'");
+    await expect(resend).toBeEnabled();
+    await expect(resend).toHaveText("Pedir um novo código");
+    await resend.click();
+    await expect(page.getByTestId("buyer-access-notice")).toContainText("Pedimos um novo código");
+    await expect(resend).toBeDisabled();
+
+    await page.getByTestId("buyer-change-email").click();
+    await expect(page.getByTestId("buyer-email-form")).toBeVisible();
+    await expect(page.getByTestId("buyer-email-input")).toHaveValue(nobody);
+  });
+
+  test("sessão: lista vazia, página além da última, outra loja e sessão encerrada", async ({ page, context }) => {
+    const email = `sem-pedido-${unique()}@example.test`;
+    const token = await seedSession(slug, email);
+    await useSessionCookie(context, slug, token);
+
+    await page.goto(`/loja/${slug}/meus-pedidos?pagina=99`);
+    await expect(page).toHaveURL(new RegExp(`/loja/${slug}/meus-pedidos$`));
+    await expect(page.getByTestId("buyer-orders-count")).toHaveText("Nenhum pedido com este e-mail nesta loja.");
+
+    // O mesmo segredo, no cookie de outra loja: não abre nada lá.
+    await useSessionCookie(context, otherSlug, token);
+    await page.goto(`/loja/${otherSlug}/meus-pedidos`);
+    await expect(page.getByTestId("buyer-email-form")).toBeVisible();
+
+    // Encerrada no banco (como "Sair" em outro aparelho): o cookie antigo não vale mais.
+    await query("update public.buyer_sessions set revoked_at = now() where token_hash = $1", [createHash("sha256").update(token).digest("hex")]);
+    await page.goto(`/loja/${slug}/meus-pedidos`);
+    await expect(page.getByTestId("buyer-email-form")).toBeVisible();
+  });
+
+  test("link do rodapé com pelo menos 44 px de altura", async ({ page }) => {
+    await page.goto(`/loja/${slug}`);
+    const box = await page.getByTestId("footer-my-orders").boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 });

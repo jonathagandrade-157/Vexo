@@ -118,7 +118,11 @@ export function StorefrontFooter({
         </div>
         <div className="flex flex-col gap-3">
           {myOrdersHref ? (
-            <a className={`flex items-center gap-2 font-body text-body-sm transition-colors ${style.linkClassName}`} data-testid="footer-my-orders" href={myOrdersHref}>
+            <a
+              className={`flex min-h-11 items-center gap-2 rounded-md font-body text-body-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${style.linkClassName}`}
+              data-testid="footer-my-orders"
+              href={myOrdersHref}
+            >
               <span aria-hidden className="material-symbols-outlined text-[18px]">receipt_long</span>
               Meus pedidos
             </a>

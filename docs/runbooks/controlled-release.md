@@ -71,6 +71,23 @@ três colunas): 1.000.000 de linhas em ~1,0 s. O tempo cresce com o número de
 pedidos; aplicar fora do horário de venda e conferir antes o tamanho da tabela
 pelo catálogo (`pg_class.reltuples`), sem ler dados.
 
+Variáveis (na Vercel, nunca no Git): o "Meus pedidos" só aparece com
+`RESEND_API_KEY` e `EMAIL_FROM`. `TURNSTILE_SECRET_KEY` (só no servidor) é
+opcional e vale junto com `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Os limites para
+pedir código, na ordem: IP (10 em 15 minutos sem verificação, teto de 30 por
+hora; recusado aqui, nada do e-mail é contado), espera de 60 s por navegador e
+e-mail, e-mail na loja (3 em 15 minutos sem verificação; tetos de 10 por hora
+e 20 por dia).
+
+- **Com as duas chaves do Turnstile:** passou do limite suave, a tela mostra a
+  verificação e o pedido segue depois dela.
+- **Sem `TURNSTILE_SECRET_KEY`:** passou do limite suave, a tela diz para
+  aguardar 15 minutos; nada é enviado e o banco não é chamado. Comportamento
+  coberto em `tests/unit/buyer-orders-actions.test.ts`.
+
+Nos dois casos os tetos valem sempre. Conferir na Vercel só se a variável
+existe, sem ler o valor.
+
 Pendência: ainda não existe fluxo de exclusão ou anonimização do comprador
 (atendimento ao titular). Quando existir, ele deve chamar
 `public.buyer_access_forget(tenant_id, email)`, que encerra as sessões e apaga

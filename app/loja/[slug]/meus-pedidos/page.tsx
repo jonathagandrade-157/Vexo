@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { BuyerAccessForm } from "@/components/storefront/buyer-orders/buyer-access-form";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
@@ -8,15 +9,21 @@ import { signOutBuyerAction } from "@/features/buyer-orders/actions";
 import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { BUYER_ORDERS_PAGE_SIZE, getBuyerOrdersPage } from "@/features/buyer-orders/list";
 import { readBuyerSession } from "@/features/buyer-orders/session";
+import { buyerOrdersTenant } from "@/features/buyer-orders/store";
 import { formatPrice } from "@/features/products/format-price";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
+import { isOwnDomainRequest, storePagePath } from "@/features/storefront/own-domain";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { storefrontStoreFromTenant } from "@/features/storefront/store-identity";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Meus pedidos", robots: { index: false, follow: false } };
+
+// Foco visível além da cor da borda (mesmo anel do formulário de entrada).
+const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]";
+const pageLink = `inline-flex min-h-11 items-center rounded-md font-label text-label-md text-[var(--store-primary-text)] underline ${focusRing}`;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -27,24 +34,28 @@ interface PageProps {
  * JON-222 "Meus pedidos": o comprador entra com o e-mail da compra e um
  * código, sem conta. Só existe com o envio de e-mail configurado. Como a
  * página do pedido, não depende do bloqueio de cobrança da loja: são
- * pedidos já feitos.
+ * pedidos já feitos (a mesma regra das ações, em buyerOrdersTenant).
  */
 export default async function BuyerOrdersPage({ params, searchParams }: PageProps) {
   if (!isBuyerOrdersEnabled()) notFound();
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const resolution = await resolveStorefrontTenant(slug);
-  if (resolution.status !== "ready" && resolution.status !== "billing_blocked") notFound();
-  const { tenant } = resolution;
+  const tenant = buyerOrdersTenant(await resolveStorefrontTenant(slug));
+  if (!tenant) notFound();
 
-  const [session, categories, promotions] = await Promise.all([
+  const [session, categories, promotions, ownDomain] = await Promise.all([
     readBuyerSession(slug, tenant.id),
     getStorefrontCategories(tenant.id),
     hasStorefrontPromotions(tenant.id),
+    headers().then((requestHeaders) => isOwnDomainRequest(requestHeaders, slug)),
   ]);
+  const basePath = storePagePath(slug, "/meus-pedidos", ownDomain);
   const store = storefrontStoreFromTenant(tenant, categories.length > 0, promotions, { myOrders: isBuyerOrdersEnabled() });
   const pageParam = Number(typeof query.pagina === "string" ? query.pagina : "1");
   const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
   const list = session ? await getBuyerOrdersPage({ tenantId: tenant.id, slug, email: session.email, page }) : null;
+  // Página além da última (link antigo, pedido cancelado e apagado): vai para a última.
+  const lastPage = list?.status === "ok" ? Math.max(1, Math.ceil(list.total / BUYER_ORDERS_PAGE_SIZE)) : 1;
+  if (list?.status === "ok" && page > lastPage) redirect(lastPage === 1 ? basePath : `${basePath}?pagina=${lastPage}`);
 
   return (
     <StorefrontShell store={store}>
@@ -66,7 +77,7 @@ export default async function BuyerOrdersPage({ params, searchParams }: PageProp
                 {list.total === 0 ? "Nenhum pedido com este e-mail nesta loja." : list.total === 1 ? "1 pedido" : `${list.total} pedidos`}
               </p>
               <form action={signOutBuyerAction.bind(null, slug)}>
-                <button className="min-h-11 font-label text-label-md text-[var(--store-primary-text)] underline" type="submit">
+                <button className={`min-h-11 rounded-md font-label text-label-md text-[var(--store-primary-text)] underline ${focusRing}`} type="submit">
                   Sair
                 </button>
               </form>
@@ -75,7 +86,7 @@ export default async function BuyerOrdersPage({ params, searchParams }: PageProp
               {list.orders.map((order) => (
                 <li key={order.id}>
                   <Link
-                    className="flex flex-col gap-2 rounded-xl border border-outline-variant/60 p-4 transition-colors hover:border-[var(--store-primary)]/60"
+                    className={`flex flex-col gap-2 rounded-xl border border-outline-variant/60 p-4 transition-colors hover:border-[var(--store-primary)]/60 ${focusRing}`}
                     data-testid="buyer-order"
                     href={order.href}
                   >
@@ -98,14 +109,14 @@ export default async function BuyerOrdersPage({ params, searchParams }: PageProp
             {list.total > BUYER_ORDERS_PAGE_SIZE ? (
               <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
                 {page > 1 ? (
-                  <Link className="min-h-11 font-label text-label-md text-[var(--store-primary-text)] underline" href={`/loja/${slug}/meus-pedidos?pagina=${page - 1}`}>
+                  <Link className={pageLink} href={page - 1 === 1 ? basePath : `${basePath}?pagina=${page - 1}`}>
                     Mais recentes
                   </Link>
                 ) : (
                   <span />
                 )}
                 {page * BUYER_ORDERS_PAGE_SIZE < list.total ? (
-                  <Link className="min-h-11 font-label text-label-md text-[var(--store-primary-text)] underline" href={`/loja/${slug}/meus-pedidos?pagina=${page + 1}`}>
+                  <Link className={pageLink} href={`${basePath}?pagina=${page + 1}`}>
                     Mais antigos
                   </Link>
                 ) : null}
