@@ -55,4 +55,24 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("espera e limpeza do limiter
     const left = await withSuperuser((c) => c.query("select key, request_count from public.rate_limit_counters where key = any($1::text[]) order by key", [[day, stale]]));
     expect(left.rows).toEqual([{ key: day, request_count: 7 }]);
   });
+
+  it("limpeza usa o índice em window_start (o corte vai como valor, não clock_timestamp() no filtro)", async () => {
+    const index = await withSuperuser((c) =>
+      c.query("select indexdef from pg_indexes where schemaname = 'public' and indexname = 'rate_limit_counters_window_start_idx'"),
+    );
+    expect(index.rows[0]?.indexdef).toMatch(/\(window_start\)/);
+    const body = await withSuperuser((c) => c.query("select prosrc from pg_proc where proname = 'check_rate_limit' and pronamespace = 'public'::regnamespace"));
+    expect(body.rows[0]?.prosrc).toMatch(/window_start < v_cutoff/);
+    const plan = await withSuperuser(async (c) => {
+      await c.query("begin");
+      try {
+        // Tabela de teste pequena: sem isso o planner prefere ler tudo; o que importa é o índice ser utilizável.
+        await c.query("set local enable_seqscan = off");
+        return await c.query("explain (costs off) delete from public.rate_limit_counters where window_start < $1", [new Date(Date.now() - 25 * 3600_000)]);
+      } finally {
+        await c.query("rollback");
+      }
+    });
+    expect(plan.rows.map((r) => r["QUERY PLAN"]).join("\n")).toContain("rate_limit_counters_window_start_idx");
+  });
 });

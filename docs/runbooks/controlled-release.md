@@ -83,7 +83,12 @@ Turnstile resolvido, os tetos de 10 por hora e 20 por dia. Quem é barrado no
 Turnstile não gasta o teto de outra pessoa. A espera e a limpeza dos
 contadores vêm da migration `20261227140000_buyer_code_resend_wait.sql`, que
 também corrige a limpeza de `check_rate_limit`: antes ela apagava a janela de
-24 h uma hora depois de começar, e o teto do dia não valia.
+24 h uma hora depois de começar, e o teto do dia não valia. Com 25 h
+guardadas, a mesma migration cria `rate_limit_counters_window_start_idx` e a
+função passa o corte como valor: a limpeza feita a cada chamada lê só o trecho
+velho em vez da tabela inteira (laboratório, 100 mil linhas: 26 blocos lidos
+em vez de 734; 200 chamadas em 24 ms em vez de 720 ms). O `create index` é
+comum (sem `concurrently`): a tabela é interna e pequena hoje.
 
 - **Com as duas chaves do Turnstile:** passou do limite suave, a tela mostra a
   verificação e o pedido segue depois dela.
