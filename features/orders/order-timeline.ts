@@ -90,8 +90,17 @@ function latestOf(values: (string | null)[]): string | null {
   return present[present.length - 1] ?? null;
 }
 
-/** Nível alcançado (0 recebido … 4 entregue), pelo status do pedido ou pelos volumes, o que estiver mais adiante. */
+/** Pagamento aprovado ou reembolsado: só isso permite dizer que houve pagamento, nunca o nível do pedido. */
+function paymentConfirmed(input: OrderTimelineInput): boolean {
+  return input.paymentStatus === "APPROVED" || input.paymentStatus === "REFUNDED";
+}
+
+/**
+ * Nível alcançado (0 recebido … 4 entregue), pelo status do pedido ou pelos volumes do mesmo tipo de entrega,
+ * o que estiver mais adiante. Cancelado: até onde chegou antes do cancelamento (um pagamento posterior não conta).
+ */
 function reachedLevel(input: OrderTimelineInput, active: TimelinePackageInput[]): number {
+  const cancelled = input.status === "CANCELLED";
   const fromStatus = input.status === "CANCELLED" ? levelBeforeCancel(input) : LEVEL[input.status];
   let fromPackages = 0;
   if (active.length > 0) {
@@ -100,7 +109,7 @@ function reachedLevel(input: OrderTimelineInput, active: TimelinePackageInput[])
     // Volume criado na expedição: o pedido já está em preparação.
     fromPackages = allDelivered ? 4 : anyOut ? 3 : 2;
   }
-  const paid = input.paymentStatus === "APPROVED" || input.paymentStatus === "REFUNDED" ? 1 : 0;
+  const paid = !cancelled && paymentConfirmed(input) ? 1 : 0;
   return Math.max(fromStatus, fromPackages, paid);
 }
 
@@ -116,14 +125,22 @@ function levelBeforeCancel(input: OrderTimelineInput): number {
 export function buildOrderTimeline(input: OrderTimelineInput): OrderTimeline {
   const active = input.packages.filter((pkg) => pkg.status !== "cancelled").sort((a, b) => a.number - b.number);
   const pickup = input.pickup || (active.length > 0 && active.every((pkg) => pkg.method === "pickup"));
-  const level = reachedLevel(input, active);
+  // O banco aceita volumes de envio e de retirada no mesmo pedido: as etapas contam só os do tipo de entrega do pedido.
+  const relevant = active.filter((pkg) => pkg.method === (pickup ? "pickup" : "shipping"));
+  const level = reachedLevel(input, relevant);
   const cancelled = input.status === "CANCELLED";
   const refunded = input.paymentStatus === "REFUNDED";
   const external = input.orderSource === "whatsapp";
+  const paid = paymentConfirmed(input);
+  // Pago depois do cancelamento: pelas datas, quando as duas existem; sem data, quando o pedido não chegou a "pago" antes.
+  const paidAt = input.paidAt ?? lastChange(input.statusChanges, "PAID");
+  const cancelledAt = lastChange(input.statusChanges, "CANCELLED");
+  const paidAfterCancel = cancelled && paid && (paidAt && cancelledAt ? paidAt > cancelledAt : levelBeforeCancel(input) < LEVEL.PAID);
 
-  const out = active.filter((pkg) => pkg.status === (pickup ? "ready_for_pickup" : "shipped") || pkg.status === "delivered");
-  const delivered = active.filter((pkg) => pkg.status === "delivered");
-  const partial = (count: number, verb: string) => (active.length > 1 && count > 0 && count < active.length ? `${count} de ${active.length} volumes ${verb}` : null);
+  const out = relevant.filter((pkg) => pkg.status === (pickup ? "ready_for_pickup" : "shipped") || pkg.status === "delivered");
+  const delivered = relevant.filter((pkg) => pkg.status === "delivered");
+  const partial = (count: number, verb: string) =>
+    relevant.length > 1 && count > 0 && count < relevant.length ? `${count} de ${relevant.length} volumes ${verb}` : null;
 
   const definitions: { key: TimelineStepKey; label: string; level: number; at: string | null; detail: string | null }[] = [
     { key: "received", label: "Pedido recebido", level: 0, at: input.createdAt, detail: null },
@@ -131,7 +148,7 @@ export function buildOrderTimeline(input: OrderTimelineInput): OrderTimeline {
       key: "paid",
       label: external ? "Pagamento confirmado pela loja" : "Pagamento aprovado",
       level: 1,
-      at: input.paidAt ?? lastChange(input.statusChanges, "PAID"),
+      at: paidAt,
       detail: null,
     },
     { key: "preparing", label: pickup ? "Separando o pedido" : "Em preparação", level: 2, at: lastChange(input.statusChanges, "PREPARING"), detail: null },
@@ -168,19 +185,19 @@ export function buildOrderTimeline(input: OrderTimelineInput): OrderTimeline {
   ];
 
   // Etapa parcial (um de dois volumes entregue) segue "a caminho", com o detalhe de quantos já foram.
-  let steps: TimelineStep[] = definitions
-    .filter((step) => !cancelled || step.level <= level)
-    .map((step) => ({
-      key: step.key,
-      label: step.label,
-      state: step.level <= level ? ("done" as const) : ("upcoming" as const),
-      latest: false,
-      at: step.level <= level ? step.at : null,
-      detail: step.detail,
-    }));
+  // A etapa do pagamento só fica feita com o pagamento aprovado ou reembolsado, nunca por dedução do nível.
+  const toStep = (step: (typeof definitions)[number]): TimelineStep => {
+    const done = step.key === "paid" ? paid : step.level <= level;
+    return { key: step.key, label: step.label, state: done ? "done" : "upcoming", latest: false, at: done ? step.at : null, detail: step.detail };
+  };
+  let steps: TimelineStep[] = definitions.map(toStep);
 
   if (cancelled) {
-    steps.push({ key: "cancelled", label: "Pedido cancelado", state: "stopped", latest: false, at: lastChange(input.statusChanges, "CANCELLED"), detail: null });
+    // Cancelado: só o que aconteceu antes, o cancelamento e, se veio depois, o pagamento (na ordem das datas).
+    const paidStep = steps.find((step) => step.key === "paid")!;
+    steps = steps.filter((step) => step.state === "done" && !(paidAfterCancel && step.key === "paid"));
+    steps.push({ key: "cancelled", label: "Pedido cancelado", state: "stopped", latest: false, at: cancelledAt, detail: null });
+    if (paidAfterCancel) steps.push({ ...paidStep, label: "Pagamento recebido depois do cancelamento" });
   }
   if (refunded) {
     steps = steps.filter((step) => step.state !== "upcoming");

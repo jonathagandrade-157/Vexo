@@ -43,7 +43,7 @@ describe("linha do tempo do pedido", () => {
   });
 
   it("WhatsApp: o pagamento é confirmado pela loja, com a data da mudança de status", () => {
-    const timeline = view({ orderSource: "whatsapp", paymentStatus: "EXTERNAL", status: "PAID", statusChanges: [{ status: "PAID", at: "2026-12-21T10:00:00Z" }] });
+    const timeline = view({ orderSource: "whatsapp", paymentStatus: "APPROVED", status: "PAID", statusChanges: [{ status: "PAID", at: "2026-12-21T10:00:00Z" }] });
     expect(timeline.steps[1]).toMatchObject({ label: "Pagamento confirmado pela loja", state: "done", at: "2026-12-21T10:00:00Z" });
   });
 
@@ -162,5 +162,66 @@ describe("linha do tempo do pedido", () => {
     expect(timeline.packages).toHaveLength(1);
     expect(timeline.packages[0]).toMatchObject({ number: 2, total: 1 });
     expect(timeline.steps.find((step) => step.key === "shipped")!.detail).toBeNull();
+  });
+
+  it("pagamento só aparece feito com pagamento aprovado ou reembolsado, nunca pelo nível do pedido", () => {
+    expect(states({ status: "PREPARING", paymentStatus: "PENDING", statusChanges: [{ status: "PREPARING", at: "2026-12-21T10:00:00Z" }] })).toEqual([
+      "received:done",
+      "paid:upcoming",
+      "preparing:done*",
+      "shipped:upcoming",
+      "delivered:upcoming",
+    ]);
+    expect(view({ status: "PAID", paymentStatus: "PENDING" }).steps.find((step) => step.key === "paid")!.state).toBe("upcoming");
+  });
+
+  it("pago depois do cancelamento: o pagamento vem depois de \"Pedido cancelado\", na ordem das datas", () => {
+    const timeline = view({
+      status: "CANCELLED",
+      paymentStatus: "APPROVED",
+      paidAt: "2026-12-21T11:00:00Z",
+      statusChanges: [{ status: "CANCELLED", at: "2026-12-21T10:00:00Z" }],
+    });
+    expect(timeline.steps.map((step) => `${step.key}:${step.state}${step.latest ? "*" : ""}`)).toEqual(["received:done", "cancelled:stopped", "paid:done*"]);
+    expect(timeline.steps.at(-1)).toMatchObject({ label: "Pagamento recebido depois do cancelamento", at: "2026-12-21T11:00:00Z" });
+  });
+
+  it("WhatsApp confirmado depois do cancelamento, sem data do pagamento: também depois do cancelamento", () => {
+    const keys = view({
+      orderSource: "whatsapp",
+      status: "CANCELLED",
+      paymentStatus: "APPROVED",
+      statusChanges: [{ status: "CANCELLED", at: "2026-12-21T10:00:00Z" }],
+    }).steps.map((step) => step.key);
+    expect(keys).toEqual(["received", "cancelled", "paid"]);
+  });
+
+  it("pago e depois cancelado: o pagamento fica antes do cancelamento", () => {
+    const keys = view({
+      status: "CANCELLED",
+      paymentStatus: "APPROVED",
+      paidAt: "2026-12-21T09:00:00Z",
+      statusChanges: [
+        { status: "PAID", at: "2026-12-21T09:00:00Z" },
+        { status: "CANCELLED", at: "2026-12-21T10:00:00Z" },
+      ],
+    }).steps.map((step) => step.key);
+    expect(keys).toEqual(["received", "paid", "cancelled"]);
+  });
+
+  it("volumes de envio e de retirada no mesmo pedido: as etapas contam só os do tipo de entrega do pedido", () => {
+    const timeline = view({
+      pickup: true,
+      status: "PREPARING",
+      paymentStatus: "APPROVED",
+      packages: [
+        pkg({ number: 1, method: "shipping", status: "shipped", trackingCode: "BR1", shippedAt: "2026-12-22T09:00:00Z" }),
+        pkg({ number: 2, method: "pickup", status: "ready_for_pickup", pickupCode: "482913", packedAt: "2026-12-22T10:00:00Z" }),
+        pkg({ number: 3, method: "pickup", status: "picking" }),
+      ],
+    });
+    const ready = timeline.steps.find((step) => step.key === "ready")!;
+    expect(ready).toMatchObject({ state: "done", detail: "1 de 2 volumes prontos", at: "2026-12-22T10:00:00Z" });
+    expect(timeline.steps.find((step) => step.key === "shipped")).toBeUndefined();
   });
 });
