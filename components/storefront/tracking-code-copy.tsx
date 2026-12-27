@@ -10,7 +10,7 @@ import { useState } from "react";
 export function TrackingCodeCopy({ code }: { code: string }) {
   const [state, setState] = useState<"idle" | "ok" | "manual">("idle");
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <button
         className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-outline-variant/50 px-3 font-label text-label-md text-on-surface transition-colors hover:border-[var(--store-primary)]/60"
         data-testid="tracking-copy"
@@ -35,7 +35,11 @@ export function TrackingCodeCopy({ code }: { code: string }) {
         {state === "ok" ? "Copiado" : "Copiar código"}
       </button>
       <span aria-live="polite" className="sr-only">
-        {state === "ok" ? `Código ${code} copiado.` : state === "manual" ? "Não deu para copiar. Selecione o código e copie." : ""}
+        {state === "ok" ? `Código ${code} copiado.` : ""}
+      </span>
+      {/* Falha na cópia: o aviso aparece na tela (e é lido por leitor de tela), não só para quem usa leitor. */}
+      <span aria-live="polite" className="font-body text-body-sm text-error" data-testid="tracking-copy-failed" role="status">
+        {state === "manual" ? "Não deu para copiar. Selecione o código e copie." : ""}
       </span>
     </span>
   );
