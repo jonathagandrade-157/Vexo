@@ -9,8 +9,10 @@ executado nas rodadas abaixo.
 
 A partir da candidata `efff0a2`, por merge, sem rebase: vendas 1
 (`3b249e7`), visual 5 (`673bdd6`, com as fontes do painel) e comprador 1
-(`c96f319`, "Meus pedidos"). A candidata e a PR #31 ficam intactas. **10
-migrations além da candidata, 166 no total**, última `20261227140000`; lista
+(`c96f319`, "Meus pedidos"); depois, comprador 1 `d747fec` (índice do
+limiter) e visual 5 `38457fb` (parte D: início, Pedidos, loja suspensa,
+estoque contado no banco). A candidata e a PR #31 ficam intactas. **11
+migrations além da candidata, 167 no total**, última `20261227140000`; lista
 e ordem em `docs/runbooks/controlled-release.md`. Nenhuma foi aplicada fora
 do laboratório local. Testes automatizados **não** declaram o VEXO pronto.
 

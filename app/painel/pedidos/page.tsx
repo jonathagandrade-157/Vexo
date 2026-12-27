@@ -309,32 +309,35 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       ) : (
         <>
           {/* Desktop: tabela */}
-          <div className="hidden overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest md:block">
-            <table className="w-full min-w-[960px] border-collapse text-left">
+          <div className="hidden overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest md:block" data-testid="orders-table-scroll">
+            <table className="w-full min-w-[960px] border-collapse text-left xl:min-w-0">
               <thead>
-                <tr className="border-b border-surface-container-highest bg-surface-container-low/50">
-                  <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Pedido</th>
-                  <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Cliente</th>
-                  <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Origem</th>
-                  <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Pagamento</th>
-                  <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Data</th>
-                  <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Total</th>
-                  <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
-                  <th className="p-4 text-right font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Ações</th>
+                <tr className="border-b border-surface-container-highest bg-surface-container-low">
+                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Pedido</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Cliente</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Origem</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Pagamento</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Data</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Total</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
+                  {/* A partir de 1280 a tabela cabe sem rolar; abaixo disso (tablet) ela rola e Ações fica fixa à direita. */}
+                  <th className="sticky right-0 bg-surface-container-low p-4 xl:px-3 text-right font-label text-label-sm uppercase tracking-wider text-on-surface-variant shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.25)]">
+                    Ações
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container-highest">
                 {orders.map((order) => (
                   <tr className="transition-colors hover:bg-surface-container/50" key={order.id}>
-                    <td className="p-4 font-mono text-label-md text-on-surface">{order.order_number}</td>
-                    <td className="p-4">
+                    <td className="p-4 xl:px-3 font-mono text-label-md text-on-surface">{order.order_number}</td>
+                    <td className="p-4 xl:px-3">
                       <div className="font-body text-body-sm text-on-surface">{order.customer_name}</div>
-                      <div className="font-body text-body-sm text-on-surface-variant">{order.customer_email}</div>
+                      <div className="break-all font-body text-body-sm text-on-surface-variant">{order.customer_email}</div>
                     </td>
-                    <td className="p-4">
+                    <td className="p-4 xl:px-3">
                       <OrderOriginBadge source={order.order_source} />
                     </td>
-                    <td className="p-4">
+                    <td className="p-4 xl:px-3">
                       <div className="font-body text-body-sm text-on-surface">{getPaymentMethodLabel(order)}</div>
                       {order.requested_payment_method === "cash" && order.cash_change_for !== null ? (
                         <div className="font-body text-body-sm text-on-surface-variant">
@@ -342,19 +345,20 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                         </div>
                       ) : null}
                     </td>
-                    <td className="p-4 font-body text-body-sm text-on-surface-variant">
+                    <td className="p-4 xl:px-3 font-body text-body-sm text-on-surface-variant">
                       {formatBrasilia(order.created_at, "date")}
                     </td>
-                    <td className="p-4 font-label text-label-md text-on-surface">{formatPrice(order.total)}</td>
-                    <td className="p-4">
+                    <td className="p-4 xl:px-3 font-label text-label-md text-on-surface">{formatPrice(order.total)}</td>
+                    <td className="p-4 xl:px-3">
                       <div className="flex flex-col items-start gap-1">
                         <OrderStatusBadge status={order.status} />
                         {isPaidAfterCancel(order) ? <PaidAfterCancelBadge /> : null}
                       </div>
                     </td>
-                    <td className="p-4 text-right">
+                    <td className="sticky right-0 bg-surface-container-lowest p-4 xl:px-3 text-right shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.25)]">
                       <Link
-                        className="font-label text-label-sm text-primary transition-colors hover:text-primary-container"
+                        className="whitespace-nowrap font-body text-body-sm font-semibold text-primary underline-offset-2 transition-colors hover:underline"
+                        data-testid="order-row-detail"
                         href={`/painel/pedidos/${order.id}`}
                       >
                         Ver detalhe

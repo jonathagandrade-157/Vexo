@@ -46,12 +46,15 @@ interromper e voltar ao ponto de retorno.
 ### Migrations além da candidata (integração `claude/jon-222-integracao`)
 
 As 28 acima são a release da candidata (156 no total). A integração (vendas
-1, visual 5 e comprador 1 sobre a candidata `efff0a2`) traz mais 10, **166 no
+1, visual 5 e comprador 1 sobre a candidata `efff0a2`) traz mais 11, **167 no
 total**, última `20261227140000`. Não fazem parte da janela das 28: entram
 numa janela própria, depois do passo 5, com a mesma ordem (banco antes do
-código) e `--dry-run` mostrando exatamente estas, nesta ordem. Nove são só
-adição; a décima também troca o corpo de `check_rate_limit` (mesma
-assinatura e grants), descrita abaixo.
+código) e `--dry-run` mostrando exatamente estas, nesta ordem. Dez são só
+adição; a décima primeira também troca o corpo de `check_rate_limit` (mesma
+assinatura e grants) e cria um índice em `rate_limit_counters`, descrita
+abaixo. A ordem é a dos nomes: a `20261227130000` (visual 5 D) vem antes da
+`20261227140000` (comprador 1) num reset do zero ou na publicação; as duas
+não dependem uma da outra.
 
 | # | Migration | Origem |
 | --- | --- | --- |
@@ -64,7 +67,8 @@ assinatura e grants), descrita abaixo.
 | 7 | `20261227100000_buyer_order_timeline` | visual 5 (datas da linha do tempo do comprador, só service_role) |
 | 8 | `20261227110000_buyer_order_access` | comprador 1 ("Meus pedidos": códigos, sessões e índice em `orders`; ver abaixo o bloqueio de gravação durante o índice) |
 | 9 | `20261227120000_terms_acceptances` | visual 5 C (aceite dos Termos e da Política no cadastro, com a versão aceita na etapa 1; só inclusão; conta, documento, versão, hora e origem, sem IP nem navegador). O código novo não cria loja sem gravar o aceite: esta migration vai antes do código. Por quanto tempo guardar as linhas de uma conta apagada é decisão do responsável pelos dados (a tabela não apaga sozinha). |
-| 10 | `20261227140000_buyer_code_resend_wait` | comprador 1 (espera entre códigos que começa na emissão; `check_rate_limit` passa a guardar 25 h em vez de 1 h, para o teto diário valer) |
+| 10 | `20261227130000_products_out_of_stock_count` | visual 5 D (conta no banco os produtos ativos sem estoque do card "Para fazer agora", sem parar no limite de 1.000 linhas da API; só função, exige `products.view`) |
+| 11 | `20261227140000_buyer_code_resend_wait` | comprador 1 (espera entre códigos que começa na emissão; `check_rate_limit` passa a guardar 25 h em vez de 1 h, para o teto diário valer; índice `rate_limit_counters_window_start_idx` para a limpeza) |
 
 #### "Meus pedidos" (comprador 1)
 

@@ -37,6 +37,13 @@ const config: Config = {
         outline: colorVar("outline"),
         "outline-variant": colorVar("outline-variant"),
         "surface-tint": colorVar("surface-tint"),
+        // Selos (status/origem): par texto/fundo por tom, claro e escuro em app/globals.css.
+        ...Object.fromEntries(
+          ["warning", "info", "success", "violet", "danger", "brand"].flatMap((tone) => [
+            [`tone-${tone}`, colorVar(`tone-${tone}`)],
+            [`tone-${tone}-container`, colorVar(`tone-${tone}-container`)],
+          ]),
+        ),
         primary: colorVar("primary"),
         "on-primary": colorVar("on-primary"),
         "primary-container": colorVar("primary-container"),
