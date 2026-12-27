@@ -20,6 +20,7 @@ import { getStorefrontProductVariantsData } from "@/features/storefront/product-
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
 import { ProductPurchaseInfo } from "@/components/storefront/product-purchase-info";
+import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getPublicEnv } from "@/lib/env";
 
@@ -93,7 +94,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
     getStorefrontCategories(tenant.id),
   ]);
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id), { myOrders: isBuyerOrdersEnabled() });
 
   if (!product) {
     return (

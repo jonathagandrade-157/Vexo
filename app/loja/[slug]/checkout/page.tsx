@@ -17,6 +17,7 @@ import { getStoreAddress } from "@/features/checkout/store-address";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
+import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 
 export const dynamic = "force-dynamic";
@@ -82,7 +83,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   // configuração.
   const pixSettings = whatsappAllowed ? await getStorePixSettings(tenant.id) : null;
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id), { myOrders: isBuyerOrdersEnabled() });
 
   // Bloqueia ANTES do formulário, nunca mostra um "pagar" que não
   // funciona nem cria um pedido sem como ser pago (prompt Etapa 11 §19).

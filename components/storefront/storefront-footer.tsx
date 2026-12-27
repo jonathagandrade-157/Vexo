@@ -96,6 +96,7 @@ export function StorefrontFooter({
   instagramHandle,
   whatsappPhone,
   contactEmail,
+  myOrdersHref = null,
   variant = "commerce",
 }: {
   name: string;
@@ -103,6 +104,7 @@ export function StorefrontFooter({
   instagramHandle: string | null;
   whatsappPhone: string | null;
   contactEmail: string | null;
+  myOrdersHref?: string | null;
   variant?: StorefrontTemplate;
 }) {
   const style = VARIANT_STYLES[variant] ?? VARIANT_STYLES.commerce;
@@ -114,12 +116,20 @@ export function StorefrontFooter({
           <span className={style.name}>{name}</span>
           {description ? <p className={`font-body text-body-sm ${style.description}`}>{description}</p> : null}
         </div>
-        <StorefrontContact
-          contactEmail={contactEmail}
-          instagramHandle={instagramHandle}
-          linkClassName={style.linkClassName}
-          whatsappPhone={whatsappPhone}
-        />
+        <div className="flex flex-col gap-3">
+          {myOrdersHref ? (
+            <a className={`flex items-center gap-2 font-body text-body-sm transition-colors ${style.linkClassName}`} data-testid="footer-my-orders" href={myOrdersHref}>
+              <span aria-hidden className="material-symbols-outlined text-[18px]">receipt_long</span>
+              Meus pedidos
+            </a>
+          ) : null}
+          <StorefrontContact
+            contactEmail={contactEmail}
+            instagramHandle={instagramHandle}
+            linkClassName={style.linkClassName}
+            whatsappPhone={whatsappPhone}
+          />
+        </div>
       </div>
       <div className={`mx-auto mt-8 flex max-w-container-max flex-col items-center gap-2 border-t pt-8 md:flex-row md:justify-between ${style.bottomBorder}`}>
         <p className={`font-body text-body-sm ${style.description}`}>

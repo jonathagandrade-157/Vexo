@@ -120,6 +120,11 @@ export async function verifyBuyerCodeAction(slug: string, _prev: BuyerAccessStat
   redirect(`/loja/${slug}/meus-pedidos`);
 }
 
+/** Um só formulário: `intent=verify` confere o código; qualquer outro valor pede um código (novo). */
+export async function buyerAccessAction(slug: string, prev: BuyerAccessState, formData: FormData): Promise<BuyerAccessState> {
+  return formData.get("intent") === "verify" ? verifyBuyerCodeAction(slug, prev, formData) : requestBuyerCodeAction(slug, prev, formData);
+}
+
 export async function signOutBuyerAction(slug: string): Promise<void> {
   const resolution = await resolveStorefrontTenant(slug);
   if (resolution.status === "ready" || resolution.status === "billing_blocked") await endBuyerSession(slug, resolution.tenant.id);

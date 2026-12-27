@@ -68,8 +68,11 @@ describe("loja resolvida", () => {
       footer: { description: "Descrição", instagramHandle: "lojateste", whatsappPhone: "11912345678", contactEmail: "contato@example.test" },
       hasCategories: true,
       hasPromotions: true,
+      myOrdersHref: null,
     });
     expect(storefrontStoreFromTenant(tenant, false, true).hasCategories).toBe(false);
+    // "Meus pedidos" só quando a página da loja informa que o envio de e-mail está configurado.
+    expect(storefrontStoreFromTenant(tenant, true, true, { myOrders: true }).myOrdersHref).toBe("/loja/loja-teste/meus-pedidos");
     expect(storefrontStoreFromTenant(tenant, true, false).hasPromotions).toBe(false);
   });
 

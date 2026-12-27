@@ -1,0 +1,119 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { BuyerAccessForm } from "@/components/storefront/buyer-orders/buyer-access-form";
+import { StorefrontShell } from "@/components/storefront/storefront-shell";
+import { signOutBuyerAction } from "@/features/buyer-orders/actions";
+import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
+import { BUYER_ORDERS_PAGE_SIZE, getBuyerOrdersPage } from "@/features/buyer-orders/list";
+import { readBuyerSession } from "@/features/buyer-orders/session";
+import { formatPrice } from "@/features/products/format-price";
+import { formatBrasilia } from "@/lib/date/brasilia";
+import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
+import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
+import { storefrontStoreFromTenant } from "@/features/storefront/store-identity";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Meus pedidos", robots: { index: false, follow: false } };
+
+interface PageProps {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+/**
+ * JON-222 "Meus pedidos": o comprador entra com o e-mail da compra e um
+ * código, sem conta. Só existe com o envio de e-mail configurado. Como a
+ * página do pedido, não depende do bloqueio de cobrança da loja: são
+ * pedidos já feitos.
+ */
+export default async function BuyerOrdersPage({ params, searchParams }: PageProps) {
+  if (!isBuyerOrdersEnabled()) notFound();
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const resolution = await resolveStorefrontTenant(slug);
+  if (resolution.status !== "ready" && resolution.status !== "billing_blocked") notFound();
+  const { tenant } = resolution;
+
+  const [session, categories, promotions] = await Promise.all([
+    readBuyerSession(slug, tenant.id),
+    getStorefrontCategories(tenant.id),
+    hasStorefrontPromotions(tenant.id),
+  ]);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, promotions, { myOrders: isBuyerOrdersEnabled() });
+  const pageParam = Number(typeof query.pagina === "string" ? query.pagina : "1");
+  const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
+  const list = session ? await getBuyerOrdersPage({ tenantId: tenant.id, slug, email: session.email, page }) : null;
+
+  return (
+    <StorefrontShell store={store}>
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-margin-mobile py-10 md:px-0">
+        <h1 className="font-headline text-headline-md text-on-surface">Meus pedidos</h1>
+        {!session ? (
+          <>
+            <p className="font-body text-body-md text-on-surface-variant">Digite o e-mail que você usou na compra. Vamos enviar um código para você ver seus pedidos nesta loja.</p>
+            <BuyerAccessForm slug={slug} />
+          </>
+        ) : list?.status !== "ok" ? (
+          <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error" data-testid="buyer-orders-error">
+            Não deu para carregar seus pedidos agora. Tente de novo em alguns minutos.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-body text-body-sm text-on-surface-variant" data-testid="buyer-orders-count">
+                {list.total === 0 ? "Nenhum pedido com este e-mail nesta loja." : list.total === 1 ? "1 pedido" : `${list.total} pedidos`}
+              </p>
+              <form action={signOutBuyerAction.bind(null, slug)}>
+                <button className="min-h-11 font-label text-label-md text-[var(--store-primary-text)] underline" type="submit">
+                  Sair
+                </button>
+              </form>
+            </div>
+            <ul className="flex flex-col gap-3" data-testid="buyer-orders-list">
+              {list.orders.map((order) => (
+                <li key={order.id}>
+                  <Link
+                    className="flex flex-col gap-2 rounded-xl border border-outline-variant/60 p-4 transition-colors hover:border-[var(--store-primary)]/60"
+                    data-testid="buyer-order"
+                    href={order.href}
+                  >
+                    <span className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-label text-label-lg text-on-surface">Pedido {order.orderNumber}</span>
+                      <span className="font-label text-label-lg text-on-surface">{formatPrice(order.total)}</span>
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      <time dateTime={order.createdAt}>{formatBrasilia(order.createdAt, "date")}</time> · <span data-testid="buyer-order-status">{order.statusLabel}</span>
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface">
+                      {order.items.map((item) => `${item.quantity}× ${item.name}${item.variant ? ` (${item.variant})` : ""}`).join(", ")}
+                      {order.itemCount > order.items.reduce((sum, item) => sum + item.quantity, 0) ? " e mais itens" : ""}
+                    </span>
+                    {order.place ? <span className="font-body text-body-sm text-on-surface-variant">Entrega em {order.place}</span> : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {list.total > BUYER_ORDERS_PAGE_SIZE ? (
+              <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
+                {page > 1 ? (
+                  <Link className="min-h-11 font-label text-label-md text-[var(--store-primary-text)] underline" href={`/loja/${slug}/meus-pedidos?pagina=${page - 1}`}>
+                    Mais recentes
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {page * BUYER_ORDERS_PAGE_SIZE < list.total ? (
+                  <Link className="min-h-11 font-label text-label-md text-[var(--store-primary-text)] underline" href={`/loja/${slug}/meus-pedidos?pagina=${page + 1}`}>
+                    Mais antigos
+                  </Link>
+                ) : null}
+              </nav>
+            ) : null}
+          </>
+        )}
+      </div>
+    </StorefrontShell>
+  );
+}

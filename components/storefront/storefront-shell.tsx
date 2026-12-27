@@ -67,6 +67,7 @@ export function StorefrontShell({
         contactEmail={store.footer.contactEmail}
         description={store.footer.description}
         instagramHandle={store.footer.instagramHandle}
+        myOrdersHref={store.myOrdersHref}
         name={store.name}
         variant={store.template}
         whatsappPhone={store.footer.whatsappPhone}

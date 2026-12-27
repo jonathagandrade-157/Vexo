@@ -17,6 +17,7 @@ import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
+import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
@@ -144,13 +145,28 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
     getStorefrontCategories(tenant.id),
   ]);
 
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id));
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id), { myOrders: isBuyerOrdersEnabled() });
 
   if (access === "expired") {
     return (
       <StorefrontShell store={store}>
         <StorefrontEmptyState
-          description="Por segurança, este link de acompanhamento expirou. Fale com a loja pelos contatos abaixo para consultar o pedido."
+          action={
+            store.myOrdersHref ? (
+              <Link
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[var(--store-primary)] px-6 font-label text-label-md text-[var(--store-on-primary)]"
+                data-testid="expired-my-orders"
+                href={store.myOrdersHref}
+              >
+                Ver meus pedidos
+              </Link>
+            ) : undefined
+          }
+          description={
+            store.myOrdersHref
+              ? "Por segurança, este link de acompanhamento expirou. Entre em Meus pedidos com o e-mail da compra para ver o pedido de novo."
+              : "Por segurança, este link de acompanhamento expirou. Fale com a loja pelos contatos abaixo para consultar o pedido."
+          }
           icon="schedule"
           title="Link do pedido expirado"
         />

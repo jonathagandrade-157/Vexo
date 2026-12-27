@@ -14,6 +14,7 @@ import { getStorefrontCategories, getStorefrontCollections, hasStorefrontPromoti
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { isFilteredListing } from "@/features/storefront/results-view";
+import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getStorefrontHomeComponent, resolveStorefrontTemplate } from "@/features/storefront/templates/registry";
 import { getPublicEnv } from "@/lib/env";
@@ -110,7 +111,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     const { products, ...listing } = await getStorefrontListing(tenant.id, { categoryId, searchQuery: q, sortOrder, page });
     const suggestions = products.length === 0 ? await getStorefrontSuggestedProducts(tenant.id) : [];
     return (
-      <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id))}>
+      <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id), { myOrders: isBuyerOrdersEnabled() })}>
         <StorefrontResults
           activeCategorySlug={categoria}
           categories={categories}
@@ -137,7 +138,7 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     getCart(tenant.slug),
   ]);
   const collections = withCollections ? await getStorefrontCollections(tenant.id, categories) : undefined;
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0, promotions.length > 0);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, promotions.length > 0, { myOrders: isBuyerOrdersEnabled() });
 
   // Sprint 1 — Fase B2 §3: a Home nunca sabe QUAL template está ativo por
   // um `if` espalhado pela página — o registry decide, esta página só
