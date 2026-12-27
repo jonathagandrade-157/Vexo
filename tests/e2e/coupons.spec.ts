@@ -416,6 +416,72 @@ test.describe("cupom: painel", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await card.getByTestId("coupon-link-url").inputValue());
   });
 
+  test("busca do destino: sem resultado desliga a cópia; resposta atrasada não vale depois da nova busca nem depois de limpar", async ({ page }) => {
+    // Mais de 200 categorias ativas: a lista corta e o campo de busca aparece (o mesmo componente da busca de produto).
+    const tag = unique();
+    const tid = await tenantId();
+    await query(
+      `insert into public.categories (tenant_id, name, slug)
+       select $1, 'Busca ' || $2 || ' ' || lpad(n::text, 3, '0'), 'busca-' || $2 || '-' || lpad(n::text, 3, '0') from generate_series(1, 201) n`,
+      [tid, tag],
+    );
+    try {
+      const code = await seedCoupon();
+      // Toda busca com "lenta" responde 1,5 s depois; as outras, na hora.
+      await page.route("**/painel/cupons", async (route) => {
+        const request = route.request();
+        if (request.method() === "POST" && request.headers()["next-action"] && (request.postData() ?? "").includes("lenta")) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+        await route.continue();
+      });
+      await login(page);
+      await page.goto("/painel/cupons");
+      const card = page.getByTestId("coupon-card").filter({ hasText: code });
+      await card.getByTestId("coupon-link-toggle").click();
+      await card.getByTestId("coupon-link-kind").selectOption("category");
+      const search = card.getByTestId("coupon-link-category-search");
+      const hint = card.getByTestId("coupon-link-category-hint");
+      const select = card.getByTestId("coupon-link-category");
+      await expect(hint).toContainText("A lista mostra as 200 primeiras de");
+      await expect(hint).toContainText("categorias ativas, por nome");
+
+      // Busca com resultado: o destino passa a ser o primeiro achado.
+      await search.fill(`${tag} 201`);
+      await expect(hint).toHaveText("1 resultado para a busca.");
+      await expect(card.getByTestId("coupon-link-url")).toHaveValue(new RegExp(`/cupom/${code}\\?categoria=busca-${tag}-201$`));
+
+      // 1. Sem resultado: nada de link do destino anterior; cópia desligada.
+      await search.fill(`nada-${tag}`);
+      await expect(hint).toContainText("Nenhuma categoria ativa com esse nome.");
+      await expect(card.getByTestId("coupon-link-url")).toHaveValue("");
+      await expect(card.getByTestId("coupon-link-copy")).toBeDisabled();
+      await expect(select).toBeDisabled();
+
+      // 2. Resposta atrasada: a busca lenta sai, a nova chega antes; a lenta não sobrescreve quando chegar.
+      await search.fill(`lenta ${tag}`);
+      await page.waitForTimeout(500);
+      await search.fill(`${tag} 150`);
+      await expect(hint).toHaveText("1 resultado para a busca.");
+      await page.waitForTimeout(1800);
+      await expect(hint).toHaveText("1 resultado para a busca.");
+      await expect(select.locator("option")).toHaveText([`Busca ${tag} 150`]);
+      await expect(card.getByTestId("coupon-link-copy")).toBeEnabled();
+
+      // Limpar o campo com uma busca lenta em voo: volta à lista inicial e a resposta antiga não reaparece.
+      await search.fill(`lenta ${tag}`);
+      await page.waitForTimeout(500);
+      await search.fill("");
+      await expect(hint).toContainText("A lista mostra as 200 primeiras de");
+      await page.waitForTimeout(1800);
+      await expect(hint).toContainText("A lista mostra as 200 primeiras de");
+      await expect(select.locator("option")).toHaveCount(200);
+      await expect(card.getByTestId("coupon-link-url")).not.toHaveValue("");
+    } finally {
+      await query("delete from public.categories where tenant_id = $1 and slug like $2", [tid, `busca-${tag}-%`]);
+    }
+  });
+
   test("estado vazio na loja sem cupons", async ({ page }) => {
     const other = (JSON.parse(process.env.E2E_ROLE_EMAILS ?? "{}") as Record<string, string>).OTHER_OWNER;
     test.skip(!other, "conta da outra loja indisponível");

@@ -60,9 +60,9 @@ export default async function CuponsPage() {
     listCoupons(supabase, tenant.id),
     getFreeShippingReadiness(tenant.id),
     // Destinos do "Link do cupom": produtos ativos e categorias, por nome.
-    // Os 200 primeiros por nome; acima disso o campo busca no catálogo inteiro (searchCouponLinkProductsAction).
+    // Os 200 primeiros por nome (produtos e categorias ativos); acima disso o campo busca o resto (searchCouponLinkTargetsAction).
     supabase.from("products").select("name, slug", { count: "exact" }).eq("tenant_id", tenant.id).eq("status", "active").order("name").limit(200),
-    supabase.from("categories").select("name, slug").eq("tenant_id", tenant.id).order("name").limit(200),
+    supabase.from("categories").select("name, slug", { count: "exact" }).eq("tenant_id", tenant.id).eq("status", "active").order("name").limit(200),
     // Domínio próprio ativo: o link sai nele (mesmo host do cookie, do redirect e do carrinho).
     supabase
       .from("tenant_domains")
@@ -76,6 +76,7 @@ export default async function CuponsPage() {
   const linkProducts: CouponLinkOption[] = (productRows.data ?? []).filter((row) => row.slug);
   const linkProductTotal = Math.max(productRows.count ?? 0, linkProducts.length);
   const linkCategories: CouponLinkOption[] = (categoryRows.data ?? []).filter((row) => row.slug);
+  const linkCategoryTotal = Math.max(categoryRows.count ?? 0, linkCategories.length);
   const ownDomain = domainRow.data?.domain ?? null;
   const siteOrigin = ownDomain ? `https://${ownDomain}` : getPublicEnv().NEXT_PUBLIC_SITE_URL;
   const now = new Date();
@@ -163,6 +164,7 @@ export default async function CuponsPage() {
 
                 <CouponLinkCopy
                   categories={linkCategories}
+                  categoryTotal={linkCategoryTotal}
                   code={coupon.code}
                   customDomain={ownDomain !== null}
                   inactiveReason={LINK_INACTIVE_REASON[state]}

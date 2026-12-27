@@ -82,27 +82,38 @@ export async function setCouponStatusAction(couponId: string, status: "active" |
   return { ok: true };
 }
 
-const productSearchSchema = z.string().trim().min(1).max(80);
+const targetSearchSchema = z.object({ kind: z.enum(["product", "category"]), query: z.string().trim().min(1).max(80) });
 
 /**
- * Busca de produto para o destino do "Link do cupom": nome sem diferença de
- * acento e de caixa (products.search_name), só produtos ativos com slug, 20
- * resultados. A lista inicial da página traz só os primeiros por nome; a
- * busca alcança o catálogo inteiro. RLS de products limita à loja do lojista.
+ * Busca de destino para o "Link do cupom". Produto: nome sem diferença de
+ * acento e de caixa (products.search_name), só ativos com slug. Categoria:
+ * nome sem diferença de caixa, só ativas. 20 resultados por nome. A lista
+ * inicial da página traz só os primeiros; a busca alcança o resto. RLS de
+ * products e categories limita à loja do lojista.
  */
-export async function searchCouponLinkProductsAction(query: string): Promise<{ name: string; slug: string }[]> {
-  const parsed = productSearchSchema.safeParse(query);
+export async function searchCouponLinkTargetsAction(kind: "product" | "category", query: string): Promise<{ name: string; slug: string }[]> {
+  const parsed = targetSearchSchema.safeParse({ kind, query });
   if (!parsed.success) return [];
   const ctx = await context();
   if (!ctx) return [];
-  const { data } = await ctx.supabase
-    .from("products")
-    .select("name, slug")
-    .eq("tenant_id", ctx.tenantId)
-    .eq("status", "active")
-    .not("slug", "is", null)
-    .ilike("search_name", likePattern(searchNormalize(parsed.data)))
-    .order("name")
-    .limit(20);
+  const { data } =
+    parsed.data.kind === "product"
+      ? await ctx.supabase
+          .from("products")
+          .select("name, slug")
+          .eq("tenant_id", ctx.tenantId)
+          .eq("status", "active")
+          .not("slug", "is", null)
+          .ilike("search_name", likePattern(searchNormalize(parsed.data.query)))
+          .order("name")
+          .limit(20)
+      : await ctx.supabase
+          .from("categories")
+          .select("name, slug")
+          .eq("tenant_id", ctx.tenantId)
+          .eq("status", "active")
+          .ilike("name", likePattern(parsed.data.query))
+          .order("name")
+          .limit(20);
   return (data ?? []).filter((row): row is { name: string; slug: string } => typeof row.slug === "string" && row.slug !== "");
 }
