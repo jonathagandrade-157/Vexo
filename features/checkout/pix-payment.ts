@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { isAwaitingStorePayment } from "@/features/checkout/awaiting-store";
 import { buildPixPayload } from "@/lib/pix/payload";
 import type { PixKeyType } from "@/lib/pix/key-types";
 import { renderPixQrCodeSvg } from "@/lib/pix/qr-code";
@@ -21,6 +22,8 @@ interface OrderRow {
   order_source: string;
   payment_channel: string;
   requested_payment_method: string | null;
+  status: string;
+  payment_status: string;
   total: number;
 }
 
@@ -48,6 +51,11 @@ interface TenantPixRow {
  * A chave/tipo/nome/cidade vêm sempre da configuração atual do tenant —
  * nunca de parâmetro desta função, nunca aceitos de fora.
  *
+ * JON-222: também `null` depois que a loja confirmou o pagamento ou o
+ * pedido foi cancelado (`isAwaitingStorePayment`). A trava fica aqui, no
+ * servidor, e não só na página: nenhum chamador recebe um Pix de pedido
+ * encerrado, o que evitaria um pagamento em dobro.
+ *
  * Retorna `null` sempre que o pedido não é PIX externo, ou quando a
  * configuração de PIX da loja está incompleta/desabilitada (nunca gera um
  * BR Code parcial) — quem chama decide o que exibir (ex.: instrução para
@@ -59,7 +67,7 @@ export const getPixPaymentDetails = cache(async (tenantId: string, orderId: stri
   const [{ data: order }, { data: tenant }] = await Promise.all([
     supabase
       .from("orders")
-      .select("order_number, order_source, payment_channel, requested_payment_method, total")
+      .select("order_number, order_source, payment_channel, requested_payment_method, status, payment_status, total")
       .eq("id", orderId)
       .eq("tenant_id", tenantId)
       .maybeSingle<OrderRow>(),
@@ -71,6 +79,7 @@ export const getPixPaymentDetails = cache(async (tenantId: string, orderId: stri
   ]);
 
   if (!order || order.payment_channel !== "external" || order.requested_payment_method !== "pix") return null;
+  if (!isAwaitingStorePayment({ paymentStatus: order.payment_status, status: order.status })) return null;
   if (!tenant?.pix_enabled || !tenant.pix_key || !tenant.pix_key_type || !tenant.pix_recipient_name || !tenant.address_city) return null;
   if (!Number.isFinite(order.total) || order.total <= 0) return null;
 
