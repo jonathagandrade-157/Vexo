@@ -61,7 +61,11 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Linha do tempo do comprador
     expect(JSON.stringify(before)).not.toContain("nota interna");
 
     await service("select apply_payment_update($1, $2, 'mercadopago', $3, 'REFUNDED', 'pix', 120)", [fx.tenantA, orderId, `mp-${randomUUID()}`]);
-    expect((await events(fx.tenantA, orderId))!.refunded_at).toEqual(expect.any(String));
+    const refundedAt = (await events(fx.tenantA, orderId))!.refunded_at;
+    expect(refundedAt).toEqual(expect.any(String));
+    // A data vem do registro do reembolso, não de payments.updated_at: uma atualização posterior não a muda.
+    await withSuperuser((c) => c.query("update public.payments set updated_at = now() + interval '1 hour' where order_id = $1", [orderId]));
+    expect((await events(fx.tenantA, orderId))!.refunded_at).toBe(refundedAt);
   });
 
   it("pedido de outra loja: nada", async () => {

@@ -33,7 +33,17 @@ as $$
         and a.action = 'ORDER_PAYMENT_CONFIRMED'
     ),
     'paid_at', (select p.paid_at from public.payments p where p.tenant_id = p_tenant_id and p.order_id = p_order_id),
-    'refunded_at', (select p.updated_at from public.payments p where p.tenant_id = p_tenant_id and p.order_id = p_order_id and p.status = 'REFUNDED')
+    -- Registro próprio do reembolso (trigger de auditoria de payments); payments.updated_at muda com qualquer atualização posterior.
+    'refunded_at', (
+      select max(a.created_at)
+      from public.audit_logs a
+      join public.payments p on p.id::text = a.resource_id
+      where a.tenant_id = p_tenant_id
+        and a.resource_type = 'payment'
+        and a.action = 'PAYMENT_REFUNDED'
+        and p.tenant_id = p_tenant_id
+        and p.order_id = p_order_id
+    )
   )
   where exists (select 1 from public.orders o where o.id = p_order_id and o.tenant_id = p_tenant_id)
 $$;
