@@ -30,7 +30,8 @@ vi.mock("@/features/buyer-orders/session", () => ({
   endBuyerSession: vi.fn(),
 }));
 
-const { CODE_REJECTED, requestBuyerCodeAction, verifyBuyerCodeAction } = await import("@/features/buyer-orders/actions");
+const { CODE_REJECTED } = await import("@/features/buyer-orders/state");
+const { requestBuyerCodeAction, verifyBuyerCodeAction } = await import("@/features/buyer-orders/actions");
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();

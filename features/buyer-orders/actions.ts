@@ -16,7 +16,7 @@ import { maskEmail, normalizeBuyerEmail } from "./email";
 import { checkCodeRequestLimits, checkCodeVerifyLimit } from "./limits";
 import { BUYER_CODE_TTL_SECONDS, BUYER_SESSION_DAYS, currentBrowserHash, endBuyerSession, newBrowserBinding, newSessionToken, storeSession } from "./session";
 import { sendBuyerLoginCode } from "./send-code";
-import type { BuyerAccessState } from "./state";
+import { CODE_REJECTED, type BuyerAccessState } from "./state";
 
 const CAPTCHA_ACTION = "buyer_orders";
 const UNAVAILABLE = "Não deu para continuar agora. Tente de novo em alguns minutos.";
@@ -25,7 +25,6 @@ const TOO_MANY = "Muitos pedidos de código em pouco tempo. Aguarde 15 minutos e
  * Mesma frase, mesmo passo e mesma resposta para código errado, vencido, travado ou pedido em outro navegador,
  * e para e-mail com ou sem pedido: a tela nunca revela quem é cliente da loja nem quantas tentativas restam.
  */
-export const CODE_REJECTED = "Código incorreto ou vencido. Peça um novo.";
 
 async function storeFor(slug: string) {
   if (!isBuyerOrdersEnabled()) return null;

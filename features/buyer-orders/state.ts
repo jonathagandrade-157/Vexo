@@ -4,3 +4,6 @@ export type BuyerAccessState =
   | { step: "code"; email: string; maskedEmail: string; error?: string };
 
 export const initialBuyerAccessState: BuyerAccessState = { step: "email" };
+
+/** A mesma resposta para código errado, vencido, bloqueado ou de outro navegador. */
+export const CODE_REJECTED = "Código incorreto ou vencido. Peça um novo.";
