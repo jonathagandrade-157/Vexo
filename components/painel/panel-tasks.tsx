@@ -27,7 +27,7 @@ export function PanelTasksBlock({ tasks }: { tasks: PanelTasks }) {
   }
   return (
     <section aria-labelledby="panel-tasks-title" className="flex flex-col gap-3" data-testid="panel-tasks">
-      <h2 className="font-headline text-title-lg text-on-surface" id="panel-tasks-title">
+      <h2 className="font-headline text-headline-sm font-semibold text-on-surface" id="panel-tasks-title">
         Para fazer agora
       </h2>
       <ul className="flex flex-col gap-2">

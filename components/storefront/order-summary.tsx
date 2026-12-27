@@ -66,7 +66,7 @@ export function OrderSummaryItems({ items, showThumbnails = false }: { items: Or
               </p>
             </div>
           </div>
-          <p className="whitespace-nowrap font-label text-label-sm text-on-surface">{formatPrice(item.subtotal)}</p>
+          <p className="whitespace-nowrap font-body text-body-sm text-on-surface" data-testid="order-summary-line-price">{formatPrice(item.subtotal)}</p>
         </li>
       ))}
     </ul>

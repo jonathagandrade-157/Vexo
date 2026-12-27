@@ -73,7 +73,9 @@ test.describe("Painel: vendas de todos os canais", () => {
     await page.goto("/painel");
     const card = page.getByTestId("sales-summary");
     await expect(card.getByRole("heading", { name: "Vendas — todos os canais" })).toBeVisible();
-    for (const label of ["Loja online", "PDV (balcão)", "Mercado Livre", "Shopee", "TikTok Shop"]) {
+    // A loja online sempre; o Mercado Livre porque está conectado. PDV, Shopee e TikTok Shop só
+    // aparecem ligados ou com venda no período (regra: tests/unit/sales-summary.test.ts).
+    for (const label of ["Loja online", "Mercado Livre"]) {
       await expect(card.getByRole("link", { name: label })).toBeVisible();
     }
     await expect(card.getByRole("link", { name: "Hoje" })).toHaveAttribute("aria-current", "page");

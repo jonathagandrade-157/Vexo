@@ -195,7 +195,7 @@ test.describe("comércio com Supabase descartável", () => {
       "/painel", "/painel/pedidos", "/painel/produtos", "/painel/categorias", "/painel/clientes",
       "/painel/aparencia", "/painel/equipe", "/painel/historico", "/painel/configuracoes",
       "/painel/configuracoes/pedidos", "/painel/configuracoes/pagamentos", "/painel/configuracoes/entrega",
-      "/painel/configuracoes/dominio", "/painel/assinatura", "/painel/suporte", "/painel/marketing", "/painel/vexo-ai",
+      "/painel/configuracoes/dominio", "/painel/assinatura", "/painel/suporte", "/painel/marketing",
     ];
     for (const path of paths) {
       const response = await page.goto(path);

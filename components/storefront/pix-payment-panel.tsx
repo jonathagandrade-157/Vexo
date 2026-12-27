@@ -63,7 +63,7 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
       <h2 className="flex items-center gap-2 font-headline text-headline-sm text-on-surface">
         <span className="material-symbols-outlined text-[var(--store-primary-text)]">bolt</span>
-        Pagamento via PIX
+        Pagamento via Pix
       </h2>
 
       <div className="text-center">
@@ -82,19 +82,19 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
 
       <div className="rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-4">
         <p className="font-body text-body-sm text-on-surface-variant">
-          Chave PIX ({PIX_KEY_TYPE_LABELS[pixKeyType]}) — {recipientName}
+          Chave Pix ({PIX_KEY_TYPE_LABELS[pixKeyType]}) — {recipientName}
         </p>
         <p className="mt-1 break-all font-label text-label-md text-on-surface">{pixKey}</p>
         <div className="mt-3">
-          <CopyButton copiedLabel="Chave copiada!" label="Copiar chave PIX" value={pixKey} />
+          <CopyButton copiedLabel="Chave copiada!" label="Copiar chave Pix" value={pixKey} />
         </div>
       </div>
 
       <div className="rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-4">
-        <p className="font-body text-body-sm text-on-surface-variant">PIX Copia e Cola</p>
+        <p className="font-body text-body-sm text-on-surface-variant">Pix Copia e Cola</p>
         <p className="mt-1 max-h-24 overflow-y-auto break-all font-mono text-body-sm text-on-surface">{copyPasteCode}</p>
         <div className="mt-3">
-          <CopyButton copiedLabel="Código copiado!" label="Copiar código PIX" value={copyPasteCode} />
+          <CopyButton copiedLabel="Código copiado!" label="Copiar código Pix" value={copyPasteCode} />
         </div>
       </div>
 

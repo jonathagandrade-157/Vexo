@@ -58,6 +58,10 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
     getPanelTasks(tenant.id, tenant.status === "active"),
   ]);
   const hasSales = Boolean(salesSummary && (salesSummary.totalCount > 0 || salesSummary.lastSaleAt));
+  // "Comece a vender" só para loja sem nenhum pedido (contagem conhecida); com produto já cadastrado, o passo é divulgar a loja.
+  const noOrdersYet = panelTasks.hasOrders === false;
+  const hasProducts = setupChecklist.items.some((item) => item.key === "produtos" && item.completed);
+  const shopHref = storefrontHref(tenant.slug);
   const trialDaysLeft = trial && trial.status === "active" ? daysRemaining(trial.ends_at as string) : null;
   const statusNotice = STORE_STATUS_NOTICE[tenant.status];
 
@@ -89,23 +93,38 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
         <SalesSummaryCard live={<LiveRefresh tenantId={tenant.id} topics={["sales"]} />} summary={salesSummary} />
       ) : null}
 
-      <StoreSetupChecklistCard checklist={setupChecklist} storefrontHref={storefrontHref(tenant.slug)} />
+      <StoreSetupChecklistCard checklist={setupChecklist} hasSold={hasSales || panelTasks.hasOrders === true} storefrontHref={shopHref} />
 
-      {hasSales ? null : (
-        <div className="flex flex-col items-center rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-12 text-center">
+      {noOrdersYet ? (
+        <div className="flex flex-col items-center rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-12 text-center" data-testid="start-selling">
           <span aria-hidden="true" className="material-symbols-outlined mb-4 text-4xl text-on-surface-variant opacity-50">
             shopping_bag
           </span>
           <h2 className="mb-3 font-headline text-headline-sm text-on-surface">Comece a vender</h2>
-          <p className="mb-6 max-w-lg font-body text-body-md text-on-surface-variant">Assim que sua loja receber pedidos, você verá seus resultados aqui.</p>
-          <Link
-            className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
-            href="/painel/produtos"
-          >
-            Adicionar meu primeiro produto
-          </Link>
+          <p className="mb-6 max-w-lg font-body text-body-md text-on-surface-variant">
+            {hasProducts
+              ? "Seus produtos já estão na loja. Compartilhe o link com seus clientes para receber os primeiros pedidos."
+              : "Cadastre seu primeiro produto para a loja começar a receber pedidos."}
+          </p>
+          {hasProducts && shopHref ? (
+            <Link
+              className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
+              href={shopHref}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Ver minha loja
+            </Link>
+          ) : hasProducts ? null : (
+            <Link
+              className="rounded-lg bg-primary-container px-6 py-3 font-label text-label-md font-bold text-on-primary-container transition-colors hover:bg-inverse-primary"
+              href="/painel/produtos"
+            >
+              Adicionar meu primeiro produto
+            </Link>
+          )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

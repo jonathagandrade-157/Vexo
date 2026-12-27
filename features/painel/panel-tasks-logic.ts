@@ -1,5 +1,5 @@
 import { paidAfterCancelSummary, PAID_AFTER_CANCEL_HREF } from "@/features/orders/paid-after-cancel";
-import { AWAITING_STORE_PAYMENT_ALERT } from "@/features/orders/order-alerts";
+import { AWAITING_STORE_PAYMENT_ALERT, READY_TO_PREPARE_ALERT } from "@/features/orders/order-alerts";
 import { OUT_OF_STOCK_HREF } from "@/features/products/out-of-stock";
 
 /**
@@ -42,7 +42,7 @@ export const PANEL_TASK_COPY: Record<PanelTaskKey, TaskCopy> = {
     failed: "Pagamentos para confirmar",
   },
   prepare: {
-    href: "/painel/pedidos?status=PAID",
+    href: `/painel/pedidos?alerta=${READY_TO_PREPARE_ALERT}`,
     title: (n) => (n === 1 ? "1 pedido pago para preparar" : `${n} pedidos pagos para preparar`),
     failed: "Pedidos pagos para preparar",
   },

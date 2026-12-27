@@ -312,7 +312,9 @@ describe("OrderConfirmationPage — topo depois de confirmado ou cancelado (JON-
   it("WhatsApp à espera da loja: pede para enviar a mensagem", async () => {
     const text = await open({ ...whatsapp, status: "PENDING", paymentStatus: "EXTERNAL" });
     expect(text).toContain("Pedido criado com sucesso!");
-    expect(text).toContain("Envie seu pedido pelo WhatsApp para confirmar com a loja.");
+    // Uma frase só, com o próximo passo (dinheiro sem troco).
+    expect(text).toContain("Envie o pedido pelo WhatsApp para a loja confirmar. Pagamento em dinheiro, sem troco.");
+    expect(text).not.toContain("Pagamento externo");
     expect(getWhatsappOrderLink).toHaveBeenCalledTimes(1);
   });
 
@@ -320,7 +322,7 @@ describe("OrderConfirmationPage — topo depois de confirmado ou cancelado (JON-
     const text = await open({ ...whatsapp, status: "PAID", paymentStatus: "APPROVED" });
     expect(text).toContain("Pedido recebido!");
     expect(text).toContain("Pagamento confirmado pela loja.");
-    expect(text).not.toContain("Envie seu pedido pelo WhatsApp");
+    expect(text).not.toContain("pelo WhatsApp para a loja confirmar");
     expect(text).not.toContain("aguardando confirmação da loja");
     expect(getWhatsappOrderLink).not.toHaveBeenCalled();
   });
@@ -330,7 +332,7 @@ describe("OrderConfirmationPage — topo depois de confirmado ou cancelado (JON-
     expect(text).toContain("Pedido cancelado");
     expect(text).toContain("Este pedido foi cancelado.");
     expect(text).not.toContain("Pedido criado com sucesso!");
-    expect(text).not.toContain("Envie seu pedido pelo WhatsApp");
+    expect(text).not.toContain("pelo WhatsApp para a loja confirmar");
   });
 
   it("online cancelado com pagamento aprovado, sem ordem conhecida: frase neutra, sem 'sendo preparado'", async () => {

@@ -12,7 +12,16 @@ import type { StoreSetupChecklist } from "@/features/painel/store-setup-logic";
  * Nunca bloqueia nada: é só uma seção informativa a mais no dashboard,
  * sempre com acesso livre ao resto do painel — mesmo com tudo pendente.
  */
-export function StoreSetupChecklistCard({ checklist, storefrontHref }: { checklist: StoreSetupChecklist; storefrontHref: string | null }) {
+export function StoreSetupChecklistCard({
+  checklist,
+  storefrontHref,
+  hasSold = false,
+}: {
+  checklist: StoreSetupChecklist;
+  storefrontHref: string | null;
+  /** Loja que já vendeu: o convite "para começar a vender" não cabe mais. */
+  hasSold?: boolean;
+}) {
   if (checklist.allComplete) {
     return (
       <div className="flex flex-col gap-4 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -46,8 +55,8 @@ export function StoreSetupChecklistCard({ checklist, storefrontHref }: { checkli
           <span className="material-symbols-outlined mt-0.5 text-xl text-primary">flag</span>
           <div>
           <h2 className="font-headline text-headline-sm text-on-surface">Configure sua loja</h2>
-          <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-            Complete estas configurações para começar a vender.
+          <p className="mt-1 font-body text-body-sm text-on-surface-variant" data-testid="store-setup-subtitle">
+            {hasSold ? "Faltam alguns ajustes para deixar sua loja completa." : "Complete estas configurações para começar a vender."}
           </p>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { countOrders } from "@/features/orders/data";
-import { AWAITING_STORE_PAYMENT_ALERT } from "@/features/orders/order-alerts";
+import { AWAITING_STORE_PAYMENT_ALERT, READY_TO_PREPARE_ALERT } from "@/features/orders/order-alerts";
 import { PAID_AFTER_CANCEL_ALERT } from "@/features/orders/paid-after-cancel";
 import { loadFulfillmentQueue } from "@/features/fulfillment/fulfillment-data";
 import { countActiveWithoutStock } from "@/features/products/catalog-cards";
@@ -26,7 +26,7 @@ export async function getPanelTasks(tenantId: string, tenantActive: boolean): Pr
     can("products.view"),
     countOrders(tenantId, {}),
     countOrders(tenantId, { alert: AWAITING_STORE_PAYMENT_ALERT }),
-    countOrders(tenantId, { status: "PAID" }),
+    countOrders(tenantId, { alert: READY_TO_PREPARE_ALERT }),
     countOrders(tenantId, { alert: PAID_AFTER_CANCEL_ALERT }),
     // A fila exige loja ativa: fora disso a função recusa e o painel não oferece a expedição.
     tenantActive ? loadFulfillmentQueue(tenantId, "despachar").then(size) : Promise.resolve(null),

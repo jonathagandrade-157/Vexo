@@ -8,7 +8,7 @@ import {
   type PaymentChannel,
   type RequestedPaymentMethod,
 } from "./schema";
-import { AWAITING_STORE_PAYMENT_ALERT } from "./order-alerts";
+import { AWAITING_STORE_PAYMENT_ALERT, READY_TO_PREPARE_ALERT } from "./order-alerts";
 import { PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_ORDER_STATUS, PAID_AFTER_CANCEL_PAYMENT_STATUS } from "./paid-after-cancel";
 import { brasiliaPeriodStartISO } from "@/lib/date/brasilia";
 import type { SiteOrderFinanceState } from "@/features/orders/paid-after-cancel";
@@ -36,6 +36,8 @@ export interface OrderListResult {
   total: number;
   page: number;
   pageCount: number;
+  /** A leitura falhou: a tela diz que não carregou (nunca "nenhum pedido"). */
+  failed: boolean;
 }
 
 /**
@@ -95,12 +97,12 @@ export function withAwaitingStorePayment<Q>(query: Q): Q {
   return filtered as unknown as Q;
 }
 
-/**
- * Quantos pedidos da loja estão cancelados com pagamento aprovado. A RLS de
- * `orders` (orders.view) vale aqui: quem não vê pedidos recebe 0 e o card
- * não aparece. Erro de leitura também vira 0 (o card some, a lista segue
- * sendo a fonte).
- */
+/** Pago a preparar: PAID com pagamento APPROVED (o reembolsado segue PAID e fica de fora). */
+export function withReadyToPrepare<Q>(query: Q): Q {
+  const filtered = (query as unknown as EqFilterable).eq("status", "PAID").eq("payment_status", "APPROVED");
+  return filtered as unknown as Q;
+}
+
 /**
  * Total de pedidos com os mesmos filtros da lista (`listOrders`): o número
  * do painel é sempre o total da lista que o link abre. `null` = a leitura
@@ -189,6 +191,7 @@ function applyOrderFilters(base: OrdersQuery, opts: Omit<ListOrdersOptions, "pag
 
   if (opts.alert === PAID_AFTER_CANCEL_ALERT) query = withPaidAfterCancel(query);
   if (opts.alert === AWAITING_STORE_PAYMENT_ALERT) query = withAwaitingStorePayment(query);
+  if (opts.alert === READY_TO_PREPARE_ALERT) query = withReadyToPrepare(query);
 
   const periodDays = opts.period ? PERIOD_TO_DAYS[opts.period] : undefined;
   if (periodDays !== undefined) {
@@ -218,13 +221,18 @@ export async function listOrders(tenantId: string, opts: ListOrdersOptions): Pro
 
   const query = applyOrderFilters(buildBaseOrdersQuery(supabase, tenantId), opts).order("created_at", { ascending: false }).range(from, to);
 
-  const { data, count } = await query;
+  const { data, count, error } = await query;
+  if (error) {
+    console.error("[listOrders] failed", { tenantId, error: error.message });
+    return { orders: [], total: 0, page, pageCount: 1, failed: true };
+  }
 
   return {
     orders: (data ?? []) as OrderListRow[],
     total: count ?? 0,
     page,
     pageCount: Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE)),
+    failed: false,
   };
 }
 

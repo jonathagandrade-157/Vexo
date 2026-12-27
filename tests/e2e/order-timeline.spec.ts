@@ -283,7 +283,7 @@ test.describe("linha do tempo do pedido (comprador)", () => {
     try {
       const waiting = await placeOrder(page, "pix");
       await fictional(waiting);
-      await shoot(waiting.url, "pedido-aguardando-pix", () => expect(page.getByRole("heading", { name: "Pagamento via PIX" })).toBeVisible());
+      await shoot(waiting.url, "pedido-aguardando-pix", () => expect(page.getByRole("heading", { name: "Pagamento via Pix" })).toBeVisible());
     } finally {
       await query("update public.tenants set pix_enabled = $2, pix_key = $3, pix_key_type = $4, pix_recipient_name = $5, address_city = $6 where slug = $1", [
         slug,

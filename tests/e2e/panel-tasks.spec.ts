@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { addBuyerProduct, fillCheckout, login, otherSlug, query, resetCheckoutRateLimit, seedBuyerProduct, seedPaidAfterCancelOrder, unique, watchErrors } from "./local-commerce";
+import { addBuyerProduct, fillCheckout, login, otherSlug, query, resetCheckoutRateLimit, seedBuyerProduct, seedPaidAfterCancelOrder, slug, unique, watchErrors } from "./local-commerce";
 
 /**
  * JON-222 visual 5 F — "Para fazer agora" no início do painel, com Supabase
@@ -52,6 +52,31 @@ async function withPackage(order: Order, stage: "packed" | "ready_for_pickup") {
   ]);
 }
 
+/**
+ * Pedido com cartão/Pix pelo provedor, aprovado e depois reembolsado, pelo mesmo caminho do
+ * webhook (`apply_payment_update`): o reembolso muda só payment_status, o pedido segue PAID.
+ */
+async function seedPaidThenRefundedOrder() {
+  const tenant = (await query("select id from public.tenants where slug = $1", [slug])).rows[0].id as string;
+  const orderNumber = "PED-REEMB-" + unique().toUpperCase();
+  const address = { zip: "01310100", street: "Av. Paulista", number: "1000", neighborhood: "Bela Vista", city: "São Paulo", state: "SP" };
+  const orderId = (
+    await query(
+      `insert into public.orders (tenant_id, order_number, customer_name, customer_email, customer_phone, shipping_address, subtotal, total)
+       values ($1, $2, 'Cliente sintético reembolsado', 'reembolso-' || $3 || '@example.test', '11912345678', $4, 120, 120) returning id`,
+      [tenant, orderNumber, unique(), address],
+    )
+  ).rows[0].id as string;
+  await query("select create_payment_for_order($1, $2, 'mercadopago')", [tenant, orderId]);
+  await query("select attach_payment_preference($1, $2, $3)", [tenant, orderId, "pref-e2e-" + unique()]);
+  const paymentId = "mp-" + unique();
+  await query("select apply_payment_update($1, $2, 'mercadopago', $3, 'APPROVED', 'pix', 120)", [tenant, orderId, paymentId]);
+  await query("select apply_payment_update($1, $2, 'mercadopago', $3, 'REFUNDED', 'pix', 120)", [tenant, orderId, paymentId]);
+  const row = (await query("select status, payment_status from public.orders where id = $1", [orderId])).rows[0];
+  expect(row, "reembolso mantém o pedido PAID").toEqual({ status: "PAID", payment_status: "REFUNDED" });
+  return { tenantId: tenant, orderId, orderNumber };
+}
+
 const TOTAL_TESTID: Record<string, string> = {
   "/painel/pedidos": "orders-total",
   "/painel/expedicao": "fulfillment-stage",
@@ -91,6 +116,8 @@ test.describe("Para fazer agora", () => {
     const awaiting = await placeWhatsAppOrder(page);
     const toPrepare = await placeWhatsAppOrder(page);
     await confirmPayment(toPrepare);
+    // Pago e depois reembolsado (segue PAID, com payment_status REFUNDED): não pode virar "pago para preparar".
+    const refunded = await seedPaidThenRefundedOrder();
     const toShip = await placeWhatsAppOrder(page);
     await withPackage(toShip, "packed");
     const toPickUp = await placeWhatsAppOrder(page);
@@ -105,6 +132,12 @@ test.describe("Para fazer agora", () => {
     await expectCountMatchesList(page, "ship", toShip.orderNumber);
     await expectCountMatchesList(page, "pickup", toPickUp.orderNumber);
     await expectCountMatchesList(page, "out_of_stock", outOfStock.name);
+
+    // O reembolsado não está entre os "pagos para preparar" (a contagem acima já bateu com esta lista).
+    await page.goto("/painel/pedidos?alerta=preparar");
+    await expect(page.getByTestId("ready-to-prepare-filter")).toBeVisible();
+    await expect(page.getByText(toPrepare.orderNumber).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(refunded.orderNumber).filter({ visible: true })).toHaveCount(0);
 
     // Os filtros mostram só o que pede a tarefa: o pedido já confirmado não está entre os "para confirmar".
     await page.goto("/painel/pedidos?alerta=confirmar-pagamento");
@@ -121,6 +154,39 @@ test.describe("Para fazer agora", () => {
       const box = await first.boundingBox();
       expect(box, "primeira tarefa na tela").not.toBeNull();
       expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    }
+
+    // Loja que já vendeu: sem "Comece a vender".
+    await page.goto("/painel");
+    await expect(page.getByTestId("panel-tasks")).toBeVisible();
+    await expect(page.getByTestId("start-selling")).toHaveCount(0);
+
+    if (info.project.name === "chromium") {
+      // Menu em 1280 x 720: sem o antigo botão de IA (levava a "em breve") e cada item
+      // alcançável pelo teclado, dentro da tela (a lista rola).
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.goto("/painel");
+      const sidebar = page.getByTestId("panel-sidebar");
+      await expect(sidebar).toBeVisible();
+      await expect(sidebar.getByText("Vexo AI Spark")).toHaveCount(0);
+      const names = (await sidebar.getByRole("link").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+      expect(names.some((n) => n.includes("Equipe"))).toBe(true);
+      const reached = new Set<string>();
+      await page.locator("body").focus();
+      for (let i = 0; i < 80 && reached.size < names.length; i++) {
+        await page.keyboard.press("Tab");
+        const focused = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el?.closest('[data-testid="panel-sidebar"]') || el.tagName !== "A") return null;
+          const r = el.getBoundingClientRect();
+          return { text: el.innerText.replace(/\s+/g, " ").trim(), inView: r.top >= 0 && r.bottom <= innerHeight };
+        });
+        if (focused) {
+          expect(focused.inView, `${focused.text} visível com o foco`).toBe(true);
+          reached.add(focused.text);
+        }
+      }
+      expect([...reached].sort()).toEqual([...names].sort());
     }
 
     // Capturas (uma vez só, no perfil de computador): 360 e 1280, claro e escuro.

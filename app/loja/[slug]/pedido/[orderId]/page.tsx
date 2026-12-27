@@ -95,16 +95,16 @@ const RETRY_PAYMENT_COPY: Partial<Record<string, string>> = {
  * "pagamento aprovado" para nenhum destes — o pedido continua
  * `payment_status='EXTERNAL'`, sempre "aguardando confirmação da loja".
  */
+/** Uma frase só no topo do pedido à espera da loja: o próximo passo, com o detalhe da forma de pagamento. */
 function whatsappInstructionFor(method: RequestedPaymentMethod, cashChangeFor: number | null, total: number): string {
-  if (method === "pix") {
-    return "Após realizar o pagamento, envie o comprovante nesta conversa.";
-  }
+  if (method === "pix") return "Envie o pedido e o comprovante do Pix pelo WhatsApp para a loja confirmar.";
   if (method === "cash") {
+    const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     return cashChangeFor === null
-      ? "Pagamento em dinheiro, sem necessidade de troco."
-      : `Informe o troco corretamente: você pagará ${cashChangeFor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}, troco de ${(cashChangeFor - total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`;
+      ? "Envie o pedido pelo WhatsApp para a loja confirmar. Pagamento em dinheiro, sem troco."
+      : `Envie o pedido pelo WhatsApp para a loja confirmar. Você vai pagar ${brl(cashChangeFor)} (troco de ${brl(cashChangeFor - total)}).`;
   }
-  return "Você informou cartão como forma de pagamento.";
+  return "Envie o pedido pelo WhatsApp para a loja confirmar o pagamento com cartão.";
 }
 
 function whatsappButtonLabel(method: RequestedPaymentMethod): string {
@@ -235,14 +235,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             </p>
           ) : awaitingStore && order.requestedPaymentMethod ? (
             <>
-              <p className="font-label text-label-md text-on-surface">
-                Envie seu pedido pelo WhatsApp para confirmar com a loja.
-              </p>
-              <p className="font-body text-body-sm text-on-surface-variant">
+              <p className="font-label text-label-md text-on-surface" data-testid="order-next-step">
                 {whatsappInstructionFor(order.requestedPaymentMethod, order.cashChangeFor, order.total)}
-              </p>
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Pagamento externo — aguardando confirmação da loja.
               </p>
               {whatsappLink ? (
                 <a

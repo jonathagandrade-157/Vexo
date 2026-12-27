@@ -82,7 +82,6 @@ async function loadChannels(tenantId: string): Promise<ChannelConnectionInfo[]> 
   );
 }
 
-/** Cards do catálogo do lojista: produto, estoque (disponível e reservado) e o estado de cada canal conectado. */
 /**
  * Quantos produtos ativos estão sem estoque, pela mesma regra da lista
  * filtrada. `null` = a leitura falhou.
@@ -99,6 +98,7 @@ export async function countActiveWithoutStock(tenantId: string): Promise<number 
   ).length;
 }
 
+/** Cards do catálogo do lojista: produto, estoque (disponível e reservado) e o estado de cada canal conectado. */
 export async function listCatalogCards(tenantId: string): Promise<CatalogCard[]> {
   const supabase = await createSupabaseServerClient();
   const [{ data }, channels] = await Promise.all([

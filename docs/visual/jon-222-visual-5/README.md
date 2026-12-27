@@ -42,3 +42,33 @@ leitura que falha aparece como "não deu para carregar", nunca como zero;
 loja sem pedidos mostra os primeiros passos e nenhum bloco; tudo em dia vira
 uma linha curta. O aviso da loja (pendente ou suspensa) só aparece quando
 pede ação.
+
+## Revisão da parte F
+
+As capturas `depois-painel-*` foram geradas de novo com estes ajustes:
+
+- "Pedidos pagos para preparar" conta só pedido `PAID` com pagamento
+  `APPROVED`, e o link abre a lista com o mesmo filtro
+  (`/painel/pedidos?alerta=preparar`), com o aviso do que está sendo mostrado.
+  Pedido pago e depois reembolsado (segue `PAID`, pagamento `REFUNDED`) não
+  entra no número nem na lista.
+- "Comece a vender" só aparece em loja sem pedidos. Se a loja já tem
+  produto, o texto e o botão levam à loja ("Ver minha loja"), não a
+  "Adicionar meu primeiro produto".
+- Lista de pedidos que não carregou mostra "Não deu para carregar os pedidos
+  agora", como a expedição, nunca "Nenhum pedido encontrado".
+- "Para fazer agora" com peso de título.
+- Card de vendas: a loja online sempre; PDV e marketplaces só quando estão
+  ligados ou venderam no período. O total segue somando todos.
+- Checklist de quem já vendeu: "Faltam alguns ajustes para deixar sua loja
+  completa." em vez de "para começar a vender".
+- Menu lateral: o botão "Vexo AI Spark" abria só uma página "em breve" e
+  escondia os últimos itens a 1280 px. Saiu do menu, com a página. A lista
+  rola dentro do menu, e o teste confere a 1280 x 720 que cada item é
+  alcançado pelo Tab e fica visível com o foco.
+
+Parte A (acompanhamento do pedido), sem nova rodada: o topo do pedido à
+espera da loja tem uma frase só, com o próximo passo ("Envie o pedido e o
+comprovante do Pix pelo WhatsApp para a loja confirmar."); "Pix" em vez de
+"PIX" nos textos da loja; o preço de cada item do resumo tem o mesmo tamanho
+das outras linhas.

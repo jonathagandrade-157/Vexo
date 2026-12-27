@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn() })
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PanelTasksBlock } from "@/components/painel/panel-tasks";
 import { countOrders, listOrders } from "@/features/orders/data";
-import { AWAITING_STORE_PAYMENT_ALERT, parseOrderAlert } from "@/features/orders/order-alerts";
+import { AWAITING_STORE_PAYMENT_ALERT, parseOrderAlert, READY_TO_PREPARE_ALERT } from "@/features/orders/order-alerts";
 import { loadFulfillmentQueue, parseFulfillmentStage } from "@/features/fulfillment/fulfillment-data";
 import { getPanelTasks } from "@/features/painel/panel-tasks";
 import { panelTasksView, type PanelTasks } from "@/features/painel/panel-tasks-logic";
@@ -56,7 +56,7 @@ describe("o que o bloco mostra", () => {
       ["prepare", "2 pedidos pagos para preparar", false],
       ["out_of_stock", "1 produto ativo sem estoque", false],
     ]);
-    expect(view.items.map((i) => i.href)).toEqual(["/painel/pedidos?alerta=cancelado-com-pagamento", "/painel/pedidos?status=PAID", "/painel/produtos?filtro=sem-estoque"]);
+    expect(view.items.map((i) => i.href)).toEqual(["/painel/pedidos?alerta=cancelado-com-pagamento", "/painel/pedidos?alerta=preparar", "/painel/produtos?filtro=sem-estoque"]);
   });
 
   it("leitura que falhou: diz que não carregou, nunca zero, e não some", () => {
@@ -133,7 +133,7 @@ describe("número do painel = total da lista", () => {
 
   it.each([
     ["pagamentos para confirmar", { alert: AWAITING_STORE_PAYMENT_ALERT }],
-    ["pagos para preparar", { status: "PAID" }],
+    ["pagos para preparar", { alert: READY_TO_PREPARE_ALERT }],
   ])("%s: a contagem passa pelos mesmos filtros da lista, sempre escopados à loja", async (_label, opts) => {
     const list = fakeClient({});
     await listOrders(TENANT, opts);
@@ -151,6 +151,25 @@ describe("número do painel = total da lista", () => {
       ["eq", "payment_status", "EXTERNAL"],
       ["neq", "status", "CANCELLED"],
     ]);
+  });
+
+  it("pago para preparar: PAID com pagamento APPROVED (reembolsado segue PAID e fica de fora)", async () => {
+    const list = fakeClient({});
+    await listOrders(TENANT, { alert: READY_TO_PREPARE_ALERT });
+    expect(filtersOf(list.calls)).toEqual([
+      ["eq", "tenant_id", TENANT],
+      ["eq", "status", "PAID"],
+      ["eq", "payment_status", "APPROVED"],
+    ]);
+    expect(parseOrderAlert("preparar")).toBe(READY_TO_PREPARE_ALERT);
+  });
+
+  it("lista que não carregou: falha, não \"nenhum pedido\" (o link do painel não leva a uma lista vazia falsa)", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    fakeClient({ orders: { count: null, error: { message: "boom" } } });
+    await expect(listOrders(TENANT, { alert: READY_TO_PREPARE_ALERT })).resolves.toMatchObject({ failed: true, orders: [], total: 0 });
+    expect(log).toHaveBeenCalledWith("[listOrders] failed", { tenantId: TENANT, error: "boom" });
+    log.mockRestore();
   });
 
   it("etapa da expedição: só pedidos da fila com volume naquela etapa", async () => {
