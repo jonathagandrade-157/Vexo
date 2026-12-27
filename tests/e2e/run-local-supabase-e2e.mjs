@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -191,7 +191,15 @@ Object.assign(env, {
   E2E_EMAIL_CONFIRMATION: confirmationRequired ? "1" : "0",
   E2E_MAIL_API_URL: mailUrl,
   DATABASE_URL: databaseUrl,
+  // Resend trocado por um servidor em loopback (tests/e2e/resend-stub.mjs): liga o "Meus pedidos" sem e-mail real.
+  RESEND_API_KEY: "re_disposable_browser_test_only",
+  EMAIL_FROM: "Loja sintética <loja@example.test>",
+  RESEND_BASE_URL: "http://127.0.0.1:3199",
+  E2E_RESEND_STUB_URL: "http://127.0.0.1:3199",
 });
+
+const resendStub = spawn(process.execPath, [fileURLToPath(new URL("./resend-stub.mjs", import.meta.url))], { env: { RESEND_STUB_PORT: "3199" }, stdio: "ignore" });
+process.on("exit", () => resendStub.kill());
 
 function run(relativePath, args) {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL(relativePath, import.meta.url)), ...args], {
