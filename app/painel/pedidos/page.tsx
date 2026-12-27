@@ -326,7 +326,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               <tbody className="divide-y divide-surface-container-highest">
                 {orders.map((order) => (
                   <tr className="transition-colors hover:bg-surface-container/50" key={order.id}>
-                    <td className="p-4 font-label text-label-md text-on-surface">{order.order_number}</td>
+                    <td className="p-4 font-mono text-label-md text-on-surface">{order.order_number}</td>
                     <td className="p-4">
                       <div className="font-body text-body-sm text-on-surface">{order.customer_name}</div>
                       <div className="font-body text-body-sm text-on-surface-variant">{order.customer_email}</div>
@@ -375,7 +375,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 key={order.id}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-label text-label-md text-on-surface">{order.order_number}</span>
+                  <span className="font-mono text-label-md text-on-surface">{order.order_number}</span>
                   <OrderStatusBadge status={order.status} />
                 </div>
                 <div className="font-body text-body-sm text-on-surface-variant">{order.customer_name}</div>

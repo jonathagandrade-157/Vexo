@@ -118,7 +118,7 @@ export default async function CuponsPage() {
               <li className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface p-4" data-testid="coupon-card" key={coupon.id}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col">
-                    <p className="break-all font-headline text-headline-sm text-on-surface" data-testid="coupon-card-code">
+                    <p className="break-all font-mono text-headline-sm font-semibold text-on-surface" data-testid="coupon-card-code">
                       {coupon.code}
                     </p>
                     <p className="font-body text-body-md text-on-surface-variant">

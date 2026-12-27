@@ -339,7 +339,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
             </p>
             {lastSale.pickupCode ? (
               <p className="font-body text-body-sm text-on-surface" data-testid="pdv-pickup-code">
-                Retirada em outra filial — código para o cliente: <strong className="font-label tracking-widest">{lastSale.pickupCode}</strong>
+                Retirada em outra filial — código para o cliente: <strong className="font-mono tracking-widest">{lastSale.pickupCode}</strong>
                 {lastSale.pickupStatus === "awaiting_transfer" ? " (aguardando transferência)" : " (pronto para retirar)"}
               </p>
             ) : null}

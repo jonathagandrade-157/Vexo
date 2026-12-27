@@ -286,7 +286,7 @@ export function PackageCard({ fulfillmentId, pkg, buyerSeesPickupCode = false }:
           }}
         >
           <p className="font-body text-body-sm text-on-surface-variant sm:col-span-3" data-testid={`${t}-pickup-code`}>
-            Código de retirada para o cliente: <strong className="font-label text-on-surface">{pkg.pickupCode}</strong>
+            Código de retirada para o cliente: <strong className="font-mono text-on-surface">{pkg.pickupCode}</strong>
             {buyerSeesPickupCode ? <span className="block" data-testid={`${t}-pickup-code-buyer`}>O cliente também vê este código na página do pedido.</span> : null}
           </p>
           <label className="flex min-w-0 flex-col gap-1">

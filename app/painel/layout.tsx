@@ -143,7 +143,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
   ]);
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh bg-background" data-panel>
       {/* PDV — comprovante e fechamento imprimem só o conteúdo da página. */}
       <div className="print:hidden">
         <Sidebar
