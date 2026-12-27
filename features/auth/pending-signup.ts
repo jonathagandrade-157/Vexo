@@ -7,7 +7,10 @@ const context = Buffer.from("vexo:pending-signup:v1");
 const pendingSchema = z.object({
   userId: z.string().uuid(), storeName: z.string().min(2).max(120),
   fullName: z.string().min(2).max(120), phone: z.string().min(10).max(32),
-  documentHash: z.string().regex(/^[a-f0-9]{64}$/), expiresAt: z.number().int().positive(),
+  documentHash: z.string().regex(/^[a-f0-9]{64}$/),
+  // Quando e onde os termos foram aceitos: vai para terms_acceptances quando a loja é criada.
+  termsAcceptedAt: z.number().int().positive(), termsSource: z.enum(["signup_account", "store_details_form"]),
+  expiresAt: z.number().int().positive(),
 }).strict();
 export type EnrollmentInput = Omit<z.infer<typeof pendingSchema>, "expiresAt">;
 const key = (secret: string, ctx: Buffer) => createHmac("sha256", secret).update(ctx).digest();

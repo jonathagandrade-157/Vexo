@@ -1,9 +1,11 @@
 import "server-only";
+import { headers } from "next/headers";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { slugify, slugifyWithSuffix } from "@/lib/utils/slugify";
 import { resolvePostLoginDestination } from "./post-login-destination";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { clearPendingSignup } from "./pending-signup-cookie";
+import { recordTermsAcceptance } from "./terms-acceptance";
 import type { EnrollmentInput } from "./pending-signup";
 import type { SignUpActionState } from "./schema";
 
@@ -51,6 +53,11 @@ export async function completeEnrollment(input: EnrollmentInput): Promise<SignUp
       status: "error",
       message: "Não foi possível salvar seus dados. Tente novamente.",
     };
+  }
+
+  // Sem o registro do aceite, a loja não é criada (repetir não duplica).
+  if (!(await recordTermsAcceptance(user.id, { acceptedAt: input.termsAcceptedAt, source: input.termsSource }, await headers()))) {
+    return { status: "error", message: "Não foi possível registrar o aceite dos termos. Tente novamente." };
   }
 
   for (const slugAttempt of tenant ? [] : [slugify(storeName), slugifyWithSuffix(storeName)]) {

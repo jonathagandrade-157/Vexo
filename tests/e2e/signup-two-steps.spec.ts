@@ -168,6 +168,20 @@ test.describe("cadastro em duas etapas", () => {
       )
     ).rows[0];
     expect(signup).toEqual({ tenants: 1, trials: 1 });
+    // O aceite ficou registrado (marcado no formulário da etapa 2, porque a
+    // prova da etapa 1 ficou no outro navegador): Termos e Política, IP só
+    // como HMAC.
+    const acceptances = (
+      await query(
+        `select a.document, a.source, a.ip_hash is null or a.ip_hash ~ '^[0-9a-f]{64}$' ip_ok
+           from public.terms_acceptances a join auth.users u on u.id = a.user_id where u.email = $1 order by a.document`,
+        [email],
+      )
+    ).rows;
+    expect(acceptances).toEqual([
+      { document: "privacy", source: "store_details_form", ip_ok: true },
+      { document: "terms", source: "store_details_form", ip_ok: true },
+    ]);
 
     // Mesmo documento em outra conta: o banco nega o segundo teste grátis.
     const second = await browser.newContext({ viewport: { width: 1280, height: 800 } });

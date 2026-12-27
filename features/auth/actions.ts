@@ -163,7 +163,12 @@ export async function completeSignupAction(_prevState: SignUpActionState, formDa
         values,
       };
     }
-    const result = await completeEnrollment({ ...details, userId: user.id });
+    // Aceite da etapa 1 desta conta (hora da prova) ou, sem ela, o do formulário agora.
+    const terms =
+      account?.userId === user.id
+        ? { termsAcceptedAt: account.termsAcceptedAt, termsSource: "signup_account" as const }
+        : { termsAcceptedAt: Date.now(), termsSource: "store_details_form" as const };
+    const result = await completeEnrollment({ ...details, ...terms, userId: user.id });
     if (result.status === "complete") {
       await clearSignupAccount();
       redirect(result.destination);
@@ -172,7 +177,7 @@ export async function completeSignupAction(_prevState: SignUpActionState, formDa
   }
 
   if (!user && account) {
-    await rememberPendingSignup({ ...details, userId: account.userId });
+    await rememberPendingSignup({ ...details, userId: account.userId, termsAcceptedAt: account.termsAcceptedAt, termsSource: "signup_account" });
     redirect("/confirmar-email");
   }
   return { status: "error", message: "Entre na conta com o e-mail confirmado para continuar.", values };

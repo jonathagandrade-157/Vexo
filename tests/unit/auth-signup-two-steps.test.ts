@@ -112,10 +112,12 @@ describe("etapa 2 — loja", () => {
   });
 
   it("com sessão e a prova desta conta: conclui sem pedir o aceite de novo", async () => {
-    jar.set(SIGNUP_ACCOUNT_COOKIE, sealSignupAccount(USER, SECRET));
+    const acceptedAt = Date.now() - 60_000;
+    jar.set(SIGNUP_ACCOUNT_COOKIE, sealSignupAccount(USER, SECRET, acceptedAt));
     mockSupabase({ user: { id: USER, email_confirmed_at: "2026-12-25T00:00:00Z" } });
     await expect(completeSignupAction(initialSignUpState, form(STORE))).rejects.toThrow("REDIRECT:/trial/sucesso?tenant=t1");
-    expect(vi.mocked(completeEnrollment).mock.calls[0]?.[0]).toMatchObject({ userId: USER, storeName: STORE.storeName });
+    // O aceite registrado é o da etapa 1 (hora da prova), não o momento da etapa 2.
+    expect(vi.mocked(completeEnrollment).mock.calls[0]?.[0]).toMatchObject({ userId: USER, storeName: STORE.storeName, termsAcceptedAt: acceptedAt, termsSource: "signup_account" });
     expect(jar.has(SIGNUP_ACCOUNT_COOKIE)).toBe(false);
   });
 
@@ -129,6 +131,7 @@ describe("etapa 2 — loja", () => {
     expect(kept.values).toEqual({ ...STORE, document: "1", acceptTerms: "on" });
     expect(completeEnrollment).not.toHaveBeenCalled();
     await expect(completeSignupAction(initialSignUpState, form({ ...STORE, acceptTerms: "on" }))).rejects.toThrow("REDIRECT:/trial/sucesso");
+    expect(vi.mocked(completeEnrollment).mock.calls[0]?.[0]).toMatchObject({ userId: USER, termsSource: "store_details_form" });
   });
 
   it("documento inválido: erro no campo, nada salvo, campos devolvidos", async () => {
