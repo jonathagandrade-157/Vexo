@@ -27,10 +27,17 @@ export async function getSalesSummary(tenantId: string, period: SalesPeriod): Pr
   const { data: allowed } = await supabase.rpc("has_permission", { p_tenant_id: tenantId, p_permission_key: "reports.view" });
   if (!allowed) return null;
 
-  const { data, error } = await supabase.rpc("sales_summary", { p_tenant_id: tenantId, p_period: period });
+  const [{ data, error }, connections] = await Promise.all([
+    supabase.rpc("sales_summary", { p_tenant_id: tenantId, p_period: period }),
+    supabase.from("sales_channel_connections").select("channel").eq("tenant_id", tenantId).neq("status", "disconnected"),
+  ]);
   if (error || !Array.isArray(data)) {
-    return { period, totalCents: 0, totalCount: 0, reviewCents: 0, reviewCount: 0, otherCurrencyCount: 0, lastSaleAt: null, channels: [], failed: true };
+    return { period, totalCents: 0, totalCount: 0, reviewCents: 0, reviewCount: 0, otherCurrencyCount: 0, lastSaleAt: null, channels: [], connected: [], failed: true };
   }
+  // Conexões que não deu para ler: o canal ainda aparece se vendeu (nunca some uma venda).
+  const connected = (connections.error ? [] : ((connections.data ?? []) as { channel: string }[]))
+    .map((row) => row.channel)
+    .filter((channel): channel is SalesChannelKey => (CHANNEL_KEYS as string[]).includes(channel));
 
   const rows = (data as SummaryRow[]).filter((row): row is SummaryRow & { channel: SalesChannelKey } =>
     (CHANNEL_KEYS as string[]).includes(row.channel),
@@ -55,6 +62,7 @@ export async function getSalesSummary(tenantId: string, period: SalesPeriod): Pr
     otherCurrencyCount: channels.reduce((sum, c) => sum + c.otherCurrencyCount, 0),
     lastSaleAt,
     channels,
+    connected,
     failed: false,
   };
 }

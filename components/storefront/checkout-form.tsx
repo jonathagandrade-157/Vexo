@@ -235,7 +235,7 @@ function CopyPixKeyButton({ pixKey }: { pixKey: string }) {
       type="button"
     >
       <span className="material-symbols-outlined text-[18px]">{copied ? "check" : "content_copy"}</span>
-      {copied ? "Chave copiada!" : "Copiar chave PIX"}
+      {copied ? "Chave copiada!" : "Copiar chave Pix"}
     </button>
   );
 }
@@ -251,27 +251,27 @@ function PixInstructions({ pixSettings, total }: { pixSettings: StorePixSettings
   if (!pixSettings) {
     return (
       <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error">
-        Esta loja ainda não configurou uma chave PIX. Escolha outra forma de pagamento.
+        Esta loja ainda não configurou uma chave Pix. Escolha outra forma de pagamento.
       </p>
     );
   }
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-4">
-      <p className="font-label text-label-md text-on-surface">💠 Pagamento via PIX</p>
+      <p className="font-label text-label-md text-on-surface">💠 Pagamento via Pix</p>
       <div>
         <p className="font-body text-body-sm text-on-surface-variant">Total do pedido</p>
         <p className="font-headline text-headline-sm text-on-surface">{formatBRL(total)}</p>
       </div>
       <div>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Chave PIX da loja ({PIX_KEY_TYPE_LABELS[pixSettings.pixKeyType]}) — {pixSettings.recipientName}
+          Chave Pix da loja ({PIX_KEY_TYPE_LABELS[pixSettings.pixKeyType]}) — {pixSettings.recipientName}
         </p>
         <p className="break-all font-label text-label-md text-on-surface">{pixSettings.pixKey}</p>
       </div>
       <CopyPixKeyButton pixKey={pixSettings.pixKey} />
       <ol className="list-decimal space-y-1 pl-5 font-body text-body-sm text-on-surface-variant">
-        <li>Copie a chave PIX.</li>
+        <li>Copie a chave Pix.</li>
         <li>Faça o pagamento pelo aplicativo do seu banco.</li>
         <li>Clique em finalizar para enviar o pedido pelo WhatsApp.</li>
         <li>Anexe o comprovante diretamente na conversa do WhatsApp.</li>

@@ -22,7 +22,20 @@ export interface SalesSummary {
   otherCurrencyCount: number;
   lastSaleAt: string | null;
   channels: SalesChannelSummary[];
+  /** Marketplaces ligados à loja (conexão que não foi desfeita). Sem leitura: vazio, e o canal só aparece com venda. */
+  connected: SalesChannelKey[];
   failed: boolean;
+}
+
+/**
+ * Linhas do card: a loja online sempre (é a própria loja); PDV e
+ * marketplaces só quando estão ligados ou venderam no período. O total do
+ * card continua somando todos os canais.
+ */
+export function visibleSalesChannels(summary: Pick<SalesSummary, "channels" | "connected">): SalesChannelSummary[] {
+  return summary.channels.filter(
+    (c) => c.channel === "online" || c.soldCount > 0 || c.reviewCount > 0 || c.otherCurrencyCount > 0 || summary.connected.includes(c.channel),
+  );
 }
 
 export const SALES_PERIOD_LABELS: Record<SalesPeriod, string> = {

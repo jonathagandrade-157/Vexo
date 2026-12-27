@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { OrderSummary } from "@/components/storefront/order-summary";
+import { StorefrontContact } from "@/components/storefront/storefront-contact";
+import { OrderTimeline } from "@/components/storefront/order-timeline";
+import { getBuyerOrderTimeline } from "@/features/orders/buyer-timeline";
+import { buildOrderHeadline, isAwaitingStore } from "@/features/orders/order-headline";
 import { isPayNowEligible } from "@/features/checkout/pay-now-eligibility";
 import { PayNowButton } from "@/components/storefront/pay-now-button";
 import { PixPaymentPanel } from "@/components/storefront/pix-payment-panel";
@@ -12,7 +16,6 @@ import { normalizeOrderAccessToken, verifyOrderAccess } from "@/features/checkou
 import { getOrderConfirmation } from "@/features/checkout/order-confirmation";
 import { formatPrice } from "@/features/products/format-price";
 import { getPixPaymentDetails } from "@/features/checkout/pix-payment";
-import { isAwaitingStorePayment } from "@/features/checkout/awaiting-store";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
@@ -26,7 +29,8 @@ import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Pedido realizado", robots: { index: false, follow: false } };
+// O título da aba não afirma o estado: a página serve do pedido recém-criado ao entregue ou cancelado.
+export const metadata: Metadata = { title: "Acompanhe seu pedido", robots: { index: false, follow: false } };
 
 interface PageProps {
   params: Promise<{ slug: string; orderId: string }>;
@@ -78,10 +82,6 @@ const PAYMENT_STATUS_COPY: Record<
   },
 };
 
-// JON-222: pedido cancelado com pagamento aprovado. Vale para os dois caminhos (pago e depois cancelado, ou
-// cancelado e depois pago; ver features/orders/paid-after-cancel.ts): a página não sabe a ordem, então não a afirma.
-const CANCELLED_WITH_APPROVED_PAYMENT_COPY = "Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.";
-
 /** JON-222 — texto quando o "Pagar agora" aparece para uma tentativa que não deu certo. */
 const RETRY_PAYMENT_COPY: Partial<Record<string, string>> = {
   REJECTED: "O pagamento não foi aprovado. Seu pedido continua reservado: você pode pagar de novo abaixo.",
@@ -95,16 +95,16 @@ const RETRY_PAYMENT_COPY: Partial<Record<string, string>> = {
  * "pagamento aprovado" para nenhum destes — o pedido continua
  * `payment_status='EXTERNAL'`, sempre "aguardando confirmação da loja".
  */
+/** Uma frase só no topo do pedido à espera da loja: o próximo passo, com o detalhe da forma de pagamento. */
 function whatsappInstructionFor(method: RequestedPaymentMethod, cashChangeFor: number | null, total: number): string {
-  if (method === "pix") {
-    return "Após realizar o pagamento, envie o comprovante nesta conversa.";
-  }
+  if (method === "pix") return "Envie o pedido e o comprovante do Pix pelo WhatsApp para a loja confirmar.";
   if (method === "cash") {
+    const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     return cashChangeFor === null
-      ? "Pagamento em dinheiro, sem necessidade de troco."
-      : `Informe o troco corretamente: você pagará ${cashChangeFor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}, troco de ${(cashChangeFor - total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`;
+      ? "Envie o pedido pelo WhatsApp para a loja confirmar. Pagamento em dinheiro, sem troco."
+      : `Envie o pedido pelo WhatsApp para a loja confirmar. Você vai pagar ${brl(cashChangeFor)} (troco de ${brl(cashChangeFor - total)}).`;
   }
-  return "Você informou cartão como forma de pagamento.";
+  return "Envie o pedido pelo WhatsApp para a loja confirmar o pagamento com cartão.";
 }
 
 function whatsappButtonLabel(method: RequestedPaymentMethod): string {
@@ -181,11 +181,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // de posse assinada já ter sido validada acima. Nunca reconstruído no
   // cliente, nunca passado por querystring.
   const isWhatsappOrder = order.orderSource === "whatsapp";
-  const isCancelled = order.status === "CANCELLED";
-  const cancelledWithApprovedPayment = isCancelled && order.paymentStatus === "APPROVED";
-  // JON-222: pedido pelo WhatsApp ainda à espera da loja (regra única com getPixPaymentDetails). Só aí o topo pede
-  // a mensagem e mostra o Pix; depois de confirmado ou cancelado, o topo diz o que houve e o Pix some.
-  const awaitingStore = isWhatsappOrder && isAwaitingStorePayment(order);
+  // Pedido pelo WhatsApp ainda à espera da loja (mesma regra do Pix): só aí o topo pede a mensagem e mostra o Pix.
+  const awaitingStore = isAwaitingStore(order);
   const whatsappLink = awaitingStore ? await getWhatsappOrderLink(tenant.id, orderId) : null;
   const paymentCopy = PAYMENT_STATUS_COPY[order.paymentStatus];
   // JON-222 — pedido online ainda a pagar ganha "Pagar agora" (regra em
@@ -195,12 +192,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   const canPayNow =
     isPayNowEligible(order) && Boolean(accessToken) && (await isPaymentGatewayConnected(tenant.id));
   // Com o botão, recusado e cancelado dizem que dá para pagar de novo aqui (o carrinho já virou pedido).
-  // Cancelado com pagamento aprovado: o pedido não reabre; a descrição de "aprovado" ("já está sendo preparado") não vale.
-  const paymentDescription = cancelledWithApprovedPayment
-    ? CANCELLED_WITH_APPROVED_PAYMENT_COPY
-    : canPayNow
-      ? (RETRY_PAYMENT_COPY[order.paymentStatus] ?? paymentCopy.description)
-      : paymentCopy.description;
+  const paymentDescription = canPayNow ? (RETRY_PAYMENT_COPY[order.paymentStatus] ?? paymentCopy.description) : paymentCopy.description;
 
   // Fase D2-B.2 — QR Code/Copia-e-Cola só fazem sentido para o caminho
   // PIX externo; para outros métodos (dinheiro/cartão) ou o checkout
@@ -212,7 +204,16 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // modalidade/preço/prazo já vieram congelados em shippingMethod/
   // shippingProvider/shippingEstimatedDays via apply_shipping_to_order).
   const isPickupOrder = order.shippingProvider === "pickup";
-  const storeAddress = isPickupOrder ? await getStoreAddress(tenant.id) : null;
+  // Depois da prova de posse (acima): mesma credencial da confirmação.
+  const [storeAddress, timeline] = await Promise.all([isPickupOrder ? getStoreAddress(tenant.id) : null, getBuyerOrderTimeline(tenant.id, orderId, order)]);
+  // Topo conforme o estado real: cancelado, reembolsado, à espera da loja ou a etapa mais recente da linha do tempo.
+  const headline = buildOrderHeadline({
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    orderSource: order.orderSource,
+    latestStep: timeline.steps.find((step) => step.latest)?.key ?? null,
+    cancelledPayment: timeline.cancelledPayment,
+  });
 
   return (
     <StorefrontShell store={store}>
@@ -220,33 +221,22 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--store-primary)]">
             <span className="material-symbols-outlined text-3xl text-[var(--store-on-primary)]">
-              {isCancelled ? "cancel" : awaitingStore ? "chat" : paymentCopy.icon}
+              {headline.icon}
             </span>
           </div>
-          <h1 className="font-headline text-headline-md text-on-surface">
-            {isCancelled ? "Pedido cancelado" : awaitingStore ? "Pedido criado com sucesso!" : "Pedido recebido!"}
-          </h1>
+          <h1 className="font-headline text-headline-md text-on-surface">{headline.title}</h1>
           <p className="font-body text-body-md text-on-surface-variant">
-            Obrigado, {order.customerName}. Seu pedido é o <strong>{order.orderNumber}</strong>.
+            {headline.thanks ? `Obrigado, ${order.customerName}. ` : ""}
+            Seu pedido é o <strong>{order.orderNumber}</strong>.
           </p>
-          {isWhatsappOrder && !awaitingStore ? (
-            <p className="font-label text-label-md text-on-surface">
-              {cancelledWithApprovedPayment
-                ? CANCELLED_WITH_APPROVED_PAYMENT_COPY
-                : isCancelled
-                  ? "Este pedido foi cancelado. Fale com a loja se tiver alguma dúvida."
-                  : "Pagamento confirmado pela loja."}
+          {headline.message ? (
+            <p className="font-label text-label-md text-on-surface" data-testid="order-headline-message">
+              {headline.message}
             </p>
-          ) : isWhatsappOrder && order.requestedPaymentMethod ? (
+          ) : awaitingStore && order.requestedPaymentMethod ? (
             <>
-              <p className="font-label text-label-md text-on-surface">
-                Envie seu pedido pelo WhatsApp para confirmar com a loja.
-              </p>
-              <p className="font-body text-body-sm text-on-surface-variant">
+              <p className="font-label text-label-md text-on-surface" data-testid="order-next-step">
                 {whatsappInstructionFor(order.requestedPaymentMethod, order.cashChangeFor, order.total)}
-              </p>
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Pagamento externo — aguardando confirmação da loja.
               </p>
               {whatsappLink ? (
                 <a
@@ -294,6 +284,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             />
           ) : null}
 
+          <OrderTimeline timeline={timeline} />
+
           <OrderSummary
             discountTotal={order.discountTotal}
             items={order.items.map((item) => ({
@@ -332,7 +324,15 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
                   CEP {storeAddress.zip.replace(/(\d{5})(\d{3})/, "$1-$2")}
                 </p>
               ) : (
-                <p className="font-body text-body-sm text-on-surface-variant">Retire seu pedido diretamente na loja.</p>
+                <div className="flex flex-col gap-3" data-testid="pickup-without-address">
+                  <p className="font-body text-body-sm text-on-surface-variant">Retire seu pedido diretamente na loja.</p>
+                  {tenant.whatsapp_phone || tenant.contact_email || tenant.instagram_handle ? (
+                    <>
+                      <p className="font-body text-body-sm text-on-surface-variant">Fale com a loja para combinar o local e o horário:</p>
+                      <StorefrontContact contactEmail={tenant.contact_email} instagramHandle={tenant.instagram_handle} whatsappPhone={tenant.whatsapp_phone} />
+                    </>
+                  ) : null}
+                </div>
               )
             ) : order.shippingAddress ? (
               <p className="font-body text-body-sm text-on-surface-variant">

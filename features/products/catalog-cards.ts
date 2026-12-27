@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isActiveWithoutStock } from "./out-of-stock";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ConnectionStatus, SalesChannel } from "@/lib/sales-channels/types";
 
@@ -24,6 +25,8 @@ export interface CatalogCard {
   /** `null` = sem acesso ao estoque (inventory.view) ou estoque não controlado. */
   reserved: number | null;
   lowStock: boolean;
+  /** Ativo, com estoque controlado e zerado (`isActiveWithoutStock`). */
+  outOfStock: boolean;
   /** Para "Histórico do estoque": a primeira linha de estoque do produto. */
   inventoryHref: string | null;
   channels: ChannelCardStatus[];
@@ -79,6 +82,22 @@ async function loadChannels(tenantId: string): Promise<ChannelConnectionInfo[]> 
   );
 }
 
+/**
+ * Quantos produtos ativos estão sem estoque, pela mesma regra da lista
+ * filtrada. `null` = a leitura falhou.
+ */
+export async function countActiveWithoutStock(tenantId: string): Promise<number | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("products").select("status, product_inventory(stock_quantity)").eq("tenant_id", tenantId).eq("status", "active");
+  if (error) {
+    console.error("[countActiveWithoutStock] failed", { tenantId, code: error.code });
+    return null;
+  }
+  return ((data ?? []) as Array<{ status: string; product_inventory: Array<{ stock_quantity: number }> | null }>).filter((p) =>
+    isActiveWithoutStock({ status: p.status, inventory: p.product_inventory ?? [] }),
+  ).length;
+}
+
 /** Cards do catálogo do lojista: produto, estoque (disponível e reservado) e o estado de cada canal conectado. */
 export async function listCatalogCards(tenantId: string): Promise<CatalogCard[]> {
   const supabase = await createSupabaseServerClient();
@@ -131,6 +150,7 @@ export async function listCatalogCards(tenantId: string): Promise<CatalogCard[]>
       available,
       reserved,
       lowStock: inventory.some((i) => i.low_stock_threshold !== null && i.stock_quantity <= i.low_stock_threshold),
+      outOfStock: isActiveWithoutStock({ status: p.status, inventory }),
       inventoryHref: first ? `/painel/estoque/item?produto=${p.id}${first.variant_id ? `&variacao=${first.variant_id}` : ""}` : null,
       channels: statuses,
       primary: primaryActionFor(statuses),

@@ -111,7 +111,8 @@ export function NewPackageButtons({ fulfillmentId, allowPickup }: { fulfillmentI
   );
 }
 
-export function PackageCard({ fulfillmentId, pkg }: { fulfillmentId: string; pkg: FulfillmentPackage }) {
+/** `buyerSeesPickupCode`: pedido do site, em que o comprador vê o código na página do pedido (JON-222 visual 5). */
+export function PackageCard({ fulfillmentId, pkg, buyerSeesPickupCode = false }: { fulfillmentId: string; pkg: FulfillmentPackage; buyerSeesPickupCode?: boolean }) {
   const router = useRouter();
   const keys = useIntentKeys();
   const [pending, start] = useTransition();
@@ -285,7 +286,8 @@ export function PackageCard({ fulfillmentId, pkg }: { fulfillmentId: string; pkg
           }}
         >
           <p className="font-body text-body-sm text-on-surface-variant sm:col-span-3" data-testid={`${t}-pickup-code`}>
-            Código de retirada para o cliente: <strong className="font-label text-on-surface">{pkg.pickupCode}</strong>
+            Código de retirada para o cliente: <strong className="font-mono text-on-surface">{pkg.pickupCode}</strong>
+            {buyerSeesPickupCode ? <span className="block" data-testid={`${t}-pickup-code-buyer`}>O cliente também vê este código na página do pedido.</span> : null}
           </p>
           <label className="flex min-w-0 flex-col gap-1">
             <span className="font-label text-label-md text-on-surface">Código informado pelo cliente</span>

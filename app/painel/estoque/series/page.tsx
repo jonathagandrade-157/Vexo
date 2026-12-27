@@ -78,7 +78,7 @@ export default async function SeriesPage({ searchParams }: { searchParams: Promi
           <article className={card} data-testid="serial-result" key={u.id}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="break-all font-label text-label-lg text-on-surface" data-testid="serial-value">
+                <p className="break-all font-mono text-label-lg text-on-surface" data-testid="serial-value">
                   {u.serial}
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">{u.label}</p>

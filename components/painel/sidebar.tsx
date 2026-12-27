@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { AI_SPARK_ITEM, MAIN_NAV_ITEMS, SUPPORT_ITEM } from "./nav-items";
+import { MAIN_NAV_ITEMS, SUPPORT_ITEM } from "./nav-items";
 import { LogoutButton } from "./logout-button";
 
 /**
@@ -40,7 +40,7 @@ export function Sidebar({
   const visibleNavItems = MAIN_NAV_ITEMS.filter((item) => !item.requiresPermission || granted.has(item.requiresPermission));
 
   return (
-    <nav className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
+    <nav aria-label="Menu do painel" data-testid="panel-sidebar" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
       <div className="mb-8 mt-4 flex items-center gap-3 px-gutter">
         <div className="flex h-8 w-8 items-center justify-center rounded bg-primary-container text-white">
           <span className="material-symbols-outlined text-[20px]">storefront</span>
@@ -53,7 +53,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-unit">
+      <div className="min-h-0 flex-1 overflow-y-auto px-unit">
         <ul className="space-y-1">
           {visibleNavItems.map((item) => {
             const active = item.href === "/painel" ? pathname === "/painel" : pathname.startsWith(item.href);
@@ -82,19 +82,7 @@ export function Sidebar({
         </ul>
       </div>
 
-      <div className="mt-auto space-y-4 px-unit">
-        <Link
-          className={
-            isLocked(AI_SPARK_ITEM)
-              ? "flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant/50 bg-surface-container px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high"
-              : "ai-glow flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-primary-container to-[#3B82F6] px-4 py-2 font-label text-label-md text-white transition-opacity hover:opacity-90"
-          }
-          href={AI_SPARK_ITEM.href}
-        >
-          <span className="material-symbols-outlined text-[18px]">{AI_SPARK_ITEM.icon}</span>
-          {AI_SPARK_ITEM.label}
-          {isLocked(AI_SPARK_ITEM) ? <span className="material-symbols-outlined text-[16px]">lock</span> : null}
-        </Link>
+      <div className="mt-auto border-t border-outline-variant/40 px-unit pt-2">
         <ul className="space-y-1">
           <li>
             <Link

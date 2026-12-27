@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import {
   SALES_CHANNEL_LABELS,
+  visibleSalesChannels,
   SALES_PERIOD_LABELS,
   SALES_PERIODS,
   formatCents,
@@ -79,7 +80,7 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
         </p>
       ) : (
         <ul className="mt-6 flex flex-col gap-3">
-          {summary.channels.map((c) => (
+          {visibleSalesChannels(summary).map((c) => (
             <li data-channel={c.channel} data-testid="sales-channel" key={c.channel}>
               <div className="flex items-baseline justify-between gap-3">
                 <Link className="min-w-0 truncate font-body text-body-md text-on-surface hover:text-primary" href={CHANNEL_LINKS[c.channel]}>

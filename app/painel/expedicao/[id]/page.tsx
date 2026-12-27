@@ -75,7 +75,7 @@ export default async function FulfillmentPage({ params }: { params: Promise<{ id
         {f.packages.length === 0 ? <p className="font-body text-body-sm text-on-surface-variant">Crie um volume para começar a separar.</p> : null}
         <div className="grid gap-3 md:grid-cols-2">
           {f.packages.map((p) => (
-            <PackageCard fulfillmentId={f.id} key={`${p.id}:${p.status}`} pkg={p} />
+            <PackageCard buyerSeesPickupCode={f.sourceType === "site_order"} fulfillmentId={f.id} key={`${p.id}:${p.status}`} pkg={p} />
           ))}
         </div>
         {open && missing > 0 ? <NewPackageButtons allowPickup={f.sourceType === "site_order"} fulfillmentId={f.id} /> : null}

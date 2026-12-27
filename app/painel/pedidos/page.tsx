@@ -22,6 +22,7 @@ import {
 } from "@/features/orders/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PaidAfterCancelBadge } from "@/components/painel/paid-after-cancel";
+import { AWAITING_STORE_PAYMENT_ALERT, parseOrderAlert, READY_TO_PREPARE_ALERT } from "@/features/orders/order-alerts";
 import { isPaidAfterCancel, PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_FILTER_LABEL } from "@/features/orders/paid-after-cancel";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
@@ -103,9 +104,9 @@ export default async function PedidosPage({ searchParams }: PageProps) {
   const validPayment =
     paymentParam && (ORDER_PAYMENT_FILTERS as readonly string[]).includes(paymentParam) ? paymentParam : undefined;
   const validPeriod = periodParam && (ORDER_PERIOD_FILTERS as readonly string[]).includes(periodParam) ? periodParam : undefined;
-  const validAlert = alertParam === PAID_AFTER_CANCEL_ALERT ? PAID_AFTER_CANCEL_ALERT : undefined;
+  const validAlert = parseOrderAlert(alertParam);
 
-  const { orders, total, pageCount } = await listOrders(tenant.id, {
+  const { orders, total, pageCount, failed } = await listOrders(tenant.id, {
     search: q,
     status: statusParam,
     origin: validOrigin,
@@ -122,9 +123,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-headline text-headline-md text-on-surface">Pedidos</h1>
-        <p className="mt-1 font-body text-body-md text-on-surface-variant">
-          {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`}
-        </p>
+        {failed ? null : (
+          <p className="mt-1 font-body text-body-md text-on-surface-variant" data-testid="orders-total" data-total={total}>
+            {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2" role="tablist">
@@ -237,7 +240,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
           <label className="flex items-center gap-2 font-body text-body-sm text-on-surface sm:pb-2.5" htmlFor="alerta">
             <input
               className="h-4 w-4 accent-[rgb(var(--color-error))]"
-              defaultChecked={Boolean(validAlert)}
+              defaultChecked={validAlert === PAID_AFTER_CANCEL_ALERT}
               id="alerta"
               name="alerta"
               type="checkbox"
@@ -264,7 +267,26 @@ export default async function PedidosPage({ searchParams }: PageProps) {
         </div>
       </form>
 
-      {validAlert ? (
+      {validAlert === AWAITING_STORE_PAYMENT_ALERT ? (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="awaiting-payment-filter" role="status">
+          Mostrando só pedidos com pagamento combinado com a loja que ainda não foi confirmado. Abra cada um, confira se o dinheiro
+          chegou e confirme o pagamento.{" "}
+          <Link className="font-semibold underline" href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod })}>
+            Mostrar todos
+          </Link>
+        </p>
+      ) : null}
+
+      {validAlert === READY_TO_PREPARE_ALERT ? (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="ready-to-prepare-filter" role="status">
+          Mostrando só pedidos pagos, com o pagamento aprovado, que ainda não começaram a ser preparados. Pedido reembolsado não entra.{" "}
+          <Link className="font-semibold underline" href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod })}>
+            Mostrar todos
+          </Link>
+        </p>
+      ) : null}
+
+      {validAlert === PAID_AFTER_CANCEL_ALERT ? (
         <p className="rounded-lg border border-error/40 bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container" role="status">
           Mostrando só pedidos cancelados com pagamento recebido. Em cada um, confira o pagamento e devolva o valor ao cliente ou
           combine com ele.{" "}
@@ -274,7 +296,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      {orders.length === 0 ? (
+      {failed ? (
+        <p className="rounded-xl border border-error/30 bg-error-container/10 p-6 font-body text-body-md text-error" data-testid="orders-error" role="alert">
+          Não deu para carregar os pedidos agora. Atualize a página em alguns instantes.
+        </p>
+      ) : orders.length === 0 ? (
         <PanelEmptyState
           description={hasFilters ? "Nenhum pedido corresponde à busca/filtro atual." : "Sua loja ainda não recebeu nenhum pedido."}
           icon="shopping_cart"
@@ -300,7 +326,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               <tbody className="divide-y divide-surface-container-highest">
                 {orders.map((order) => (
                   <tr className="transition-colors hover:bg-surface-container/50" key={order.id}>
-                    <td className="p-4 font-label text-label-md text-on-surface">{order.order_number}</td>
+                    <td className="p-4 font-mono text-label-md text-on-surface">{order.order_number}</td>
                     <td className="p-4">
                       <div className="font-body text-body-sm text-on-surface">{order.customer_name}</div>
                       <div className="font-body text-body-sm text-on-surface-variant">{order.customer_email}</div>
@@ -349,7 +375,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                 key={order.id}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-label text-label-md text-on-surface">{order.order_number}</span>
+                  <span className="font-mono text-label-md text-on-surface">{order.order_number}</span>
                   <OrderStatusBadge status={order.status} />
                 </div>
                 <div className="font-body text-body-sm text-on-surface-variant">{order.customer_name}</div>

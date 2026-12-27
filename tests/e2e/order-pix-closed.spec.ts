@@ -36,8 +36,8 @@ async function owner(tenantId: string) {
   ).rows[0].user_id as string;
 }
 
-const pixPanel = (page: Page) => page.getByRole("heading", { name: "Pagamento via PIX" });
-const copyPaste = (page: Page) => page.getByText("PIX Copia e Cola", { exact: true });
+const pixPanel = (page: Page) => page.getByRole("heading", { name: "Pagamento via Pix" });
+const copyPaste = (page: Page) => page.getByText("Pix Copia e Cola", { exact: true });
 const sendOrder = (page: Page) => page.getByRole("link", { name: /Enviar pedido/ });
 
 test.describe("Pix de pedido pelo WhatsApp encerrado", () => {

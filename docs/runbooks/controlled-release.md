@@ -43,11 +43,11 @@ interromper e voltar ao ponto de retorno.
    deployment publicado.
 5. Smoke do PDV pós-deploy (abaixo).
 
-### Migrations além da candidata (branch `claude/jon-222-vendas-1`)
+### Migrations além da candidata (branch `claude/jon-222-visual-5`)
 
 As 28 acima são a release da candidata (156 no total). Esta branch traz
-mais 6, todas aditivas, **162 no total**, última
-`20261226120000`. Não fazem parte da janela das 28: entram
+mais 7, todas aditivas, **163 no total**, última
+`20261227100000` (a `claude/jon-222-vendas-1` para nas 6 primeiras, 162). Não fazem parte da janela das 28: entram
 numa janela própria, depois do passo 5, com a mesma ordem (banco antes do
 código) e `--dry-run` mostrando exatamente estas, nesta ordem.
 
@@ -59,6 +59,8 @@ código) e `--dry-run` mostrando exatamente estas, nesta ordem.
 | `20261226100000_coupons` | vendas 1 |
 | `20261226110000_coupon_readers` | vendas 1 |
 | `20261226120000_audit_order_created_on_commit` | vendas 1 (ORDER_CREATED com o total final) |
+| `20261227100000_buyer_order_timeline` | visual 5 (datas da linha do tempo do comprador, só service_role) |
+| `20261227120000_terms_acceptances` | visual 5 C (aceite dos Termos e da Política no cadastro, com a versão aceita na etapa 1; só inclusão; conta, documento, versão, hora e origem, sem IP nem navegador). O código novo não cria loja sem gravar o aceite: esta migration vai antes do código. Por quanto tempo guardar as linhas de uma conta apagada é decisão do responsável pelos dados (a tabela não apaga sozinha). |
 
 **O código da `main` funciona sobre o banco migrado** (evidência local,
 24/12/2026): `main` `1630a29` contra o banco com as 156 migrations —

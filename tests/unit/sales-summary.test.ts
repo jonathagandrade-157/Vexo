@@ -1,17 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ rpc }) }));
+let connections: { data: unknown; error: unknown } = { data: [], error: null };
+const connectionFilters: unknown[][] = [];
+const from = (table: string) => {
+  const builder = {
+    select: () => builder,
+    eq: (...args: unknown[]) => (connectionFilters.push(["eq", table, ...args]), builder),
+    neq: (...args: unknown[]) => (connectionFilters.push(["neq", table, ...args]), builder),
+    then: (accept: (value: unknown) => unknown) => Promise.resolve(connections).then(accept),
+  };
+  return builder;
+};
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ rpc, from }) }));
 
 import { getSalesSummary } from "@/features/painel/sales-summary";
-import { formatCents, parseSalesPeriod, salesPeriodParam } from "@/features/painel/sales-summary-logic";
+import { formatCents, parseSalesPeriod, salesPeriodParam, visibleSalesChannels } from "@/features/painel/sales-summary-logic";
 
 function row(channel: string, sold: string, count: number, extra: Partial<Record<string, unknown>> = {}) {
   return { channel, sold_amount: sold, sold_count: String(count), review_amount: "0", review_count: "0", other_currency_count: "0", last_sale_at: null, ...extra };
 }
 
 describe("resumo de vendas do painel", () => {
-  beforeEach(() => rpc.mockReset());
+  beforeEach(() => {
+    rpc.mockReset();
+    connections = { data: [], error: null };
+    connectionFilters.length = 0;
+  });
 
   it("soma os canais em centavos (10 + 20 + 0 = 30, sem erro de ponto flutuante)", async () => {
     rpc.mockImplementation(async (fn: string) =>
@@ -57,5 +72,29 @@ describe("resumo de vendas do painel", () => {
     expect(parseSalesPeriod("qualquer")).toBe("today");
     expect(salesPeriodParam("month")).toBe("mes");
     expect(formatCents(4000).replace(/\s/g, " ")).toBe("R$ 40,00");
+  });
+
+  it("o card mostra a loja online sempre; PDV e marketplaces só ligados ou com venda no período; o total soma todos", async () => {
+    connections = { data: [{ channel: "shopee" }], error: null };
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "has_permission"
+        ? { data: true }
+        : { data: [row("online", "0", 0), row("pdv", "0", 0), row("mercadolivre", "15.00", 1), row("shopee", "0", 0), row("tiktokshop", "0", 0)], error: null },
+    );
+    const s = (await getSalesSummary("t1", "today"))!;
+    expect(connectionFilters).toEqual([["eq", "sales_channel_connections", "tenant_id", "t1"], ["neq", "sales_channel_connections", "status", "disconnected"]]);
+    expect(s.connected).toEqual(["shopee"]);
+    expect(visibleSalesChannels(s).map((c) => c.channel)).toEqual(["online", "mercadolivre", "shopee"]);
+    expect(s.totalCents).toBe(1500);
+  });
+
+  it("conexões que não deu para ler: o canal com venda continua no card", async () => {
+    connections = { data: null, error: { code: "42501" } };
+    rpc.mockImplementation(async (fn: string) =>
+      fn === "has_permission" ? { data: true } : { data: [row("online", "0", 0), row("pdv", "30.00", 2), row("tiktokshop", "0", 0)], error: null },
+    );
+    const s = (await getSalesSummary("t1", "7d"))!;
+    expect(s.connected).toEqual([]);
+    expect(visibleSalesChannels(s).map((c) => c.channel)).toEqual(["online", "pdv"]);
   });
 });

@@ -181,6 +181,16 @@ body {
   font-family: var(--font-inter), system-ui, sans-serif;
 }
 
+/*
+ * JON-222 visual 5, parte D — o mesmo no painel do lojista: menus, botões e
+ * rótulos em Inter. A monoespaçada fica só em códigos, SKU e chaves
+ * (`font-mono`). Por `:has`, vale também nos diálogos e menus que abrem
+ * fora da árvore do painel (portais no fim do body). Master não muda.
+ */
+:root:has([data-panel]) .font-label {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
 /* JON-222 visual 1 — texto de exemplo dos campos legível na loja pública
    (4,83:1 no tema claro, 6,06:1 no escuro), bem mais claro que o valor
    digitado (on-surface), para não parecer campo preenchido. Fora de

@@ -74,6 +74,8 @@ const config: Config = {
         display: ["var(--font-hanken-grotesk)", "system-ui", "sans-serif"],
         body: ["var(--font-inter)", "system-ui", "sans-serif"],
         label: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
+        // Monoespaçada só para códigos, SKU e chaves (no painel, font-label vira Inter: app/globals.css).
+        mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
       },
       fontSize: {
         "display-lg": [

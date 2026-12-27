@@ -34,6 +34,7 @@ vi.mock("@/features/checkout/whatsapp-link", () => ({
   getWhatsappOrderLink: vi.fn(),
 }));
 // JON-222 ordem visual 1: o menu da loja pergunta se há categoria (dado público do catálogo, não do pedido).
+vi.mock("@/features/orders/buyer-timeline", () => ({ getBuyerOrderTimeline: vi.fn(async () => ({ steps: [], packages: [], cancelledPayment: null })) }));
 vi.mock("@/features/storefront/catalog", () => ({ getStorefrontCategories: vi.fn(async () => []), hasStorefrontPromotions: vi.fn(async () => false) }));
 
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
@@ -47,8 +48,6 @@ import OrderConfirmationPage from "@/app/loja/[slug]/pedido/[orderId]/page";
 import { PayNowButton } from "@/components/storefront/pay-now-button";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { getWhatsappOrderLink } from "@/features/checkout/whatsapp-link";
-import { getPixPaymentDetails, type PixPaymentDetails } from "@/features/checkout/pix-payment";
-import { PixPaymentPanel } from "@/components/storefront/pix-payment-panel";
 
 const TENANT: PublicTenant = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -302,75 +301,45 @@ describe("OrderConfirmationPage — Pagar agora (JON-222)", () => {
   });
 });
 
-describe("OrderConfirmationPage — Pix e topo depois de confirmado ou cancelado (JON-222)", () => {
-  const PIX: PixPaymentDetails = {
-    pixKey: "loja@example.test",
-    pixKeyType: "email",
-    recipientName: "Loja Sintetica",
-    amount: 120,
-    copyPasteCode: "000201-sintetico",
-    qrCodeSvg: "<svg></svg>",
-  };
-  const whatsappPix = { orderSource: "whatsapp", requestedPaymentMethod: "pix" } as const;
+describe("OrderConfirmationPage — topo depois de confirmado ou cancelado (JON-222 visual 5)", () => {
   const open = async (overrides: Partial<OrderConfirmation>) => {
     vi.mocked(getOrderConfirmation).mockResolvedValue({ ...ORDER, ...overrides } as OrderConfirmation);
-    vi.mocked(getWhatsappOrderLink).mockReset().mockResolvedValue("https://wa.me/5511999999999?text=pedido");
-    vi.mocked(getPixPaymentDetails).mockReset().mockResolvedValue(PIX);
-    const element = await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID)));
-    return { element, text: textOf(element) };
+    vi.mocked(getWhatsappOrderLink).mockClear();
+    return textOf(await OrderConfirmationPage(paramsFor(ORDER_ID, tokenFor(TENANT.id, ORDER_ID))));
   };
+  const whatsapp = { orderSource: "whatsapp", requestedPaymentMethod: "cash" } as const;
 
-  it("WhatsApp com Pix à espera da loja: mostra o Pix, a mensagem e o botão", async () => {
-    const { element, text } = await open({ ...whatsappPix, status: "PENDING", paymentStatus: "EXTERNAL" });
-    expect(findByType(element, PixPaymentPanel)).not.toBeNull();
+  it("WhatsApp à espera da loja: pede para enviar a mensagem", async () => {
+    const text = await open({ ...whatsapp, status: "PENDING", paymentStatus: "EXTERNAL" });
     expect(text).toContain("Pedido criado com sucesso!");
-    expect(text).toContain("Envie seu pedido pelo WhatsApp para confirmar com a loja.");
+    // Uma frase só, com o próximo passo (dinheiro sem troco).
+    expect(text).toContain("Envie o pedido pelo WhatsApp para a loja confirmar. Pagamento em dinheiro, sem troco.");
+    expect(text).not.toContain("Pagamento externo");
     expect(getWhatsappOrderLink).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ["confirmado pela loja", { status: "PAID", paymentStatus: "APPROVED" }],
-    ["confirmado e em preparação", { status: "PREPARING", paymentStatus: "APPROVED" }],
-    ["cancelado", { status: "CANCELLED", paymentStatus: "EXTERNAL" }],
-    ["cancelado com pagamento aprovado", { status: "CANCELLED", paymentStatus: "APPROVED" }],
-  ] as const)("WhatsApp com Pix %s: sem Pix, sem pedir a mensagem e sem montar o link", async (_label, overrides) => {
-    const { element, text } = await open({ ...whatsappPix, ...overrides });
-    expect(findByType(element, PixPaymentPanel)).toBeNull();
-    expect(getPixPaymentDetails).not.toHaveBeenCalled();
-    expect(getWhatsappOrderLink).not.toHaveBeenCalled();
-    expect(text).not.toContain("Envie seu pedido pelo WhatsApp");
-    expect(text).not.toContain("aguardando confirmação da loja");
-    expect(text).not.toContain("Pedido criado com sucesso!");
-  });
-
-  it("confirmado: diz que a loja confirmou o pagamento", async () => {
-    const { text } = await open({ ...whatsappPix, status: "PAID", paymentStatus: "APPROVED" });
+  it("WhatsApp confirmado pela loja: não pede mais a mensagem nem monta o link", async () => {
+    const text = await open({ ...whatsapp, status: "PAID", paymentStatus: "APPROVED" });
     expect(text).toContain("Pedido recebido!");
     expect(text).toContain("Pagamento confirmado pela loja.");
+    expect(text).not.toContain("pelo WhatsApp para a loja confirmar");
+    expect(text).not.toContain("aguardando confirmação da loja");
+    expect(getWhatsappOrderLink).not.toHaveBeenCalled();
   });
 
-  it("cancelado: diz que foi cancelado", async () => {
-    const { text } = await open({ ...whatsappPix, status: "CANCELLED", paymentStatus: "EXTERNAL" });
+  it("WhatsApp cancelado: diz que foi cancelado, sem o pedido de mensagem", async () => {
+    const text = await open({ ...whatsapp, status: "CANCELLED", paymentStatus: "EXTERNAL" });
     expect(text).toContain("Pedido cancelado");
     expect(text).toContain("Este pedido foi cancelado.");
+    expect(text).not.toContain("Pedido criado com sucesso!");
+    expect(text).not.toContain("pelo WhatsApp para a loja confirmar");
   });
 
-  // A página só vê "cancelado + aprovado": os dois caminhos (pago e depois cancelado; cancelado e depois pago)
-  // chegam aqui iguais, então a frase não afirma a ordem.
-  it.each([
-    ["WhatsApp", whatsappPix],
-    ["online", {}],
-  ] as const)("%s cancelado com pagamento aprovado: frase neutra, sem ordem e sem 'sendo preparado'", async (_label, base) => {
-    const { text } = await open({ ...base, status: "CANCELLED", paymentStatus: "APPROVED" });
+  it("online cancelado com pagamento aprovado, sem ordem conhecida: frase neutra, sem 'sendo preparado'", async () => {
+    const text = await open({ status: "CANCELLED", paymentStatus: "APPROVED" });
     expect(text).toContain("Pedido cancelado");
     expect(text).toContain("Este pedido foi cancelado e o pagamento consta como aprovado. Fale com a loja para combinar a devolução.");
     expect(text).not.toContain("depois do cancelamento");
     expect(text).not.toContain("já está sendo preparado");
-  });
-
-  it("pedido pelo gateway: nunca pede o Pix externo", async () => {
-    const { element } = await open({ status: "PENDING", paymentStatus: "PENDING" });
-    expect(findByType(element, PixPaymentPanel)).toBeNull();
-    expect(getPixPaymentDetails).not.toHaveBeenCalled();
   });
 });

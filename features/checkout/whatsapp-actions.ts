@@ -120,7 +120,7 @@ export async function createOrderForWhatsappAction(
   if (paymentPreference === "pix") {
     const pixSettings = await getStorePixSettings(resolution.tenant.id);
     if (!pixSettings) {
-      return { status: "error", message: "Esta loja ainda não configurou uma chave PIX. Escolha outra forma de pagamento." };
+      return { status: "error", message: "Esta loja ainda não configurou uma chave Pix. Escolha outra forma de pagamento." };
     }
   }
 

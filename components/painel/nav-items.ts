@@ -63,14 +63,6 @@ export const MOBILE_NAV_ITEMS: NavItem[] = ["/painel", "/painel/pedidos", "/pain
   (href) => MAIN_NAV_ITEMS.find((item) => item.href === href)!,
 );
 
-export const AI_SPARK_ITEM: NavItem = {
-  href: "/painel/vexo-ai",
-  label: "Vexo AI Spark",
-  icon: "auto_awesome",
-  implemented: false,
-  featureKey: "vexo_ai",
-};
-
 export const SUPPORT_ITEM: NavItem = {
   href: "/painel/suporte",
   label: "Suporte",
