@@ -50,6 +50,19 @@
   --color-background: 19 19 22;
   --color-on-background: 228 225 229;
   --color-surface-variant: 53 52 55;
+  /* Selos de status e origem do painel: texto e fundo sólidos, >= 4,5:1 (tests/e2e/orders-table.spec.ts). */
+  --color-tone-warning: 252 211 77;
+  --color-tone-warning-container: 59 42 10;
+  --color-tone-info: 147 197 253;
+  --color-tone-info-container: 23 37 84;
+  --color-tone-success: 110 231 183;
+  --color-tone-success-container: 2 44 34;
+  --color-tone-violet: 196 181 253;
+  --color-tone-violet-container: 46 16 101;
+  --color-tone-danger: 255 180 171;
+  --color-tone-danger-container: 65 14 14;
+  --color-tone-brand: 210 187 255;
+  --color-tone-brand-container: 40 22 82;
   color-scheme: dark;
 }
 
@@ -101,6 +114,18 @@
   --color-background: 246 247 249;
   --color-on-background: 24 24 27;
   --color-surface-variant: 226 226 230;
+  --color-tone-warning: 146 64 14;
+  --color-tone-warning-container: 254 243 199;
+  --color-tone-info: 30 64 175;
+  --color-tone-info-container: 219 234 254;
+  --color-tone-success: 6 95 70;
+  --color-tone-success-container: 209 250 229;
+  --color-tone-violet: 91 33 182;
+  --color-tone-violet-container: 237 233 254;
+  --color-tone-danger: 153 27 27;
+  --color-tone-danger-container: 254 226 226;
+  --color-tone-brand: 91 33 182;
+  --color-tone-brand-container: 243 238 255;
   color-scheme: light;
 }
 

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { BillingGraceBanner } from "@/components/painel/billing-grace-banner";
+import { BlockedStore } from "@/components/painel/blocked-store";
 import { Header } from "@/components/painel/header";
 import { MobileBottomNav } from "@/components/painel/mobile-bottom-nav";
 import { MAIN_NAV_ITEMS } from "@/components/painel/nav-items";
@@ -50,21 +51,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
   const membership = await getCurrentMembership();
   if (!membership) {
     const blockedStatus = await getBlockedTenantStatus(supabase);
-    if (blockedStatus) {
-      return (
-        <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-margin-mobile text-center md:p-margin-desktop">
-          <span className="material-symbols-outlined text-4xl text-error">block</span>
-          <div className="flex max-w-[440px] flex-col gap-2">
-            <h1 className="font-headline text-headline-sm text-on-surface">
-              {blockedStatus === "deleted" ? "Esta loja foi excluída" : "Esta loja está suspensa"}
-            </h1>
-            <p className="font-body text-body-md text-on-surface-variant">
-              O acesso ao painel não está disponível no momento. Fale com o suporte da VEXO para mais informações.
-            </p>
-          </div>
-        </div>
-      );
-    }
+    if (blockedStatus) return <BlockedStore status={blockedStatus} />;
     redirect("/sem-loja");
   }
 
