@@ -43,26 +43,30 @@ interromper e voltar ao ponto de retorno.
    deployment publicado.
 5. Smoke do PDV pós-deploy (abaixo).
 
-### Migrations além da candidata (branch `claude/jon-222-visual-5`)
+### Migrations além da candidata (integração `claude/jon-222-integracao`)
 
-As 28 acima são a release da candidata (156 no total). Esta branch traz
-mais 7, todas aditivas, **163 no total**, última
-`20261227100000` (a `claude/jon-222-vendas-1` para nas 6 primeiras, 162). Não fazem parte da janela das 28: entram
+As 28 acima são a release da candidata (156 no total). A integração (vendas
+1, visual 5 e comprador 1 sobre a candidata `efff0a2`) traz mais 10, **166 no
+total**, última `20261227140000`. Não fazem parte da janela das 28: entram
 numa janela própria, depois do passo 5, com a mesma ordem (banco antes do
-código) e `--dry-run` mostrando exatamente estas, nesta ordem.
+código) e `--dry-run` mostrando exatamente estas, nesta ordem. Nove são só
+adição; a décima também troca o corpo de `check_rate_limit` (mesma
+assinatura e grants), descrita abaixo.
 
-| Migration | Origem |
-| --- | --- |
-| `20261225100000_storefront_templates_mercado_tecnologia_beleza` | visual 4 |
-| `20261225110000_products_effective_price` | visual 4 |
-| `20261225120000_products_search_name` | visual 4 |
-| `20261226100000_coupons` | vendas 1 |
-| `20261226110000_coupon_readers` | vendas 1 |
-| `20261226120000_audit_order_created_on_commit` | vendas 1 (ORDER_CREATED com o total final) |
-| `20261227100000_buyer_order_timeline` | visual 5 (datas da linha do tempo do comprador, só service_role) |
-| `20261227120000_terms_acceptances` | visual 5 C (aceite dos Termos e da Política no cadastro, com a versão aceita na etapa 1; só inclusão; conta, documento, versão, hora e origem, sem IP nem navegador). O código novo não cria loja sem gravar o aceite: esta migration vai antes do código. Por quanto tempo guardar as linhas de uma conta apagada é decisão do responsável pelos dados (a tabela não apaga sozinha). |
+| # | Migration | Origem |
+| --- | --- | --- |
+| 1 | `20261225100000_storefront_templates_mercado_tecnologia_beleza` | visual 4 |
+| 2 | `20261225110000_products_effective_price` | visual 4 |
+| 3 | `20261225120000_products_search_name` | visual 4 |
+| 4 | `20261226100000_coupons` | vendas 1 |
+| 5 | `20261226110000_coupon_readers` | vendas 1 |
+| 6 | `20261226120000_audit_order_created_on_commit` | vendas 1 (ORDER_CREATED com o total final) |
+| 7 | `20261227100000_buyer_order_timeline` | visual 5 (datas da linha do tempo do comprador, só service_role) |
+| 8 | `20261227110000_buyer_order_access` | comprador 1 ("Meus pedidos": códigos, sessões e índice em `orders`; ver abaixo o bloqueio de gravação durante o índice) |
+| 9 | `20261227120000_terms_acceptances` | visual 5 C (aceite dos Termos e da Política no cadastro, com a versão aceita na etapa 1; só inclusão; conta, documento, versão, hora e origem, sem IP nem navegador). O código novo não cria loja sem gravar o aceite: esta migration vai antes do código. Por quanto tempo guardar as linhas de uma conta apagada é decisão do responsável pelos dados (a tabela não apaga sozinha). |
+| 10 | `20261227140000_buyer_code_resend_wait` | comprador 1 (espera entre códigos que começa na emissão; `check_rate_limit` passa a guardar 25 h em vez de 1 h, para o teto diário valer) |
 
-#### "Meus pedidos" (branch `claude/jon-222-comprador-1`, em andamento)
+#### "Meus pedidos" (comprador 1)
 
 `20261227110000_buyer_order_access` (aditiva) cria
 `orders_tenant_customer_email_idx` em `orders`. A migration roda numa

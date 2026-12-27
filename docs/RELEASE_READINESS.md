@@ -5,6 +5,15 @@ ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
 
+## Integração JON-222: `claude/jon-222-integracao`, 27/12 (PR em rascunho com base na candidata; sem merge, deploy nem migration remota)
+
+A partir da candidata `efff0a2`, por merge, sem rebase: vendas 1
+(`3b249e7`), visual 5 (`673bdd6`, com as fontes do painel) e comprador 1
+(`c96f319`, "Meus pedidos"). A candidata e a PR #31 ficam intactas. **10
+migrations além da candidata, 166 no total**, última `20261227140000`; lista
+e ordem em `docs/runbooks/controlled-release.md`. Nenhuma foi aplicada fora
+do laboratório local. Testes automatizados **não** declaram o VEXO pronto.
+
 ## Vendas 1, cupom de desconto: `claude/jon-222-vendas-1` (JON-222), 27/12 (sem PR, merge, deploy nem migration remota)
 
 Branch a partir da visual 4 (`7b5adac`), com o financeiro do checkout
