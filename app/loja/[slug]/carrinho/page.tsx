@@ -14,6 +14,7 @@ import { getCouponFieldError, getCouponNotice } from "@/features/coupons/pending
 import { getCartCoupon } from "@/features/coupons/storefront";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
+import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 
 /** Depende de `cookies()` (getCart) — sempre dinâmica, mesma razão das outras rotas do storefront a partir da Etapa 9. */
@@ -60,7 +61,7 @@ export default async function CartPage({ params }: PageProps) {
     getCouponNotice(tenant.slug),
     getCouponFieldError(tenant.slug),
   ]);
-  const store = storefrontStoreFromTenant(tenant, categories.length > 0, hasPromotions);
+  const store = storefrontStoreFromTenant(tenant, categories.length > 0, hasPromotions, { myOrders: isBuyerOrdersEnabled() });
 
   return (
     <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} store={store}>

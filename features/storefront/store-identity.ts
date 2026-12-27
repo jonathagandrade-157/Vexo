@@ -52,6 +52,8 @@ export interface StorefrontStore {
   hasCategories: boolean;
   /** Sem promoção ativa, o link "Promoções" sai do cabeçalho (JON-222 visual 4). */
   hasPromotions: boolean;
+  /** Link "Meus pedidos" do rodapé; null quando o envio de e-mail não está configurado (ou na prévia do painel). */
+  myOrdersHref: string | null;
 }
 
 export interface StorefrontTenantIdentity {
@@ -67,7 +69,13 @@ export interface StorefrontTenantIdentity {
   storefront_template: StorefrontTemplate;
 }
 
-export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasCategories: boolean, hasPromotions: boolean): StorefrontStore {
+/** `myOrders`: só as páginas da loja (servidor) informam, com `isBuyerOrdersEnabled()`; a prévia do painel não. */
+export function storefrontStoreFromTenant(
+  tenant: StorefrontTenantIdentity,
+  hasCategories: boolean,
+  hasPromotions: boolean,
+  options: { myOrders?: boolean } = {},
+): StorefrontStore {
   return {
     name: tenant.name,
     slug: tenant.slug,
@@ -83,6 +91,7 @@ export function storefrontStoreFromTenant(tenant: StorefrontTenantIdentity, hasC
     },
     hasCategories,
     hasPromotions,
+    myOrdersHref: options.myOrders ? `/loja/${encodeURIComponent(tenant.slug)}/meus-pedidos` : null,
   };
 }
 
@@ -98,5 +107,6 @@ export function unconfiguredStorefrontStore(name: string, slug: string): Storefr
     footer: { description: null, instagramHandle: null, whatsappPhone: null, contactEmail: null },
     hasCategories: false,
     hasPromotions: false,
+    myOrdersHref: null,
   };
 }

@@ -40,6 +40,12 @@ describe("isStorefrontPath", () => {
     expect(isStorefrontPath("/cupom/VERAO10/extra")).toBe(false);
   });
 
+  it("aceita /meus-pedidos (pedidos do comprador no domínio próprio)", () => {
+    expect(isStorefrontPath("/meus-pedidos")).toBe(true);
+    expect(isStorefrontPath("/meus-pedidos/")).toBe(true);
+    expect(isStorefrontPath("/meus-pedidos/outra")).toBe(false);
+  });
+
   it("aceita /pedido/<orderId>", () => {
     expect(isStorefrontPath("/pedido/abc123")).toBe(true);
   });

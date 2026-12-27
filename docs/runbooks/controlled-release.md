@@ -62,6 +62,51 @@ código) e `--dry-run` mostrando exatamente estas, nesta ordem.
 | `20261227100000_buyer_order_timeline` | visual 5 (datas da linha do tempo do comprador, só service_role) |
 | `20261227120000_terms_acceptances` | visual 5 C (aceite dos Termos e da Política no cadastro, com a versão aceita na etapa 1; só inclusão; conta, documento, versão, hora e origem, sem IP nem navegador). O código novo não cria loja sem gravar o aceite: esta migration vai antes do código. Por quanto tempo guardar as linhas de uma conta apagada é decisão do responsável pelos dados (a tabela não apaga sozinha). |
 
+#### "Meus pedidos" (branch `claude/jon-222-comprador-1`, em andamento)
+
+`20261227110000_buyer_order_access` (aditiva) cria
+`orders_tenant_customer_email_idx` em `orders`. A migration roda numa
+transação, sem `CONCURRENTLY`: **gravações em `orders` ficam bloqueadas até o
+índice terminar**, ou seja, um checkout nesse intervalo espera. Medição no
+ensaio (27/12/2026, Postgres 16 local, 4 CPUs, tabela sintética com as mesmas
+três colunas): 1.000.000 de linhas em ~1,0 s. O tempo cresce com o número de
+pedidos; aplicar fora do horário de venda e conferir antes o tamanho da tabela
+pelo catálogo (`pg_class.reltuples`), sem ler dados.
+
+Variáveis (na Vercel, nunca no Git): o "Meus pedidos" só aparece com
+`RESEND_API_KEY` e `EMAIL_FROM`. `TURNSTILE_SECRET_KEY` (só no servidor) é
+opcional e vale junto com `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Os limites para
+pedir código, na ordem: IP (10 em 15 minutos sem verificação, teto de 30 por
+hora; recusado aqui, nada do e-mail é contado), espera de 60 s por navegador e
+e-mail (só lida aqui; começa quando o código é emitido, então um pedido
+recusado depois não faz ninguém esperar), e-mail na loja: primeiro o limite
+suave (3 em 15 minutos sem verificação) e, só depois dele liberado ou do
+Turnstile resolvido, os tetos de 10 por hora e 20 por dia. Quem é barrado no
+Turnstile não gasta o teto de outra pessoa. A espera e a limpeza dos
+contadores vêm da migration `20261227140000_buyer_code_resend_wait.sql`, que
+também corrige a limpeza de `check_rate_limit`: antes ela apagava a janela de
+24 h uma hora depois de começar, e o teto do dia não valia.
+
+- **Com as duas chaves do Turnstile:** passou do limite suave, a tela mostra a
+  verificação e o pedido segue depois dela.
+- **Sem `TURNSTILE_SECRET_KEY`:** passou do limite suave, a tela diz para
+  aguardar 15 minutos; nada é enviado e o banco não é chamado. Comportamento
+  coberto em `tests/unit/buyer-orders-actions.test.ts`.
+
+Nos dois casos os tetos valem sempre. Conferir na Vercel só se a variável
+existe, sem ler o valor.
+
+O que os limites ainda deixam passar (aceito para o piloto): quem não resolve
+o Turnstile ainda faz 3 pedidos sem verificação a cada 15 minutos; ao longo do
+dia, isso chega ao teto de 20 do e-mail e bloqueia a dona dele até a janela
+virar. Nesse caso o link de acompanhamento do pedido, que vai no e-mail da
+compra, continua funcionando; só o "Meus pedidos" espera.
+
+Pendência: ainda não existe fluxo de exclusão ou anonimização do comprador
+(atendimento ao titular). Quando existir, ele deve chamar
+`public.buyer_access_forget(tenant_id, email)`, que encerra as sessões e apaga
+os códigos desse e-mail na loja.
+
 **O código da `main` funciona sobre o banco migrado** (evidência local,
 24/12/2026): `main` `1630a29` contra o banco com as 156 migrations —
 testes HTTP e E2E completo aprovados (números em `docs/RELEASE_READINESS.md`,
