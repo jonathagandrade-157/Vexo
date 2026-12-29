@@ -6,7 +6,13 @@ test.describe("jornada pública essencial", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Sua loja online");
     const header = page.getByRole("banner");
-    await expect(header.getByText("Only Seller", { exact: true })).toBeVisible();
+    const wordmark = header.getByText("Only Seller", { exact: true });
+    await expect(wordmark).toBeVisible();
+    await expect.poll(() => wordmark.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getClientRects().length;
+    })).toBe(1);
     await expect(header.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
     await expect(header.getByRole("link", { name: "Começar", exact: true })).toBeVisible();
 
