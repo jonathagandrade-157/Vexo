@@ -74,7 +74,7 @@ test.describe("Catálogo em cards com ações em lote", () => {
     await expect(card(page, a).getByTestId("catalog-card-available")).toHaveText("4");
     const shopee = card(page, a).locator('[data-channel="shopee"]');
     await expect(shopee).toHaveAttribute("data-state", "divergent");
-    await expect(shopee).toContainText("VEXO 4 · canal 7");
+    await expect(shopee).toContainText("Only Seller 4 · canal 7");
     await expect(card(page, a).getByTestId("catalog-card-primary")).toHaveText(/Revisar pendência da Shopee/);
     await expect(card(page, b).getByTestId("catalog-card-available")).toHaveText("0 · sem estoque");
     await expect(card(page, b).getByTestId("catalog-card-sku")).toHaveText("Sem SKU");

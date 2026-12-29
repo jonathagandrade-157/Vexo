@@ -8,7 +8,7 @@ import { PlanLimitsEditor } from "@/components/master/plan-limits-editor";
 import { getPlanDetail, listFeatures, listPlanLimits } from "@/features/commercial/data";
 import { formatPrice } from "@/features/products/format-price";
 
-export const metadata: Metadata = { title: "Recursos do plano — VEXO Master" };
+export const metadata: Metadata = { title: "Recursos do plano — Only Seller Master" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -64,7 +64,7 @@ export default async function MasterPlanoDetalhePage({ params }: PageProps) {
         <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Limites</h2>
         <p className="mb-5 font-body text-body-sm text-on-surface-variant">
           Capacidade numérica do plano (ex.: quantidade máxima de produtos) — distinto de recursos. Use -1 para ilimitado.
-          Os limites são aplicados automaticamente pelo VEXO. Dados existentes não são removidos quando um limite é reduzido.
+          Os limites são aplicados automaticamente pela Only Seller. Dados existentes não são removidos quando um limite é reduzido.
         </p>
         <PlanLimitsEditor limits={limits} planId={plan.id} />
       </section>

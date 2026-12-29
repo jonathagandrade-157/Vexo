@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Área do contador — VEXO", robots: { index: false } };
+export const metadata: Metadata = { title: "Área do contador — Only Seller", robots: { index: false } };
 
 /**
  * Área do contador (JON-190): só as lojas que concederam acesso, só a

@@ -106,7 +106,7 @@ export async function addCustomDomainAction(_prevState: DomainActionState, formD
   const { domain } = parsed.data;
 
   if (isReservedDomain(domain)) {
-    return { status: "error", message: "Este domínio pertence à própria VEXO e não pode ser cadastrado." };
+    return { status: "error", message: "Este domínio pertence à própria Only Seller e não pode ser cadastrado." };
   }
 
   const resolved = await resolveTenantAndPermission();

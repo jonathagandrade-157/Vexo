@@ -1,4 +1,3 @@
-/** "VEXO" wordmark + icon, as it appears at the top of every (auth) screen. */
 export function BrandMark({ icon = "auto_awesome" }: { icon?: string }) {
   return (
     <div className="flex items-center gap-2">
@@ -9,7 +8,7 @@ export function BrandMark({ icon = "auto_awesome" }: { icon?: string }) {
         {icon}
       </span>
       <span className="font-display text-headline-sm font-bold tracking-tight text-on-surface">
-        VEXO
+        Only Seller
       </span>
     </div>
   );

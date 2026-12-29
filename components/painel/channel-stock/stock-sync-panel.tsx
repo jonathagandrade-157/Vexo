@@ -54,7 +54,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
           Atualização do estoque local — {label}
         </h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Quando ativa, cada venda paga e vinculada ao catálogo baixa o saldo do VEXO uma única vez. Vendas confirmadas no canal antes da ativação ou
+          Quando ativa, cada venda paga e vinculada ao catálogo baixa o saldo da Only Seller uma única vez. Vendas confirmadas no canal antes da ativação ou
           durante uma pausa não movimentam o estoque. Nada é alterado no {label}.
         </p>
       </div>
@@ -75,7 +75,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
           description={
             enabled
               ? "Vendas confirmadas no canal durante a pausa não vão baixar o estoque, nem depois de reativar. Pendências e revisões existentes são mantidas."
-              : "Confira o estoque do VEXO antes de ativar. Só vendas confirmadas no canal a partir de agora baixam o saldo; pedidos anteriores não são descontados."
+              : "Confira o estoque da Only Seller antes de ativar. Só vendas confirmadas no canal a partir de agora baixam o saldo; pedidos anteriores não são descontados."
           }
           onConfirm={async () => {
             const result = await setStockSyncAction({ connectionId, enabled: !enabled });
@@ -100,16 +100,16 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
 
       {publish ? (
         <div className="flex flex-col gap-2 border-t border-surface-container-highest pt-4" data-testid="stock-publish">
-          <h3 className="font-label text-label-lg text-on-surface">Enviar o estoque da VEXO para o {label}</h3>
+          <h3 className="font-label text-label-lg text-on-surface">Enviar o estoque da Only Seller para o {label}</h3>
           <p className="font-body text-body-sm text-on-surface-variant">
-            Quando ligado, cada mudança de saldo na VEXO (venda em qualquer canal, PDV, ajuste) atualiza a quantidade dos anúncios vinculados no {label}.
+            Quando ligado, cada mudança de saldo na Only Seller (venda em qualquer canal, PDV, ajuste) atualiza a quantidade dos anúncios vinculados no {label}.
             Sempre o valor mais recente; saldo zerado vai primeiro.
           </p>
           <p className="font-body text-body-md text-on-surface" data-state={publish.enabled ? "on" : "off"} data-testid="stock-publish-state" role="status">
             {publish.enabled
               ? publishAvailable
                 ? `Ligado · ${publish.pending} na fila · ${publish.confirmed} confirmado(s) · última confirmação ${formatDateTime(publish.lastConfirmedAt)}`
-                : `Ligado, aguardando a VEXO liberar os envios neste ambiente · ${publish.pending} na fila`
+                : `Ligado, aguardando a Only Seller liberar os envios neste ambiente · ${publish.pending} na fila`
               : "Desligado. Nenhuma quantidade é enviada ao canal."}
           </p>
           {publish.enabled && publish.blocked + publish.failed > 0 ? (
@@ -121,7 +121,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
           {!publish.enabled && publish.preview ? (
             <p className="font-body text-body-sm text-on-surface-variant" data-testid="stock-publish-preview">
               Prévia: {publish.preview.linked} anúncio(s) vinculado(s) · {publish.preview.willChange} mudam de quantidade · {publish.preview.toZero} vão a zero
-              {publish.preview.untracked > 0 ? ` · ${publish.preview.untracked} sem controle de estoque na VEXO (ficam de fora)` : ""}
+              {publish.preview.untracked > 0 ? ` · ${publish.preview.untracked} sem controle de estoque na Only Seller (ficam de fora)` : ""}
               {publish.preview.unknownChannelStock > 0 ? ` · ${publish.preview.unknownChannelStock} sem leitura recente do canal` : ""}.
               {channel === "tiktokshop" && publish.preview.toZero > 0 ? " O TikTok Shop não aceita quantidade zero pela API: desative esses SKUs no canal." : ""}
               {channel === "mercadolivre" ? " Anúncios no Full têm o estoque gerido pelo Mercado Livre e não são alterados." : ""}
@@ -132,8 +132,8 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
               confirmLabel={publish.enabled ? "Desligar" : "Ligar"}
               description={
                 publish.enabled
-                  ? "A VEXO para de enviar quantidades a este canal. O que já foi enviado continua no canal."
-                  : `Confira os vínculos e o estoque da VEXO antes de ligar: a quantidade de cada anúncio vinculado no ${label} será substituída pelo saldo da VEXO.`
+                  ? "A Only Seller para de enviar quantidades a este canal. O que já foi enviado continua no canal."
+                  : `Confira os vínculos e o estoque da Only Seller antes de ligar: a quantidade de cada anúncio vinculado no ${label} será substituída pelo saldo da Only Seller.`
               }
               onConfirm={async () => {
                 const result = await setStockPublishAction({ connectionId, enabled: !publish.enabled });

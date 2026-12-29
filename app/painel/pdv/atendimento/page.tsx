@@ -8,7 +8,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { formatCents } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Trocas e devoluções — VEXO" };
+export const metadata: Metadata = { title: "Trocas e devoluções — Only Seller" };
 
 /** Pós-venda do balcão (JON-188): localizar a venda e acompanhar os atendimentos. */
 export default async function AtendimentoPage({ searchParams }: { searchParams: Promise<{ venda?: string }> }) {

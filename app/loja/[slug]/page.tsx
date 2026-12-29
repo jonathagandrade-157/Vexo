@@ -35,24 +35,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonical = `${NEXT_PUBLIC_SITE_URL}/loja/${slug}`;
 
   if (resolution.status === "not_found") {
-    return { title: "Loja não encontrada — VEXO", robots: { index: false, follow: false } };
+    return { title: "Loja não encontrada — Only Seller", robots: { index: false, follow: false } };
   }
 
   // JON-17 — Dia 10+ de carência: bloqueia a loja pública inteira.
   if (resolution.status === "billing_blocked") {
-    return { title: "Loja temporariamente indisponível — VEXO", robots: { index: false, follow: false } };
+    return { title: "Loja temporariamente indisponível — Only Seller", robots: { index: false, follow: false } };
   }
 
   if (resolution.status === "not_configured") {
     return {
-      title: `${resolution.name} — VEXO`,
+      title: `${resolution.name} — Only Seller`,
       robots: { index: false, follow: false },
       alternates: { canonical },
     };
   }
 
   const { tenant } = resolution;
-  const description = tenant.description ?? `Loja online de ${tenant.name}, criada com VEXO.`;
+  const description = tenant.description ?? `Loja online de ${tenant.name}, criada com Only Seller.`;
 
   return {
     title: `${tenant.name} — Loja Online`,

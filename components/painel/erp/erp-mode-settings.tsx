@@ -21,7 +21,7 @@ function formatDateTime(value: string): string {
   return formatBrasilia(value, "dateTime");
 }
 
-const MODE_LABEL: Record<ErpMode, string> = { native: "VEXO como ERP principal", connected: "ERP conectado" };
+const MODE_LABEL: Record<ErpMode, string> = { native: "Only Seller como ERP principal", connected: "ERP conectado" };
 
 /** Quem controla cada dado hoje (somente leitura). */
 export function ErpAuthorityTable({ settings }: { settings: ErpSettings }) {
@@ -34,7 +34,7 @@ export function ErpAuthorityTable({ settings }: { settings: ErpSettings }) {
             <span className="font-label text-label-md text-on-surface">{ERP_DOMAIN_LABELS[domain].title}</span>
             <span className="font-body text-body-sm text-on-surface-variant">{ERP_DOMAIN_LABELS[domain].hint}</span>
             <span className={`mt-1 w-fit rounded-full px-2 py-0.5 font-label text-label-sm ${byErp ? "bg-tertiary-container text-on-tertiary-container" : "bg-primary-container text-on-primary-container"}`}>
-              {byErp ? `Controlado por ${settings.erpName ?? "ERP"}` : "Controlado pela VEXO"}
+              {byErp ? `Controlado por ${settings.erpName ?? "ERP"}` : "Controlado pela Only Seller"}
             </span>
           </li>
         );
@@ -114,8 +114,8 @@ export function ErpModeForm({ settings }: { settings: ErpSettings }) {
               <span className="font-label text-label-md text-on-surface">{MODE_LABEL[m]}</span>
               <span className="font-body text-body-sm text-on-surface-variant">
                 {m === "native"
-                  ? "A VEXO é a fonte oficial de catálogo, preço, estoque, fiscal e financeiro."
-                  : "Um ERP externo controla os dados que você marcar. A VEXO vende, baixa na hora para não vender o que não existe e envia cada movimento ao ERP; a confirmação dele nunca baixa de novo."}
+                  ? "A Only Seller é a fonte oficial de catálogo, preço, estoque, fiscal e financeiro."
+                  : "Um ERP externo controla os dados que você marcar. A Only Seller vende, baixa na hora para não vender o que não existe e envia cada movimento ao ERP; a confirmação dele nunca baixa de novo."}
               </span>
             </span>
           </label>
@@ -159,7 +159,7 @@ export function ErpModeForm({ settings }: { settings: ErpSettings }) {
                         }}
                         type="radio"
                       />
-                      {a === "vexo" ? "VEXO" : "ERP"}
+                      {a === "vexo" ? "Only Seller" : "ERP"}
                     </label>
                   ))}
                 </span>
@@ -173,7 +173,7 @@ export function ErpModeForm({ settings }: { settings: ErpSettings }) {
         <div className="flex flex-col gap-3 rounded-lg bg-surface-container-low p-4" data-testid="erp-preview">
           {preview.divergences.length === 0 ? (
             <p className="font-body text-body-sm text-on-surface">
-              {preview.stockAuthorityChanges ? "Saldos conferidos: VEXO e ERP batem em todos os itens." : "Nenhuma mudança no controle do estoque."} Confirme para aplicar.
+              {preview.stockAuthorityChanges ? "Saldos conferidos: Only Seller e ERP batem em todos os itens." : "Nenhuma mudança no controle do estoque."} Confirme para aplicar.
             </p>
           ) : (
             <>
@@ -185,7 +185,7 @@ export function ErpModeForm({ settings }: { settings: ErpSettings }) {
                   <li className="flex flex-col p-2 font-body text-body-sm" key={d.inventoryId}>
                     <span className="font-label text-label-md text-on-surface">{d.label}</span>
                     <span className="text-on-surface-variant">
-                      VEXO <strong className="text-on-surface">{d.vexoQuantity}</strong> · ERP <strong className="text-on-surface">{d.erpQuantity ?? "—"}</strong>
+                      Only Seller <strong className="text-on-surface">{d.vexoQuantity}</strong> · ERP <strong className="text-on-surface">{d.erpQuantity ?? "—"}</strong>
                       {d.pendingDelta !== 0 ? ` · ${d.pendingDelta > 0 ? "+" : ""}${d.pendingDelta} não confirmado(s)` : ""} · {ERP_DIVERGENCE_REASONS[d.reason]}
                     </span>
                   </li>
@@ -194,7 +194,7 @@ export function ErpModeForm({ settings }: { settings: ErpSettings }) {
               <div className="flex flex-col gap-2">
                 <label className="flex items-center gap-2 font-body text-body-sm text-on-surface">
                   <input checked={resolution === "keep_vexo"} data-testid="erp-resolution-keep" name="erp-resolution" onChange={() => setResolution("keep_vexo")} type="radio" />
-                  Manter o saldo da VEXO
+                  Manter o saldo da Only Seller
                 </label>
                 <label className="flex items-center gap-2 font-body text-body-sm text-on-surface">
                   <input checked={resolution === "use_erp"} data-testid="erp-resolution-erp" name="erp-resolution" onChange={() => setResolution("use_erp")} type="radio" />
@@ -246,7 +246,7 @@ export function ErpModeHistory({ items }: { items: ErpModeChange[] }) {
           <span className="text-on-surface-variant">
             {formatDateTime(h.createdAt)}
             {h.changedByName ? ` · ${h.changedByName}` : ""}
-            {h.divergences > 0 ? ` · ${h.divergences} divergência(s): ${h.resolution === "use_erp" ? "usado o saldo do ERP" : "mantido o saldo da VEXO"}` : ""}
+            {h.divergences > 0 ? ` · ${h.divergences} divergência(s): ${h.resolution === "use_erp" ? "usado o saldo do ERP" : "mantido o saldo da Only Seller"}` : ""}
           </span>
         </li>
       ))}

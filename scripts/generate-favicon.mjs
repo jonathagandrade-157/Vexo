@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 import ts from "typescript";
 
-// Reuse the existing VEXO icon, not a second drawing of the brand.
+// Reuse the installation icon so the two surfaces share the same mark.
 // The browser may request /favicon.ico before streamed icon metadata.
 const root = new URL("../", import.meta.url);
 const output = new URL("test-results/", root);

@@ -9,7 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Estoque — VEXO" };
+export const metadata: Metadata = { title: "Estoque — Only Seller" };
 
 function itemHref(productId: string, variantId: string | null) {
   return `/painel/estoque/item?produto=${productId}${variantId ? `&variacao=${variantId}` : ""}`;

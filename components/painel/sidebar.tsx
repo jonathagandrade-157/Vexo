@@ -46,7 +46,7 @@ export function Sidebar({
           <span className="material-symbols-outlined text-[20px]">storefront</span>
         </div>
         <div className="min-w-0">
-          <h1 className="font-headline text-headline-md font-bold tracking-tight text-primary">VEXO</h1>
+          <h1 className="font-headline text-headline-md font-bold tracking-tight text-primary">Only Seller</h1>
           <p className="truncate font-label text-label-sm text-on-surface-variant" title={tenantName}>
             {tenantName}
           </p>

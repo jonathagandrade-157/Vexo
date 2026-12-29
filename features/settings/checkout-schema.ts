@@ -11,9 +11,9 @@ export const CHECKOUT_MODES = ["vexo", "whatsapp", "both"] as const;
 export type CheckoutMode = (typeof CHECKOUT_MODES)[number];
 
 export const CHECKOUT_MODE_LABELS: Record<CheckoutMode, string> = {
-  vexo: "Checkout VEXO",
+  vexo: "Checkout Only Seller",
   whatsapp: "WhatsApp",
-  both: "VEXO + WhatsApp",
+  both: "Only Seller + WhatsApp",
 };
 
 export const CHECKOUT_MODE_DESCRIPTIONS: Record<CheckoutMode, string> = {

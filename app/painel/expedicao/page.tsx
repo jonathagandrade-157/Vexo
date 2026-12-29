@@ -9,7 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Expedição — VEXO" };
+export const metadata: Metadata = { title: "Expedição — Only Seller" };
 
 export default async function FulfillmentQueuePage() {
   const membership = await getCurrentMembership();

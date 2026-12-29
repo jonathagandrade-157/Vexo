@@ -90,7 +90,7 @@ export function PaymentConnectionCard({
       </div>
       <p className="font-body text-body-sm text-on-surface-variant">
         Conecte sua conta do Mercado Pago para receber os pagamentos dos seus pedidos diretamente. A conexão é feita
-        pela autorização oficial do Mercado Pago — a VEXO nunca solicita ou armazena sua senha.
+        pela autorização oficial do Mercado Pago — a Only Seller nunca solicita ou armazena sua senha.
       </p>
       <form action={formAction} className="w-fit">
         <ConnectButton disabled={!canManage} />

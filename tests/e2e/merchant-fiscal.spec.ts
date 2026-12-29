@@ -98,7 +98,7 @@ test.describe("Fiscal (emissor simulado)", () => {
     await page.goto("/painel/fiscal");
     await page.getByTestId("accountant-email").fill(`ninguem-${suffix}@example.test`);
     await page.getByTestId("accountant-grant").click();
-    await expect(page.getByTestId("accountant-message")).toHaveText("Essa pessoa ainda não tem conta no VEXO. Peça para criar a conta e tente de novo.");
+    await expect(page.getByTestId("accountant-message")).toHaveText("Essa pessoa ainda não tem conta na Only Seller. Peça para criar a conta e tente de novo.");
     const accountantEmail = `contador-${suffix}@example.test`;
     await query("insert into auth.users (id, email, aud, role) values (gen_random_uuid(), $1, 'authenticated', 'authenticated')", [accountantEmail]);
     await page.getByTestId("accountant-email").fill(accountantEmail);

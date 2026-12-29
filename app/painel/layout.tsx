@@ -59,7 +59,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
               {blockedStatus === "deleted" ? "Esta loja foi excluída" : "Esta loja está suspensa"}
             </h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              O acesso ao painel não está disponível no momento. Fale com o suporte da VEXO para mais informações.
+              O acesso ao painel não está disponível no momento. Fale com o suporte da Only Seller para mais informações.
             </p>
           </div>
         </div>

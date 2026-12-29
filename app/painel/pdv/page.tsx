@@ -12,7 +12,7 @@ import { formatCents, POS_PAYMENT_LABELS } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "PDV de balcão — VEXO" };
+export const metadata: Metadata = { title: "PDV de balcão — Only Seller" };
 
 function formatDateTime(value: string) {
   return formatBrasilia(value, "dateTime");

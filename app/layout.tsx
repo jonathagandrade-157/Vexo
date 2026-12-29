@@ -34,13 +34,13 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getPublicEnv().NEXT_PUBLIC_SITE_URL),
-  title: "VEXO — Crie e gerencie sua loja online",
-  description: "VEXO — plataforma de criação e gerenciamento de lojas virtuais.",
-  applicationName: "VEXO",
+  title: "Only Seller — Crie e gerencie sua loja online",
+  description: "Only Seller — plataforma de criação e gerenciamento de lojas virtuais.",
+  applicationName: "Only Seller",
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    siteName: "VEXO",
+    siteName: "Only Seller",
   },
   twitter: {
     card: "summary_large_image",

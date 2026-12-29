@@ -25,7 +25,7 @@ import { PaidAfterCancelBadge } from "@/components/painel/paid-after-cancel";
 import { isPaidAfterCancel, PAID_AFTER_CANCEL_ALERT, PAID_AFTER_CANCEL_FILTER_LABEL } from "@/features/orders/paid-after-cancel";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Pedidos — VEXO" };
+export const metadata: Metadata = { title: "Pedidos — Only Seller" };
 
 interface PageProps {
   searchParams: Promise<{ q?: string; status?: string; origin?: string; payment?: string; period?: string; alerta?: string; page?: string }>;

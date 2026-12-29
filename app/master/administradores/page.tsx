@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { countMasters, listPlatformAdmins } from "@/features/master/admins-data";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Administradores — VEXO Master" };
+export const metadata: Metadata = { title: "Administradores — Only Seller Master" };
 
 const ROLE_LABELS: Record<string, string> = { MASTER: "MASTER", SUPPORT_AGENT: "Suporte" };
 const ROLE_STYLES: Record<string, string> = {
@@ -34,7 +34,7 @@ export default async function MasterAdministradoresPage() {
       <div>
         <h1 className="font-headline text-headline-md text-on-surface">Administradores</h1>
         <p className="mt-1 font-body text-body-md text-on-surface-variant">
-          Usuários com acesso administrativo à plataforma VEXO (papéis MASTER e Suporte) — {admins.length} no total,{" "}
+          Usuários com acesso administrativo à plataforma Only Seller (papéis MASTER e Suporte) — {admins.length} no total,{" "}
           {masterCount} MASTER.
         </p>
       </div>
@@ -42,7 +42,7 @@ export default async function MasterAdministradoresPage() {
       <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
         <p className="font-body text-body-sm text-on-surface-variant">
           Por decisão de segurança da plataforma (Etapa 2), a gestão de administradores — adicionar, remover ou
-          alterar o papel de alguém — não é feita por nenhuma tela do sistema, nem pelo código do próprio VEXO: é
+          alterar o papel de alguém — não é feita por nenhuma tela do sistema, nem pelo código da própria Only Seller: é
           feita fora do fluxo normal da aplicação, diretamente no banco de dados. Esta página é só de consulta.
         </p>
       </div>

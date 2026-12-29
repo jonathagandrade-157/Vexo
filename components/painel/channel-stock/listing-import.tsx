@@ -129,7 +129,7 @@ export function ListingImport({
       </table>
       {preview.action === "create" ? (
         <p className="font-body text-body-sm text-on-surface-variant">
-          O saldo inicial vem do {channelLabel} uma única vez; depois disso o estoque da VEXO é a referência. Preço e descrição podem ser editados no produto.
+          O saldo inicial vem do {channelLabel} uma única vez; depois disso o estoque da Only Seller é a referência. Preço e descrição podem ser editados no produto.
         </p>
       ) : null}
       {error ? (

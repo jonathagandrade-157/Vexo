@@ -14,7 +14,7 @@ import { getSalesChannelConfiguration } from "@/lib/env";
 import { isStockPublishEnabled } from "@/lib/sales-channels/stock-publish";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Canais de venda — VEXO" };
+export const metadata: Metadata = { title: "Canais de venda — Only Seller" };
 // A sincronização manual roda dentro da Server Action desta página.
 export const maxDuration = 60;
 
@@ -84,7 +84,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Canais de venda</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Conecte suas contas de marketplace e acompanhe os pedidos em um só lugar. A VEXO só lê pedidos dos marketplaces; nada é enviado a eles.
+            Conecte suas contas de marketplace e acompanhe os pedidos em um só lugar. A Only Seller só lê pedidos dos marketplaces; nada é enviado a eles.
           </p>
         </div>
         <Link

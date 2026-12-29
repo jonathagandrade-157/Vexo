@@ -6,7 +6,7 @@ import { MasterSidebar } from "@/components/master/sidebar";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const ROLE_LABELS: Record<string, string> = { MASTER: "Administrador MASTER", SUPPORT_AGENT: "Suporte VEXO" };
+const ROLE_LABELS: Record<string, string> = { MASTER: "Administrador MASTER", SUPPORT_AGENT: "Suporte Only Seller" };
 
 /**
  * Gate server-side único para TODAS as rotas `/master/*` (prompt §15) —

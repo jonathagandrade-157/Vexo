@@ -7,7 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Nenhuma loja encontrada — VEXO",
+  title: "Nenhuma loja encontrada — Only Seller",
 };
 
 /**

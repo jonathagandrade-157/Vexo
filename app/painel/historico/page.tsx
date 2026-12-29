@@ -10,7 +10,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listTeamMembers } from "@/features/team/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Histórico — VEXO" };
+export const metadata: Metadata = { title: "Histórico — Only Seller" };
 
 const PERIOD_LABELS: Record<HistoryPeriodFilter, string> = { today: "Hoje", "7d": "Últimos 7 dias", "30d": "Últimos 30 dias" };
 

@@ -14,11 +14,11 @@ export const STOREFRONT_TEMPLATES = ["commerce", "premium", "minimal", "editoria
 export type StorefrontTemplate = (typeof STOREFRONT_TEMPLATES)[number];
 
 export const STOREFRONT_TEMPLATE_LABELS: Record<StorefrontTemplate, string> = {
-  commerce: "VEXO Commerce",
-  premium: "VEXO Premium",
-  minimal: "VEXO Minimal",
-  editorial: "VEXO Editorial",
-  fashion: "VEXO Fashion",
+  commerce: "Only Seller Commerce",
+  premium: "Only Seller Premium",
+  minimal: "Only Seller Minimal",
+  editorial: "Only Seller Editorial",
+  fashion: "Only Seller Fashion",
 };
 
 const optionalHexColor = z

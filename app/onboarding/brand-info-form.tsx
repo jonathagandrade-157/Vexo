@@ -29,7 +29,7 @@ export function BrandInfoForm({ defaultValues, allowSkip }: { defaultValues: Def
         name="storeName"
         label="Nome da loja"
         icon="storefront"
-        placeholder="Ex: Vexo Store"
+        placeholder="Ex: Casa Aurora"
         error={state.fieldErrors?.storeName}
         defaultValue={defaultValues.storeName}
       />

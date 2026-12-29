@@ -100,7 +100,7 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
 
       <p className="rounded-lg border border-tertiary/40 bg-tertiary-container px-4 py-3 font-body text-body-sm text-on-tertiary-container">
         Após realizar o pagamento, envie o comprovante pelo WhatsApp para a loja confirmar. O pagamento não é aprovado
-        automaticamente pela VEXO.
+        automaticamente pela Only Seller.
       </p>
     </div>
   );

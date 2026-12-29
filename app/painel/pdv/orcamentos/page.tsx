@@ -11,7 +11,7 @@ import { QUOTE_STATUS_LABELS } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Orçamentos — VEXO" };
+export const metadata: Metadata = { title: "Orçamentos — Only Seller" };
 
 const money = (v: number) => formatCents(Math.round(v * 100));
 

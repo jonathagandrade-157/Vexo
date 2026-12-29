@@ -11,7 +11,7 @@ import { listCustomers } from "@/features/sales-team/sales-team-data";
 import { formatDocument, formatPhone } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Clientes — VEXO" };
+export const metadata: Metadata = { title: "Clientes — Only Seller" };
 
 /**
  * Cadastro e histórico de clientes (JON-194). O plano decide se a loja tem

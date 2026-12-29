@@ -17,7 +17,7 @@ import { countPaidAfterCancelOrders } from "@/features/orders/data";
 import { PaidAfterCancelDashboardCard } from "@/components/painel/paid-after-cancel";
 
 export const metadata: Metadata = {
-  title: "Painel — VEXO",
+  title: "Painel — Only Seller",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -146,7 +146,7 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
           </Link>
           <span className="flex items-center gap-2 rounded-lg border border-outline-variant/50 px-6 py-3 font-label text-label-md font-bold text-on-surface-variant">
             <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-            Vexo AI em breve
+            Only Seller AI em breve
           </span>
         </div>
       </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ComingSoon } from "@/components/painel/coming-soon";
 
-export const metadata: Metadata = { title: "Assinatura — VEXO" };
+export const metadata: Metadata = { title: "Assinatura — Only Seller" };
 
 export default function AssinaturaPage() {
   return (

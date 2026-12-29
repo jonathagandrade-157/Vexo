@@ -26,25 +26,25 @@ const COPY: Record<CardChannel, { name: string; account: string; connectHint: st
     name: "Mercado Livre",
     account: "Conta",
     connectHint:
-      "Conecte a conta de vendedor pela autorização oficial do Mercado Livre. A VEXO só lê seus pedidos: nenhum anúncio, preço ou estoque é alterado.",
+      "Conecte a conta de vendedor pela autorização oficial do Mercado Livre. A Only Seller só lê seus pedidos: nenhum anúncio, preço ou estoque é alterado.",
     notConfigured:
-      "A VEXO ainda não configurou o aplicativo do Mercado Livre neste ambiente. A conexão fica disponível assim que as credenciais do aplicativo forem cadastradas.",
+      "A Only Seller ainda não configurou o aplicativo do Mercado Livre neste ambiente. A conexão fica disponível assim que as credenciais do aplicativo forem cadastradas.",
   },
   shopee: {
     name: "Shopee",
     account: "Loja",
     connectHint:
-      "Conecte a loja pela autorização oficial da Shopee Open Platform (Shopee Brasil). A VEXO só lê pedidos e anúncios: nenhum anúncio, preço ou estoque é alterado.",
+      "Conecte a loja pela autorização oficial da Shopee Open Platform (Shopee Brasil). A Only Seller só lê pedidos e anúncios: nenhum anúncio, preço ou estoque é alterado.",
     notConfigured:
-      "A VEXO ainda não configurou o aplicativo da Shopee neste ambiente. A conexão depende do aplicativo aprovado na Shopee Open Platform e das credenciais cadastradas.",
+      "A Only Seller ainda não configurou o aplicativo da Shopee neste ambiente. A conexão depende do aplicativo aprovado na Shopee Open Platform e das credenciais cadastradas.",
   },
   tiktokshop: {
     name: "TikTok Shop",
     account: "Loja",
     connectHint:
-      "Conecte a loja pela autorização oficial do TikTok Shop (loja local do Brasil). A VEXO só lê pedidos e produtos: nenhum anúncio, preço ou estoque é alterado.",
+      "Conecte a loja pela autorização oficial do TikTok Shop (loja local do Brasil). A Only Seller só lê pedidos e produtos: nenhum anúncio, preço ou estoque é alterado.",
     notConfigured:
-      "A VEXO ainda não configurou o aplicativo do TikTok Shop neste ambiente. A conexão depende do aplicativo de parceiro aprovado e das credenciais cadastradas.",
+      "A Only Seller ainda não configurou o aplicativo do TikTok Shop neste ambiente. A conexão depende do aplicativo de parceiro aprovado e das credenciais cadastradas.",
   },
 };
 
@@ -208,7 +208,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
           {active ? (
             <ConfirmDialog
               confirmLabel="Desconectar"
-              description="A VEXO apaga o acesso à conta e para de importar pedidos. Os pedidos já importados continuam no histórico."
+              description="A Only Seller apaga o acesso à conta e para de importar pedidos. Os pedidos já importados continuam no histórico."
               onConfirm={() => {
                 const formData = new FormData();
                 formData.set("channel", channel);

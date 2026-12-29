@@ -43,14 +43,14 @@ export function StockDivergences({
   if (items.length === 0) {
     return (
       <p className="font-body text-body-sm text-on-surface-variant" data-testid="stock-divergences-empty">
-        Nenhuma divergência: os anúncios vinculados mostram o mesmo saldo da VEXO.
+        Nenhuma divergência: os anúncios vinculados mostram o mesmo saldo da Only Seller.
       </p>
     );
   }
   return (
     <div className="flex flex-col gap-2" data-testid="stock-divergences">
       <p className="font-body text-body-sm text-on-surface-variant">
-        {items.length} anúncio(s) com número diferente da VEXO ou envio pendente. O número do {label} nunca altera o saldo da VEXO sozinho.
+        {items.length} anúncio(s) com número diferente da Only Seller ou envio pendente. O número do {label} nunca altera o saldo da Only Seller sozinho.
       </p>
       <ul className="flex flex-col divide-y divide-surface-container-highest rounded-lg border border-surface-container-highest">
         {items.map((item) => {
@@ -63,7 +63,7 @@ export function StockDivergences({
                   {item.variationLabel ? <span className="text-on-surface-variant"> · {item.variationLabel}</span> : null}
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  VEXO <strong className="text-on-surface">{item.vexoQuantity}</strong> · {label}{" "}
+                  Only Seller <strong className="text-on-surface">{item.vexoQuantity}</strong> · {label}{" "}
                   <strong className="text-on-surface">{item.channelQuantity ?? "—"}</strong> (lido {formatDateTime(item.channelReadAt)})
                   {item.publishStatus ? ` · envio ${PUBLISH_LABEL[item.publishStatus] ?? item.publishStatus}` : ""}
                   {item.confirmedAt ? ` · último confirmado ${item.confirmedQuantity} em ${formatDateTime(item.confirmedAt)}` : ""}
@@ -78,7 +78,7 @@ export function StockDivergences({
                 <div className="flex flex-wrap gap-2">
                   <ConfirmDialog
                     confirmLabel="Reenviar"
-                    description={`O ${label} recebe o saldo da VEXO (${item.vexoQuantity}) assim que o envio de estoque estiver ligado.`}
+                    description={`O ${label} recebe o saldo da Only Seller (${item.vexoQuantity}) assim que o envio de estoque estiver ligado.`}
                     onConfirm={async () => {
                       const r = await resolveStockDivergenceAction({
                         connectionId,
@@ -91,17 +91,17 @@ export function StockDivergences({
                       return r.ok ? { status: "success" } : { status: "error", message: r.error };
                     }}
                     onConfirmed={() => router.refresh()}
-                    title="Reenviar saldo da VEXO"
+                    title="Reenviar saldo da Only Seller"
                     trigger={
                       <span className="rounded-lg border border-outline-variant/50 px-3 py-1.5 font-label text-label-sm text-on-surface hover:border-primary/50">
-                        Reenviar saldo da VEXO
+                        Reenviar saldo da Only Seller
                       </span>
                     }
                   />
                   {item.channelQuantity !== null ? (
                     <ConfirmDialog
                       confirmLabel="Usar número do canal"
-                      description={`O saldo da VEXO passa de ${item.vexoQuantity} para ${Math.max(item.channelQuantity, 0)} e é enviado a todos os canais ligados. Use só se o número do ${label} estiver certo (ex.: contagem feita lá). Fica registrado.`}
+                      description={`O saldo da Only Seller passa de ${item.vexoQuantity} para ${Math.max(item.channelQuantity, 0)} e é enviado a todos os canais ligados. Use só se o número do ${label} estiver certo (ex.: contagem feita lá). Fica registrado.`}
                       onConfirm={async () => {
                         const r = await resolveStockDivergenceAction({
                           connectionId,

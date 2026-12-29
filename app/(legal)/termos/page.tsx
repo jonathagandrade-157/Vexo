@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Termos de Uso — VEXO",
-  description: "Condições de uso da plataforma VEXO.",
+  title: "Termos de Uso — Only Seller",
+  description: "Condições de uso da plataforma Only Seller.",
 };
 
 export default function TermsPage() {
@@ -16,9 +16,9 @@ export default function TermsPage() {
         </p>
       </header>
 
-      <LegalSection title="1. Sobre a VEXO">
+      <LegalSection title="1. Sobre a Only Seller">
         <p>
-          A VEXO é uma plataforma para criação e gerenciamento de lojas virtuais. Ela oferece recursos de catálogo,
+          A Only Seller é uma plataforma para criação e gerenciamento de lojas virtuais. Ela oferece recursos de catálogo,
           pedidos, aparência, pagamentos, entrega e gestão operacional conforme o plano e as integrações habilitadas.
         </p>
       </LegalSection>
@@ -35,7 +35,7 @@ export default function TermsPage() {
         <p>
           Cada lojista é responsável pelos produtos, preços, estoque, conteúdo, atendimento, políticas comerciais,
           tributos e cumprimento das obrigações aplicáveis às suas vendas. A relação de compra e venda ocorre entre a
-          loja e seu cliente; a VEXO fornece a infraestrutura tecnológica para apoiar essa operação.
+          loja e seu cliente; a Only Seller fornece a infraestrutura tecnológica para apoiar essa operação.
         </p>
       </LegalSection>
 
@@ -43,7 +43,7 @@ export default function TermsPage() {
         <p>
           Alguns recursos dependem de serviços de terceiros, como meios de pagamento, frete, autenticação, hospedagem
           e envio de mensagens. A disponibilidade e as condições desses recursos também podem depender das regras do
-          respectivo fornecedor. A VEXO não solicita que o lojista compartilhe senhas de serviços externos.
+          respectivo fornecedor. A Only Seller não solicita que o lojista compartilhe senhas de serviços externos.
         </p>
       </LegalSection>
 

@@ -65,7 +65,7 @@ describe("channelStatusFor", () => {
 
   it("divergência mostra os dois saldos", () => {
     const s = channelStatusFor(P, conn({ rows: [row({ divergent: true, vexoQuantity: 3, channelQuantity: 7 })] }));
-    expect(s).toMatchObject({ state: "divergent", attention: true, detail: "VEXO 3 · canal 7" });
+    expect(s).toMatchObject({ state: "divergent", attention: true, detail: "Only Seller 3 · canal 7" });
   });
 
   it("vários anúncios do mesmo produto: vale o mais grave (recusado > falhou > divergente > enviando)", () => {

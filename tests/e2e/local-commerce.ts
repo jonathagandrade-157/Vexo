@@ -37,7 +37,7 @@ export async function login(page: Page, email = process.env.E2E_OWNER_EMAIL!) {
   await page.goto("/login");
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-  await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+  await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
   await expect(page).toHaveURL(/\/painel$/);
 }
 export async function imageFile(page: Page, format: "png" | "jpeg" | "webp" = "png", color = "#663399") {

@@ -355,7 +355,7 @@ export async function startBillingSubscription(
       cycle,
       value: price,
       nextDueDate: todayISODate(),
-      description: `VEXO — plano ${plan.name}`,
+      description: `Only Seller — plano ${plan.name}`,
       externalReference: tenantId,
     });
     gatewaySubscriptionId = created.id;

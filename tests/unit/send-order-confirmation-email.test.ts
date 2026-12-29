@@ -200,6 +200,23 @@ describe("sendOrderConfirmationEmail", () => {
     expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["Vexo <pedidos@vexo.test>", "Only Seller <pedidos@vexo.test>"],
+    ['"VEXO" <pedidos@vexo.test>', "Only Seller <pedidos@vexo.test>"],
+    ["Loja Vexo <pedidos@vexo.test>", "Loja Vexo <pedidos@vexo.test>"],
+  ])("atualiza apenas o nome de remetente da plataforma (%s)", async (from, expected) => {
+    vi.mocked(getEmailEnv).mockReturnValue({ RESEND_API_KEY: "re_test", EMAIL_FROM: from });
+    vi.mocked(getOrderConfirmation).mockResolvedValue(ORDER);
+    sendMock.mockResolvedValue({ data: { id: "email-1" }, error: null });
+
+    await sendOrderConfirmationEmail({ ...INPUT, storeName: "Loja Vexo" });
+
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      from: expected,
+      subject: "Recebemos seu pedido #1001 — Loja Vexo",
+    }));
+  });
+
   it("Resend devolve {error}: captura via Sentry.captureException, nunca lança", async () => {
     vi.mocked(getEmailEnv).mockReturnValue({ RESEND_API_KEY: "re_test", EMAIL_FROM: "onboarding@resend.dev" });
     vi.mocked(getOrderConfirmation).mockResolvedValue(ORDER);

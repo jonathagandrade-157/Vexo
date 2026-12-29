@@ -7,7 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { maskAccountId } from "@/features/payments/mask";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Pagamentos — VEXO" };
+export const metadata: Metadata = { title: "Pagamentos — Only Seller" };
 
 const ERROR_MESSAGES: Record<string, string> = {
   oauth_denied: "A conexão com o Mercado Pago foi cancelada.",

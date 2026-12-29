@@ -29,7 +29,7 @@ export function resolveVercelStatusLabel(status: VercelDomainStatus): string {
 export function resolveVercelStatusMessage(status: VercelDomainStatus): string {
   switch (status) {
     case "not_registered":
-      return 'Este domínio já foi validado pelo VEXO. Clique em "Conectar à Vercel" para publicá-lo.';
+      return 'Este domínio já foi validado pela Only Seller. Clique em "Conectar à Vercel" para publicá-lo.';
     case "registering":
       return 'O domínio foi aceito, mas o DNS ainda não aponta para a Vercel. Ajuste o DNS do seu provedor e clique em "Verificar novamente".';
     case "registered":

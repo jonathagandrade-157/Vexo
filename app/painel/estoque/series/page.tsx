@@ -10,7 +10,7 @@ import { SERIAL_EVENT_LABELS, SERIAL_STATUS_LABELS, WARRANTY_RESOLUTION_LABELS, 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Números de série e garantia — VEXO" };
+export const metadata: Metadata = { title: "Números de série e garantia — Only Seller" };
 
 const card = "flex flex-col gap-3 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4";
 const when = (iso: string) => formatBrasilia(iso, "dateTime");

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { displayCatalogDescription } from "@/features/commercial/catalog-copy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface PlanRow {
@@ -76,6 +77,7 @@ export async function listPlans(): Promise<PlanRowWithCounts[]> {
     const storeCounts = countsByPlan.get(p.id) ?? emptyStoreCounts();
     return {
       ...p,
+      description: displayCatalogDescription(p.description),
       feature_count: p.plan_features?.[0]?.count ?? 0,
       subscriber_count: storeCounts.total,
       storeCounts,
@@ -99,7 +101,11 @@ export async function listFeatures(): Promise<FeatureRow[]> {
     .select("id, key, name, description, category, is_active")
     .order("category", { ascending: true })
     .order("name", { ascending: true });
-  return (data ?? []) as FeatureRow[];
+  return ((data ?? []) as FeatureRow[]).map((feature) => ({
+    ...feature,
+    name: feature.key === "vexo_ai" && feature.name === "Vexo AI" ? "Only Seller AI" : feature.name,
+    description: displayCatalogDescription(feature.description),
+  }));
 }
 
 export interface PlanDetail extends PlanRow {
@@ -119,7 +125,11 @@ export async function getPlanDetail(planId: string): Promise<PlanDetail | null> 
 
   const { data: planFeatures } = await supabase.from("plan_features").select("feature_id").eq("plan_id", planId);
 
-  return { ...(plan as PlanRow), featureIds: (planFeatures ?? []).map((pf) => pf.feature_id as string) };
+  return {
+    ...(plan as PlanRow),
+    description: displayCatalogDescription(plan.description),
+    featureIds: (planFeatures ?? []).map((pf) => pf.feature_id as string),
+  };
 }
 
 export interface PlanLimitRow {

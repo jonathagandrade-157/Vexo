@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { getMasterDashboardStats } from "@/features/master/dashboard-data";
 
-export const metadata: Metadata = { title: "Dashboard MASTER — VEXO" };
+export const metadata: Metadata = { title: "Dashboard MASTER — Only Seller" };
 
 /**
  * JON-222 etapa 8 (referência Tremor) — cada indicador abre a lista já
@@ -45,7 +45,7 @@ export default async function MasterDashboardPage() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-headline text-headline-md text-on-surface">Dashboard</h1>
-        <p className="mt-1 font-body text-body-md text-on-surface-variant">Visão geral da plataforma VEXO.</p>
+        <p className="mt-1 font-body text-body-md text-on-surface-variant">Visão geral da plataforma Only Seller.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

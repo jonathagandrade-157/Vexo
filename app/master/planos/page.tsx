@@ -4,7 +4,7 @@ import { PlanFormDialog } from "@/components/master/plan-form-dialog";
 import { PlanRow } from "@/components/master/plan-row";
 import { listPlans } from "@/features/commercial/data";
 
-export const metadata: Metadata = { title: "Planos — VEXO Master" };
+export const metadata: Metadata = { title: "Planos — Only Seller Master" };
 
 /** `/master/planos` (prompt Etapa 14 §17) — lista real, criar/editar/ativar-desativar/ver recursos. */
 export default async function MasterPlanosPage() {
@@ -16,7 +16,7 @@ export default async function MasterPlanosPage() {
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Planos</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Planos comerciais da VEXO — preços podem ficar em aberto até serem definidos.
+            Planos comerciais da Only Seller — preços podem ficar em aberto até serem definidos.
           </p>
         </div>
         <PlanFormDialog

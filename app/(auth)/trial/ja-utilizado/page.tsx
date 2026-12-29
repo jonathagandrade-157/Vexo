@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Acesso indisponível — VEXO",
+  title: "Acesso indisponível — Only Seller",
 };
 
 /**
@@ -22,7 +22,7 @@ export default function TrialJaUtilizadoPage() {
       <main className="relative z-10 flex w-full max-w-md flex-col items-center px-margin-mobile md:px-0">
         <div className="mb-10 text-center">
           <span className="font-display text-display-lg-mobile text-primary tracking-tight md:text-display-lg">
-            VEXO
+            Only Seller
           </span>
         </div>
 
@@ -37,7 +37,7 @@ export default function TrialJaUtilizadoPage() {
             Acesso indisponível
           </h1>
           <p className="mb-10 max-w-[280px] font-body text-body-md leading-relaxed text-on-surface-variant">
-            Este CPF/CNPJ já utilizou o período de teste gratuito da VEXO.
+            Este CPF/CNPJ já utilizou o período de teste gratuito da Only Seller.
           </p>
 
           <div className="flex w-full flex-col gap-3">

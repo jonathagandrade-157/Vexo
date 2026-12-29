@@ -38,11 +38,11 @@ describe("rotas de descoberta pública", () => {
     );
   });
 
-  it("expõe metadados instaláveis coerentes com a identidade da VEXO", () => {
+  it("expõe metadados instaláveis coerentes com a identidade da Only Seller", () => {
     expect(manifest()).toEqual(
       expect.objectContaining({
-        name: "VEXO — Loja online",
-        short_name: "VEXO",
+        name: "Only Seller — Loja online",
+        short_name: "Only Seller",
         start_url: "/",
         display: "standalone",
         lang: "pt-BR",

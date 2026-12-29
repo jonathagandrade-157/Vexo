@@ -7,7 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
-  title: "Entrar — VEXO",
+  title: "Entrar — Only Seller",
 };
 
 /** Um item da lista de benefícios do painel esquerdo — todos recursos reais do produto (Etapa 18 Commerce), nenhum inventado. */
@@ -74,7 +74,7 @@ export default async function LoginPage() {
             Gestão inteligente para o seu negócio
           </h1>
           <p className="mt-5 font-body text-body-lg text-on-surface-variant">
-            A VEXO ajuda você a administrar sua loja, produtos, pedidos e vendas em um só lugar — sem complicação.
+            A Only Seller ajuda você a administrar sua loja, produtos, pedidos e vendas em um só lugar — sem complicação.
           </p>
 
           <BenefitsList className="mt-10" />
@@ -87,7 +87,7 @@ export default async function LoginPage() {
         </div>
 
         <p className="relative z-10 font-label text-label-sm text-on-surface-variant">
-          VEXO — plataforma de criação e gerenciamento de lojas virtuais.
+          Only Seller — plataforma de criação e gerenciamento de lojas virtuais.
         </p>
       </div>
 

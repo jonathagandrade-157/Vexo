@@ -101,7 +101,7 @@ export function StorefrontFooter({
         <p className={`font-body text-body-sm ${style.description}`}>
           © {currentYear()} {name}
         </p>
-        <span className={`font-label text-label-sm ${style.legend}`}>Criado com VEXO</span>
+        <span className={`font-label text-label-sm ${style.legend}`}>Criado com Only Seller</span>
       </div>
     </footer>
   );

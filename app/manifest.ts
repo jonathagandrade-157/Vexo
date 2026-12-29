@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "VEXO — Loja online",
-    short_name: "VEXO",
+    name: "Only Seller — Loja online",
+    short_name: "Only Seller",
     description: "Crie e gerencie sua loja online em um único painel.",
     start_url: "/",
     display: "standalone",

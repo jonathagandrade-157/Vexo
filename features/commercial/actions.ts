@@ -27,7 +27,7 @@ import {
  */
 async function requireMaster(): Promise<{ ok: true } | { ok: false; error: string }> {
   const admin = await getCurrentPlatformAdmin();
-  if (!admin) return { ok: false, error: "Acesso restrito à equipe VEXO." };
+  if (!admin) return { ok: false, error: "Acesso restrito à equipe Only Seller." };
   if (admin.role !== "MASTER") {
     return { ok: false, error: "Apenas administradores MASTER podem alterar planos e recursos." };
   }

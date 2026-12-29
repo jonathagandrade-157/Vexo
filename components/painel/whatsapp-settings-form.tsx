@@ -9,7 +9,7 @@ import { updateWhatsappSettingsAction } from "@/features/settings/whatsapp-actio
 import { buildWhatsappLink } from "@/lib/whatsapp/link";
 import { normalizeBrazilianPhone } from "@/lib/whatsapp/phone";
 
-const TEST_MESSAGE = "Olá! Esta é uma mensagem de teste da configuração de WhatsApp para pedidos da sua loja na VEXO.";
+const TEST_MESSAGE = "Olá! Esta é uma mensagem de teste da configuração de WhatsApp para pedidos da sua loja na Only Seller.";
 
 function SaveButton() {
   const { pending } = useFormStatus();

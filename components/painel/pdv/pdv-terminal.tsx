@@ -532,7 +532,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
             <label className="flex items-start gap-2 font-body text-body-sm text-on-surface">
               <input checked={manualConfirmed} className="mt-1" onChange={(e) => setManualConfirmed(e.target.checked)} type="checkbox" />
               <span>
-                Confirmo que recebi {formatCents(totalCents)} por {POS_PAYMENT_LABELS[paymentMethod]}. O VEXO registra este recebimento como
+                Confirmo que recebi {formatCents(totalCents)} por {POS_PAYMENT_LABELS[paymentMethod]}. A Only Seller registra este recebimento como
                 informado manualmente pelo operador, sem confirmação automática da maquininha ou do banco.
               </span>
             </label>

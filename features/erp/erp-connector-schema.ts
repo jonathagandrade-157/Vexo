@@ -18,7 +18,7 @@ export const SOURCE_LABELS: Record<string, string> = { site_order: "Site", pos_s
 export const ERROR_LABELS: Record<string, string> = {
   unavailable: "ERP indisponível",
   lost_response: "ERP não respondeu (reenvio seguro com a mesma chave)",
-  not_found_local: "Produto não existe na VEXO",
+  not_found_local: "Produto não existe na Only Seller",
   ambiguous_match: "Correspondência ambígua",
   already_linked: "Já vinculado a outro item",
   variants_missing: "Variações sem correspondência",
@@ -27,6 +27,19 @@ export const ERROR_LABELS: Record<string, string> = {
   source_missing: "Origem não existe mais",
   unexpected: "Falha inesperada",
 };
+
+export function displayErpErrorDetail(code: string | null, message: string | null): string | null {
+  if (code === "ambiguous_match" && message === "As variações do item estão em produtos diferentes na VEXO.") {
+    return "As variações do item estão em produtos diferentes na Only Seller.";
+  }
+  if (code === "not_found_local" && message === "Produto não encontrado na VEXO. Com o catálogo controlado pela VEXO, o conector só vincula itens existentes.") {
+    return "Produto não encontrado na Only Seller. Com o catálogo controlado pela Only Seller, o conector só vincula itens existentes.";
+  }
+  if (code === "variants_missing") {
+    return message?.replace(/^Variações sem correspondência na VEXO: /, "Variações sem correspondência na Only Seller: ") ?? null;
+  }
+  return message;
+}
 
 export function describeConnectorError(message: string | undefined): string {
   const m = message ?? "";

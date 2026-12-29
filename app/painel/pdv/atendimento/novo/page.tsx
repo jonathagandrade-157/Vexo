@@ -10,7 +10,7 @@ import { formatCents, POS_PAYMENT_LABELS, type PosPaymentMethod } from "@/featur
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Novo atendimento — VEXO" };
+export const metadata: Metadata = { title: "Novo atendimento — Only Seller" };
 
 export default async function NovoAtendimentoPage({ searchParams }: { searchParams: Promise<{ venda?: string }> }) {
   const membership = await getCurrentMembership();

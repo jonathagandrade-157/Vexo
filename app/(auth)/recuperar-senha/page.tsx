@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = {
-  title: "Recuperar senha — VEXO",
+  title: "Recuperar senha — Only Seller",
 };
 
 /**

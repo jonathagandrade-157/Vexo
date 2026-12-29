@@ -4,7 +4,7 @@ import { TenantListView } from "@/components/master/tenant-list-view";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { listTenantsForMaster, TENANT_STATUS_FILTERS, type TenantStatusFilter } from "@/features/master/tenants-data";
 
-export const metadata: Metadata = { title: "Lojas — VEXO Master" };
+export const metadata: Metadata = { title: "Lojas — Only Seller Master" };
 
 const FILTER_LABELS: Record<"all" | TenantStatusFilter, string> = {
   all: "Todas",

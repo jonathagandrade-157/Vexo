@@ -149,7 +149,7 @@ export function SignUpForm({ resume = false }: { resume?: boolean }) {
             <Link className="font-medium text-primary underline-offset-4 hover:underline" href="/privacidade">
               Política de Privacidade
             </Link>{" "}
-            da VEXO.
+            da Only Seller.
           </span>
         </label>
         {termsError ?? state.fieldErrors?.acceptTerms ? (

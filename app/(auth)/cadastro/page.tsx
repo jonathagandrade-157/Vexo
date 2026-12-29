@@ -7,7 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SignInLink, SignUpForm } from "./signup-form";
 
 export const metadata: Metadata = {
-  title: "Criar conta — VEXO",
+  title: "Criar conta — Only Seller",
 };
 
 /**
@@ -57,7 +57,7 @@ export default async function CadastroPage({ searchParams }: { searchParams: Pro
               {user?.email_confirmed_at ? "Conclua o cadastro da sua loja" : "Crie sua conta"}
             </h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              {user?.email_confirmed_at ? "Seu e-mail está confirmado. Preencha os dados da loja para continuar." : "Preencha seus dados para começar a usar a VEXO."}
+              {user?.email_confirmed_at ? "Seu e-mail está confirmado. Preencha os dados da loja para continuar." : "Preencha seus dados para começar a usar a Only Seller."}
             </p>
           </div>
 
