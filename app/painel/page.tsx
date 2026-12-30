@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { resolveStoreSetupChecklist } from "@/features/painel/store-setup";
@@ -9,13 +10,13 @@ import { isBusinessType } from "@/features/onboarding/step-definitions";
 import { StoreSetupChecklistCard } from "@/components/painel/store-setup-checklist";
 import { LiveRefresh } from "@/components/painel/live-refresh";
 import { SalesSummaryCard } from "@/components/painel/sales-summary-card";
-import { PanelTasksBlock } from "@/components/painel/panel-tasks";
+import { HomeNow, HomeNowSkeleton } from "@/components/painel/home-now";
 import { getSalesSummary } from "@/features/painel/sales-summary";
 import { parseSalesPeriod } from "@/features/painel/sales-summary-logic";
 import { getPanelTasks } from "@/features/painel/panel-tasks";
-import { startSellingStep } from "@/features/painel/start-selling";
-import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/components/ui/copy-button";
+import { firstStepsView } from "@/features/painel/first-steps-logic";
+import { loadStockQueue } from "@/features/painel/stock-queue";
+import { parseQueueChannel } from "@/features/painel/stock-queue-logic";
 import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -35,33 +36,27 @@ const STORE_STATUS_NOTICE: Record<string, { text: string; href?: string; cta?: s
 };
 
 /**
- * Fora do corpo do componente de propósito: a regra de pureza do
- * react-compiler barra `Date.now()` dentro de uma função de componente
- * (mesmo Server Component), mas não dentro de uma função utilitária comum
- * chamada por ele.
+ * Início do painel. Primeiro "O que fazer agora" (JON-247): loja nova vê os
+ * primeiros passos até a primeira venda; loja operando vê os pedidos do dia e
+ * as divergências de saldo de todos os canais numa fila só. Depois as vendas
+ * (só quando já há venda, nunca cinco linhas de R$ 0,00) e a configuração da
+ * loja. Nada de métrica inventada nem botão "em breve"; a situação da loja só
+ * aparece quando pede ação.
  */
-function daysRemaining(endsAtIso: string): number {
-  return Math.max(0, Math.ceil((new Date(endsAtIso).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
-}
-
-/**
- * Início do painel (JON-222 visual 5 F): primeiro o que pede ação agora
- * ("Para fazer agora", números que batem com as listas que os links
- * abrem), depois as vendas e os primeiros passos. Nada de métrica
- * inventada nem botão "em breve"; a situação da loja só aparece quando
- * pede ação. Loja sem nenhum pedido vê só os primeiros passos.
- */
-export default async function PainelHomePage({ searchParams }: { searchParams: Promise<{ periodo?: string | string[] }> }) {
+export default async function PainelHomePage({ searchParams }: { searchParams: Promise<{ periodo?: string | string[]; canal?: string | string[] }> }) {
   const supabase = await createSupabaseServerClient();
-  const period = parseSalesPeriod((await searchParams).periodo);
+  const params = await searchParams;
+  const period = parseSalesPeriod(params.periodo);
+  const channel = parseQueueChannel(params.canal);
 
   const membership = await getCurrentMembership();
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
+  // A fila de saldo dos canais começa a ler já; a página só espera por ela dentro do <Suspense>.
+  const stockQueue = loadStockQueue(tenant.id);
 
   // Uma leitura a mais (as tarefas), no mesmo Promise.all: sem espera em série.
-  const [{ data: trial }, setupChecklist, salesSummary, panelTasks, { count: activeProducts }, storefrontBlocked] = await Promise.all([
-    supabase.from("trial_records").select("ends_at, status").eq("tenant_id", tenant.id).maybeSingle(),
+  const [setupChecklist, salesSummary, panelTasks, { count: activeProducts }, storefrontBlocked, { count: posSales, error: posSalesError }] = await Promise.all([
     resolveStoreSetupChecklist(supabase, tenant.id, isBusinessType(tenant.business_type) ? tenant.business_type : null),
     getSalesSummary(tenant.id, period),
     getPanelTasks(tenant.id, tenant.status === "active"),
@@ -69,19 +64,24 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
     supabase.from("products").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id).eq("status", "active"),
     // A mesma checagem que a vitrine faz (billing_blocked); falha de leitura = null.
     supabase.rpc("is_storefront_blocked", { p_tenant_id: tenant.id }).then(({ data, error }) => (error || typeof data !== "boolean" ? null : data)),
+    // Venda no balcão também é venda: sem isto, quem só vende no PDV veria "faça a primeira venda".
+    supabase.from("pos_sales").select("id", { count: "exact", head: true }).eq("tenant_id", tenant.id),
   ]);
-  const hasSales = Boolean(salesSummary && (salesSummary.totalCount > 0 || salesSummary.lastSaleAt));
-  const startSelling = startSellingStep({
+  const posTotal = posSalesError ? null : (posSales ?? 0);
+  const hasSales = Boolean((salesSummary && (salesSummary.totalCount > 0 || salesSummary.lastSaleAt)) || (posTotal ?? 0) > 0);
+  const steps = firstStepsView({
     hasOrders: panelTasks.hasOrders,
+    hasSales,
     tenantStatus: tenant.status,
     onboardingCompleted: tenant.onboarding_completed_at !== null,
     storefrontBlocked,
     anyProduct: setupChecklist.items.some((item) => item.key === "produtos" && item.completed),
     activeProducts: activeProducts ?? null,
+    activeWithoutStock: panelTasks.activeWithoutStock ?? null,
+    salesTotal: panelTasks.orderTotal === null || panelTasks.orderTotal === undefined || posTotal === null ? null : panelTasks.orderTotal + posTotal,
   });
   const shopHref = storefrontHref(tenant.slug);
   const storeLink = `${getPublicEnv().NEXT_PUBLIC_SITE_URL}${shopHref}`;
-  const trialDaysLeft = trial && trial.status === "active" ? daysRemaining(trial.ends_at as string) : null;
   const statusNotice = STORE_STATUS_NOTICE[tenant.status];
 
   return (
@@ -99,54 +99,17 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
 
       <div>
         <h1 className="font-headline text-headline-md text-on-surface md:text-display-lg">{tenant.name}</h1>
-        {trialDaysLeft !== null ? (
-          <p className="mt-1 font-body text-body-md text-on-surface-variant" data-testid="trial-days">
-            Teste grátis: {trialDaysLeft === 1 ? "termina em 1 dia" : `termina em ${trialDaysLeft} dias`}.
-          </p>
-        ) : null}
       </div>
 
-      <PanelTasksBlock tasks={panelTasks} />
+      <Suspense fallback={<HomeNowSkeleton />}>
+        <HomeNow channel={channel} queuePromise={stockQueue} steps={steps} storeLink={storeLink} tasks={panelTasks} tenantId={tenant.id} />
+      </Suspense>
 
-      {salesSummary ? (
+      {salesSummary && steps.kind !== "queue" ? (
         <SalesSummaryCard live={<LiveRefresh tenantId={tenant.id} topics={["sales"]} />} summary={salesSummary} />
       ) : null}
 
       <StoreSetupChecklistCard checklist={setupChecklist} hasSold={hasSales || panelTasks.hasOrders === true} storefrontHref={shopHref} />
-
-      {startSelling ? (
-        <div className="flex flex-col items-center rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-12 text-center" data-step={startSelling} data-testid="start-selling">
-          <span aria-hidden="true" className="material-symbols-outlined mb-4 text-4xl text-on-surface-variant opacity-50">
-            shopping_bag
-          </span>
-          <h2 className="mb-3 font-headline text-headline-sm text-on-surface">Comece a vender</h2>
-          <p className="mb-6 max-w-lg font-body text-body-md text-on-surface-variant">
-            {startSelling === "share"
-              ? "Seus produtos já estão na loja. Compartilhe o link com seus clientes para receber os primeiros pedidos."
-              : startSelling === "publish"
-                ? "Seus produtos ainda não aparecem na loja: estão como rascunho ou pausados. Publique um produto para começar a receber pedidos."
-                : "Cadastre seu primeiro produto para a loja começar a receber pedidos."}
-          </p>
-          {startSelling === "share" ? (
-            <div className="flex w-full max-w-lg flex-col items-center gap-3">
-              {/* JON-222 visual 6 — o link fica visível e selecionável (copia à mão sem JavaScript ou com a área de transferência bloqueada). */}
-              <p className="w-full break-all rounded-lg border border-outline-variant bg-surface-container px-3 py-2 font-body text-body-sm text-on-surface" data-testid="start-selling-link">
-                {storeLink}
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <CopyButton copiedAnnouncement="Link da loja copiado." data-testid="start-selling-copy" failedNotice="Não deu para copiar. Selecione o link acima e copie." label="Copiar link da loja" value={storeLink} variant="primary" />
-                <Button href={shopHref} rel="noopener noreferrer" target="_blank" variant="secondary">
-                  Ver minha loja
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button data-testid="start-selling-action" href="/painel/produtos">
-              {startSelling === "publish" ? "Publicar um produto" : "Adicionar meu primeiro produto"}
-            </Button>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

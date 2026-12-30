@@ -36,7 +36,7 @@ describe("o que o bloco mostra", () => {
     expect(panelTasksView({ hasOrders: true, tasks: all(0) })).toEqual({ kind: "done" });
     const html = renderToStaticMarkup(<PanelTasksBlock tasks={{ hasOrders: true, tasks: all(0) }} />);
     expect(html).toContain("Tudo em dia");
-    expect(html).not.toContain("Para fazer agora");
+    expect(html).not.toContain("O que fazer agora");
   });
 
   it("só o que é maior que zero, com o pago após cancelar primeiro e em destaque", () => {

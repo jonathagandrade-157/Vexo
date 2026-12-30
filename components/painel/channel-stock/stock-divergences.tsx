@@ -1,11 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
-import { ConfirmDialog } from "@/components/painel/confirm-dialog";
+import { DivergenceActions } from "@/components/painel/channel-stock/divergence-actions";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { describePublishError } from "@/features/sales-channels/stock-schema";
-import { resolveStockDivergenceAction } from "@/features/sales-channels/stock-actions";
 import type { StockDivergenceView } from "@/features/sales-channels/stock-data";
 import type { SalesChannel } from "@/lib/sales-channels/types";
 import { formatBrasilia } from "@/lib/date/brasilia";
@@ -38,7 +35,6 @@ export function StockDivergences({
   canManage: boolean;
   items: StockDivergenceView[];
 }) {
-  const router = useRouter();
   const label = CHANNEL_LABELS[channel];
   if (items.length === 0) {
     return (
@@ -74,56 +70,7 @@ export function StockDivergences({
                   </p>
                 ) : null}
               </div>
-              {canManage ? (
-                <div className="flex flex-wrap gap-2">
-                  <ConfirmDialog
-                    confirmLabel="Reenviar"
-                    description={`O ${label} recebe o saldo da Only Seller (${item.vexoQuantity}) assim que o envio de estoque estiver ligado.`}
-                    onConfirm={async () => {
-                      const r = await resolveStockDivergenceAction({
-                        connectionId,
-                        externalItemId: item.externalItemId,
-                        externalVariationId: item.externalVariationId,
-                        decision: "use_vexo",
-                        seenVexoQuantity: item.vexoQuantity,
-                        seenChannelQuantity: item.channelQuantity,
-                      });
-                      return r.ok ? { status: "success" } : { status: "error", message: r.error };
-                    }}
-                    onConfirmed={() => router.refresh()}
-                    title="Reenviar saldo da Only Seller"
-                    trigger={
-                      <span className="rounded-lg border border-outline-variant/50 px-3 py-1.5 font-label text-label-sm text-on-surface hover:border-primary/50">
-                        Reenviar saldo da Only Seller
-                      </span>
-                    }
-                  />
-                  {item.channelQuantity !== null ? (
-                    <ConfirmDialog
-                      confirmLabel="Usar número do canal"
-                      description={`O saldo da Only Seller passa de ${item.vexoQuantity} para ${Math.max(item.channelQuantity, 0)} e é enviado a todos os canais ligados. Use só se o número do ${label} estiver certo (ex.: contagem feita lá). Fica registrado.`}
-                      onConfirm={async () => {
-                        const r = await resolveStockDivergenceAction({
-                          connectionId,
-                          externalItemId: item.externalItemId,
-                          externalVariationId: item.externalVariationId,
-                          decision: "use_channel",
-                          seenVexoQuantity: item.vexoQuantity,
-                          seenChannelQuantity: item.channelQuantity,
-                        });
-                        return r.ok ? { status: "success" } : { status: "error", message: r.error };
-                      }}
-                      onConfirmed={() => router.refresh()}
-                      title={`Usar o número do ${label}`}
-                      trigger={
-                        <span className="rounded-lg border border-outline-variant/50 px-3 py-1.5 font-label text-label-sm text-on-surface hover:border-primary/50">
-                          Usar {item.channelQuantity}
-                        </span>
-                      }
-                    />
-                  ) : null}
-                </div>
-              ) : null}
+              {canManage ? <DivergenceActions channel={channel} connectionId={connectionId} item={item} /> : null}
             </li>
           );
         })}

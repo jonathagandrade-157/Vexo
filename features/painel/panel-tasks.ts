@@ -50,5 +50,10 @@ export async function getPanelTasks(tenantId: string, tenantActive: boolean): Pr
   }
   if (canProducts !== false) tasks.push({ key: "out_of_stock", count: canProducts === true ? outOfStock : null });
 
-  return { hasOrders: canOrders === true && allOrders !== null ? allOrders > 0 : null, tasks };
+  return {
+    hasOrders: canOrders === true && allOrders !== null ? allOrders > 0 : null,
+    tasks,
+    orderTotal: canOrders === true ? allOrders : null,
+    activeWithoutStock: canProducts === true ? outOfStock : null,
+  };
 }

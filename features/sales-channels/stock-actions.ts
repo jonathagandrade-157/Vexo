@@ -246,6 +246,7 @@ export async function resolveStockDivergenceAction(input: z.infer<typeof diverge
     return { ok: false, error: describeChannelStockError(error.message) };
   }
   revalidatePath("/painel/canais");
+  revalidatePath("/painel");
   const vexoQuantity = Number((data as { vexoQuantity?: number } | null)?.vexoQuantity ?? 0);
   return {
     ok: true,
