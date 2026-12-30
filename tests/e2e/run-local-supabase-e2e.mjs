@@ -199,6 +199,8 @@ Object.assign(env, {
 });
 
 const resendStub = spawn(process.execPath, [fileURLToPath(new URL("./resend-stub.mjs", import.meta.url))], { env: { RESEND_STUB_PORT: "3199" }, stdio: "ignore" });
+// Sem unref o stub mantém o processo vivo depois do último teste e o job nunca termina.
+resendStub.unref();
 process.on("exit", () => resendStub.kill());
 
 function run(relativePath, args) {
