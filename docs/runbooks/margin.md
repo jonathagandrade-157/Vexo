@@ -25,6 +25,30 @@ A venda é fotografada no fim da transação em que se confirma:
 
 Mudar o custo médio ou a regra depois não altera vendas passadas.
 
+## Lucro desta venda (JON-259)
+
+O pedido do site (`/painel/pedidos/[id]`) e o comprovante do balcão
+(`/painel/pdv/vendas/[id]`) mostram o bloco **"Nesta venda sobrou R$ X"** com a
+conta aberta: itens − desconto + frete cobrado − devolução = receita líquida;
+menos custo, taxas do canal e frete pago pela loja.
+
+- **Mesma conta do relatório.** O número vem de `margin_order`, que usa a mesma
+  `private.margin_rows` do `margin_report`; a tela não recalcula nada e se recusa
+  a mostrar um valor se os componentes não somarem o do banco. Sem função nova e
+  sem migration. O teste de integração compara com o `margin_report` do mesmo dia,
+  campo a campo.
+- **Custo que falta.** "Falta o custo de N itens" lista cada item, com atalho para
+  o produto; quem tem `margin.manage` informa o custo ali mesmo. Enquanto falta, o
+  lucro mostrado está acima do real, e a tela diz isso.
+- **Quem vê.** Só `margin.view` (dono, administrador e gerente). O caixa, que só
+  tem `pos.operate`, não recebe o bloco nem os números no HTML. Outra loja não lê a
+  venda (RLS e a checagem da função).
+- **Não vai no recibo.** O bloco fica fora do comprovante do cliente e some na
+  impressão (`print:hidden`).
+- **Quando aparece.** Pedido do site: depois do pagamento aprovado (antes, a tela
+  diz isso). Venda antiga de antes da margem: use "Calcular vendas anteriores" em
+  Financeiro → Margem. Venda cancelada ou estornada mostra a situação, sem valor.
+
 ## Sem contar a mesma taxa duas vezes
 
 - **Margem prevista**: desconta as taxas da regra.

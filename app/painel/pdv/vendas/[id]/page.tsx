@@ -4,8 +4,10 @@ import { notFound, redirect } from "next/navigation";
 
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PrintButton } from "@/components/painel/pdv/print-button";
+import { SaleProfitBlock } from "@/components/painel/sale-profit";
 import { listAfterSalesCases } from "@/features/after-sales/after-sales-data";
 import { CASE_KIND_LABELS, CASE_STATUS_LABELS } from "@/features/after-sales/after-sales-schema";
+import { getSaleProfit } from "@/features/margin/sale-profit";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getPosSale } from "@/features/pos/data";
 import { formatCents, POS_PAYMENT_LABELS } from "@/features/pos/schema";
@@ -35,8 +37,16 @@ export default async function PdvReceiptPage({ params }: PageProps) {
 
   const sale = await getPosSale(supabase, tenant.id, id);
   if (!sale) notFound();
-  const { data: canAfterSales } = await supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "after_sales.operate" });
-  const cases = canAfterSales ? await listAfterSalesCases(tenant.id, sale.id) : [];
+  const [{ data: canAfterSales }, { data: canViewMargin }, { data: canManageMargin }] = await Promise.all([
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "after_sales.operate" }),
+    // JON-259: o caixa que só opera o balcão não vê custo nem lucro.
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.view" }),
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.manage" }),
+  ]);
+  const [cases, saleProfit] = await Promise.all([
+    canAfterSales ? listAfterSalesCases(tenant.id, sale.id) : Promise.resolve([]),
+    canViewMargin ? getSaleProfit(tenant.id, { type: "pos_sale", id: sale.id }) : Promise.resolve(null),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,6 +64,18 @@ export default async function PdvReceiptPage({ params }: PageProps) {
           <PrintButton label="Imprimir comprovante" />
         </div>
       </div>
+
+      {/* JON-259: o lucro vem antes do recibo para aparecer sem rolar no celular; é conta da loja e não sai na impressão. */}
+      {saleProfit ? (
+        <div className="mx-auto w-full max-w-md print:hidden">
+          <SaleProfitBlock
+            canManage={Boolean(canManageMargin)}
+            pendingHint="Esta venda ainda não tem o lucro calculado."
+            retryHref={`/painel/pdv/vendas/${sale.id}`}
+            view={saleProfit}
+          />
+        </div>
+      ) : null}
 
       <article
         aria-label={`Comprovante da venda ${sale.saleNumber}`}
