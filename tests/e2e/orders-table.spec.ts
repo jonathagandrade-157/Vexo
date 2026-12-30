@@ -11,17 +11,22 @@ import { login, query, tenantId, unique } from "./local-commerce";
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
 /**
- * Só no laboratório: no lab não há administrador da plataforma, e o gatilho
- * de tenants só deixa ele mudar o status. Desliga só esse gatilho, muda e
- * religa, tudo na mesma transação (o dono da tabela pode; nada vaza).
+ * Só no laboratório: no lab não há administrador da plataforma, e o gatilho de tenants só deixa ele mudar o status.
+ * O gatilho NÃO é desligado na tabela (isso é DDL global, visto por qualquer outro teste). Dentro de UMA transação,
+ * a pessoa dona desta loja vira administradora da plataforma, muda o status e deixa de ser: nada disso é visível fora
+ * da transação, e o gatilho continua ligado e intacto para todo mundo.
  */
 async function setTenantStatus(tenant: string, status: "active" | "suspended") {
   if (!/^[0-9a-f-]{36}$/.test(tenant)) throw new Error("tenant id inválido");
   await query(
-    `do $$ begin
-      alter table public.tenants disable trigger prevent_unauthorized_tenant_status_change;
+    `do $$
+    declare v_admin uuid;
+    begin
+      select user_id into v_admin from public.tenant_members where tenant_id = '${tenant}' and status = 'active' order by created_at limit 1;
+      insert into public.platform_admins (user_id, role) values (v_admin, 'MASTER');
+      perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
       update public.tenants set status = '${status}' where id = '${tenant}';
-      alter table public.tenants enable trigger prevent_unauthorized_tenant_status_change;
+      delete from public.platform_admins where user_id = v_admin;
     end $$`,
   );
 }

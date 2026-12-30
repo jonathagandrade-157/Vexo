@@ -225,7 +225,13 @@ test.describe("lucro desta venda", () => {
     await login(page, owner.email);
     await page.goto(`/painel/pdv/vendas/${saleId}`);
     await expect(block(page).getByTestId("sale-profit-headline")).toBeVisible();
-    await query("alter function public.margin_order(uuid, uuid) rename to margin_order_off");
+    // Falha de leitura SÓ DESTA loja, sem tocar em objeto global do banco (JON-270, parte B): o preço de cada linha desta
+    // venda vira o maior bigint, e a soma que o `margin_order` faz estoura ("bigint out of range"). Outras lojas e testes
+    // não veem nada, e não há DDL, então não há cache de esquema do PostgREST para esperar.
+    const marginOf = "(select id from public.sale_margins where tenant_id = $1 and source_type = 'pos_sale' and source_id = $2)";
+    const original = (await query(`select id, unit_price_cents::text as price from public.sale_margin_lines where margin_id = ${marginOf}`, [tenant, saleId])).rows as Array<{ id: string; price: string }>;
+    expect(original.length).toBeGreaterThanOrEqual(2);
+    await query(`update public.sale_margin_lines set unit_price_cents = 9223372036854775807 where margin_id = ${marginOf}`, [tenant, saleId]);
     try {
       await page.reload();
       const profit = block(page);
@@ -234,11 +240,11 @@ test.describe("lucro desta venda", () => {
       await expect(profit.getByText(/R\$/)).toHaveCount(0);
       // O comprovante do cliente segue intacto.
       await expect(page.getByRole("main").getByTestId("receipt-total")).toContainText("140,00");
-      await query("alter function public.margin_order_off(uuid, uuid) rename to margin_order");
+      for (const line of original) await query("update public.sale_margin_lines set unit_price_cents = $2::bigint where id = $1", [line.id, line.price]);
       await profit.getByRole("link", { name: "Tentar de novo" }).click();
       await expect(block(page).getByTestId("sale-profit-headline")).toHaveText(reais("Nesta venda sobrou R$ 109,70"));
     } finally {
-      await query("do $$ begin if to_regprocedure('public.margin_order_off(uuid, uuid)') is not null then alter function public.margin_order_off(uuid, uuid) rename to margin_order; end if; end $$");
+      for (const line of original) await query("update public.sale_margin_lines set unit_price_cents = $2::bigint where id = $1", [line.id, line.price]);
     }
   });
 });

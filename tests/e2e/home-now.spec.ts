@@ -327,27 +327,6 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     await context.close();
   });
 
-  test("leitura que falha: diz o que fazer, nunca 'nenhuma divergência', e se recupera com 'Tentar de novo'", async ({ page }) => {
-    const { email } = await seedThree();
-    await login(page, email);
-    await expect(page.getByRole("main").getByTestId("home-stock-queue")).toBeVisible();
-    await query("alter function public.sales_channel_stock_reconciliation(uuid, uuid, boolean) rename to sales_channel_stock_reconciliation_off");
-    try {
-      await page.reload();
-      const error = page.getByRole("main").getByTestId("home-stock-error");
-      await expect(error).toContainText("Não deu para conferir o saldo dos canais agora");
-      await expect(error.getByRole("link", { name: "Conferir em Canais de venda" })).toHaveAttribute("href", "/painel/canais");
-      await expect(page.getByRole("main").getByTestId("home-stock-queue")).toHaveCount(0);
-      await expect(page.getByRole("main").getByText("Nenhuma divergência")).toHaveCount(0);
-      await query("alter function public.sales_channel_stock_reconciliation_off(uuid, uuid, boolean) rename to sales_channel_stock_reconciliation");
-      await hydrated(page.getByRole("main").getByTestId("home-stock-retry"));
-      await page.getByRole("main").getByTestId("home-stock-retry").click();
-      await expect(page.getByRole("main").getByTestId("home-stock-queue")).toBeVisible();
-      await expect(page.getByRole("main").getByTestId("home-stock-line")).toHaveCount(5);
-    } finally {
-      await query(
-        "do $$ begin if to_regprocedure('public.sales_channel_stock_reconciliation_off(uuid, uuid, boolean)') is not null then alter function public.sales_channel_stock_reconciliation_off(uuid, uuid, boolean) rename to sales_channel_stock_reconciliation; end if; end $$",
-      );
-    }
-  });
+  // JON-270 (parte B): "leitura que falha" saiu daqui. Ela renomeava a função de conciliação no banco (objeto global); agora é
+  // coberta em tests/unit/stock-queue-loader.test.ts (loader) e stock-queue-logic.test.tsx (tela de erro e "Tentar de novo").
 });
