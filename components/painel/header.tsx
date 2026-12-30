@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { Logo } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/painel/notification-bell";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import type { NotificationRow } from "@/features/notifications/schema";
@@ -24,9 +27,9 @@ export function Header({
 }) {
   return (
     <header className="fixed left-0 top-0 z-40 flex h-16 w-full items-center justify-between border-b border-outline-variant bg-surface/80 px-margin-mobile backdrop-blur-md md:left-[260px] md:w-[calc(100%-260px)] md:px-margin-desktop">
-      <span className="font-headline text-headline-sm font-black tracking-tight text-primary md:hidden">
-        Only Seller
-      </span>
+      <Link aria-label="Only Seller, página inicial" className="md:hidden" href="/painel">
+        <Logo height={22} />
+      </Link>
       <div className="hidden flex-1 md:block" />
       <div className="flex items-center gap-2">
         <ThemeSwitcher />

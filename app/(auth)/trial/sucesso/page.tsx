@@ -101,7 +101,7 @@ export default async function TrialSucessoPage({
       </div>
 
       <div className="absolute left-8 top-8 z-10">
-        <BrandMark icon="eco" />
+        <BrandMark />
       </div>
 
       <main className="relative z-10 w-full max-w-[540px]">

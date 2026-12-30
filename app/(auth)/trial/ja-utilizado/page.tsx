@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Logo } from "@/components/brand/logo";
+
 export const metadata: Metadata = {
   title: "Acesso indisponível — Only Seller",
 };
@@ -21,9 +23,7 @@ export default function TrialJaUtilizadoPage() {
 
       <main className="relative z-10 flex w-full max-w-md flex-col items-center px-margin-mobile md:px-0">
         <div className="mb-10 text-center">
-          <span className="font-display text-display-lg-mobile text-primary tracking-tight md:text-display-lg">
-            Only Seller
-          </span>
+          <Logo className="mx-auto" height={40} />
         </div>
 
         <div className="group relative flex w-full flex-col items-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 text-center shadow-2xl">

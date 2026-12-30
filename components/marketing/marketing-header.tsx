@@ -14,7 +14,7 @@ export function MarketingHeader() {
   return (
     <header className="fixed top-0 z-50 w-full border-b border-outline-variant/30 bg-surface/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-container-max items-center justify-between px-margin-mobile py-4 md:px-margin-desktop">
-        <Link href="/">
+        <Link aria-label="Only Seller, página inicial" href="/">
           <BrandMark compact />
         </Link>
         <nav className="hidden items-center gap-2 md:flex">

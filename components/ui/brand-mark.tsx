@@ -1,16 +1,6 @@
-export function BrandMark({ icon = "auto_awesome", compact = false }: { icon?: string; compact?: boolean }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className="material-symbols-outlined text-primary"
-        style={{ fontVariationSettings: "'FILL' 1" }}
-      >
-        {icon}
-      </span>
-      <span className={`whitespace-nowrap font-display font-bold tracking-tight text-on-surface ${compact ? "text-lg sm:text-headline-sm" : "text-headline-sm"}`}>
-        Only Seller
-      </span>
-    </div>
-  );
+import { Logo } from "@/components/brand/logo";
+
+/** Marca nas telas de entrada, cabeçalhos e rodapés (JON-268): logo completo, só o monograma abaixo de 400 px. */
+export function BrandMark({ compact = false }: { compact?: boolean }) {
+  return <Logo height={compact ? 24 : 28} />;
 }
