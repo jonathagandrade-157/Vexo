@@ -6,13 +6,11 @@ test.describe("jornada pública essencial", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Sua loja online");
     const header = page.getByRole("banner");
-    const wordmark = header.getByText("Only Seller", { exact: true });
-    await expect(wordmark).toBeVisible();
-    await expect.poll(() => wordmark.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      return range.getClientRects().length;
-    })).toBe(1);
+    // JON-268: a marca é um SVG; o nome acessível é o do link do logo.
+    const logo = header.getByRole("link", { name: "Only Seller, página inicial", exact: true });
+    await expect(logo).toBeVisible();
+    await expect(logo.getByTestId("brand-logo")).toBeVisible();
+    expect(await logo.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(48);
     await expect(header.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
     await expect(header.getByRole("link", { name: "Começar", exact: true })).toBeVisible();
 

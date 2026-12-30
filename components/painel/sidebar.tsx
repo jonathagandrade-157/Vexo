@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { Logo } from "@/components/brand/logo";
 import { MAIN_NAV_ITEMS, SUPPORT_ITEM } from "./nav-items";
 import { LogoutButton } from "./logout-button";
 
@@ -42,12 +43,11 @@ export function Sidebar({
   return (
     <nav aria-label="Menu do painel" data-testid="panel-sidebar" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
       <div className="mb-8 mt-4 flex items-center gap-3 px-gutter">
-        <div className="flex h-8 w-8 items-center justify-center rounded bg-primary-container text-white">
-          <span className="material-symbols-outlined text-[20px]">storefront</span>
-        </div>
         <div className="min-w-0">
-          <h1 className="font-headline text-headline-md font-bold tracking-tight text-primary">Only Seller</h1>
-          <p className="truncate font-label text-label-sm text-on-surface-variant" title={tenantName}>
+          <Link aria-label="Only Seller, página inicial" className="inline-flex" href="/painel">
+            <Logo height={22} />
+          </Link>
+          <p className="mt-1 truncate font-label text-label-sm text-on-surface-variant" title={tenantName}>
             {tenantName}
           </p>
         </div>

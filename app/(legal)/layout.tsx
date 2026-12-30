@@ -7,7 +7,7 @@ export default function LegalLayout({ children }: Readonly<{ children: React.Rea
     <div className="min-h-dvh bg-surface text-on-surface">
       <header className="border-b border-outline-variant/20 bg-surface-container-lowest">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-margin-mobile py-5 md:px-margin-desktop">
-          <Link aria-label="Only Seller — página inicial" href="/">
+          <Link aria-label="Only Seller, página inicial" href="/">
             <BrandMark />
           </Link>
           <Link
