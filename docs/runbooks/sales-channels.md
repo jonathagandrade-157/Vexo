@@ -1,8 +1,12 @@
 # Canais de venda (marketplaces)
 
 Área do painel onde cada lojista conecta contas de Mercado Livre, Shopee e
-TikTok Shop e acompanha os pedidos num só lugar. A VEXO **só lê pedidos**:
-nenhum anúncio, preço ou estoque é alterado em nenhum canal. Desde a
+TikTok Shop e acompanha os pedidos num só lugar. Ao conectar, a VEXO **lê
+pedidos** (e anúncios, na Shopee e no TikTok Shop); preço e título dos anúncios
+nunca são alterados. O **envio de saldo** aos anúncios vinculados (JON-178 e
+JON-179) vem **desligado** e só acontece com a chave `SALES_CHANNEL_STOCK_PUBLISH=enabled`
+no servidor **e** a opção ligada na conexão; a tela de canais mostra o estado
+real de cada conexão (`features/sales-channels/channel-copy.ts`). Desde a
 migration `20261222180000`, vendas pagas do Mercado Livre podem baixar o
 **estoque local da VEXO**, se o lojista ativar (ver
 [Estoque local](#estoque-local-pelos-pedidos-do-mercado-livre)). Desde a

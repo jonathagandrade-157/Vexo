@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { CHANNELS_INTRO } from "@/features/sales-channels/channel-copy";
 import { StockSyncPanel } from "@/components/painel/channel-stock/stock-sync-panel";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { SalesChannelCard, type SalesChannelCardProps } from "@/components/painel/sales-channel-card";
@@ -76,6 +77,10 @@ export default async function CanaisPage({ searchParams }: PageProps) {
     }),
   );
   const shopeeListings = shopee && shopee.status !== "disconnected" ? await countChannelListings(shopee.id) : 0;
+  const stockSendFor = (c: SalesChannelConnectionView | null): SalesChannelCardProps["stockSend"] => {
+    const panel = c ? stockPanels.find((p) => p.connection.id === c.id) : undefined;
+    return panel ? { optionEnabled: panel.publish.enabled, available: isStockPublishEnabled() } : null;
+  };
   const tiktokListings = tiktok && tiktok.status !== "disconnected" ? await countChannelListings(tiktok.id) : 0;
 
   return (
@@ -84,7 +89,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Canais de venda</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Conecte suas contas de marketplace e acompanhe os pedidos em um só lugar. A Only Seller só lê pedidos dos marketplaces; nada é enviado a eles.
+            {CHANNELS_INTRO}
           </p>
         </div>
         <Link
@@ -122,6 +127,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
           channel="mercadolivre"
           configured={configuration.mercadolivre}
           connection={cardConnection(ml)}
+          stockSend={stockSendFor(ml)}
         />
         <SalesChannelCard
           canManage={Boolean(canManage)}
@@ -133,6 +139,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
           channel="shopee"
           configured={configuration.shopee}
           connection={cardConnection(shopee)}
+          stockSend={stockSendFor(shopee)}
         />
         <SalesChannelCard
           canManage={Boolean(canManage)}
@@ -144,6 +151,7 @@ export default async function CanaisPage({ searchParams }: PageProps) {
           channel="tiktokshop"
           configured={configuration.tiktokshop}
           connection={cardConnection(tiktok)}
+          stockSend={stockSendFor(tiktok)}
         />
       </div>
 

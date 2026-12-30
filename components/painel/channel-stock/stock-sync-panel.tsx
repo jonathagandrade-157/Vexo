@@ -55,7 +55,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
         </h2>
         <p className="font-body text-body-sm text-on-surface-variant">
           Quando ativa, cada venda paga e vinculada ao catálogo baixa o saldo da Only Seller uma única vez. Vendas confirmadas no canal antes da ativação ou
-          durante uma pausa não movimentam o estoque. Nada é alterado no {label}.
+          durante uma pausa não movimentam o estoque. Esta opção só mexe no saldo da Only Seller; enviar o saldo ao {label} é a opção separada, logo abaixo.
         </p>
       </div>
 

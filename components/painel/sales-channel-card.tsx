@@ -18,31 +18,26 @@ import {
 import { describeSalesChannelError, initialSalesChannelActionState } from "@/features/sales-channels/schema";
 import type { ConnectionStatus, ConnectionSyncStatus } from "@/lib/sales-channels/types";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { connectHint, stockSendState } from "@/features/sales-channels/channel-copy";
 
 type CardChannel = "mercadolivre" | "shopee" | "tiktokshop";
 
-const COPY: Record<CardChannel, { name: string; account: string; connectHint: string; notConfigured: string }> = {
+const COPY: Record<CardChannel, { name: string; account: string; notConfigured: string }> = {
   mercadolivre: {
     name: "Mercado Livre",
     account: "Conta",
-    connectHint:
-      "Conecte a conta de vendedor pela autorização oficial do Mercado Livre. A Only Seller só lê seus pedidos: nenhum anúncio, preço ou estoque é alterado.",
     notConfigured:
       "A Only Seller ainda não configurou o aplicativo do Mercado Livre neste ambiente. A conexão fica disponível assim que as credenciais do aplicativo forem cadastradas.",
   },
   shopee: {
     name: "Shopee",
     account: "Loja",
-    connectHint:
-      "Conecte a loja pela autorização oficial da Shopee Open Platform (Shopee Brasil). A Only Seller só lê pedidos e anúncios: nenhum anúncio, preço ou estoque é alterado.",
     notConfigured:
       "A Only Seller ainda não configurou o aplicativo da Shopee neste ambiente. A conexão depende do aplicativo aprovado na Shopee Open Platform e das credenciais cadastradas.",
   },
   tiktokshop: {
     name: "TikTok Shop",
     account: "Loja",
-    connectHint:
-      "Conecte a loja pela autorização oficial do TikTok Shop (loja local do Brasil). A Only Seller só lê pedidos e produtos: nenhum anúncio, preço ou estoque é alterado.",
     notConfigured:
       "A Only Seller ainda não configurou o aplicativo do TikTok Shop neste ambiente. A conexão depende do aplicativo de parceiro aprovado e das credenciais cadastradas.",
   },
@@ -73,6 +68,8 @@ export interface SalesChannelCardProps {
     lastSuccessfulSyncAt: string | null;
     lastSyncErrorCode: string | null;
   } | null;
+  /** Estado real do envio de saldo desta conexão (opção da conexão e chave do servidor). */
+  stockSend?: { optionEnabled: boolean; available: boolean } | null;
   /** Leitura do catálogo de anúncios (Shopee e TikTok Shop). */
   catalog?: { syncedAt: string | null; listings: number; errorCode: string | null } | null;
 }
@@ -129,7 +126,7 @@ function StatusPill({ status }: { status: ConnectionStatus | "not_connected" | "
  * aparece depois que o callback validou a conta autorizada e gravou a
  * conexão.
  */
-export function SalesChannelCard({ channel, configured, canManage, connection, catalog }: SalesChannelCardProps) {
+export function SalesChannelCard({ channel, configured, canManage, connection, catalog, stockSend }: SalesChannelCardProps) {
   const copy = COPY[channel];
   const [connectState, connectAction] = useActionState(CONNECT_ACTIONS[channel], initialSalesChannelActionState);
   const [syncState, syncAction] = useActionState(syncSalesChannelNowAction, initialSalesChannelActionState);
@@ -139,6 +136,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
   );
 
   const active = connection && connection.status !== "disconnected" ? connection : null;
+  const send = active && stockSend ? stockSendState(stockSend) : null;
   const pill = !configured && !active ? "unavailable" : active ? active.status : "not_connected";
 
   return (
@@ -163,6 +161,14 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
           <dd className="text-on-surface sm:text-right">{SYNC_STATUS_LABEL[active.syncStatus]}</dd>
           <dt>Última sincronização concluída</dt>
           <dd className="text-on-surface sm:text-right">{formatDateTime(active.lastSuccessfulSyncAt)}</dd>
+          {send ? (
+            <>
+              <dt>Envio de saldo</dt>
+              <dd className="text-on-surface sm:text-right" data-state={send.key} data-testid="channel-stock-send">
+                {send.text}
+              </dd>
+            </>
+          ) : null}
           {catalog ? (
             <>
               <dt>Anúncios lidos</dt>
@@ -174,7 +180,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
         </dl>
       ) : (
         <p className="font-body text-body-sm text-on-surface-variant">
-          {configured ? copy.connectHint : copy.notConfigured}
+          {configured ? connectHint(channel) : copy.notConfigured}
         </p>
       )}
 
