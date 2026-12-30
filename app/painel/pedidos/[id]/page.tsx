@@ -8,11 +8,13 @@ import { OrderStatusBadge } from "@/components/painel/order-status-badge";
 import { OrderStatusForm } from "@/components/painel/order-status-form";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PaymentStatusBadge } from "@/components/painel/payment-status-badge";
+import { SaleProfitBlock } from "@/components/painel/sale-profit";
 import { getStoreAddress } from "@/features/checkout/store-address";
 import { getOrderPackages } from "@/features/fulfillment/fulfillment-data";
 import { PaidAfterCancelAlert } from "@/components/painel/paid-after-cancel";
 import { isPaidAfterCancel, paidAfterCancelTiming } from "@/features/orders/paid-after-cancel";
 import { FULFILLMENT_STATUS_LABELS, METHOD_LABELS, ORDER_HISTORY_LABELS, PACKAGE_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
+import { getSaleProfit } from "@/features/margin/sale-profit";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getCustomerWhatsappLink } from "@/features/orders/customer-whatsapp-link";
 import { getOrderDetail, getSiteOrderFinanceState } from "@/features/orders/data";
@@ -64,10 +66,13 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
 
-  const [{ data: canView }, { data: canUpdate }, { data: canViewPayment }] = await Promise.all([
+  const [{ data: canView }, { data: canUpdate }, { data: canViewPayment }, { data: canViewMargin }, { data: canManageMargin }] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "orders.view" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "orders.update" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "payments.view" }),
+    // JON-259: o lucro da venda só aparece para quem vê a margem.
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.view" }),
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.manage" }),
   ]);
 
   if (!canView) {
@@ -94,7 +99,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   // esperas em série.
   const paidAfterCancel = isPaidAfterCancel(order);
   const shippingDisplay = recordedShippingDisplay({ shippingTotal: order.shipping_total, shippingMethod: order.shipping_method }, "merchant", formatPrice);
-  const [payment, storeAddress, shipment, financeState] = await Promise.all([
+  const [payment, storeAddress, shipment, financeState, saleProfit] = await Promise.all([
     canViewPayment && order.payment_channel === "gateway"
       ? supabase
           .from("payments")
@@ -108,6 +113,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
     getOrderPackages(tenant.id, id),
     // JON-222 rev4b: o aviso diz o que está no financeiro pelo título real, não pela ordem dos fatos.
     paidAfterCancel ? getSiteOrderFinanceState(tenant.id, id) : Promise.resolve(null),
+    canViewMargin ? getSaleProfit(tenant.id, { type: "site_order", id }) : Promise.resolve(null),
   ]);
 
   // Fase D2-B.3 §1 — decisão de produto: interseção orders.update E
@@ -189,6 +195,15 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
               </div>
             </div>
           </section>
+
+          {saleProfit ? (
+            <SaleProfitBlock
+              canManage={Boolean(canManageMargin)}
+              pendingHint={order.payment_status === "APPROVED" ? "Esta venda ainda não tem o lucro calculado." : "O lucro aparece quando o pagamento for confirmado."}
+              retryHref={`/painel/pedidos/${order.id}`}
+              view={saleProfit}
+            />
+          ) : null}
 
           <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
             <h2 className="mb-4 font-headline text-headline-sm text-on-surface">Cliente e entrega</h2>

@@ -98,9 +98,9 @@ export function MissingCostForm({ lineId, testId }: { lineId: string; testId: st
     >
       <label className="flex min-w-0 flex-col gap-1">
         <span className="font-label text-label-sm text-on-surface-variant">Custo unitário (R$)</span>
-        <input className={`${input} w-32`} data-testid={`${testId}-input`} inputMode="decimal" onChange={(e) => setValue(e.target.value)} placeholder="0,00" value={value} />
+        <input className={`${input} min-h-11 w-32`} data-testid={`${testId}-input`} inputMode="decimal" onChange={(e) => setValue(e.target.value)} placeholder="0,00" value={value} />
       </label>
-      <button className={secondary} data-testid={`${testId}-save`} disabled={pending} type="submit">
+      <button className={`${secondary} min-h-11`} data-testid={`${testId}-save`} disabled={pending} type="submit">
         Informar custo
       </button>
       <Message testId={`${testId}-message`} value={message} />
