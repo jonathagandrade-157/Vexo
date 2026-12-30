@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { query, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
+// Sem o Supabase local descartável, estes casos não têm banco: o job `e2e` os pula e o `supabase-http` os roda.
+test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
+
 /**
  * JON-222 ordem visual 3 (item 4) — lista da vitrine: duas colunas no celular
  * nos 5 modelos (o commerce inclusive), total de itens e ordenação pela

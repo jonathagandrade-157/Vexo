@@ -5,6 +5,9 @@ import { chromium, expect, test, type Page, type TestInfo } from "@playwright/te
 
 import { addBuyerProduct, fillCheckout, login, query, resetCheckoutRateLimit, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
+// Sem o Supabase local descartável, estes casos não têm banco: o job `e2e` os pula e o `supabase-http` os roda.
+test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
+
 /**
  * JON-222 Vendas 1 — cupom de desconto, parte 3 (telas).
  * Loja: "Tem um cupom?" no carrinho e no checkout, linha "Desconto (CÓDIGO)",

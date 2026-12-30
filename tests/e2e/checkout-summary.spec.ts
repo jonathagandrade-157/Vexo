@@ -3,6 +3,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { localAuthAdmin } from "./local-auth-mail";
 import { addBuyerProduct, query, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
+// Sem o Supabase local descartável, estes casos não têm banco: o job `e2e` os pula e o `supabase-http` os roda.
+test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
+
 // PNG sintético 1x1 (cor sólida), enviado só ao storage local descartável.
 const SYNTHETIC_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 

@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { addBuyerProduct, query, seedBuyerProduct, slug, tenantId } from "./local-commerce";
 
+// Sem o Supabase local descartável, estes casos não têm banco: o job `e2e` os pula e o `supabase-http` os roda.
+test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
+
 /**
  * JON-222 ordem visual 2 (A) — sem banner, o hero tem só nome, descrição e botão e
  * não reserva altura vazia; com banner, a imagem mantém a presença.

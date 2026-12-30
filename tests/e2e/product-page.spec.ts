@@ -3,6 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { localAuthAdmin } from "./local-auth-mail";
 import { query, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
+// Sem o Supabase local descartável, estes casos não têm banco: o job `e2e` os pula e o `supabase-http` os roda.
+test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
+
 /**
  * JON-222 ordem visual 3 (item 1) — página do produto do comprador: carrossel com
  * contador no celular, barra de compra que só aparece quando o botão sai da tela,
