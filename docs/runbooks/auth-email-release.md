@@ -29,6 +29,12 @@ SMTP do Supabase nem entrega de confirmação/recuperação.
 - Com autoconfirmação, o fluxo imediato continua disponível. Sua existência
   não comprova confirmação de titularidade do e-mail.
 
+> **Ordem (JON-237):** o modelo de confirmação por `token_hash` aponta para
+> `/auth/confirm`, que a `main` de produção (`1630a29`) não tem. Cole-o no painel
+> **depois** de o código novo estar no ar, nunca antes: antes disso o link de
+> cadastro dá 404. Ensaio e prova em
+> [controlled-release.md](controlled-release.md#ensaio-da-janela-única-30122026-jon-237).
+
 ## Configuração humana antes de ativar confirmação hospedada
 
 1. Definir domínio/remetente real, operador e caixa sintética autorizada.

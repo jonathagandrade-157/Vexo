@@ -22,7 +22,7 @@ permissions:
 jobs:
   rollout-replica:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       E2E_BROWSER_CHANNEL: chrome
     steps:
@@ -97,12 +97,58 @@ jobs:
       - name: Browser journeys on the migrated replica (desktop, Pixel 7, 360 px)
         run: npm run test:e2e:supabase
 
+      # A volta (JON-237). O banco é migrado ANTES do código e a volta do código
+      # não mexe no banco: o código que está em produção hoje precisa continuar
+      # funcionando sobre o banco já migrado, com as 39 migrations aplicadas.
+      # Fixe aqui o SHA do deployment de produção (hoje main 1630a29) e troque-o
+      # junto com o runbook quando a produção mudar.
+      - name: Check out the production code (main 1630a29) to prove the way back
+        uses: actions/checkout@v7
+        with:
+          ref: 1630a293f2291e9570a22ed586b38a817471c19a
+          path: production-code
+
+      # O modelo de e-mail de confirmação é configuração do Auth, aplicada à parte
+      # das migrations (no projeto hospedado, pelo painel). Durante a janela da
+      # volta ele ainda é o da produção: o link padrão do Auth, sem /auth/confirm,
+      # rota que só o código novo tem. Por isso a pilha reinicia sem o modelo novo
+      # (o banco migrado fica no volume do `supabase stop`).
+      - name: Auth e-mail template as in production (the new one ships with the code)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase stop
+          python3 -I - <<'PY'
+          import re
+          path = "supabase/config.toml"
+          text = open(path, encoding="utf8").read()
+          stripped = re.sub(r"\[auth\.email\.template\.confirmation\]\n(?:[^\[\n][^\n]*\n)*", "", text)
+          assert stripped != text, "confirmation template section not found"
+          open(path, "w", encoding="utf8").write(stripped)
+          PY
+          supabase start --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor >"$RUNNER_TEMP/supabase-restart.log" 2>&1
+          expected=$(ls supabase/migrations | wc -l)
+          applied=$(docker exec supabase_db_Vexo psql -U postgres -At -c "select count(*) from supabase_migrations.schema_migrations")
+          echo "Migrations kept after restart: $applied of $expected."
+          test "$applied" = "$expected"
+
+      - name: Production code on the migrated database (HTTP, then desktop and mobile journeys)
+        working-directory: production-code
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          npm ci
+          npm run test:http:supabase
+          npm run test:e2e:supabase
+
       - name: Save homologation evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: homologation-evidence
-          path: test-results/
+          path: |
+            test-results/
+            production-code/test-results/
           if-no-files-found: ignore
           retention-days: 14
 

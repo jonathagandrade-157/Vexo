@@ -6,23 +6,27 @@ em produção. Cada etapa marcada com 🔒 exige o GO específico do proprietár
 registrado antes da execução. GO técnico (hotfix), beta e comercial são
 decisões distintas.
 
-## Release atual — candidata `claude/vexo-candidate` (JON-222)
+## Release atual — candidata da PR #34 (JON-222, JON-237)
 
-Atualizado em 24/12/2026. Substitui, para este release, as seções abaixo
+Atualizado em 30/12/2026. Substitui, para este release, as seções abaixo
 (mantidas como histórico do hotfix de novembro). Os 🔒 continuam valendo.
+**A publicação do banco é uma janela só**, com todas as migrations que a
+produção ainda não tem. Antes eram duas (28 e depois 11); a volta do código da
+`main` só tinha sido provada com 156, então a segunda janela deixava um
+estado intermediário e uma volta não ensaiada.
 
 | Item | Valor |
 | --- | --- |
-| Branch candidata | `claude/vexo-candidate`; ponta da branch; evidência em `docs/RELEASE_READINESS.md` ("Revisão 3") |
+| Branch candidata | `claude/charming-ride-d4le4e` (PR #34, rascunho): candidata do PR #31 + visual 6 + integração de 27/12; evidência em `docs/RELEASE_READINESS.md` e na JON-237 |
 | Código em produção | `main` `1630a29`, deployment `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8` (READY, produção; lido na Vercel em 24/12) |
 | Banco de produção (lido em 24/12, só catálogo) | `vqbiurnfqkjkrenigxzv`, **128** migrations, última `20261107123000` |
-| Migrations do release | **28**: `20261214120000` (mídia, teste de segurança de 14/12) e as 27 de `20261222120000` a `20261222420000`; `node scripts/operations/release-migrations.mjs list` |
-| Conferência automática | `release-migrations.mjs` confere a contagem (128) **e** a última versão aplicada; a réplica de rollout compara a sequência inteira de versões antes e depois |
+| Migrations do release | **39**, de `20261214120000` a `20261227140000`, numa janela só, na ordem dos nomes: 28 da candidata (mídia de 14/12 e as 27 de `20261222120000` a `20261222420000`) e 11 da integração (`20261225100000` a `20261227140000`). Total no repositório: **167**. `node scripts/operations/release-migrations.mjs list` mostra exatamente estas 39 |
+| Conferência automática | `release-migrations.mjs` confere a contagem (128) **e** a última versão aplicada; a réplica de rollout compara a sequência inteira de versões antes e depois; `tests/unit/release-window.test.ts` trava as contagens (39 e 167) e este texto, então uma migration nova obriga a rever a janela |
 
 ### Merge na `main` publica
 
 A Vercel publica em produção todo push na `main`. Por isso **nenhum merge
-na `main` — nem só de documentação — antes de as 28 migrations estarem
+na `main` — nem só de documentação — antes de as 39 migrations estarem
 aplicadas e conferidas** (passo 3). Um merge antecipado colocaria o código
 novo sobre o banco antigo, combinação que não é suportada. Depois da
 publicação, conferir na Vercel que o deployment de produção carrega
@@ -33,24 +37,27 @@ interromper e voltar ao ponto de retorno.
 
 1. 🔒 Backup da janela (gate 2 abaixo) e lista remota: exatamente 128,
    última `20261107123000`. Qualquer diferença → interromper.
-2. 🔒 Aplicar as 28 migrations, na ordem da tabela, com o código da `main`
-   ainda no ar (`supabase db push` vinculado ao projeto, depois de
-   `--dry-run` mostrar exatamente as 28, nesta ordem).
-3. Conferir: 156 migrations, última `20261222420000`; smoke de leitura; a
+2. 🔒 Aplicar as 39 migrations de uma vez, na ordem das tabelas abaixo (a
+   dos nomes), com o código da `main` ainda no ar (`supabase db push`
+   vinculado ao projeto, depois de `--dry-run` mostrar exatamente as 39,
+   nesta ordem, e nenhuma outra).
+3. Conferir: 167 migrations, última `20261227140000`; smoke de leitura; a
    chave pública não lista `storage.objects` de `product-media` nem de
    `tenant-media`, e as imagens da vitrine continuam abrindo pela URL.
 4. 🔒 Promover o código da candidata (merge na `main`) e conferir o SHA do
    deployment publicado.
 5. Smoke do PDV pós-deploy (abaixo).
+6. 🔒 Só agora, e só se a confirmação por e-mail for ligada: colar o modelo
+   de confirmação no painel do Auth (o link aponta para `/auth/confirm`, que
+   só o código novo tem). Antes do passo 4 isso quebraria o cadastro.
 
-### Migrations além da candidata (integração `claude/jon-222-integracao`)
+### Migrations da integração (parte B da janela única)
 
-As 28 acima são a release da candidata (156 no total). A integração (vendas
-1, visual 5 e comprador 1 sobre a candidata `efff0a2`) traz mais 11, **167 no
-total**, última `20261227140000`. Não fazem parte da janela das 28: entram
-numa janela própria, depois do passo 5, com a mesma ordem (banco antes do
-código) e `--dry-run` mostrando exatamente estas, nesta ordem. Dez são só
-adição; a décima primeira também troca o corpo de `check_rate_limit` (mesma
+A tabela das 28 (parte A, mais abaixo) é a release da candidata. A integração
+(vendas 1, visual 5 e comprador 1 sobre a candidata `efff0a2`) traz mais 11,
+**167 no total**, última `20261227140000`. **Entram na mesma janela das 28**,
+depois delas, na ordem dos nomes: o `--dry-run` do passo 2 mostra as 39. Dez
+são só adição; a décima primeira também troca o corpo de `check_rate_limit` (mesma
 assinatura e grants) e cria um índice em `rate_limit_counters`, descrita
 abaixo. A ordem é a dos nomes: a `20261227130000` (visual 5 D) vem antes da
 `20261227140000` (comprador 1) num reset do zero ou na publicação; as duas
@@ -120,19 +127,22 @@ Pendência: ainda não existe fluxo de exclusão ou anonimização do comprador
 `public.buyer_access_forget(tenant_id, email)`, que encerra as sessões e apaga
 os códigos desse e-mail na loja.
 
-**O código da `main` funciona sobre o banco migrado** (evidência local,
-24/12/2026): `main` `1630a29` contra o banco com as 156 migrations —
-testes HTTP e E2E completo aprovados (números em `docs/RELEASE_READINESS.md`,
-seção "Revisão 3"). Então a janela entre o passo 2 e o passo 4 não quebra a loja. O
-contrário (código novo sobre o banco antigo) **não** é suportado: nunca
-promover o código antes do passo 3.
+**O código da `main` funciona sobre o banco migrado** — provado com as 167
+(ver "Ensaio da janela única", abaixo): `main` `1630a29` contra o banco com as
+39 migrations aplicadas, testes HTTP e navegador. Então a janela entre o
+passo 2 e o passo 4 não quebra a loja. (A prova anterior, de 24/12, era com
+156 e está em `docs/RELEASE_READINESS.md`, "Revisão 3".) O contrário (código
+novo sobre o banco antigo) **não** é suportado: nunca promover o código antes
+do passo 3.
 
-A homologação de rollout (`tests/homologation/production-replica.mjs`)
-ensaia exatamente isto numa réplica descartável: base de 128 com dados
-sintéticos, conferências "antes" (inclui: a chave pública ainda lista a
-mídia), `migration up` das 28, conferências "depois" (156 versões na ordem
-dos arquivos, nenhuma policy anônima de SELECT em `storage.objects`,
-impressão digital dos dados sintéticos intacta).
+A homologação de rollout (`tests/homologation/production-replica.mjs`, job
+`rollout-replica`) ensaia isto numa réplica descartável: base de 128 com
+dados sintéticos, conferências "antes" (inclui: a chave pública ainda lista a
+mídia), `migration up` das 39 de uma vez, conferências "depois" (167 versões
+na ordem dos arquivos, nenhuma policy anônima de SELECT em `storage.objects`,
+impressão digital dos dados sintéticos intacta) e, no fim, o código da `main`
+de produção (`1630a29`, fixado no workflow) rodando os testes HTTP e a
+jornada de navegador sobre o banco já migrado.
 
 | # | Versão | Efeito |
 | --- | --- | --- |
@@ -220,7 +230,7 @@ Só com uma loja sintética criada para o smoke, nunca com loja de cliente:
   completo: PDV, pós-venda, financeiro, estoque, canais) e depois roda os
   testes HTTP e E2E da `main` sobre esse mesmo banco. Na réplica
   hospedada isso ainda **não foi verificado**.
-- **Banco:** as 28 migrations criam tabelas, funções, policies e grants
+- **Banco:** as 39 migrations criam tabelas, funções, policies e grants
   novos; não apagam colunas nem dados existentes (as exceções de dados
   estão acima). Não há "down" automático: desfazer é uma nova migration de
   compensação, com GO próprio, ou restauração do backup da janela conforme
@@ -230,10 +240,58 @@ Só com uma loja sintética criada para o smoke, nunca com loja de cliente:
   `anyone can view tenant-media objects`
   (`for select to anon, authenticated using (bucket_id = '…')`) e remover
   as duas policies novas, o que reabre a listagem.
-- Se qualquer migration falhar, interromper antes do passo 4: o código no
-  ar continua o da `main`. A compatibilidade da `main` foi provada com as
-  28 aplicadas, não com um estado parcial: conferir a lista remota e
-  decidir, com GO, entre completar a sequência ou restaurar o backup.
+- **Se qualquer migration falhar**, interromper antes do passo 4: o código no
+  ar continua o da `main`. Cada migration roda na própria transação: a que
+  falhou é desfeita por inteiro, mas **as anteriores continuam aplicadas**; o
+  banco **não** volta sozinho ao estado de antes da janela (ensaiado: falha
+  na 20ª de 39 deixou 147 aplicadas; corrigida a causa, o `migration up`
+  seguinte aplicou as 20 restantes e chegou a 167). A compatibilidade da
+  `main` foi provada com as 39 aplicadas, não com um estado parcial: conferir
+  a lista remota e decidir, com GO, entre completar a sequência (preferível,
+  depois de corrigir a causa) ou restaurar o backup da janela.
+
+### Ensaio da janela única (30/12/2026, JON-237)
+
+Laboratório local descartável (Supabase CLI 2.115.0, Postgres 17 do Supabase,
+4 CPUs, dados sintéticos, nada fora do loopback), no SHA da PR #34
+(`8c1f60a`): base de 128 com dados e depois as 39.
+
+| O que | Resultado |
+| --- | --- |
+| Janela limpa: `supabase migration up` das 39 sobre a réplica com dados | **2,1 s** no total; a mais lenta (`20261222180000_sales_channel_stock`) 0,11 s; a maioria entre 0,04 e 0,07 s |
+| Depois: `assert-after` | 167 versões na ordem dos arquivos, última `20261227140000`; policies de mídia fechadas; dados sintéticos intactos |
+| Falha simulada na 20ª de 39 (`select 1/0` depois de um `create table`) | 147 aplicadas; a tabela criada pela migration que falhou **não existe**; retomada: +20, 167, `assert-after` aprovado |
+| Índice de `orders` (`20261227110000`), tabela sintética com as 3 colunas do índice | 100 mil linhas: 0,17 s; 1 milhão: 1,9 s. Gravações em `orders` ficam bloqueadas enquanto o índice é criado |
+| `main` `1630a29` sobre as 167, com o modelo de e-mail de produção | testes HTTP **17/17** e navegador **108/108** (36 por perfil: desktop, Pixel 7, 360 px) |
+| `main` `1630a29` sobre as 167, com o modelo de e-mail **novo** | 105/108: só o cadastro falha nos três perfis (ver abaixo); HTTP 17/17 |
+
+Os tempos da réplica são de tabelas pequenas: o tempo real depende do volume
+da produção. Antes da janela, ler o tamanho de `orders` e de
+`rate_limit_counters` pelo catálogo (`pg_class.reltuples`), sem ler dados, e
+refazer a conta do índice (cerca de 2 s por milhão de linhas neste ensaio).
+
+**Achado: o modelo de e-mail novo só pode entrar com o código novo.** O
+`supabase/templates/confirmation.html` manda o link de confirmação para
+`/auth/confirm`, rota que a `main` de produção (`1630a29`) não tem. Esse
+modelo é configuração do Auth, aplicada à parte das migrations (no projeto
+hospedado, pelo painel; ver [auth-email-release.md](auth-email-release.md)).
+Se ele for colado antes do código novo estar no ar, o cadastro novo recebe um
+link que dá 404. Hoje a confirmação por e-mail está **desligada** em produção
+(`mailer_autoconfirm=true`), então não há e-mail de confirmação a quebrar, mas
+a ordem vale no dia em que for ligada: **código novo no ar, depois o modelo**.
+O job `rollout-replica` prova a volta com o modelo de produção (reinicia a
+pilha sem o modelo novo, mantendo o banco migrado).
+
+**Critério de interrupção da janela:** parar no primeiro erro de
+`migration up`, sem repetir às cegas; a lista remota difere da esperada
+(128 antes, 167 depois); passa de 5 minutos no total (dez vezes o ensaio);
+qualquer migration fora das 39 aparece no `--dry-run`.
+
+**O que este ensaio não prova:** o volume e a carga reais da produção (um
+checkout durante o índice de `orders` espera até ele terminar); a restauração
+do backup real (JON-136 e JON-137 seguem com o dono); a versão do Postgres da
+produção (o ensaio usa a do Supabase local); o que acontece com tráfego de
+verdade entre a migration e o deploy do código.
 
 ---
 
