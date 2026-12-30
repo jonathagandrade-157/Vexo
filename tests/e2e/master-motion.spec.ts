@@ -134,7 +134,7 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       // Movimento reduzido: sem deslocamento nem esmaecimento, mesma navegação.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/master/lojas");
-      await expect(page.getByTestId("master-results")).toHaveCSS("animation-name", "none");
+      await expect(page.getByRole("main").getByTestId("master-results")).toHaveCSS("animation-name", "none");
       if (mobile) {
         await expect(page.getByTestId("master-menu-drawer")).toHaveCSS("transition-property", "none");
         await openMenuIfMobile(page, true);

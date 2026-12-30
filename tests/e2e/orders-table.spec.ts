@@ -44,7 +44,7 @@ async function seedOrders(tag: string) {
 
 /** Contraste WCAG do texto contra o fundo efetivo (compõe fundos com transparência até achar um opaco). */
 async function badgeContrasts(page: Page) {
-  return page.locator("[data-testid=orders-table-scroll] [data-badge]").evaluateAll((badges) => {
+  return page.getByRole("main").locator("[data-testid=orders-table-scroll] [data-badge]").evaluateAll((badges) => {
     const parse = (value: string) => {
       const match = value.match(/rgba?\(([^)]+)\)/);
       if (!match?.[1]) return [0, 0, 0, 0];
@@ -91,7 +91,8 @@ test.describe("Pedidos em 1280", () => {
       await page.goto(`/painel/pedidos?q=${encodeURIComponent(tag)}`);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), scheme);
 
-      const scroll = page.getByTestId("orders-table-scroll");
+      // Dentro do <main>: no streaming o Next/React manda o conteúdo da página numa cópia oculta (<div hidden id="S:n">) no fim do <body> e a move para o lugar; por um instante o mesmo testid existe duas vezes e o strict mode falha (JON-256).
+      const scroll = page.getByRole("main").getByTestId("orders-table-scroll");
       await expect(scroll).toBeVisible();
       const links = scroll.getByTestId("order-row-detail");
       await expect(links).toHaveCount(STATUSES.length);
