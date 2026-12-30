@@ -95,7 +95,7 @@ export function StoreSetupChecklistCard({
                 <span
                   className={
                     isNext
-                      ? "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-nav-active-bg font-label text-label-sm text-nav-active-fg"
+                      ? "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-nav-active-fg/50 bg-panel font-label text-label-sm text-nav-active-fg"
                       : "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-raised font-label text-label-sm text-fg-muted"
                   }
                 >

@@ -21,7 +21,7 @@ export const CatalogGridClient = dynamic(() => import("./catalog-grid").then((m)
 
 function CatalogGridSkeleton() {
   return (
-    <div aria-busy="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="catalog-grid-loading">
+    <div aria-busy="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-1 min-[900px]:grid-cols-2 xl:grid-cols-3" data-testid="catalog-grid-loading">
       <span className="sr-only" role="status">
         Carregando produtos…
       </span>

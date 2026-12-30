@@ -32,11 +32,11 @@ const CHIP: Record<ChannelCardState, string> = {
   failed: "bg-critical-bg text-critical",
   blocked: "bg-critical-bg text-critical",
   reconnect: "bg-critical-bg text-critical",
-  unknown: "bg-surface-container-highest text-on-surface-variant",
-  not_linked: "bg-surface-container-highest text-on-surface-variant",
-  not_verified: "bg-surface-container-highest text-on-surface-variant",
-  publish_off: "bg-surface-container-highest text-on-surface-variant",
-  no_access: "bg-surface-container-highest text-on-surface-variant",
+  unknown: "bg-raised text-on-surface-variant",
+  not_linked: "bg-raised text-on-surface-variant",
+  not_verified: "bg-raised text-on-surface-variant",
+  publish_off: "bg-raised text-on-surface-variant",
+  no_access: "bg-raised text-on-surface-variant",
 };
 
 const FOCUS_RING = "outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-primary data-[focus-visible]:ring-offset-2 data-[focus-visible]:ring-offset-surface";
@@ -156,7 +156,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
 
         <GridList
           aria-label="Produtos do catálogo"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-1 min-[900px]:grid-cols-2 xl:grid-cols-3"
           data-testid="catalog-grid"
           items={cards}
           keyboardNavigationBehavior="tab"
@@ -200,7 +200,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                         )}
                       </Checkbox>
                     ) : null}
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-container-highest">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-field border border-line bg-app">
                       {card.mainImage ? (
                         <Image alt="" className="h-full w-full object-cover" height={64} src={getProductImagePublicUrl(card.mainImage)} width={64} />
                       ) : (
@@ -214,11 +214,11 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                       <p className="font-body text-body-sm text-on-surface-variant" data-testid="catalog-card-sku">
                         {card.skuLabel ?? "Sem SKU"}
                       </p>
-                      <p className="font-body text-body-sm text-on-surface">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-body-sm text-on-surface">
                         {card.promotionalPrice !== null ? formatPrice(card.promotionalPrice) : formatPrice(card.price)}
                         <span
-                          className={`ml-2 rounded px-1.5 py-0.5 font-label text-label-sm ${
-                            card.status === "active" ? "bg-success-bg text-success" : "bg-surface-container-highest text-on-surface-variant"
+                          className={`rounded-full px-2 py-0.5 font-label text-label-sm ${
+                            card.status === "active" ? "bg-success-bg text-success" : "bg-neutral-bg text-neutral"
                           }`}
                           data-testid="catalog-card-status"
                         >
@@ -229,24 +229,24 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                     <MenuTrigger>
                       <Button
                         aria-label={`Mais ações para ${card.name}`}
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-highest ${FOCUS_RING}`}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-raised ${FOCUS_RING}`}
                         data-testid="catalog-card-menu"
                       >
                         <Icon name="more_vert" size={20} />
                       </Button>
                       <Popover className="min-w-52 rounded-panel border border-line bg-raised p-1 shadow-lg" placement="bottom end">
                         <Menu aria-label={`Ações de ${card.name}`} className="outline-none" data-testid="catalog-card-menu-list">
-                          <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-surface-container-highest" href={`/painel/produtos/${card.id}/editar`}>
+                          <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised" href={`/painel/produtos/${card.id}/editar`}>
                             Editar produto
                           </MenuItem>
                           {card.inventoryHref ? (
-                            <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-surface-container-highest" href={card.inventoryHref}>
+                            <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised" href={card.inventoryHref}>
                               Histórico do estoque
                             </MenuItem>
                           ) : null}
                           {canEdit ? (
                             <MenuItem
-                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-surface-container-highest data-[disabled]:opacity-50"
+                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised data-[disabled]:opacity-50"
                               isDisabled={pending}
                               onAction={() => run([card.id], card.status === "active" ? "inactive" : "active")}
                             >
@@ -312,7 +312,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                     </Link>
                   ) : (
                     <Link
-                      className={`mt-auto flex min-h-11 items-center justify-center rounded-lg border border-line px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-highest ${FOCUS_RING}`}
+                      className={`mt-auto flex min-h-11 items-center justify-center rounded-lg border border-line px-3 py-2 font-label text-label-md text-on-surface hover:bg-raised ${FOCUS_RING}`}
                       data-testid="catalog-card-primary"
                       href={`/painel/produtos/${card.id}/editar`}
                     >

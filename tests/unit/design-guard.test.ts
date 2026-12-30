@@ -158,6 +158,13 @@ describe("tokens", () => {
     expect(css).toMatch(/prefers-reduced-transparency: no-preference[\s\S]*?blur\(14px\)/);
   });
 
+  it("escala de texto do painel: título 29/730, módulo 18/730, texto 14, rótulo 12/600", () => {
+    expect(css).toMatch(/:root:has\(\[data-panel\]\) \.text-headline-md \{\s*font-size: 29px;[^}]*letter-spacing: -0\.045em;\s*font-weight: 730;/);
+    expect(css).toMatch(/:root:has\(\[data-panel\]\) \.text-headline-sm \{\s*font-size: 18px;[^}]*font-weight: 730;/);
+    expect(css).toMatch(/:root:has\(\[data-panel\]\) \.text-body-md \{\s*font-size: 14px;/);
+    expect(css).toMatch(/\.text-label-sm \{\s*font-size: 12px;[^}]*font-weight: 600;/);
+  });
+
   it("uma fonte só: Geist (e Geist Mono para código)", () => {
     const layout = read("app/layout.tsx");
     expect(layout).toContain("geist/font/sans");

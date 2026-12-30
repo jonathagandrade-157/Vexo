@@ -300,27 +300,36 @@ body {
 
 /*
  * JON-265 — tipografia e rótulos do painel. Geist em toda a interface (Geist Mono só em SKU, código e
- * números de tabela). Dentro do painel o texto corrido tem 14 px, o rótulo 12 px com peso 600 e nada
- * fica em caixa alta nem com espaçamento largo. Por `:has`, vale também nos diálogos e menus que abrem
+ * números de tabela). Dentro do painel: título de página 29 px/730/−0,045 em, módulo 18 px/730, texto 14 px,
+ * rótulo 12 px com peso 600, e nada fica em caixa alta nem com espaçamento largo. Por `:has`, vale também nos diálogos e menus que abrem
  * fora da árvore do painel (portais no fim do body). A vitrine e o site não mudam de tamanho.
  * Fora de camada de propósito: vence os utilitários do Tailwind sem `!important`.
  */
+:root:has([data-panel]) .text-headline-md {
+  font-size: 29px;
+  line-height: 36px;
+  letter-spacing: -0.045em;
+  font-weight: 730;
+}
+:root:has([data-panel]) .text-headline-sm {
+  font-size: 18px;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+  font-weight: 730;
+}
 :root:has([data-panel]) .text-body-md {
   font-size: 14px;
   line-height: 22px;
 }
 :root:has([data-panel]) .text-body-lg {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 24px;
-}
-:root:has([data-panel]) .text-body-sm {
-  font-size: 13px;
-  line-height: 20px;
 }
 :root:has([data-panel]) .text-label-md,
 :root:has([data-panel]) .text-label-sm {
   font-size: 12px;
   line-height: 16px;
+  letter-spacing: 0;
   font-weight: 600;
 }
 :root:has([data-panel]) .uppercase {

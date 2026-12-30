@@ -111,19 +111,19 @@ const config: Config = {
         // Geist Mono só para SKU, código e números de tabela.
         mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
+      // Escala base (vitrine, site e login ficam como estavam). O painel aplica a escala do Only Seller por
+      // cima, em `app/globals.css` (`:root:has([data-panel])`): título de página 29/730, módulo 18/730,
+      // texto 14, rótulo 12/600.
       fontSize: {
-        "display-lg": ["48px", { lineHeight: "54px", letterSpacing: "-0.045em", fontWeight: "730" }],
-        "display-lg-mobile": ["36px", { lineHeight: "42px", letterSpacing: "-0.045em", fontWeight: "730" }],
-        // Título de página: 29 px, peso 730, -0,045 em.
-        "headline-md": ["29px", { lineHeight: "36px", letterSpacing: "-0.045em", fontWeight: "730" }],
-        // Título de módulo: 18 px, peso 730.
-        "headline-sm": ["18px", { lineHeight: "26px", letterSpacing: "-0.02em", fontWeight: "730" }],
-        "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+        "display-lg": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700" }],
+        "display-lg-mobile": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "700" }],
+        "headline-md": ["30px", { lineHeight: "38px", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "headline-sm": ["24px", { lineHeight: "32px", fontWeight: "600" }],
+        "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
         "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
         "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-        // Rótulo: 12 px, peso 600, sem caixa alta.
-        "label-md": ["13px", { lineHeight: "16px", fontWeight: "600" }],
-        "label-sm": ["12px", { lineHeight: "16px", fontWeight: "600" }],
+        "label-md": ["13px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "500" }],
+        "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "500" }],
       },
       borderRadius: {
         sm: "0.125rem",
