@@ -288,15 +288,15 @@ export interface StockDivergenceView {
   lastErrorCode: string | null;
 }
 
-/** Anúncios vinculados cujo número no canal difere do saldo VEXO, ou com envio falho/bloqueado. */
-export async function listStockDivergences(tenantId: string, connectionId: string): Promise<StockDivergenceView[]> {
+/** Lê as divergências de uma conexão; `null` = a leitura falhou (a tela não pode dizer "nenhuma divergência"). */
+export async function fetchStockDivergences(tenantId: string, connectionId: string): Promise<StockDivergenceView[] | null> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("sales_channel_stock_reconciliation", {
     p_tenant_id: tenantId,
     p_connection_id: connectionId,
     p_only_divergent: true,
   });
-  if (error) return [];
+  if (error) return null;
   return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
     externalItemId: String(r.external_item_id),
     externalVariationId: String(r.external_variation_id ?? ""),
@@ -311,4 +311,9 @@ export async function listStockDivergences(tenantId: string, connectionId: strin
     confirmedAt: (r.confirmed_at as string | null) ?? null,
     lastErrorCode: (r.last_error_code as string | null) ?? null,
   }));
+}
+
+/** Anúncios vinculados cujo número no canal difere do saldo VEXO, ou com envio falho/bloqueado. */
+export async function listStockDivergences(tenantId: string, connectionId: string): Promise<StockDivergenceView[]> {
+  return (await fetchStockDivergences(tenantId, connectionId)) ?? [];
 }

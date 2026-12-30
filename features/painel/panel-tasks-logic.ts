@@ -20,6 +20,10 @@ export interface PanelTasks {
   hasOrders: boolean | null;
   /** Só as tarefas que a função da pessoa pode ver. */
   tasks: PanelTask[];
+  /** Pedidos de sempre (site); `null` = sem acesso ou leitura falhou. Alimenta os primeiros passos. */
+  orderTotal?: number | null;
+  /** Produtos ativos sem estoque; `null` = sem acesso ou leitura falhou. */
+  activeWithoutStock?: number | null;
 }
 
 interface TaskCopy {
