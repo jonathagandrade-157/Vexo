@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { BrandMark } from "@/components/ui/brand-mark";
+import { startOnboardingAction } from "@/features/onboarding/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
+
+import { StartOnboardingButton } from "./start-onboarding-button";
 
 export const metadata: Metadata = {
   title: "Teste grátis iniciado — Only Seller",
@@ -173,16 +175,9 @@ export default async function TrialSucessoPage({
             </div>
           </div>
 
-          <Link
-            className="group flex w-full items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-6 py-4 font-label text-label-md text-white shadow-[0_0_20px_rgba(124,58,237,0.2)] transition-all duration-200 hover:bg-[#6D28D9] hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]"
-            href="/onboarding"
-          >
-            <span className="material-symbols-outlined">storefront</span>
-            Configurar minha loja
-            <span className="material-symbols-outlined -ml-4 opacity-0 transition-all duration-300 group-hover:ml-0 group-hover:opacity-100">
-              arrow_forward
-            </span>
-          </Link>
+          <form action={startOnboardingAction}>
+            <StartOnboardingButton />
+          </form>
         </div>
 
         <p className="mt-4 text-center font-label text-label-sm text-on-surface-variant">
