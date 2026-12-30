@@ -49,6 +49,14 @@ emite um comprovante **não fiscal** e fecha o caixa conferindo a gaveta.
      [segment-extensions.md](segment-extensions.md).
 6. **Comprovante e histórico.** O link "Ver comprovante" aparece logo após
    a venda, e todas as vendas ficam em `/painel/pdv/vendas`.
+   - **Nome da equipe no papel (JON-267).** O comprovante e o orçamento vão
+     para o cliente, então nunca mostram e-mail da equipe: aparece
+     "Atendimento: <primeiro nome>" ou, sem nome no perfil, "equipe da
+     loja". A regra é aplicada na leitura (`customerFacingStaffName`), por
+     isso vale também para vendas antigas, em que o PDV gravou o e-mail como
+     nome (`private.pos_current_user_name`). Dentro do painel, a lista de
+     vendas e o histórico continuam mostrando o que a equipe já via. Teste:
+     `tests/e2e/receipt-staff-privacy.spec.ts`.
 7. **Fechar caixa.**
    - A tela mostra o esperado na gaveta, o valor contado e a diferença
      (sobra ou falta), com Pix e cartão separados.
