@@ -135,7 +135,7 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
                 <div className="mb-6 mt-2 flex items-center justify-between gap-3 px-gutter">
                   <div className="min-w-0">
                     <p className="font-headline text-headline-sm font-bold tracking-tight text-tertiary">
-                      VEXO MASTER
+                      Only Seller MASTER
                     </p>
                     <p className="truncate font-label text-label-sm text-on-surface-variant">
                       {adminRole}

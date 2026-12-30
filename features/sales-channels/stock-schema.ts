@@ -34,7 +34,7 @@ export const CHANNEL_STOCK_REASON_LABELS: Record<string, string> = {
   not_paid: "Pedido sem pagamento confirmado no canal.",
   no_link: "Item sem vínculo com o catálogo. Confirme a variação correspondente.",
   link_invalid: "O vínculo aponta para um produto ou variação que não está mais disponível. Escolha outro.",
-  insufficient_stock: "Saldo insuficiente no VEXO. Ajuste o estoque e reprocesse.",
+  insufficient_stock: "Saldo insuficiente na Only Seller. Ajuste o estoque e reprocesse.",
   missing_closed_at: "O canal não informou a data de confirmação da venda. Revise antes de mexer no estoque.",
   missing_listing_id: "Um item veio sem o identificador do anúncio. Revise o pedido no canal.",
   cancelled_without_movement: "Cancelado antes de qualquer baixa: nada a devolver.",
@@ -218,7 +218,7 @@ export const SHIPMENT_STATUS_LABELS: Record<string, string> = {
  * perdida e falhas temporárias voltam sozinhas; as recusas pedem ação.
  */
 const PUBLISH_ERROR_HINTS: Record<string, string> = {
-  zero_not_supported: "O TikTok Shop não aceita estoque zero pela API. Ajuste este anúncio direto no painel do TikTok Shop até repor; quando houver estoque, a VEXO envia o saldo de novo.",
+  zero_not_supported: "O TikTok Shop não aceita estoque zero pela API. Ajuste este anúncio direto no painel do TikTok Shop até repor; quando houver estoque, a Only Seller envia o saldo de novo.",
   fulfillment_managed: "Anúncio no estoque do marketplace (Full): o saldo é controlado pelo canal.",
   sku_required: "O anúncio precisa de SKU vinculado para receber o estoque.",
   variation_required: "Vincule a variação certa do anúncio para enviar o estoque.",

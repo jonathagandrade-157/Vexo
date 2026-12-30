@@ -28,7 +28,7 @@ import { formatBrasilia } from "@/lib/date/brasilia";
 import { upToBusinessDays } from "@/lib/br/business-days";
 import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
-export const metadata: Metadata = { title: "Detalhe do pedido — VEXO" };
+export const metadata: Metadata = { title: "Detalhe do pedido — Only Seller" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -367,7 +367,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
 
               {order.requested_payment_method === "card" && order.payment_channel === "external" ? (
                 <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-                  Preferência informada: {REQUESTED_PAYMENT_METHOD_LABELS.card}. A VEXO não processa cartão neste fluxo.
+                  Preferência informada: {REQUESTED_PAYMENT_METHOD_LABELS.card}. A Only Seller não processa cartão neste fluxo.
                 </p>
               ) : null}
 

@@ -66,7 +66,7 @@ test.describe("e-mails Auth locais", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(email);
     await page.getByLabel("Senha", { exact: true }).fill("Synthetic-resume-A9!");
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/cadastro$/);
     await page.getByLabel("Nome da loja", { exact: true }).fill(`Retomada ${nonce}`);
     await page.getByLabel("Nome completo", { exact: true }).fill("Conta sintética retomada");

@@ -16,7 +16,7 @@ import { formatBrasilia } from "@/lib/date/brasilia";
 import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Cupons — VEXO" };
+export const metadata: Metadata = { title: "Cupons — Only Seller" };
 
 const STATE_STYLE: Record<CouponDisplayState, string> = {
   active: "bg-primary/10 text-primary",

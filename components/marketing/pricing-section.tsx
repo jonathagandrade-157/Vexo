@@ -26,7 +26,7 @@ export function PricingSection({ plans }: { plans: PublicPlan[] }) {
         <div className="mb-16 space-y-4 text-center">
           <h2 className="font-display text-headline-md text-on-surface">Planos que crescem com você</h2>
           <p className="mx-auto max-w-2xl font-body text-body-md text-on-surface-variant">
-            Escolha o plano ideal para o momento da sua empresa. Experimente a VEXO por{" "}
+            Escolha o plano ideal para o momento da sua empresa. Experimente a Only Seller por{" "}
             {plans[0]?.trial_days ?? 30} dias sem pagar.
           </p>
         </div>

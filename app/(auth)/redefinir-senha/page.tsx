@@ -4,7 +4,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { UpdatePasswordForm } from "./update-password-form";
 
 export const metadata: Metadata = {
-  title: "Redefinir senha — VEXO",
+  title: "Redefinir senha — Only Seller",
 };
 
 /** New recovery links establish a session through /auth/confirm. The

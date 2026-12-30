@@ -20,7 +20,7 @@ import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Painel — VEXO",
+  title: "Painel — Only Seller",
 };
 
 /** Situação da loja só aparece quando pede uma ação de quem administra. */

@@ -3,7 +3,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ConfirmationForm } from "./confirmation-form";
 
-export const metadata: Metadata = { title: "Confirme seu e-mail — VEXO" };
+export const metadata: Metadata = { title: "Confirme seu e-mail — Only Seller" };
 export default async function ConfirmationPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const { data: { user } } = await (await createSupabaseServerClient()).auth.getUser();

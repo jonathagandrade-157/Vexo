@@ -7,7 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listTenantDomains } from "@/features/settings/domain-actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Domínio — VEXO" };
+export const metadata: Metadata = { title: "Domínio — Only Seller" };
 
 /**
  * Gerenciamento de domínio próprio: cadastro, verificação por DNS TXT e

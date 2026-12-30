@@ -60,7 +60,7 @@ test.describe("formatos prontos de Aparência", () => {
       await catalog.getByRole("button", { name: "Ver Sola na prévia" }).click();
       const confirm = catalog.getByTestId("format-confirm");
       await expect(confirm).toContainText("Sola está na prévia");
-      await expect(confirm).toContainText("VEXO Commerce");
+      await expect(confirm).toContainText("Only Seller Commerce");
       await expect.poll(() => previewTheme(page)).toEqual({ template: "commerce", primary: "#0B57C2", secondary: "#DCE9FB" });
       await expect(page.getByLabel("Cor primária", { exact: true })).toHaveValue(/#0b57c2/i);
       expect(await saved(tid)).toEqual(original);

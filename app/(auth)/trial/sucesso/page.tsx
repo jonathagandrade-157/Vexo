@@ -7,7 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = {
-  title: "Teste grátis iniciado — VEXO",
+  title: "Teste grátis iniciado — Only Seller",
 };
 
 function formatDate(iso: string): string {

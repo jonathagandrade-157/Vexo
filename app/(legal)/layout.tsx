@@ -7,7 +7,7 @@ export default function LegalLayout({ children }: Readonly<{ children: React.Rea
     <div className="min-h-dvh bg-surface text-on-surface">
       <header className="border-b border-outline-variant/20 bg-surface-container-lowest">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-margin-mobile py-5 md:px-margin-desktop">
-          <Link aria-label="VEXO — página inicial" href="/">
+          <Link aria-label="Only Seller — página inicial" href="/">
             <BrandMark />
           </Link>
           <Link
@@ -25,7 +25,7 @@ export default function LegalLayout({ children }: Readonly<{ children: React.Rea
 
       <footer className="border-t border-outline-variant/20 bg-surface-container-lowest">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-margin-mobile py-8 font-body text-body-sm text-on-surface-variant sm:flex-row sm:items-center sm:justify-between md:px-margin-desktop">
-          <span>© 2026 VEXO</span>
+          <span>© 2026 Only Seller</span>
           <nav aria-label="Documentos legais" className="flex gap-5">
             <Link className="transition-colors hover:text-primary" href="/termos">
               Termos de Uso

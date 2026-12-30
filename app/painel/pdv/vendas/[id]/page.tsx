@@ -12,7 +12,7 @@ import { formatCents, POS_PAYMENT_LABELS } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Comprovante do PDV — VEXO" };
+export const metadata: Metadata = { title: "Comprovante do PDV — Only Seller" };
 
 interface PageProps {
   params: Promise<{ id: string }>;

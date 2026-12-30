@@ -398,7 +398,7 @@ export function getBillingEnv(): BillingServerEnv {
     } catch (cause) {
       throw new IntegrationNotConfiguredError(
         "billing",
-        "O Billing da VEXO não está configurado neste ambiente (ASAAS_API_KEY/ASAAS_API_URL). " +
+        "O Billing da Only Seller não está configurado neste ambiente (ASAAS_API_KEY/ASAAS_API_URL). " +
           "Configure essas variáveis antes de acionar qualquer operação de billing.",
         { cause },
       );

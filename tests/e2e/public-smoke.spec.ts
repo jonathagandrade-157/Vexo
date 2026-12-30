@@ -6,11 +6,19 @@ test.describe("jornada pública essencial", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Sua loja online");
     const header = page.getByRole("banner");
+    const wordmark = header.getByText("Only Seller", { exact: true });
+    await expect(wordmark).toBeVisible();
+    await expect.poll(() => wordmark.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getClientRects().length;
+    })).toBe(1);
     await expect(header.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
     await expect(header.getByRole("link", { name: "Começar", exact: true })).toBeVisible();
 
     await header.getByRole("link", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/login$/, { timeout: 60_000 });
+    await expect(page).toHaveTitle("Entrar — Only Seller");
     await expect(page.getByRole("heading", { level: 1, name: /Bem-vindo de volta/ })).toBeVisible();
     await expect(page.getByLabel("E-mail")).toBeVisible();
     await expect(page.getByLabel("Senha", { exact: true })).toBeVisible();
@@ -18,6 +26,7 @@ test.describe("jornada pública essencial", () => {
     await page.goto("/");
     await page.getByRole("banner").getByRole("link", { name: "Começar", exact: true }).click();
     await expect(page).toHaveURL(/\/cadastro$/, { timeout: 60_000 });
+    await expect(page).toHaveTitle("Criar conta — Only Seller");
     await expect(page.getByRole("heading", { level: 1, name: "Crie sua conta" })).toBeVisible();
     await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
     await expect(page.getByTestId("signup-steps").locator('[aria-current="step"]')).toContainText("Conta");
@@ -71,6 +80,7 @@ test.describe("jornada pública essencial", () => {
     const manifest = await request.get("/manifest.webmanifest");
     expect(manifest.ok()).toBeTruthy();
     expect(manifest.headers()["content-type"]).toContain("application/manifest+json");
+    expect(await manifest.json()).toMatchObject({ name: "Only Seller — Loja online", short_name: "Only Seller" });
 
     const icon = await request.get("/icon");
     expect(icon.ok()).toBeTruthy();

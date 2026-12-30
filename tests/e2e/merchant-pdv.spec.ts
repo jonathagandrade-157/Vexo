@@ -110,6 +110,7 @@ test.describe("PDV de balcão no painel isolado", () => {
     // Comprovante não fiscal.
     await page.getByRole("link", { name: "Ver comprovante", exact: true }).click();
     await expect(page.getByText("Comprovante não fiscal", { exact: true })).toBeVisible();
+    await expect(page).toHaveTitle("Comprovante do PDV — Only Seller");
     await expect(page.getByTestId("receipt-total")).toHaveText(/R\$\s50,00/);
     await expect(page.getByText("Recebimento registrado manualmente pelo operador.", { exact: true })).toBeVisible();
     await visual(page, info, "pdv-comprovante");

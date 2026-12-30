@@ -1,5 +1,6 @@
 import "server-only";
 
+import { displayErpErrorDetail } from "@/features/erp/erp-connector-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface ErpConnectionView {
@@ -77,7 +78,7 @@ export async function listErpRecords(tenantId: string, filter: "attention" | "al
       nextAttemptAt: r.next_attempt_at,
       externalId: r.external_id,
       errorCode: r.last_error_code,
-      errorMessage: r.last_error_message,
+      errorMessage: displayErpErrorDetail(r.last_error_code, r.last_error_message),
       updatedAt: r.updated_at,
     })),
   };

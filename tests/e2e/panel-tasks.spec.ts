@@ -168,7 +168,7 @@ test.describe("Para fazer agora", () => {
       await page.goto("/painel");
       const sidebar = page.getByTestId("panel-sidebar");
       await expect(sidebar).toBeVisible();
-      await expect(sidebar.getByText("Vexo AI Spark")).toHaveCount(0);
+      await expect(sidebar.getByText("Only Seller AI Spark")).toHaveCount(0);
       const names = (await sidebar.getByRole("link").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
       expect(names.some((n) => n.includes("Equipe"))).toBe(true);
       const reached = new Set<string>();

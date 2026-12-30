@@ -12,7 +12,7 @@ import { isUuid, QUOTE_STATUS_LABELS } from "@/features/sales-team/sales-team-sc
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Orçamento — VEXO" };
+export const metadata: Metadata = { title: "Orçamento — Only Seller" };
 
 const money = (v: number) => formatCents(Math.round(v * 100));
 

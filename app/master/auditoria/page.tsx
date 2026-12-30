@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AuditLogRow } from "@/components/master/audit-log-row";
 import { AUDIT_ACTIONS, AUDIT_PERIOD_FILTERS, listAuditLogsForMaster, type AuditPeriodFilter } from "@/features/master/audit-data";
 
-export const metadata: Metadata = { title: "Auditoria — VEXO Master" };
+export const metadata: Metadata = { title: "Auditoria — Only Seller Master" };
 
 const PERIOD_LABELS: Record<AuditPeriodFilter, string> = { today: "Hoje", "7d": "Últimos 7 dias", "30d": "Últimos 30 dias" };
 

@@ -78,7 +78,7 @@ export const ERP_DIVERGENCE_REASONS: Record<ErpDivergence["reason"], string> = {
 
 export function describeErpError(message: string): string {
   if (message.includes("divergences_require_resolution")) return "Há saldos divergentes: escolha qual valor manter antes de trocar.";
-  if (message.includes("erp balance missing")) return "O ERP ainda não enviou o saldo de todos os itens: mantenha o saldo da VEXO ou aguarde o envio.";
+  if (message.includes("erp balance missing")) return "O ERP ainda não enviou o saldo de todos os itens: mantenha o saldo da Only Seller ou aguarde o envio.";
   if (message.includes("insufficient permission")) return "Você não tem permissão para esta ação.";
   if (message.includes("tenant_erp_settings_connected_has_erp")) return "No modo conectado, informe o ERP e ao menos um dado controlado por ele.";
   return "Não foi possível concluir. Tente de novo.";
@@ -90,7 +90,7 @@ export function describeErpError(message: string): string {
  */
 export function erpAuthorityMessage(message: string | null | undefined): string | null {
   if (!message) return null;
-  if (message.includes("price_controlled_by_erp")) return "O preço deste produto é controlado pelo ERP conectado. Altere no ERP; a VEXO atualiza na próxima sincronização.";
+  if (message.includes("price_controlled_by_erp")) return "O preço deste produto é controlado pelo ERP conectado. Altere no ERP; a Only Seller atualiza na próxima sincronização.";
   if (message.includes("catalog_controlled_by_erp")) return "O catálogo é controlado pelo ERP conectado. Cadastre ou altere o produto no ERP e importe o catálogo.";
   return null;
 }

@@ -14,7 +14,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { maskAccountId } from "@/features/shipping-connections/mask";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Entrega — VEXO" };
+export const metadata: Metadata = { title: "Entrega — Only Seller" };
 
 const MELHOR_ENVIO_ERROR_MESSAGES: Record<string, string> = {
   oauth_denied: "A conexão com o Melhor Envio foi cancelada.",

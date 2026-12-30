@@ -20,7 +20,7 @@ export function MasterSidebar({ adminRole }: { adminRole: string }) {
           <span className="material-symbols-outlined text-[20px]">shield_person</span>
         </div>
         <div className="min-w-0">
-          <h1 className="font-headline text-headline-md font-bold tracking-tight text-tertiary">VEXO MASTER</h1>
+          <h1 className="font-headline text-headline-md font-bold tracking-tight text-tertiary">Only Seller MASTER</h1>
           <p className="truncate font-label text-label-sm text-on-surface-variant">{adminRole}</p>
         </div>
       </div>

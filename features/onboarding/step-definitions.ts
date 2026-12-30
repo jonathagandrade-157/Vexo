@@ -59,7 +59,7 @@ const ECOMMERCE_STEPS: readonly OnboardingStepDefinition[] = [
     // o dado que seleciona a própria definição do wizard.
     key: "segmento",
     title: "Loja online",
-    description: "Confirme a criação do seu e-commerce na VEXO.",
+    description: "Confirme a criação do seu e-commerce na Only Seller.",
     required: true,
     skippable: false,
     kind: "data",

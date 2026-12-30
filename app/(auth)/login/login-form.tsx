@@ -40,7 +40,7 @@ export function LoginForm() {
 
       <div className="relative text-center lg:text-left">
         <h1 className="font-headline text-headline-md text-on-surface">Bem-vindo de volta! 👋</h1>
-        <p className="mt-2 font-body text-body-md text-on-surface-variant">Acesse sua conta VEXO</p>
+        <p className="mt-2 font-body text-body-md text-on-surface-variant">Acesse sua conta Only Seller</p>
       </div>
 
       <div className="relative space-y-4">
@@ -104,7 +104,7 @@ export function LoginForm() {
       <TurnstileWidget action="sign_in" resetSignal={state} />
 
       <div className="relative">
-        <SubmitButton fullWidth pendingLabel="Entrando…" result={state}>Entrar no VEXO</SubmitButton>
+        <SubmitButton fullWidth pendingLabel="Entrando…" result={state}>Entrar na Only Seller</SubmitButton>
       </div>
 
       <div className="relative flex items-center gap-4">

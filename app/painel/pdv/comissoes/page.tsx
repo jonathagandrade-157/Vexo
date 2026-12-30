@@ -11,7 +11,7 @@ import { formatPercentBps, validPeriod } from "@/features/sales-team/sales-team-
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Comissões — VEXO" };
+export const metadata: Metadata = { title: "Comissões — Only Seller" };
 
 const bpsInput = (bps: number | null) => (bps === null ? "" : (bps / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
 

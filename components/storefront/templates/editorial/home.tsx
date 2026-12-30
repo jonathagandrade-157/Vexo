@@ -117,7 +117,7 @@ export function EditorialHome({ tenant, categories, products, listing, promotion
         <section className="mx-auto max-w-xl text-center" id="sobre">
           <h2 className="mb-3 font-display text-xl italic text-neutral-900">Sobre a {tenant.name}</h2>
           <p className="font-body text-body-md text-neutral-600">
-            {tenant.description ?? `${tenant.name} é uma loja criada com VEXO.`}
+            {tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}
           </p>
         </section>
       </div>

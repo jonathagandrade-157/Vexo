@@ -247,7 +247,7 @@ otp_expiry = 3600
 # qualquer navegador. Só o ambiente local lê este arquivo; o projeto hospedado
 # tem o modelo no painel (passo no docs/runbooks/auth-email-release.md).
 [auth.email.template.confirmation]
-subject = "Confirme seu e-mail na VEXO"
+subject = "Confirme seu e-mail na Only Seller"
 content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize email template

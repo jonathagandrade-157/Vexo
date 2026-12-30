@@ -15,7 +15,7 @@ export function MarketingHeader() {
     <header className="fixed top-0 z-50 w-full border-b border-outline-variant/30 bg-surface/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-container-max items-center justify-between px-margin-mobile py-4 md:px-margin-desktop">
         <Link href="/">
-          <BrandMark />
+          <BrandMark compact />
         </Link>
         <nav className="hidden items-center gap-2 md:flex">
           {NAV_LINKS.map((link) => (
@@ -28,16 +28,16 @@ export function MarketingHeader() {
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <ThemeSwitcher />
           <Link
-            className="rounded-lg px-3 py-2 font-label text-label-md text-on-surface-variant transition-[background-color,color,transform] duration-150 hover:bg-surface-container hover:text-on-surface active:scale-[0.97] sm:px-4"
+            className="rounded-lg px-2.5 py-2 font-label text-label-md text-on-surface-variant transition-[background-color,color,transform] duration-150 hover:bg-surface-container hover:text-on-surface active:scale-[0.97] sm:px-4"
             href="/login"
           >
             Entrar
           </Link>
           <Link
-            className="rounded-lg bg-primary-container px-4 py-2 font-label text-label-md text-on-primary-container transition-[background-color,transform] duration-150 hover:bg-primary-container/90 active:scale-[0.97] sm:px-6"
+            className="rounded-lg bg-primary-container px-3 py-2 font-label text-label-md text-on-primary-container transition-[background-color,transform] duration-150 hover:bg-primary-container/90 active:scale-[0.97] sm:px-6"
             href="/cadastro"
           >
             Começar

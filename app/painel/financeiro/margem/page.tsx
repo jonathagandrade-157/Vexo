@@ -10,7 +10,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Margem e rentabilidade — VEXO" };
+export const metadata: Metadata = { title: "Margem e rentabilidade — Only Seller" };
 
 const cents = (v: number | null | undefined) => formatCents(Number(v ?? 0));
 const reais = (v: number) => (v / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

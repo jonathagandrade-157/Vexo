@@ -24,7 +24,7 @@ import { SALES_CHANNELS, VEXO_ORDER_STATUSES, type VexoOrderStatus } from "@/lib
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Pedidos dos canais — VEXO" };
+export const metadata: Metadata = { title: "Pedidos dos canais — Only Seller" };
 
 interface PageProps {
   searchParams: Promise<{ channel?: string; status?: string; period?: string; stock?: string; page?: string }>;
@@ -177,7 +177,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
             <LiveRefresh tenantId={tenant.id} topics={["sales", "stock"]} />
           </div>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança nem e-mail na VEXO. O estoque local só muda quando a atualização de estoque está ativa no canal.
+            {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança nem e-mail na Only Seller. O estoque local só muda quando a atualização de estoque está ativa no canal.
           </p>
         </div>
         <Link

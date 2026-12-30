@@ -13,7 +13,7 @@ import { getTenantDetailForMaster } from "@/features/master/tenants-data";
 import { segmentLabel } from "@/features/settings/segments";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Detalhe da loja — VEXO Master" };
+export const metadata: Metadata = { title: "Detalhe da loja — Only Seller Master" };
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Ativa",

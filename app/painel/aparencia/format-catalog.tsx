@@ -5,9 +5,9 @@ import { useState } from "react";
 import { STOREFRONT_TEMPLATE_LABELS, type StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { STORE_FORMAT_SEGMENTS, storeFormatsBySegment, type StoreFormat, type StoreFormatSegment } from "@/features/settings/store-formats";
 
-/** "VEXO Editorial" → "Editorial": no card cabe numa linha; a confirmação usa o nome completo. */
+/** "Only Seller Editorial" → "Editorial": no card cabe numa linha; a confirmação usa o nome completo. */
 function templateName(template: StorefrontTemplate) {
-  return STOREFRONT_TEMPLATE_LABELS[template].replace(/^VEXO /, "");
+  return STOREFRONT_TEMPLATE_LABELS[template].replace(/^Only Seller /, "");
 }
 
 /**

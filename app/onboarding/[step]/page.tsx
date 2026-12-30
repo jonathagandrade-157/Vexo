@@ -25,7 +25,7 @@ import { BusinessTypeForm } from "../business-type-form";
 import { PublicarStepContent } from "./publicar-step-content";
 import { RevisarStepContent } from "./revisar-step-content";
 
-export const metadata: Metadata = { title: "Configurar minha loja — VEXO" };
+export const metadata: Metadata = { title: "Configurar minha loja — Only Seller" };
 
 function buildStepNavigation(
   steps: readonly OnboardingStepDefinition[],
@@ -110,7 +110,7 @@ export default async function OnboardingStepPage({ params }: { params: Promise<{
     return (
       <OnboardingWizardShell
         currentStepNumber={position.stepNumber}
-        description="A VEXO organiza catálogo, pedidos e checkout para sua loja online."
+        description="A Only Seller organiza catálogo, pedidos e checkout para sua loja online."
         percentage={position.percentage}
         stepNavigation={buildStepNavigation(displaySteps, existingProgress, "segmento")}
         title="Vamos configurar sua loja online"
@@ -138,7 +138,7 @@ export default async function OnboardingStepPage({ params }: { params: Promise<{
       <OnboardingWizardShell
         backHref="/onboarding/segmento"
         currentStepNumber={position.stepNumber}
-        description="Essas informações ajudam a Vexo a criar uma experiência personalizada para o seu e-commerce."
+        description="Essas informações ajudam a Only Seller a criar uma experiência personalizada para o seu e-commerce."
         percentage={position.percentage}
         stepNavigation={buildStepNavigation(displaySteps, state.progress, "seu-negocio")}
         title="Conte um pouco sobre sua marca"

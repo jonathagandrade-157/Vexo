@@ -16,8 +16,8 @@ const ACTION_LABELS: Record<string, string> = {
   BILLING_INVOICE_CREATED: "Fatura de assinatura criada",
   BILLING_PAYMENT_CONFIRMED: "Pagamento de assinatura confirmado",
   BILLING_PAYMENT_FAILED: "Pagamento de assinatura falhou",
-  BILLING_SUBSCRIPTION_CANCELLED: "Assinatura da VEXO cancelada",
-  BILLING_SUBSCRIPTION_SUSPENDED: "Assinatura da VEXO suspensa",
+  BILLING_SUBSCRIPTION_CANCELLED: "Assinatura da Only Seller cancelada",
+  BILLING_SUBSCRIPTION_SUSPENDED: "Assinatura da Only Seller suspensa",
   CATEGORY_CREATED: "Categoria criada",
   CATEGORY_DELETED: "Categoria excluída",
   CATEGORY_UPDATED: "Categoria atualizada",
@@ -68,7 +68,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const ACTOR_TYPE_LABELS: Record<string, string> = {
-  master: "Equipe VEXO",
+  master: "Equipe Only Seller",
   user: "Lojista",
   system: "Sistema",
 };

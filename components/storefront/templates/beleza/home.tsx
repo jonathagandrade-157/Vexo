@@ -175,7 +175,7 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
 
         <section className="mx-auto max-w-2xl text-center" id="sobre">
           <h2 className="mb-3 font-display text-headline-sm text-neutral-900">Sobre a {tenant.name}</h2>
-          <p className="font-body text-body-md text-neutral-700">{tenant.description ?? `${tenant.name} é uma loja criada com VEXO.`}</p>
+          <p className="font-body text-body-md text-neutral-700">{tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}</p>
         </section>
       </div>
     </div>

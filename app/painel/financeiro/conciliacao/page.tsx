@@ -9,7 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Conciliação — VEXO" };
+export const metadata: Metadata = { title: "Conciliação — Only Seller" };
 
 /** Conciliação (JON-189): importar extrato/repasse, revisar diferenças, reprocessar. */
 export default async function ConciliacaoPage() {

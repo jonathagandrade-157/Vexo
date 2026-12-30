@@ -14,25 +14,15 @@ export default function AppleIcon() {
           color: "white",
           display: "flex",
           fontFamily: "sans-serif",
-          fontSize: 82,
+          fontSize: 58,
           fontWeight: 700,
           height: "100%",
           justifyContent: "center",
-          letterSpacing: -6,
+          letterSpacing: -2,
           width: "100%",
         }}
       >
-        <span
-          style={{
-            background: "white",
-            height: 16,
-            marginRight: 7,
-            marginTop: -70,
-            transform: "rotate(45deg)",
-            width: 16,
-          }}
-        />
-        <span style={{ marginLeft: -23, marginTop: 18 }}>V</span>
+        OS
       </div>
     ),
     size,

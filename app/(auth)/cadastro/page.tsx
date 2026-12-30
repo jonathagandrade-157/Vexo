@@ -8,7 +8,7 @@ import { readSignupAccount } from "@/features/auth/pending-signup-cookie";
 import { AccountStepForm, SignInLink, SignupSteps, StoreStepForm } from "./signup-form";
 
 export const metadata: Metadata = {
-  title: "Criar conta — VEXO",
+  title: "Criar conta — Only Seller",
 };
 
 /**

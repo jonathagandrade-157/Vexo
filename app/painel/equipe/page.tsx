@@ -7,7 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listTeamMembers } from "@/features/team/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Equipe — VEXO" };
+export const metadata: Metadata = { title: "Equipe — Only Seller" };
 
 /**
  * D18.3 — `/painel/equipe`. Visibilidade da página gated por `team.view`

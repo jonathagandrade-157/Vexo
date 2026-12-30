@@ -103,7 +103,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
         <section className="mx-auto max-w-xl text-center" id="sobre">
           <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-neutral-400">Nossa história</p>
           <p className="font-body text-body-md leading-relaxed text-neutral-600">
-            {tenant.description ?? `${tenant.name} é uma loja criada com VEXO.`}
+            {tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}
           </p>
         </section>
       </div>

@@ -13,25 +13,15 @@ export default function Icon() {
           color: "white",
           display: "flex",
           fontFamily: "sans-serif",
-          fontSize: 230,
+          fontSize: 164,
           fontWeight: 700,
           height: "100%",
           justifyContent: "center",
-          letterSpacing: -18,
+          letterSpacing: -7,
           width: "100%",
         }}
       >
-        <span
-          style={{
-            background: "white",
-            height: 44,
-            marginRight: 18,
-            marginTop: -196,
-            transform: "rotate(45deg)",
-            width: 44,
-          }}
-        />
-        <span style={{ marginLeft: -62, marginTop: 54 }}>V</span>
+        OS
       </div>
     ),
     size,

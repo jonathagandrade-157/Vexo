@@ -65,7 +65,8 @@ export async function sendOrderConfirmationEmail(input: SendOrderConfirmationEma
     const { subject, html } = buildOrderConfirmationEmail(order, { storeName: input.storeName, orderUrl });
 
     const resend = new Resend(env.RESEND_API_KEY);
-    const { error } = await resend.emails.send({ from: env.EMAIL_FROM, to: input.customerEmail, subject, html });
+    const from = env.EMAIL_FROM.replace(/^(?:"VEXO"|VEXO)\s*(?=<)/i, "Only Seller ");
+    const { error } = await resend.emails.send({ from, to: input.customerEmail, subject, html });
     if (error) {
       Sentry.captureException(
         new Error(`Resend: falha ao enviar e-mail de confirmação de pedido (${error.name}): ${error.message}`),

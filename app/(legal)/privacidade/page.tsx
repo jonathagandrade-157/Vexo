@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade — VEXO",
-  description: "Como a VEXO trata dados pessoais na plataforma.",
+  title: "Política de Privacidade — Only Seller",
+  description: "Como a Only Seller trata dados pessoais na plataforma.",
 };
 
 export default function PrivacyPage() {
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <p>
           Podemos tratar dados de cadastro, como nome, e-mail, telefone e documento de identificação; dados da loja e
           da operação; informações de pedidos; registros técnicos, de segurança e de uso; além dos dados que clientes
-          finais informam ao concluir um pedido em uma loja publicada pela VEXO.
+          finais informam ao concluir um pedido em uma loja publicada pela Only Seller.
         </p>
         <p>
           O CPF ou CNPJ informado no cadastro é validado e transformado em um identificador criptográfico para o
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
       <LegalSection title="3. Lojistas e clientes finais">
         <p>
           Para os dados inseridos pelos clientes finais em uma loja, o lojista define a finalidade comercial e é o
-          principal responsável pelo relacionamento com esses clientes. A VEXO trata esses dados para operar a
+          principal responsável pelo relacionamento com esses clientes. A Only Seller trata esses dados para operar a
           plataforma e executar as instruções necessárias ao funcionamento da loja.
         </p>
       </LegalSection>

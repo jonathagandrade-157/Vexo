@@ -55,6 +55,7 @@ test.describe("cards da vitrine (JON-222 etapa 7)", () => {
     await query("insert into public.product_inventory(tenant_id,product_id,variant_id,stock_quantity) values($1,$2,$3,4)", [tid, p, variant]);
 
     await page.goto(`/loja/${slug}?q=${s}`);
+    await expect(page.getByRole("contentinfo").getByText("Criado com Only Seller", { exact: true })).toBeVisible();
     const c = card(page, `Regata inativa ${s}`);
     await expect(c).toHaveAttribute("data-state", "sold_out");
     await expect(c.getByText("Esgotado", { exact: true }).first()).toBeVisible();

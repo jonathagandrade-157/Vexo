@@ -13,7 +13,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { LiveRefresh } from "@/components/painel/live-refresh";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Produtos — VEXO" };
+export const metadata: Metadata = { title: "Produtos — Only Seller" };
 
 export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   const onlyOutOfStock = (await searchParams).filtro === OUT_OF_STOCK_FILTER;

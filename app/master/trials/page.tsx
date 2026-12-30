@@ -4,7 +4,7 @@ import { TenantListView } from "@/components/master/tenant-list-view";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { listTenantsForMaster, TRIAL_STATUS_FILTERS, type TrialStatusFilter } from "@/features/master/tenants-data";
 
-export const metadata: Metadata = { title: "Trials — VEXO Master" };
+export const metadata: Metadata = { title: "Trials — Only Seller Master" };
 
 const FILTER_LABELS: Record<"all" | TrialStatusFilter, string> = {
   all: "Todos",

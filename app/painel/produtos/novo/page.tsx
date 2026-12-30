@@ -5,7 +5,7 @@ import { ProductForm } from "@/components/painel/product-form";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Adicionar produto — VEXO" };
+export const metadata: Metadata = { title: "Adicionar produto — Only Seller" };
 
 export default async function NovoProdutoPage() {
   const supabase = await createSupabaseServerClient();

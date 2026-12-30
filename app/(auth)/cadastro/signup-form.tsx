@@ -80,7 +80,7 @@ function TermsCheckbox({ defaultChecked, onChange, error }: { defaultChecked: bo
           <Link className="font-medium text-primary underline underline-offset-4" href="/privacidade">
             Política de Privacidade
           </Link>{" "}
-          da VEXO.
+          da Only Seller.
         </span>
       </label>
       {error ? (

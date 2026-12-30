@@ -14,14 +14,14 @@ export function StorefrontNotFound() {
       <div className="flex max-w-[440px] flex-col gap-2">
         <h1 className="font-headline text-headline-md text-on-surface">Loja não encontrada</h1>
         <p className="font-body text-body-md text-on-surface-variant">
-          O endereço que você acessou não corresponde a nenhuma loja ativa na VEXO.
+          O endereço que você acessou não corresponde a nenhuma loja ativa na Only Seller.
         </p>
       </div>
       <Link
         className="rounded-lg border border-outline-variant px-6 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50 hover:text-primary"
         href="/"
       >
-        Voltar para a VEXO
+        Voltar para a Only Seller
       </Link>
     </div>
   );

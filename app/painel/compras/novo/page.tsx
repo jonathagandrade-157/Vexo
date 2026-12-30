@@ -7,7 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listSuppliers } from "@/features/purchases/purchase-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Novo pedido de compra — VEXO" };
+export const metadata: Metadata = { title: "Novo pedido de compra — Only Seller" };
 
 export default async function NovoPedidoCompraPage() {
   const membership = await getCurrentMembership();

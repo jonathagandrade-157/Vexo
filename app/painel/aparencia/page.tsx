@@ -10,7 +10,7 @@ import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppearanceEditor } from "./appearance-editor";
 
-export const metadata: Metadata = { title: "Aparência — VEXO" };
+export const metadata: Metadata = { title: "Aparência — Only Seller" };
 
 interface AppearanceRow {
   logo_url: string | null;

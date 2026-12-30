@@ -10,7 +10,7 @@ import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Categorias — VEXO" };
+export const metadata: Metadata = { title: "Categorias — Only Seller" };
 
 interface CategoryQueryRow {
   id: string;

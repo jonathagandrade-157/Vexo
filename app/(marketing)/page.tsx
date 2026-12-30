@@ -8,7 +8,7 @@ import { ProductPreview } from "@/components/marketing/product-preview";
 import { listPublicPlans } from "@/features/commercial/public-plans";
 
 export const metadata: Metadata = {
-  title: "VEXO — Crie e gerencie sua loja online",
+  title: "Only Seller — Crie e gerencie sua loja online",
   description:
     "Crie sua loja online, organize o catálogo, receba pedidos e acompanhe sua operação em um único painel.",
 };
@@ -29,7 +29,7 @@ const VALUE_CARDS = [
 ];
 
 const HOW_IT_WORKS = [
-  { step: "01", title: "Crie sua conta", description: "Cadastre-se rapidamente e acesse o painel da VEXO." },
+  { step: "01", title: "Crie sua conta", description: "Cadastre-se rapidamente e acesse o painel da Only Seller." },
   { step: "02", title: "Defina sua identidade", description: "Escolha o visual da loja e configure os dados da sua operação." },
   { step: "03", title: "Adicione o catálogo", description: "Cadastre produtos e conecte pagamento e entrega conforme sua necessidade." },
   { step: "04", title: "Publique e venda", description: "Compartilhe sua loja e acompanhe os pedidos pelo painel." },
@@ -58,7 +58,7 @@ const FAQ_ITEMS = [
   {
     question: "Posso usar meu próprio domínio?",
     answer:
-      "Sim. Você pode começar com o endereço da VEXO e, quando tiver um domínio próprio, configurá-lo no painel com validação de DNS.",
+      "Sim. Você pode começar com o endereço da Only Seller e, quando tiver um domínio próprio, configurá-lo no painel com validação de DNS.",
   },
   {
     question: "É fácil personalizar minha loja depois?",
@@ -66,7 +66,7 @@ const FAQ_ITEMS = [
   },
   {
     question: "Tem limite de produtos cadastrados?",
-    answer: "Cada plano tem seus próprios limites, definidos pela VEXO e visíveis antes da assinatura.",
+    answer: "Cada plano tem seus próprios limites, definidos pela Only Seller e visíveis antes da assinatura.",
   },
 ];
 
@@ -120,7 +120,7 @@ export default async function MarketingHomePage() {
                   className="flex items-center justify-center rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-8 py-4 font-label text-label-md text-on-surface transition-[background-color,transform] duration-150 hover:bg-surface-container active:scale-[0.97]"
                   href="#recursos"
                 >
-                  Conhecer a VEXO
+                  Conhecer a Only Seller
                 </a>
                 <span className="flex items-center font-body text-body-sm text-on-surface-variant">
                   Sem compromisso
@@ -164,7 +164,7 @@ export default async function MarketingHomePage() {
         <section className="bg-surface px-margin-mobile py-24 md:px-margin-desktop" id="como-funciona">
           <div className="mx-auto max-w-container-max">
             <div className="mb-16 space-y-4 text-center">
-              <h2 className="font-display text-headline-md text-on-surface">Como a VEXO funciona</h2>
+              <h2 className="font-display text-headline-md text-on-surface">Como a Only Seller funciona</h2>
               <p className="mx-auto max-w-2xl font-body text-body-md text-on-surface-variant">
                 Do zero à primeira venda em quatro passos simples.
               </p>

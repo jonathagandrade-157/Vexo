@@ -11,7 +11,7 @@ import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Conector de ERP — VEXO" };
+export const metadata: Metadata = { title: "Conector de ERP — Only Seller" };
 
 const DOMAIN_LABELS: Record<string, string> = { catalog: "Catálogo", price: "Preço", stock: "Estoque", fiscal: "Fiscal", finance: "Financeiro" };
 
@@ -50,9 +50,9 @@ export default async function ErpConnectorPage({ searchParams }: { searchParams:
         </p>
         {settings ? (
           <p className="font-body text-body-sm text-on-surface-variant" data-testid="erp-authorities">
-            {settings.mode === "connected" ? "Modo ERP conectado. " : "Modo VEXO principal. "}
+            {settings.mode === "connected" ? "Modo ERP conectado. " : "Only Seller como ERP principal. "}
             {Object.entries(settings.authorities)
-              .map(([k, v]) => `${DOMAIN_LABELS[k] ?? k}: ${v === "erp" ? "ERP" : "VEXO"}`)
+              .map(([k, v]) => `${DOMAIN_LABELS[k] ?? k}: ${v === "erp" ? "ERP" : "Only Seller"}`)
               .join(" · ")}
           </p>
         ) : null}
@@ -163,7 +163,7 @@ export default async function ErpConnectorPage({ searchParams }: { searchParams:
                       {row.label} <span className="text-on-surface-variant">({row.external_id})</span>
                     </span>
                     <span className={`font-label text-label-md ${row.difference ? "text-error" : "text-on-surface"}`}>
-                      VEXO {row.local} · ERP {row.erp_balance ?? "—"}
+                      Only Seller {row.local} · ERP {row.erp_balance ?? "—"}
                       {row.pending ? ` · ${row.pending > 0 ? "+" : ""}${row.pending} a confirmar` : ""}
                       {row.difference === null ? " · aguardando saldo do ERP" : row.difference === 0 ? " · conciliado" : ` · diferença ${row.difference}`}
                     </span>

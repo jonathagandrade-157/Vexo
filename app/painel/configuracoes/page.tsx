@@ -10,7 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StoreProfileForm } from "./store-profile-form";
 
 export const metadata: Metadata = {
-  title: "Configurações — VEXO",
+  title: "Configurações — Only Seller",
 };
 
 /**

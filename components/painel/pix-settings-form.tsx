@@ -117,7 +117,7 @@ export function PixSettingsForm({
       </div>
 
       <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3 font-body text-body-sm text-amber-200">
-        Confira cuidadosamente sua chave PIX antes de salvar. A VEXO não confirma automaticamente pagamentos realizados
+        Confira cuidadosamente sua chave PIX antes de salvar. A Only Seller não confirma automaticamente pagamentos realizados
         diretamente nessa chave.
       </p>
 

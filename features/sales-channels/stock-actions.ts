@@ -250,6 +250,6 @@ export async function resolveStockDivergenceAction(input: z.infer<typeof diverge
   return {
     ok: true,
     data: { vexoQuantity },
-    message: parsed.data.decision === "use_channel" ? `Saldo da VEXO atualizado para ${vexoQuantity}.` : "Saldo da VEXO reenviado ao anúncio.",
+    message: parsed.data.decision === "use_channel" ? `Saldo da Only Seller atualizado para ${vexoQuantity}.` : "Saldo da Only Seller reenviado ao anúncio.",
   };
 }

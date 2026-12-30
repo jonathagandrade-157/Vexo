@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, productSlug } = await params;
   const resolution = await resolveStorefrontTenant(slug);
   if (resolution.status !== "ready") {
-    return { title: "Loja não encontrada — VEXO", robots: { index: false, follow: false } };
+    return { title: "Loja não encontrada — Only Seller", robots: { index: false, follow: false } };
   }
 
   const product = await getStorefrontProduct(resolution.tenant.id, productSlug);

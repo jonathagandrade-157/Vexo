@@ -188,7 +188,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
 
     const paths = [
@@ -225,7 +225,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/configuracoes");
 
@@ -369,7 +369,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/categorias");
     await page.getByRole("button", { name: /nova categoria/i }).click();
@@ -430,7 +430,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/produtos/novo");
     await page.getByLabel("Nome do produto", { exact: true }).fill(productName);
@@ -466,7 +466,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OPERATOR_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/pedidos");
     await expect(page.getByRole("heading", { name: "Pedidos", exact: true })).toBeVisible();
@@ -540,7 +540,7 @@ test.describe("comércio com Supabase descartável", () => {
       await panel.goto("http://127.0.0.1:3100/login");
       await panel.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
       await panel.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-      await panel.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+      await panel.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
       await expect(panel).toHaveURL(/\/painel$/);
       await panel.goto(`http://127.0.0.1:3100/painel/pedidos/${orderId}`);
       // Restrito ao <main>: com streaming, o Next envia o conteúdo da página

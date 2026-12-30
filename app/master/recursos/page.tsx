@@ -4,7 +4,7 @@ import { FeatureFormDialog } from "@/components/master/feature-form-dialog";
 import { FeatureRow } from "@/components/master/feature-row";
 import { listFeatures } from "@/features/commercial/data";
 
-export const metadata: Metadata = { title: "Recursos — VEXO Master" };
+export const metadata: Metadata = { title: "Recursos — Only Seller Master" };
 
 /** `/master/recursos` (prompt Etapa 14 §18) — catálogo de recursos, extensível sem migration (prompt §25: cadastrar um recurso é um INSERT). */
 export default async function MasterRecursosPage() {
@@ -16,7 +16,7 @@ export default async function MasterRecursosPage() {
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Recursos</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Catálogo de recursos da VEXO — associe-os aos planos em Planos → Recursos liberados.
+            Catálogo de recursos da Only Seller — associe-os aos planos em Planos → Recursos liberados.
           </p>
         </div>
         <FeatureFormDialog

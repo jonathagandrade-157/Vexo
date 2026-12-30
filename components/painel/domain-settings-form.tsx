@@ -24,7 +24,7 @@ export function DomainSettingsForm({ canEdit, domains }: { canEdit: boolean; dom
         <h2 className="font-headline text-headline-sm text-on-surface">Domínio personalizado</h2>
         <p className="mt-1 font-body text-body-sm text-on-surface-variant">
           Cadastre um domínio próprio para sua loja. Depois, siga as instruções de DNS para verificar a propriedade e
-          conectar o domínio à publicação da VEXO.
+          conectar o domínio à publicação da Only Seller.
         </p>
       </div>
 

@@ -108,7 +108,7 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
           <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">A marca</p>
           <h2 className="mb-3 font-display text-lg font-black uppercase tracking-tight">{tenant.name}</h2>
           <p className="font-body text-body-md text-white/70">
-            {tenant.description ?? `${tenant.name} é uma loja criada com VEXO.`}
+            {tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}
           </p>
         </section>
       </div>

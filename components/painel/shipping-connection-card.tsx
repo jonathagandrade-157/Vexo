@@ -92,7 +92,7 @@ export function ShippingConnectionCard({
         </div>
       </div>
       <p className="font-body text-body-sm text-on-surface-variant">
-        Conecte sua conta do Melhor Envio pela autorização oficial — a VEXO nunca solicita ou armazena sua senha.
+        Conecte sua conta do Melhor Envio pela autorização oficial — a Only Seller nunca solicita ou armazena sua senha.
       </p>
       <form action={formAction} className="w-fit">
         <ConnectButton disabled={!canManage} />

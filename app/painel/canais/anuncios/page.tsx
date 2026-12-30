@@ -19,7 +19,7 @@ import {
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Anúncios dos canais — VEXO" };
+export const metadata: Metadata = { title: "Anúncios dos canais — Only Seller" };
 
 const BASE_PATH = "/painel/canais/anuncios";
 /** Canais com leitura de catálogo implementada. */
@@ -113,8 +113,8 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Anúncios — {label}</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Publique o anúncio na sua loja VEXO ou vincule cada variação a um produto que já existe, antes mesmo da primeira venda. O estoque mostrado é
-            o do {label}, só para conferência. A VEXO não altera título, descrição nem preço do anúncio no canal.
+            Publique o anúncio na sua loja Only Seller ou vincule cada variação a um produto que já existe, antes mesmo da primeira venda. O estoque mostrado é
+            o do {label}, só para conferência. A Only Seller não altera título, descrição nem preço do anúncio no canal.
           </p>
         </div>
         <Link
@@ -271,7 +271,7 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
                     ? `Vinculado a ${listing.link.productName ?? "produto"}${listing.link.variantLabel ? ` — ${listing.link.variantLabel}` : ""}${
                         listing.link.byName ? ` (por ${listing.link.byName})` : ""
                       }`
-                    : "Sem vínculo com o catálogo do VEXO."}
+                    : "Sem vínculo com o catálogo da Only Seller."}
                 </p>
                 {canManage && connection && firstOfItem && !listing.link ? (
                   <ListingImport channelLabel={label} connectionId={connection.id} itemId={listing.externalItemId} storeSlug={tenant.slug} />
