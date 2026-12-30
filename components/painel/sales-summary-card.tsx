@@ -37,15 +37,15 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
   return (
     <section
       aria-labelledby="sales-summary-title"
-      className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4 md:p-6"
+      className="rounded-panel border border-line bg-panel p-4 md:p-6"
       data-testid="sales-summary"
     >
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
-          <h2 className="font-label text-label-md uppercase tracking-wider text-on-surface-variant" id="sales-summary-title">
+          <h2 className="font-label text-label-md text-on-surface-variant" id="sales-summary-title">
             Vendas — todos os canais
           </h2>
-          <p className="mt-2 font-headline text-headline-md text-on-surface md:text-display-lg" data-testid="sales-total">
+          <p className="mt-2 font-headline text-headline-md text-on-surface" data-testid="sales-total">
             {formatCents(summary.totalCents)}
           </p>
           <p className="mt-1 font-body text-body-md text-on-surface-variant" data-testid="sales-total-count">
@@ -54,14 +54,14 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
           </p>
           {live ? <div className="mt-2">{live}</div> : null}
         </div>
-        <nav aria-label="Período" className="flex shrink-0 gap-1 rounded-lg border border-outline-variant/50 p-1">
+        <nav aria-label="Período" className="flex shrink-0 gap-1 rounded-lg border border-line p-1">
           {SALES_PERIODS.map((period) => {
             const active = period === summary.period;
             return (
               <Link
                 aria-current={active ? "page" : undefined}
                 className={`rounded-md px-3 py-2 font-label text-label-md ${
-                  active ? "bg-primary-container font-bold text-on-primary-container" : "text-on-surface-variant hover:bg-surface-container-low"
+                  active ? "bg-nav-active-bg font-semibold text-nav-active-fg" : "text-on-surface-variant hover:bg-raised"
                 }`}
                 href={`/painel?periodo=${salesPeriodParam(period)}`}
                 key={period}
@@ -75,7 +75,7 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
       </div>
 
       {summary.failed ? (
-        <p className="mt-4 font-body text-body-md text-error" role="alert">
+        <p className="mt-4 font-body text-body-md text-critical" role="alert">
           Não foi possível carregar as vendas agora. Tentaremos de novo em instantes.
         </p>
       ) : (
@@ -87,14 +87,14 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
                   {SALES_CHANNEL_LABELS[c.channel]}
                 </Link>
                 <span className="shrink-0 font-body text-body-md text-on-surface">
-                  <span className="font-bold" data-testid="sales-channel-amount">
+                  <span className="font-semibold" data-testid="sales-channel-amount">
                     {formatCents(c.soldCents)}
                   </span>{" "}
                   <span className="text-on-surface-variant">({c.soldCount})</span>
                 </span>
               </div>
               <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-container-high">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((c.soldCents / max) * 100)}%` }} />
+                <div className="h-full rounded-full bg-fg" style={{ width: `${Math.round((c.soldCents / max) * 100)}%` }} />
               </div>
             </li>
           ))}

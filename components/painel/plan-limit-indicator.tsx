@@ -25,18 +25,18 @@ export function PlanLimitIndicator({
   const pct = Math.min(100, Math.round((count / limit) * 100));
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-low px-4 py-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-raised px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <p className="font-label text-label-sm text-on-surface-variant">
           {count} de {limit} {resourceLabel} do seu plano
         </p>
         {reached ? (
-          <span className="rounded-full bg-error/10 px-2 py-0.5 font-label text-label-sm uppercase text-error">Limite atingido</span>
+          <span className="rounded-full bg-critical-bg px-2 py-0.5 font-label text-label-sm text-critical">Limite atingido</span>
         ) : null}
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
         <div
-          className={reached ? "h-full rounded-full bg-error" : "h-full rounded-full bg-primary"}
+          className={reached ? "h-full rounded-full bg-critical" : "h-full rounded-full bg-fg"}
           style={{ width: `${pct}%` }}
         />
       </div>

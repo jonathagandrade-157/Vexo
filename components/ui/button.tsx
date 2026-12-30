@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
+import { Icon } from "@/components/ui/icon";
+
 /**
  * JON-222 visual 6, parte 1 — botão base do VEXO.
  *
@@ -11,8 +13,8 @@ import type { ComponentProps, ReactNode } from "react";
  * - Superfície: o painel usa os tokens do painel (claro e escuro); a loja usa
  *   a cor da própria loja (`--store-primary` e companhia, ver
  *   `features/storefront/theme`).
- * - Pressionado escurece e encolhe para .97; com `prefers-reduced-motion`
- *   não encolhe.
+ * - Pressionado encolhe para .975 em 140 ms (`os-press`); com
+ *   `prefers-reduced-motion` não encolhe.
  *
  * Sem "use client": serve em componente de servidor. Os estados de envio
  * (trabalhando, salvo, falhou) ficam em `SubmitButton`, que usa esta base.
@@ -22,7 +24,7 @@ export type ButtonSize = "md" | "sm";
 export type ButtonSurface = "panel" | "store";
 
 const BASE =
-  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-label transition-[filter,scale,background-color,border-color,color] duration-150 active:scale-[.97] active:brightness-90 motion-reduce:transition-none motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 disabled:active:brightness-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
+  "os-press relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-button font-label disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const SIZE: Record<ButtonSize, string> = {
   md: "min-h-11 px-5 text-label-md",
@@ -32,11 +34,11 @@ const SIZE: Record<ButtonSize, string> = {
 
 const SURFACE: Record<ButtonSurface, Record<ButtonVariant, string> & { focus: string }> = {
   panel: {
-    focus: "focus-visible:outline-primary",
-    primary: "bg-primary-container text-on-primary-container hover:brightness-110",
-    secondary: "border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container",
-    ghost: "text-primary hover:bg-primary/10",
-    danger: "bg-error text-on-error hover:brightness-110",
+    focus: "focus-visible:outline-focus",
+    primary: "bg-accent text-on-accent hover:bg-accent-hover",
+    secondary: "border border-line bg-panel text-fg hover:bg-raised",
+    ghost: "text-accent-fg hover:bg-raised",
+    danger: "border border-critical/40 bg-critical-bg text-critical hover:border-critical",
   },
   store: {
     focus: "focus-visible:outline-[var(--store-primary)]",
@@ -60,13 +62,9 @@ export function buttonClassName({ variant = "primary", size = "md", surface = "p
   return [BASE, SIZE[size], tone.focus, tone[variant], fullWidth ? "w-full" : "", className ?? ""].filter(Boolean).join(" ");
 }
 
-/** Ícone Material Symbols decorativo, no tamanho do texto do botão. */
+/** Ícone linear decorativo, no tamanho do texto do botão. */
 export function ButtonIcon({ name }: { name: string }) {
-  return (
-    <span aria-hidden="true" className="material-symbols-outlined text-[18px] leading-none">
-      {name}
-    </span>
-  );
+  return <Icon name={name} size={16} />;
 }
 
 type CommonProps = ButtonStyle & { icon?: string; children: ReactNode };

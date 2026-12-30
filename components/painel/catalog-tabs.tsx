@@ -15,12 +15,12 @@ export function CatalogTabs({ active }: { active: "produtos" | "categorias" }) {
   ];
 
   return (
-    <div className="flex gap-1 border-b border-outline-variant">
+    <div className="flex gap-1 border-b border-line">
       {tabs.map((tab) => (
         <Link
           className={
             tab.key === active
-              ? "border-b-2 border-primary px-4 py-3 font-label text-label-md text-primary"
+              ? "border-b-2 border-fg px-4 py-3 font-label text-label-md text-fg"
               : "border-b-2 border-transparent px-4 py-3 font-label text-label-md text-on-surface-variant transition-colors hover:text-on-surface"
           }
           href={tab.href}

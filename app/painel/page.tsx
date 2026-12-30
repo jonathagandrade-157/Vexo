@@ -87,7 +87,7 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
   return (
     <div className="flex flex-col gap-6 md:gap-8">
       {statusNotice ? (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-error/30 bg-error-container/20 px-4 py-3 font-body text-body-md text-on-surface" data-testid="store-status-notice" role="status">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-panel border border-critical/40 bg-critical-bg px-4 py-3 font-body text-body-md text-on-surface" data-testid="store-status-notice" role="status">
           {statusNotice.text}
           {statusNotice.href ? (
             <Link className="font-semibold underline" href={statusNotice.href}>
@@ -98,7 +98,7 @@ export default async function PainelHomePage({ searchParams }: { searchParams: P
       ) : null}
 
       <div>
-        <h1 className="font-headline text-headline-md text-on-surface md:text-display-lg">{tenant.name}</h1>
+        <h1 className="font-headline text-headline-md text-on-surface">{tenant.name}</h1>
       </div>
 
       <Suspense fallback={<HomeNowSkeleton />}>

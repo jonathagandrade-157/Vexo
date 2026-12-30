@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -15,18 +16,20 @@ describe("buttonClassName (JON-222 visual 6)", () => {
   });
 
   it("painel usa tokens do painel; loja usa a cor da loja", () => {
-    expect(buttonClassName({ variant: "primary" })).toContain("bg-primary-container");
+    expect(buttonClassName({ variant: "primary" })).toContain("bg-accent");
+    expect(buttonClassName({ variant: "primary" })).toContain("text-on-accent");
     expect(buttonClassName({ variant: "primary", surface: "store" })).toContain("bg-[var(--store-primary)]");
     expect(buttonClassName({ variant: "ghost", surface: "store" })).toContain("text-[var(--store-primary-text)]");
-    expect(buttonClassName({ variant: "danger" })).toContain("bg-error");
-    expect(buttonClassName({ variant: "secondary" })).toContain("border-outline-variant");
+    expect(buttonClassName({ variant: "danger" })).toContain("bg-critical-bg");
+    expect(buttonClassName({ variant: "secondary" })).toContain("border-line");
   });
 
-  it("pressionado escurece e encolhe para .97; com movimento reduzido, não encolhe", () => {
-    const classes = buttonClassName();
-    expect(classes).toContain("active:scale-[.97]");
-    expect(classes).toContain("active:brightness-90");
-    expect(classes).toContain("motion-reduce:active:scale-100");
+  it("pressionado encolhe para .975 em 140 ms (classe os-press); com movimento reduzido, o CSS não encolhe", () => {
+    expect(buttonClassName()).toContain("os-press");
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toMatch(/\.os-press:active[^{]*\{\s*scale: 0\.975;/);
+    expect(css).toMatch(/scale 140ms cubic-bezier\(0\.23, 1, 0\.32, 1\)/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.os-press \{\s*transition: none;[\s\S]*?scale: 1;/);
   });
 
   it("nenhuma cor fixa fora dos tokens", () => {
@@ -49,7 +52,7 @@ describe("Button", () => {
     );
     expect(link).toMatch(/^<a /);
     expect(link).toContain('href="/painel/produtos"');
-    expect(link).toContain("border-outline-variant");
+    expect(link).toContain("border-line");
   });
 });
 

@@ -23,11 +23,11 @@ export function TextareaField({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor={id}>
+      <label className="font-label text-label-md text-fg-muted" htmlFor={id}>
         {label}
       </label>
       <textarea
-        className="input-focus-glow w-full resize-none rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface transition-all placeholder:text-outline-variant focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        className="input-focus-glow w-full resize-none rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-fg transition-colors placeholder:text-fg-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         id={id}
         name={name}
         placeholder={placeholder}

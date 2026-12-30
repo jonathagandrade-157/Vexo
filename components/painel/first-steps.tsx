@@ -37,7 +37,7 @@ export function FirstStepsTicket({
   return (
     <div
       className={`flex flex-col gap-4 rounded-sm border-2 border-dashed px-4 py-5 transition-[background-color,border-color] duration-200 motion-reduce:transition-none md:px-6 ${
-        receipt ? "border-tone-success bg-tone-success-container/30" : "border-outline bg-surface-container-lowest"
+        receipt ? "border-tone-success bg-tone-success-container/30" : "border-fg-muted bg-panel"
       }`}
       data-mode={view.kind}
       data-testid="first-steps"
@@ -45,7 +45,7 @@ export function FirstStepsTicket({
       <LiveRefresh showStatus={false} tenantId={tenantId} topics={["sales"]} />
       {receipt ? (
         <>
-          <p className="font-label text-label-md font-semibold uppercase tracking-widest text-tone-success">Recibo · primeira venda</p>
+          <p className="font-label text-label-md font-semibold text-tone-success">Recibo · primeira venda</p>
           <p className="font-headline text-title-lg font-semibold text-on-surface" data-testid="first-steps-receipt-title">
             Sua primeira venda saiu. A loja está funcionando.
           </p>
@@ -63,7 +63,7 @@ export function FirstStepsTicket({
         </>
       ) : (
         <>
-          <p className="font-label text-label-md font-semibold uppercase tracking-widest text-on-surface-variant" data-testid="first-steps-count">
+          <p className="font-label text-label-md font-semibold text-on-surface-variant" data-testid="first-steps-count">
             Primeiros passos · {view.doneCount} de {view.total}
           </p>
           {next ? (
@@ -81,7 +81,7 @@ export function FirstStepsTicket({
             </div>
           ) : null}
           {pending.length > 1 ? (
-            <ol className="flex flex-col divide-y divide-dashed divide-outline-variant border-t border-dashed border-outline" data-testid="first-steps-later">
+            <ol className="flex flex-col divide-y divide-dashed divide-outline-variant border-t border-dashed border-fg-muted" data-testid="first-steps-later">
               {pending.slice(1).map((step) => (
                 <li className="flex items-baseline gap-3 py-2 font-body text-body-md text-on-surface" data-step={step.key} key={step.key}>
                   <span aria-hidden="true" className="font-label text-label-md font-semibold tabular-nums text-on-surface-variant">

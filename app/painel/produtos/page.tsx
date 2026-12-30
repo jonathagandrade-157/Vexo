@@ -12,6 +12,7 @@ import { OUT_OF_STOCK_FILTER } from "@/features/products/out-of-stock";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { LiveRefresh } from "@/components/painel/live-refresh";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Produtos — Only Seller" };
 
@@ -64,10 +65,10 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
         </div>
         {canCreate ? (
           <Link
-            className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container shadow-[0_0_15px_rgba(124,58,237,0.2)] transition-colors hover:bg-primary-container/90"
+            className="flex items-center justify-center gap-2 os-press rounded-button bg-accent px-5 py-2.5 font-label text-label-md text-on-accent transition-colors hover:bg-accent-hover"
             href="/painel/produtos/novo"
           >
-            <span className="material-symbols-outlined text-[20px]">add</span>
+            <Icon name="add" size={20} />
             Adicionar produto
           </Link>
         ) : null}
@@ -76,7 +77,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
       <PlanLimitIndicator count={allProducts.length} limit={commercialContext.limits.productsLimit} resourceLabel="produtos" />
 
       {onlyOutOfStock ? (
-        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="out-of-stock-filter" data-total={products.length} role="status">
+        <p className="rounded-lg border border-line bg-raised px-4 py-3 font-body text-body-sm text-on-surface" data-testid="out-of-stock-filter" data-total={products.length} role="status">
           {products.length === 0
             ? "Nenhum produto ativo sem estoque."
             : `Mostrando ${products.length === 1 ? "1 produto ativo" : `${products.length} produtos ativos`} sem estoque. Reponha o estoque ou pause a venda.`}{" "}
@@ -91,7 +92,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
           action={
             canCreate ? (
               <Link
-                className="rounded-lg border border-dashed border-primary/30 px-4 py-2 font-label text-label-md text-primary transition-colors hover:bg-primary/10"
+                className="rounded-lg border border-dashed border-line px-4 py-2 font-label text-label-md text-primary transition-colors hover:bg-raised"
                 href="/painel/produtos/novo"
               >
                 Adicionar meu primeiro produto

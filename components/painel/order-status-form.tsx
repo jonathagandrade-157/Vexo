@@ -13,7 +13,8 @@ import { ALLOWED_TRANSITIONS, ORDER_STATUS_LABELS, initialUpdateOrderStatusState
  * real é `update_order_status` (RPC), que valida de novo no servidor
  * independentemente do que este `<select>` oferecer.
  */
-export function OrderStatusForm({ orderId, currentStatus }: { orderId: string; currentStatus: OrderStatus }) {
+/** `secondary`: a tela já tem outra ação principal (ex.: confirmar o pagamento); aqui o botão vira secundário (uma ação principal por tela). */
+export function OrderStatusForm({ orderId, currentStatus, secondary = false }: { orderId: string; currentStatus: OrderStatus; secondary?: boolean }) {
   const action = updateOrderStatusAction.bind(null, orderId);
   const [state, formAction] = useActionState(action, initialUpdateOrderStatusState);
   const nextOptions = ALLOWED_TRANSITIONS[currentStatus];
@@ -29,11 +30,11 @@ export function OrderStatusForm({ orderId, currentStatus }: { orderId: string; c
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="newStatus">
+        <label className="font-label text-label-md text-on-surface-variant" htmlFor="newStatus">
           Novo status
         </label>
         <select
-          className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+          className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
           defaultValue=""
           id="newStatus"
           name="newStatus"
@@ -51,11 +52,11 @@ export function OrderStatusForm({ orderId, currentStatus }: { orderId: string; c
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="note">
+        <label className="font-label text-label-md text-on-surface-variant" htmlFor="note">
           Nota interna (opcional)
         </label>
         <textarea
-          className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+          className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
           id="note"
           maxLength={500}
           name="note"
@@ -65,7 +66,7 @@ export function OrderStatusForm({ orderId, currentStatus }: { orderId: string; c
       </div>
 
       {state.status === "error" && state.message ? (
-        <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">
+        <p className="rounded-lg border border-critical/40 bg-critical-bg px-3 py-2 font-body text-body-sm text-critical" role="alert">
           {state.message}
         </p>
       ) : null}
@@ -76,7 +77,7 @@ export function OrderStatusForm({ orderId, currentStatus }: { orderId: string; c
       ) : null}
 
       <div>
-        <SubmitButton data-testid="order-status-submit" pendingLabel="Atualizando…" result={state} successLabel="Atualizado">
+        <SubmitButton data-testid="order-status-submit" variant={secondary ? "secondary" : "primary"} pendingLabel="Atualizando…" result={state} successLabel="Atualizado">
           Avançar status
         </SubmitButton>
       </div>

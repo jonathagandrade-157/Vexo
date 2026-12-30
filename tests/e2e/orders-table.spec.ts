@@ -110,8 +110,8 @@ test.describe("Pedidos em 1280", () => {
         expect(rect.x + rect.width, "selo inteiro antes da coluna Ações").toBeLessThanOrEqual(actionLeft);
       }
       const font = await links.first().evaluate((element) => getComputedStyle(element).fontFamily);
-      expect(font).toMatch(/Inter/i);
-      expect(font).not.toMatch(/JetBrains|mono/i);
+      expect(font).toMatch(/Geist/i);
+      expect(font).not.toMatch(/mono/i);
 
       const results = await badgeContrasts(page);
       expect(new Set(results.map((r) => r.label)).size, "todos os status e as duas origens apareceram").toBeGreaterThanOrEqual(STATUSES.length + 2);
