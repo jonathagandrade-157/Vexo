@@ -80,9 +80,23 @@ test.describe("jornada pública essencial", () => {
     expect(manifest.headers()["content-type"]).toContain("application/manifest+json");
     expect(await manifest.json()).toMatchObject({ name: "Only Seller — Loja online", short_name: "Only Seller" });
 
-    const icon = await request.get("/icon");
+    // JON-268: ícones da marca nova (a aba, o aplicativo e a instalação), sem o PNG roxo gerado em código.
+    const icon = await request.get("/icon.svg");
     expect(icon.ok()).toBeTruthy();
-    expect(icon.headers()["content-type"]).toContain("image/png");
+    expect(icon.headers()["content-type"]).toContain("image/svg+xml");
+    expect(await icon.text()).toContain("<svg");
+    const appleIcon = await request.get("/apple-icon.png");
+    expect(appleIcon.ok()).toBeTruthy();
+    expect(appleIcon.headers()["content-type"]).toContain("image/png");
+    for (const path of ["/marca/onlyseller-icone-192.png", "/marca/onlyseller-icone-512.png"]) {
+      const installIcon = await request.get(path);
+      expect(installIcon.ok(), path).toBeTruthy();
+      expect(installIcon.headers()["content-type"]).toContain("image/png");
+    }
+    const logo = await request.get("/marca/onlyseller-logo.svg");
+    expect(logo.ok()).toBeTruthy();
+    expect(logo.headers()["content-type"]).toContain("image/svg+xml");
+    expect((await request.get("/icon")).status()).toBe(404);
 
     const favicon = await request.get("/favicon.ico");
     expect(favicon.ok()).toBeTruthy();
