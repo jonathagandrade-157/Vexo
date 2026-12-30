@@ -293,30 +293,31 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Enforcement de planos e lim
 
   // --- MASTER controla features/limites em tempo real ---------------------
 
+  // JON-270: plano, recurso e loja PRÓPRIOS. Tirar `shipping` do plano semeado `intermediate` (linha global, commitada)
+  // fazia, por um instante, o recurso sumir para qualquer outra loja desse plano rodando em paralelo em outro arquivo.
   it("MASTER remove uma feature do plano → tenant perde acesso imediatamente", async () => {
-    const { rows: featureRows } = await withSuperuser((c) =>
-      c.query<{ id: string }>("select id from public.features where key = 'shipping'"),
-    );
-    const shippingFeatureId = featureRows[0]!.id;
+    const own = await withSuperuser(async (c) => {
+      const plan = await c.query<{ id: string }>("insert into public.plans (slug, name, trial_days) values ($1, $2, 30) returning id", [`remove-${runId}`, `Plano remove ${runId}`]);
+      const feature = await c.query<{ id: string; key: string }>("insert into public.features (key, name) values ($1, $2) returning id, key", [`remove_${runId}`, `Recurso remove ${runId}`]);
+      await c.query("insert into public.plan_features (plan_id, feature_id) values ($1, $2)", [plan.rows[0]!.id, feature.rows[0]!.id]);
+      return { planId: plan.rows[0]!.id, featureId: feature.rows[0]!.id, key: feature.rows[0]!.key };
+    });
+    const tenant = await createOwnedTenant("remove-feature");
+    await setSubscription(tenant.tenantId, own.planId);
 
-    const before = await asActor({ role: "authenticated", userId: userIntermediateOwner }, (c) =>
-      c.query<{ tenant_has_feature: boolean }>("select public.tenant_has_feature($1, 'shipping')", [tenantIntermediate]),
+    const before = await asActor({ role: "authenticated", userId: tenant.userId }, (c) =>
+      c.query<{ tenant_has_feature: boolean }>("select public.tenant_has_feature($1, $2)", [tenant.tenantId, own.key]),
     );
     expect(before.rows[0]!.tenant_has_feature).toBe(true);
 
     await withSuperuser((c) =>
-      c.query("delete from public.plan_features where plan_id = $1 and feature_id = $2", [intermediatePlanId, shippingFeatureId]),
+      c.query("delete from public.plan_features where plan_id = $1 and feature_id = $2", [own.planId, own.featureId]),
     );
 
-    const after = await asActor({ role: "authenticated", userId: userIntermediateOwner }, (c) =>
-      c.query<{ tenant_has_feature: boolean }>("select public.tenant_has_feature($1, 'shipping')", [tenantIntermediate]),
+    const after = await asActor({ role: "authenticated", userId: tenant.userId }, (c) =>
+      c.query<{ tenant_has_feature: boolean }>("select public.tenant_has_feature($1, $2)", [tenant.tenantId, own.key]),
     );
     expect(after.rows[0]!.tenant_has_feature).toBe(false);
-
-    // Restaura para não afetar a ordem de outros testes deste arquivo.
-    await withSuperuser((c) =>
-      c.query("insert into public.plan_features (plan_id, feature_id) values ($1, $2)", [intermediatePlanId, shippingFeatureId]),
-    );
   });
 
   it("MASTER aumenta um limite → tenant passa a poder criar mais imediatamente", async () => {
