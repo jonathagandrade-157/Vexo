@@ -12,6 +12,8 @@ import { hydrated, login, query, unique, watchErrors } from "./local-commerce";
  *   posição; decisão com número que mudou (40001) é recusada; envio falho mostra
  *   o motivo; quem só vê não tem botão; quem não vê não tem o bloco; leitura que
  *   falha diz o que fazer e se recupera; a fila de uma loja não lê a de outra.
+ *
+ * Locators estritos buscam dentro do <main>: no streaming o Suspense da Home manda o conteúdo numa cópia oculta (<div hidden id="S:n">) que por um instante duplica o testid (JON-256).
  */
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -78,17 +80,17 @@ test.describe("loja nova: primeiros passos", () => {
 
     // Os quatro passos; só o primeiro tem botão.
     await expect(page.getByRole("heading", { name: "O que fazer agora", exact: true })).toBeVisible();
-    await expect(page.getByTestId("first-steps-count")).toHaveText("Primeiros passos · 0 de 4");
-    await expect(page.getByTestId("first-steps-next")).toHaveAttribute("data-step", "product");
-    await expect(page.getByTestId("first-steps-later").locator("li")).toHaveText([/Dizer quantas unidades/, /Colocar a loja no ar/, /Fazer a primeira venda/]);
-    await expect(page.getByTestId("first-steps").getByRole("link")).toHaveCount(1);
+    await expect(page.getByRole("main").getByTestId("first-steps-count")).toHaveText("Primeiros passos · 0 de 4");
+    await expect(page.getByRole("main").getByTestId("first-steps-next")).toHaveAttribute("data-step", "product");
+    await expect(page.getByRole("main").getByTestId("first-steps-later").locator("li")).toHaveText([/Dizer quantas unidades/, /Colocar a loja no ar/, /Fazer a primeira venda/]);
+    await expect(page.getByRole("main").getByTestId("first-steps").getByRole("link")).toHaveCount(1);
     // Sem os cinco "R$ 0,00" e sem a linha do teste grátis.
-    await expect(page.getByTestId("first-steps")).toBeVisible();
-    await expect(page.getByText("R$ 0,00")).toHaveCount(0);
-    await expect(page.getByTestId("trial-days")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("first-steps")).toBeVisible();
+    await expect(page.getByRole("main").getByText("R$ 0,00")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("trial-days")).toHaveCount(0);
 
     // A ação principal está dentro da primeira tela, sem rolar (vale nos três perfis, inclusive 360 px).
-    const action = page.getByTestId("first-steps-action");
+    const action = page.getByRole("main").getByTestId("first-steps-action");
     await expect(action).toHaveText("Cadastrar produto");
     const box = (await action.boundingBox())!;
     expect(box.y + box.height, "botão principal visível sem rolar").toBeLessThanOrEqual(page.viewportSize()!.height);
@@ -99,32 +101,32 @@ test.describe("loja nova: primeiros passos", () => {
     // Cadastra um produto (rascunho): o passo some e o estoque vira o próximo.
     const productId = await addProduct(store.tenant, "Camiseta de teste", { status: "inactive", stock: 0 });
     await page.reload();
-    await expect(page.getByTestId("first-steps-count")).toHaveText("Primeiros passos · 1 de 4");
-    await expect(page.getByTestId("first-steps-next")).toHaveAttribute("data-step", "stock");
-    await expect(page.getByTestId("first-steps").locator('[data-step="product"]')).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("first-steps-count")).toHaveText("Primeiros passos · 1 de 4");
+    await expect(page.getByRole("main").getByTestId("first-steps-next")).toHaveAttribute("data-step", "stock");
+    await expect(page.getByRole("main").getByTestId("first-steps").locator('[data-step="product"]')).toHaveCount(0);
 
     // Estoque e produto ativo: falta só vender.
     await query("update public.product_inventory set stock_quantity = 5 where product_id = $1", [productId]);
     await query("update public.products set status = 'active' where id = $1", [productId]);
     await page.reload();
-    await expect(page.getByTestId("first-steps-count")).toHaveText("Primeiros passos · 3 de 4");
-    await expect(page.getByTestId("first-steps-next")).toHaveAttribute("data-step", "sale");
-    await expect(page.getByTestId("first-steps-copy")).toBeVisible();
-    await expect(page.getByTestId("first-steps-later")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("first-steps-count")).toHaveText("Primeiros passos · 3 de 4");
+    await expect(page.getByRole("main").getByTestId("first-steps-next")).toHaveAttribute("data-step", "sale");
+    await expect(page.getByRole("main").getByTestId("first-steps-copy")).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("first-steps-later")).toHaveCount(0);
 
     // A primeira venda: a lista vira o recibo, na mesma tela (o painel atualiza sozinho ou ao recarregar).
     await addOrder(store.tenant);
     await page.reload();
-    await expect(page.getByTestId("first-steps")).toHaveAttribute("data-mode", "receipt");
-    await expect(page.getByTestId("first-steps-receipt-title")).toHaveText("Sua primeira venda saiu. A loja está funcionando.");
-    await expect(page.getByTestId("first-steps").locator("li")).toHaveCount(4);
-    await expect(page.getByTestId("first-steps-action")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("first-steps")).toHaveAttribute("data-mode", "receipt");
+    await expect(page.getByRole("main").getByTestId("first-steps-receipt-title")).toHaveText("Sua primeira venda saiu. A loja está funcionando.");
+    await expect(page.getByRole("main").getByTestId("first-steps").locator("li")).toHaveCount(4);
+    await expect(page.getByRole("main").getByTestId("first-steps-action")).toHaveCount(0);
     await info.attach("recibo", { body: await page.screenshot(), contentType: "image/png" });
 
     // A segunda venda tira o recibo: loja que já vende não vê a fila.
     await addOrder(store.tenant);
     await page.reload();
-    await expect(page.getByTestId("first-steps")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("first-steps")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });
@@ -189,7 +191,7 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     const { email } = await seedThree();
     await login(page, email);
 
-    const queue = page.getByTestId("home-stock-queue");
+    const queue = page.getByRole("main").getByTestId("home-stock-queue");
     await expect(queue).toBeVisible();
     await expect(queue.getByRole("heading", { name: /Saldo diferente entre canais/ })).toContainText("(5)");
     // Ordem: canal com mais (maior diferença primeiro), envio parado, canal com menos.
@@ -222,7 +224,7 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
   test("Usar o número do canal: o saldo muda, a decisão fica registrada e a linha sai da fila; Reenviar registra a decisão sem mexer no saldo", async ({ page }) => {
     const { ml, sp, email } = await seedThree();
     await login(page, email);
-    const queue = page.getByTestId("home-stock-queue");
+    const queue = page.getByRole("main").getByTestId("home-stock-queue");
 
     // Reenviar o saldo da Only Seller (Mochila: o canal mostra 0, a loja tem 7).
     const mochila = queue.getByTestId("home-stock-line").filter({ hasText: "NOW Mochila" });
@@ -251,7 +253,7 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
   test("falha: o número do canal mudou depois que a tela abriu (40001): a decisão é recusada, o saldo não muda e dá para tentar de novo", async ({ page }) => {
     const { sp, email } = await seedThree();
     await login(page, email);
-    const bone = page.getByTestId("home-stock-line").filter({ hasText: "NOW Boné" });
+    const bone = page.getByRole("main").getByTestId("home-stock-line").filter({ hasText: "NOW Boné" });
     await bone.getByRole("button", { name: "Usar 99" }).click();
     // Enquanto a tela está aberta, o saldo da loja muda (uma venda, por exemplo).
     await query("update public.product_inventory set stock_quantity = 11 where product_id = $1", [sp.lines["NOW Boné"]!.productId]);
@@ -263,7 +265,7 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     // Recarrega, confere o número novo e decide.
     await dialog.getByRole("button", { name: "Cancelar" }).click();
     await page.reload();
-    const again = page.getByTestId("home-stock-line").filter({ hasText: "NOW Boné" });
+    const again = page.getByRole("main").getByTestId("home-stock-line").filter({ hasText: "NOW Boné" });
     await expect(again.getByTestId("home-stock-vexo")).toHaveText("11");
     await again.getByRole("button", { name: "Usar 99" }).click();
     const retry = page.getByRole("dialog").filter({ hasText: "O saldo da Only Seller passa de 11 para 99" });
@@ -274,43 +276,43 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
   test("filtro por canal na URL; abrir o detalhe e voltar mantém o filtro e a posição", async ({ page }) => {
     const { email } = await seedThree();
     await login(page, email);
-    await page.getByTestId("home-stock-filter-shopee").click();
+    await page.getByRole("main").getByTestId("home-stock-filter-shopee").click();
     await expect(page).toHaveURL(/\/painel\?canal=shopee$/);
-    await expect(page.getByTestId("home-stock-line")).toHaveCount(2);
-    await expect(page.getByTestId("home-stock-filter-shopee")).toHaveAttribute("aria-current", "true");
-    expect(await page.getByTestId("home-stock-line").evaluateAll((els) => els.map((e) => e.getAttribute("data-channel")))).toEqual(["shopee", "shopee"]);
+    await expect(page.getByRole("main").getByTestId("home-stock-line")).toHaveCount(2);
+    await expect(page.getByRole("main").getByTestId("home-stock-filter-shopee")).toHaveAttribute("aria-current", "true");
+    expect(await page.getByRole("main").getByTestId("home-stock-line").evaluateAll((els) => els.map((e) => e.getAttribute("data-channel")))).toEqual(["shopee", "shopee"]);
 
     // Rola até a segunda linha, abre o detalhe do canal e volta.
-    await page.getByTestId("home-stock-line").nth(1).scrollIntoViewIfNeeded();
+    await page.getByRole("main").getByTestId("home-stock-line").nth(1).scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => Math.round(window.scrollY));
-    await page.getByTestId("home-stock-detail").nth(1).click();
+    await page.getByRole("main").getByTestId("home-stock-detail").nth(1).click();
     await expect(page).toHaveURL(/\/painel\/canais#estoque-shopee$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/painel\?canal=shopee$/);
-    await expect(page.getByTestId("home-stock-filter-shopee")).toHaveAttribute("aria-current", "true");
-    await expect(page.getByTestId("home-stock-line")).toHaveCount(2);
+    await expect(page.getByRole("main").getByTestId("home-stock-filter-shopee")).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("main").getByTestId("home-stock-line")).toHaveCount(2);
     await expect.poll(async () => Math.abs((await page.evaluate(() => Math.round(window.scrollY))) - before), { message: "posição restaurada" }).toBeLessThanOrEqual(40);
 
     // "Todos" volta a mostrar as cinco.
-    await page.getByTestId("home-stock-filter-todos").click();
-    await expect(page.getByTestId("home-stock-line")).toHaveCount(5);
+    await page.getByRole("main").getByTestId("home-stock-filter-todos").click();
+    await expect(page.getByRole("main").getByTestId("home-stock-line")).toHaveCount(5);
   });
 
   test("função que só vê (gerente) lê a linha sem nenhuma ação; função sem acesso aos canais não vê o bloco", async ({ page, browser }) => {
     const store = await seedThree();
     await login(page, store.manager);
-    await expect(page.getByTestId("home-stock-queue")).toBeVisible();
-    await expect(page.getByTestId("home-stock-line")).toHaveCount(5);
-    await expect(page.getByTestId("stock-divergence-actions")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("home-stock-queue")).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("home-stock-line")).toHaveCount(5);
+    await expect(page.getByRole("main").getByTestId("stock-divergence-actions")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Reenviar|Usar \d+/ })).toHaveCount(0);
-    await expect(page.getByTestId("home-stock-readonly")).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("home-stock-readonly")).toBeVisible();
 
     const context = await browser.newContext();
     const other = await context.newPage();
     await login(other, store.support);
-    await expect(other.getByTestId("home-stock-queue")).toHaveCount(0);
-    await expect(other.getByTestId("home-stock-error")).toHaveCount(0);
-    await expect(other.getByText("NOW Boné")).toHaveCount(0);
+    await expect(other.getByRole("main").getByTestId("home-stock-queue")).toHaveCount(0);
+    await expect(other.getByRole("main").getByTestId("home-stock-error")).toHaveCount(0);
+    await expect(other.getByRole("main").getByText("NOW Boné")).toHaveCount(0);
     await context.close();
   });
 
@@ -320,28 +322,28 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     const page = await context.newPage();
     await login(page, roleEmails().OTHER_OWNER);
     await expect(page.getByRole("heading", { name: "O que fazer agora", exact: true })).toBeVisible();
-    await expect(page.getByTestId("home-stock-queue")).toHaveCount(0);
-    for (const name of [...names.ml, ...names.sp, ...names.tt]) await expect(page.getByText(name)).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("home-stock-queue")).toHaveCount(0);
+    for (const name of [...names.ml, ...names.sp, ...names.tt]) await expect(page.getByRole("main").getByText(name)).toHaveCount(0);
     await context.close();
   });
 
   test("leitura que falha: diz o que fazer, nunca 'nenhuma divergência', e se recupera com 'Tentar de novo'", async ({ page }) => {
     const { email } = await seedThree();
     await login(page, email);
-    await expect(page.getByTestId("home-stock-queue")).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("home-stock-queue")).toBeVisible();
     await query("alter function public.sales_channel_stock_reconciliation(uuid, uuid, boolean) rename to sales_channel_stock_reconciliation_off");
     try {
       await page.reload();
-      const error = page.getByTestId("home-stock-error");
+      const error = page.getByRole("main").getByTestId("home-stock-error");
       await expect(error).toContainText("Não deu para conferir o saldo dos canais agora");
       await expect(error.getByRole("link", { name: "Conferir em Canais de venda" })).toHaveAttribute("href", "/painel/canais");
-      await expect(page.getByTestId("home-stock-queue")).toHaveCount(0);
-      await expect(page.getByText("Nenhuma divergência")).toHaveCount(0);
+      await expect(page.getByRole("main").getByTestId("home-stock-queue")).toHaveCount(0);
+      await expect(page.getByRole("main").getByText("Nenhuma divergência")).toHaveCount(0);
       await query("alter function public.sales_channel_stock_reconciliation_off(uuid, uuid, boolean) rename to sales_channel_stock_reconciliation");
-      await hydrated(page.getByTestId("home-stock-retry"));
-      await page.getByTestId("home-stock-retry").click();
-      await expect(page.getByTestId("home-stock-queue")).toBeVisible();
-      await expect(page.getByTestId("home-stock-line")).toHaveCount(5);
+      await hydrated(page.getByRole("main").getByTestId("home-stock-retry"));
+      await page.getByRole("main").getByTestId("home-stock-retry").click();
+      await expect(page.getByRole("main").getByTestId("home-stock-queue")).toBeVisible();
+      await expect(page.getByRole("main").getByTestId("home-stock-line")).toHaveCount(5);
     } finally {
       await query(
         "do $$ begin if to_regprocedure('public.sales_channel_stock_reconciliation_off(uuid, uuid, boolean)') is not null then alter function public.sales_channel_stock_reconciliation_off(uuid, uuid, boolean) rename to sales_channel_stock_reconciliation; end if; end $$",
