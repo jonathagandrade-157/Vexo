@@ -48,8 +48,13 @@ describe("rotas de descoberta pública", () => {
         lang: "pt-BR",
       }),
     );
+    // JON-268: marca nova. Ícone vetorial, mais os PNG 192 e 512 que a instalação exige.
     expect(manifest().icons).toEqual([
-      expect.objectContaining({ src: "/icon", sizes: "512x512", type: "image/png" }),
+      expect.objectContaining({ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }),
+      expect.objectContaining({ src: "/marca/onlyseller-icone-192.png", sizes: "192x192", type: "image/png" }),
+      expect.objectContaining({ src: "/marca/onlyseller-icone-512.png", sizes: "512x512", type: "image/png" }),
     ]);
+    expect(manifest().theme_color).toBe("#0B090A");
+    expect(manifest().background_color).toBe("#0B090A");
   });
 });

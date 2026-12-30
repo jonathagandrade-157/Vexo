@@ -1,0 +1,6 @@
+fonttools>=4.50
+shapely>=2.0
+numpy
+pillow>=10
+uharfbuzz>=0.40
+svgelements>=1.9

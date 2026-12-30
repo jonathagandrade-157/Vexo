@@ -34,7 +34,7 @@ export default async function SemLojaPage() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-margin-mobile text-center md:p-margin-desktop">
-      <BrandMark icon="auto_awesome" />
+      <BrandMark />
       <div className="flex max-w-[480px] flex-col gap-3">
         <span className="material-symbols-outlined mx-auto text-4xl text-on-surface-variant">
           storefront
