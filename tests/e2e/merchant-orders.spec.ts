@@ -16,12 +16,12 @@ test.describe("pedidos completos no painel isolado",()=>{
     test.setTimeout(180000);
     const errors=watchErrors(page); const order=await createOrder(page);
     await login(page); await page.goto("/painel/pedidos");
-    await page.getByLabel("Buscar",{exact:true}).fill(order.email);
-    await page.getByLabel("Status",{exact:true}).selectOption("PENDING");
-    await page.getByLabel("Origem",{exact:true}).selectOption("whatsapp");
-    await page.getByLabel("Pagamento",{exact:true}).selectOption("cash");
+    await page.getByRole("main").getByLabel("Buscar",{exact:true}).fill(order.email);
+    await page.getByRole("main").getByLabel("Status",{exact:true}).selectOption("PENDING");
+    await page.getByRole("main").getByLabel("Origem",{exact:true}).selectOption("whatsapp");
+    await page.getByRole("main").getByLabel("Pagamento",{exact:true}).selectOption("cash");
     for(const period of ["today","7d","30d"]) {
-      await page.getByLabel("Período",{exact:true}).selectOption(period);
+      await page.getByRole("main").getByLabel("Período",{exact:true}).selectOption(period);
       await page.getByRole("button",{name:"Filtrar",exact:true}).click();
       await expect(page.locator('a[href="/painel/pedidos/'+order.orderId+'"]:visible').first()).toBeVisible();
       expect(new URL(page.url()).searchParams.get("period")).toBe(period);
@@ -31,11 +31,11 @@ test.describe("pedidos completos no painel isolado",()=>{
     await page.getByRole("link",{name:"Todos",exact:true}).click();
     await page.locator('a[href="/painel/pedidos/'+order.orderId+'"]:visible').first().click();
     // Bypass the cosmetic options: the server must still reject the jump.
-    await hydrated(page.getByLabel("Novo status",{exact:true}));
-    await page.getByLabel("Novo status",{exact:true}).evaluate((select: HTMLSelectElement)=>{
+    await hydrated(page.getByRole("main").getByLabel("Novo status",{exact:true}));
+    await page.getByRole("main").getByLabel("Novo status",{exact:true}).evaluate((select: HTMLSelectElement)=>{
       const option=document.createElement("option");option.value="DELIVERED";option.text="Tentativa inválida";select.append(option);
     });
-    await page.getByLabel("Novo status",{exact:true}).selectOption("DELIVERED");
+    await page.getByRole("main").getByLabel("Novo status",{exact:true}).selectOption("DELIVERED");
     await page.getByRole("button",{name:"Avançar status",exact:true}).click();
     await expect(page.locator("form").getByRole("alert")).toHaveText("Essa transição de status não é permitida a partir do status atual.");
     expect((await query("select status from public.orders where id=$1",[order.orderId])).rows[0].status).toBe("PENDING");
@@ -45,9 +45,9 @@ test.describe("pedidos completos no painel isolado",()=>{
     await dialog.getByRole("button",{name:"Confirmar pagamento",exact:true}).click();
     await expect(page.getByText("Pagamento confirmado.",{exact:true})).toBeVisible();
     for(const status of ["PREPARING","SHIPPED","DELIVERED"]) {
-      await hydrated(page.getByLabel("Novo status",{exact:true}));
-      await page.getByLabel("Novo status",{exact:true}).selectOption(status);
-      await page.getByLabel("Nota interna (opcional)",{exact:true}).fill("Etapa sintética "+status);
+      await hydrated(page.getByRole("main").getByLabel("Novo status",{exact:true}));
+      await page.getByRole("main").getByLabel("Novo status",{exact:true}).selectOption(status);
+      await page.getByRole("main").getByLabel("Nota interna (opcional)",{exact:true}).fill("Etapa sintética "+status);
       await page.getByRole("button",{name:"Avançar status",exact:true}).click();
       await expect.poll(async()=>(await query("select status from public.orders where id=$1",[order.orderId])).rows[0].status).toBe(status);
       await page.reload();
@@ -64,9 +64,9 @@ test.describe("pedidos completos no painel isolado",()=>{
     const errors=watchErrors(page); const order=await createOrder(page);
     expect((await query("select stock_quantity from public.product_inventory where product_id=$1",[order.productId])).rows[0].stock_quantity).toBe(2);
     await login(page); await page.goto("/painel/pedidos/"+order.orderId);
-    await hydrated(page.getByLabel("Novo status",{exact:true}));
-    await page.getByLabel("Novo status",{exact:true}).selectOption("CANCELLED");
-    await page.getByLabel("Nota interna (opcional)",{exact:true}).fill("Cancelamento sintético.");
+    await hydrated(page.getByRole("main").getByLabel("Novo status",{exact:true}));
+    await page.getByRole("main").getByLabel("Novo status",{exact:true}).selectOption("CANCELLED");
+    await page.getByRole("main").getByLabel("Nota interna (opcional)",{exact:true}).fill("Cancelamento sintético.");
     const captured=actionRequest(page);
     await page.getByRole("button",{name:"Avançar status",exact:true}).click();
     const request=await captured;
