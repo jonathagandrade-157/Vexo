@@ -8,6 +8,7 @@ import { SaleProfitBlock } from "@/components/painel/sale-profit";
 import { listAfterSalesCases } from "@/features/after-sales/after-sales-data";
 import { CASE_KIND_LABELS, CASE_STATUS_LABELS } from "@/features/after-sales/after-sales-schema";
 import { getSaleProfit } from "@/features/margin/sale-profit";
+import { customerFacingStaffName } from "@/features/pos/staff-name";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getPosSale } from "@/features/pos/data";
 import { formatCents, POS_PAYMENT_LABELS } from "@/features/pos/schema";
@@ -86,7 +87,8 @@ export default async function PdvReceiptPage({ params }: PageProps) {
           <p className="font-label text-label-md uppercase tracking-wide">Comprovante não fiscal</p>
           <p className="text-on-surface-variant">Venda de balcão {sale.saleNumber}</p>
           <p className="text-on-surface-variant">{formatBrasilia(sale.createdAt, "dateTimeSeconds")}</p>
-          {sale.operatorName ? <p className="text-on-surface-variant">Operador: {sale.operatorName}</p> : null}
+          {/* JON-267: papel do cliente, nunca o e-mail da equipe. */}
+          <p className="text-on-surface-variant" data-testid="receipt-operator">Atendimento: {customerFacingStaffName(sale.operatorName)}</p>
         </header>
 
         <table className="my-4 w-full">

@@ -9,6 +9,7 @@ import { formatCents } from "@/features/finance/finance-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getMyRegisters, getQuote, listBranches } from "@/features/sales-team/sales-team-data";
 import { isUuid, QUOTE_STATUS_LABELS } from "@/features/sales-team/sales-team-schema";
+import { customerFacingStaffName } from "@/features/pos/staff-name";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
@@ -69,7 +70,7 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
           </div>
           <div>
             <dt className="font-label text-label-md text-on-surface-variant">Vendedor</dt>
-            <dd className="text-on-surface">{quote.salespersonName ?? "—"}</dd>
+            <dd className="text-on-surface" data-testid="quote-salesperson">{quote.salespersonName ? customerFacingStaffName(quote.salespersonName) : "—"}</dd>
           </div>
           <div>
             <dt className="font-label text-label-md text-on-surface-variant">Válido até</dt>
