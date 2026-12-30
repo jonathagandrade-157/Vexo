@@ -41,11 +41,14 @@ function ThemeButton({
   children,
   label,
   onClick,
+  size = "h-8 w-8",
 }: {
   active: boolean;
   children: ReactNode;
   label: string;
   onClick: () => void;
+  /** Classes de tamanho do botão. O padrão (32 px) serve a barra do painel; o site público usa 44 px no celular. */
+  size?: string;
 }) {
   return (
     <button
@@ -53,8 +56,8 @@ function ThemeButton({
       aria-pressed={active}
       className={
         active
-          ? "flex h-8 w-8 items-center justify-center os-press rounded-md bg-raised text-fg"
-          : "flex h-8 w-8 items-center justify-center os-press rounded-md text-fg-muted hover:bg-raised hover:text-fg"
+          ? `flex ${size} items-center justify-center os-press rounded-md bg-raised text-fg`
+          : `flex ${size} items-center justify-center os-press rounded-md text-fg-muted hover:bg-raised hover:text-fg`
       }
       onClick={onClick}
       title={label}
@@ -65,7 +68,7 @@ function ThemeButton({
   );
 }
 
-export function ThemeSwitcher() {
+export function ThemeSwitcher({ touch = false }: { touch?: boolean } = {}) {
   const { preference, setPreference } = useTheme();
   const nextTheme = THEME_PREFERENCES[(THEME_PREFERENCES.indexOf(preference) + 1) % THEME_PREFERENCES.length] ?? "system";
 
@@ -82,6 +85,7 @@ export function ThemeSwitcher() {
             key={theme}
             label={LABELS[theme]}
             onClick={() => setPreference(theme)}
+            size={touch ? "h-11 w-11" : undefined}
           >
             <ThemeIcon theme={theme} />
           </ThemeButton>
@@ -90,6 +94,7 @@ export function ThemeSwitcher() {
       <div className="sm:hidden">
         <ThemeButton
           active
+          size={touch ? "h-11 w-11" : undefined}
           label={`${LABELS[preference]}. Alternar para ${LABELS[nextTheme]}`}
           onClick={() => setPreference(nextTheme)}
         >

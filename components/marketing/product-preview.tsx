@@ -1,129 +1,84 @@
-const PRODUCTS = [
-  { color: "bg-[#d9c9b8]", name: "Bolsa Alba", price: "R$ 189" },
-  { color: "bg-[#b9c5b3]", name: "Carteira Lina", price: "R$ 89" },
+/**
+ * Prévias do produto para a página inicial (JON-274). São desenhos estáticos feitos com a mesma
+ * linguagem do painel e com DADOS FICTÍCIOS (loja, produtos e valores inventados); o texto
+ * "Exemplo com dados fictícios" fica sempre visível. Sem imagem externa e sem JavaScript.
+ */
+
+const money = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
+
+const SALE = {
+  title: "Pedido 1042 · balcão",
+  price: 28990,
+  cost: 14200,
+  fees: 1280,
+  shipping: 2540,
+};
+const LEFT = SALE.price - SALE.cost - SALE.fees - SALE.shipping;
+
+export function SaleProfitPreview() {
+  const rows: Array<[string, string]> = [
+    ["Preço de venda", money(SALE.price)],
+    ["Custo do produto", `− ${money(SALE.cost)}`],
+    ["Taxas", `− ${money(SALE.fees)}`],
+    ["Frete pago por você", `− ${money(SALE.shipping)}`],
+  ];
+  return (
+    <figure className="m-0" data-testid="preview-sale-profit">
+      <div className="rounded-xl border border-brand-paper-line bg-brand-paper p-5 text-brand-paper-fg sm:p-6">
+        <p className="text-sm font-semibold text-brand-paper-muted">{SALE.title}</p>
+        <p className="mt-1 text-lg font-bold">Camiseta algodão, tamanho M</p>
+        <dl className="mt-5 divide-y divide-brand-paper-line text-sm">
+          {rows.map(([label, value]) => (
+            <div className="flex items-center justify-between py-2.5" key={label}>
+              <dt className="text-brand-paper-muted">{label}</dt>
+              <dd className="font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4 flex items-center justify-between rounded-lg bg-brand-ink px-4 py-3 text-brand-ink-fg">
+          <span className="text-sm font-semibold">Nesta venda sobrou</span>
+          <span className="text-xl font-bold tabular-nums">{money(LEFT)}</span>
+        </div>
+      </div>
+      <figcaption className="mt-3 text-sm font-medium">Exemplo com dados fictícios</figcaption>
+    </figure>
+  );
+}
+
+const STOCK_ROWS = [
+  { name: "Camiseta algodão M", physical: 10, reserved: 2 },
+  { name: "Camiseta algodão G", physical: 6, reserved: 0 },
+  { name: "Boné lona preto", physical: 3, reserved: 3 },
 ];
 
-/**
- * Demonstra as duas superfícies que a VEXO entrega sem depender de dados,
- * imagens ou contas de demonstração: a operação do lojista e a vitrine que
- * o cliente final acessa. É intencionalmente estático — funciona no HTML
- * inicial da landing e não adiciona JavaScript só para trocar mockups.
- */
-export function ProductPreview() {
+export function StockPreview() {
   return (
-    <div
-      aria-label="Exemplo do painel do lojista e da loja vista pelo cliente"
-      className="overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-2xl shadow-on-surface/5"
-    >
-      <div className="flex items-center justify-between border-b border-outline-variant/30 px-4 py-3 sm:px-5">
-        <div aria-hidden="true" className="flex gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-error/70" />
-          <span className="h-2.5 w-2.5 rounded-full bg-tertiary/70" />
-          <span className="h-2.5 w-2.5 rounded-full bg-primary/60" />
-        </div>
-        <span className="font-label text-[10px] uppercase tracking-[0.16em] text-on-surface-variant sm:text-label-sm">
-          Sua operação e sua vitrine
-        </span>
-      </div>
-
-      <div className="grid gap-3 p-3 sm:grid-cols-[1.25fr_0.75fr] sm:p-4">
-        <section className="overflow-hidden rounded-lg border border-outline-variant/30 bg-surface" aria-label="Painel do lojista">
-          <div className="flex items-center justify-between border-b border-outline-variant/30 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-primary">space_dashboard</span>
-              <span className="font-display text-xs font-semibold text-on-surface sm:text-sm">Painel do lojista</span>
-            </div>
-            <span className="rounded-full bg-primary-container/10 px-2 py-1 font-label text-[9px] uppercase tracking-wider text-primary">
-              Loja ativa
-            </span>
-          </div>
-
-          <div className="space-y-3 p-3 sm:p-4">
-            <div>
-              <p className="font-body text-[10px] text-on-surface-variant">Visão geral</p>
-              <p className="font-display text-sm font-semibold text-on-surface">Ateliê Aurora</p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                ["inventory_2", "Produtos", "Catálogo"],
-                ["receipt_long", "Pedidos", "Acompanhar"],
-                ["palette", "Aparência", "Personalizar"],
-              ].map(([icon, label, action]) => (
-                <div className="rounded-md border border-outline-variant/25 bg-surface-container-lowest p-2" key={label}>
-                  <span className="material-symbols-outlined text-[15px] text-primary">{icon}</span>
-                  <p className="mt-2 truncate font-display text-[10px] font-semibold text-on-surface">{label}</p>
-                  <p className="truncate font-body text-[8px] text-on-surface-variant">{action}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="rounded-md border border-outline-variant/25 bg-surface-container-lowest">
-              <div className="flex items-center justify-between border-b border-outline-variant/20 px-3 py-2">
-                <span className="font-label text-[10px] font-semibold text-on-surface">Configure sua loja</span>
-                <span className="font-body text-[9px] text-on-surface-variant">2 de 3</span>
-              </div>
-              {[
-                ["check_circle", "Dados da loja", "Concluído"],
-                ["check_circle", "Identidade visual", "Concluído"],
-                ["radio_button_unchecked", "Primeiro produto", "Próximo passo"],
-              ].map(([icon, label, status]) => (
-                <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3 py-1.5" key={label}>
-                  <span className="material-symbols-outlined text-[13px] text-primary">{icon}</span>
-                  <span className="truncate font-body text-[9px] text-on-surface">{label}</span>
-                  <span className="font-label text-[8px] text-on-surface-variant">{status}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-label="Loja vista pelo cliente"
-          className="overflow-hidden rounded-lg border border-[#ded8cf] bg-[#fbfaf7] text-[#18171a] shadow-lg shadow-on-surface/5"
-        >
-          <div className="flex items-center justify-between border-b border-[#e8e2d9] px-3 py-3">
-            <div>
-              <p className="font-label text-[8px] uppercase tracking-[0.15em] text-[#756d64]">Visão do cliente</p>
-              <p className="font-display text-xs font-semibold tracking-[0.12em]">AURORA</p>
-            </div>
-            <span className="material-symbols-outlined text-[17px]">shopping_bag</span>
-          </div>
-
-          <div className="m-3 rounded-md bg-[#3f315b] p-3 text-white">
-            <p className="font-label text-[8px] uppercase tracking-[0.14em] text-white/70">Nova coleção</p>
-            <p className="mt-1 font-display text-sm font-semibold leading-tight">Feito à mão para acompanhar você.</p>
-            <span className="mt-3 inline-flex rounded-full bg-white px-2 py-1 font-label text-[8px] text-[#3f315b]">
-              Ver produtos
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 px-3 pb-3">
-            {PRODUCTS.map((product) => (
-              <div key={product.name}>
-                <div className={`aspect-[4/5] rounded-md ${product.color}`}>
-                  <div className="flex h-full items-end justify-end p-1.5">
-                    <span className="material-symbols-outlined rounded-full bg-white/90 p-1 text-[12px]">add</span>
-                  </div>
-                </div>
-                <p className="mt-1.5 truncate font-body text-[9px] text-[#4d4741]">{product.name}</p>
-                <p className="font-label text-[9px] font-semibold">{product.price}</p>
-              </div>
+    <figure className="m-0" data-testid="preview-stock">
+      <div className="rounded-xl border border-brand-ink-line bg-brand-ink-raised p-5 text-brand-ink-fg sm:p-6">
+        <p className="text-sm font-semibold text-brand-ink-muted">Estoque · loja Centro</p>
+        <table className="mt-4 w-full text-left text-sm">
+          <caption className="sr-only">Saldo físico, reservado e disponível de cada produto (exemplo)</caption>
+          <thead>
+            <tr className="text-brand-ink-muted">
+              <th className="py-2 pr-2 font-semibold" scope="col">Produto</th>
+              <th className="px-2 py-2 text-right font-semibold" scope="col">Físico</th>
+              <th className="px-2 py-2 text-right font-semibold" scope="col">Reservado</th>
+              <th className="py-2 pl-2 text-right font-semibold" scope="col">Disponível</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-brand-ink-line">
+            {STOCK_ROWS.map((row) => (
+              <tr key={row.name}>
+                <th className="py-2.5 pr-2 font-semibold" scope="row">{row.name}</th>
+                <td className="px-2 py-2.5 text-right tabular-nums">{row.physical}</td>
+                <td className="px-2 py-2.5 text-right tabular-nums">{row.reserved}</td>
+                <td className="py-2.5 pl-2 text-right font-bold tabular-nums">{row.physical - row.reserved}</td>
+              </tr>
             ))}
-          </div>
-        </section>
+          </tbody>
+        </table>
       </div>
-
-      <div className="grid grid-cols-2 border-t border-outline-variant/30 bg-surface-container-low">
-        <div className="flex items-center gap-2 border-r border-outline-variant/30 px-3 py-2.5 sm:px-4">
-          <span className="material-symbols-outlined text-[16px] text-primary">tune</span>
-          <span className="font-body text-[9px] text-on-surface-variant sm:text-[10px]">Você configura pelo painel</span>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
-          <span className="material-symbols-outlined text-[16px] text-primary">storefront</span>
-          <span className="font-body text-[9px] text-on-surface-variant sm:text-[10px]">Seu cliente compra na loja</span>
-        </div>
-      </div>
-    </div>
+      <figcaption className="mt-3 text-sm font-medium text-brand-ink-muted">Exemplo com dados fictícios</figcaption>
+    </figure>
   );
 }

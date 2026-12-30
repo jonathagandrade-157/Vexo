@@ -4,7 +4,7 @@ test.describe("jornada pública essencial", () => {
   test("landing apresenta o produto e leva para login e cadastro", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Sua loja online");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Venda no site e no balcão");
     const header = page.getByRole("banner");
     // JON-268: a marca é um SVG; o nome acessível é o do link do logo.
     const logo = header.getByRole("link", { name: "Only Seller, página inicial", exact: true });
