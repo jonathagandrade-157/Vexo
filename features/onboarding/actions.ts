@@ -3,19 +3,20 @@
 import { redirect } from "next/navigation";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isSelectableBusinessType } from "./business-type-choices";
+import { BUSINESS_TYPE_CHOICES, isSelectableBusinessType } from "./business-type-choices";
 import { markOnboardingStepProgress, recomputeOnboardingCompletion, resolveOnboardingState, type OnboardingState } from "./progress";
 import { resolveOnboardingTenant } from "./resolve-tenant";
 import {
   brandInfoSchema,
   businessTypeSchema,
+  initialBusinessTypeState,
   type BrandInfoActionState,
   type BrandInfoInput,
   type BusinessTypeActionState,
   type OnboardingStepActionState,
 } from "./schema";
 import { isStepReachable } from "./progress-logic";
-import type { OnboardingStepDefinition } from "./step-definitions";
+import type { BusinessType, OnboardingStepDefinition } from "./step-definitions";
 
 /**
  * Etapa "seu-negocio" do wizard (D12.2). Grava os mesmos 6 campos de marca
@@ -170,10 +171,24 @@ export async function saveBusinessTypeAction(
     redirect("/painel");
   }
 
-  const { error } = await supabase
-    .from("tenants")
-    .update({ business_type: parsed.data.businessType })
-    .eq("id", tenant.id);
+  const saved = await persistBusinessType(supabase, tenant.id, parsed.data.businessType);
+  if (saved.status === "error") return saved;
+
+  redirect("/onboarding");
+}
+
+/**
+ * JON-260 — grava o tipo do negócio e fecha a etapa "segmento". É a mesma
+ * gravação de `saveBusinessTypeAction` (um UPDATE pela sessão, sob a RLS, e
+ * as mesmas duas marcações de progresso), extraída para não existirem dois
+ * caminhos diferentes. Não é exportada como Server Action.
+ */
+async function persistBusinessType(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  tenantId: string,
+  businessType: BusinessType,
+): Promise<BusinessTypeActionState> {
+  const { error } = await supabase.from("tenants").update({ business_type: businessType }).eq("id", tenantId);
 
   if (error) {
     return {
@@ -182,17 +197,46 @@ export async function saveBusinessTypeAction(
     };
   }
 
-  const progressSaved = await markOnboardingStepProgress(tenant.id, "segmento", "completed");
+  const progressSaved = await markOnboardingStepProgress(tenantId, "segmento", "completed");
   if (!progressSaved) {
     return { status: "error", message: "O tipo foi salvo, mas não foi possível avançar. Tente novamente." };
   }
 
-  const completionRecomputed = await recomputeOnboardingCompletion(tenant.id);
+  const completionRecomputed = await recomputeOnboardingCompletion(tenantId);
   if (!completionRecomputed) {
     return { status: "error", message: "O tipo foi salvo, mas não foi possível atualizar o onboarding. Tente novamente." };
   }
 
-  redirect("/onboarding");
+  return initialBusinessTypeState;
+}
+
+/**
+ * JON-260 — "Configurar minha loja" (tela do teste grátis) sem a tela de
+ * escolha única. Hoje o produto só oferece e-commerce (`BUSINESS_TYPE_CHOICES`
+ * tem uma opção): a tela "Loja online" só pedia para confirmar o que já vinha
+ * marcado, um toque e uma tela sem decisão. Aqui a confirmação é feita pela
+ * pessoa ao tocar no botão, e o fluxo segue para a primeira etapa que pede
+ * algo de verdade.
+ *
+ * Mesmas garantias da etapa: o tenant vem só da sessão
+ * (`resolveOnboardingTenant`, dono com onboarding pendente), a gravação é a
+ * mesma (`persistBusinessType`, sob a RLS) e o valor nunca vem do formulário.
+ * Nunca sobrescreve um tipo já definido, e só age quando há exatamente uma
+ * opção disponível: com mais de uma, a escolha volta a ser da pessoa. Qualquer
+ * falha cai na tela de sempre (/onboarding/segmento), que continua existindo.
+ */
+export async function startOnboardingAction(): Promise<void> {
+  const choices = BUSINESS_TYPE_CHOICES.filter((choice) => choice.enabled);
+
+  const supabase = await createSupabaseServerClient();
+  const tenant = await resolveOnboardingTenant(supabase, true);
+  if (!tenant) redirect("/painel");
+
+  const [only] = choices;
+  if (tenant.business_type || choices.length !== 1 || !only) redirect("/onboarding");
+
+  const saved = await persistBusinessType(supabase, tenant.id, only.value);
+  redirect(saved.status === "error" ? "/onboarding/segmento" : "/onboarding");
 }
 
 /**

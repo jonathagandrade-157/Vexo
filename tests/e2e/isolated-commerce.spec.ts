@@ -332,10 +332,11 @@ test.describe("comércio com Supabase descartável", () => {
     expect(signup).toMatchObject({ trials: 1, owners: 1, onboarding_completed_at: null });
     expect(signup.cpf_hash).not.toBe(document);
     expect(signup.cpf_hash).toMatch(/^[a-f0-9]{64}$/);
-    await page.getByRole("link", { name: /configurar minha loja/i }).click();
-    await expect(page).toHaveURL(/\/onboarding\/segmento$/);
-    await page.getByRole("button", { name: /continuar/i }).click();
+    // JON-260: "Configurar minha loja" grava o tipo da loja (única opção) e fecha a etapa "Loja online" no mesmo toque; a tela de escolha única só aparece para quem chega direto em /onboarding.
+    await page.getByRole("button", { name: /configurar minha loja/i }).click();
     await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);
+    expect((await query("select business_type from public.tenants where id = $1", [tenantId])).rows[0].business_type).toBe("ecommerce");
+    expect((await query("select status from public.onboarding_progress where tenant_id = $1 and step_key = 'segmento'", [tenantId])).rows[0]?.status).toBe("completed");
     // Required steps cannot be bypassed by typing the publish URL.
     await page.goto("/onboarding/publicar");
     await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);

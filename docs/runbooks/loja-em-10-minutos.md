@@ -1,0 +1,134 @@
+# Loja em 10 minutos: o cronômetro (JON-260)
+
+A aposta: pelo celular, quem se cadastra chega à loja publicada, com 1 produto
+vendável (preço, foto, estoque 1) visível na vitrine pública, em até 10 minutos e
+sem ajuda. Este runbook diz **como medir**, **o que a medida mostrou** e **o que
+foi mudado**. O teste que mede é `tests/e2e/store-in-10-minutes.spec.ts`.
+
+## Como medir
+
+```bash
+npm run test:e2e:supabase -- --trace off --reporter=list --project=mobile-360 store-in-10
+```
+
+O teste cria uma conta sintética no Supabase local, passa por todas as regras
+reais (aceite dos termos, senha, **confirmação de e-mail pelo link**, CPF/CNPJ
+sintético, publicação) a 360 px e termina na vitrine pública. A tabela sai no log
+(`JON260_TABLE_START`) e como anexo `cronometro.md`.
+
+Por etapa, o teste mede:
+
+| Coluna | O que é |
+|---|---|
+| Máquina (s) | Tempo do navegador automatizado. **Não é o tempo de uma pessoa.** |
+| Telas | Telas distintas vistas (título principal). O e-mail conta como uma tela. |
+| Campos obrigatórios | Campos que o teste precisou preencher. Se a tela exigir mais um, o teste falha antes do fim. |
+| Campos exibidos | Controles de formulário visíveis na tela, obrigatórios ou não. |
+| Toques | Toques em botões e links. |
+| Profundidade | Até onde se rola para alcançar o último campo obrigatório, em telas de 800 px. |
+
+### Tempo humano: a conta
+
+- **Conta da ordem:** 3 s por campo simples; 10 s por foto ou escolha. Só campos
+  obrigatórios (não conta ler, decidir o nome nem digitar mais devagar).
+- **Conta ampliada (suposição nossa, não medida):** a conta da ordem + 2 s por
+  toque + 4 s por tela lida + 45 s, uma vez, para ir ao e-mail e voltar.
+
+As constantes estão no topo do teste (`HUMAN`). Nenhuma delas foi medida com
+gente; servem para **comparar antes e depois**, não para prometer um tempo.
+
+## Linha de base (antes de JON-260)
+
+Base `4cc27e8`+ (cabeça da PR #34), 360 px, base sintética local.
+
+| Etapa | Máquina (s) | Telas | Campos obrig. | Campos exibidos | Toques | Fotos | Profund. | Humano ordem (s) | Humano ampliado (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1. Conta (e-mail, senha, aceite) | 1,3 | 1 | 3 | 3 | 1 | 0 | 0,7 | 9 | 15 |
+| 2. Confirmar o e-mail | 0,7 | 1 | 0 | 0 | 0 | 0 | | 0 | 49 |
+| 3. Dados da loja | 1,7 | 1 | 4 | 4 | 1 | 0 | 0,8 | 12 | 18 |
+| 4. Teste grátis iniciado | 0,8 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 5. Onboarding: Loja online | 0,3 | 1 | 0 | 1 | 1 | 0 | | 0 | 6 |
+| 6. Onboarding: Seu negócio (pular) | 1,1 | 1 | 0 | 6 | 1 | 0 | | 0 | 6 |
+| 7. Onboarding: Revisar loja (pular) | 0,4 | 1 | 0 | 6 | 1 | 0 | | 0 | 6 |
+| 8. Onboarding: Publicar | 1,3 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 9. Painel (abrir o primeiro produto) | 0,5 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 10. Produto (nome, preço, estoque, foto) | 1,9 | 1 | 3 | 13 | 1 | 1 | 2,1 | 19 | 25 |
+| **Total** | 9,8 | **10** | **10** | 33 | **9** | 1 | | **40** | **143** |
+
+Leitura honesta: a conta ampliada dá cerca de 2,4 minutos de interação. Pelos
+números, o orçamento de 10 minutos **não** está ameaçado pela quantidade de campos
+ou de telas; o que pode estourá-lo é o que o teste não mede: decidir o nome e o
+preço, tirar a foto, achar o e-mail, dúvida diante de uma tela. Medir isso pede
+gente de verdade (um piloto), e isto não substitui um piloto.
+
+### As 3 maiores fontes de atrito
+
+1. **Telas de passagem no onboarding (36 s de 143 na conta ampliada).** Entre o
+   cadastro e o produto há 6 telas sem nenhum campo obrigatório: teste iniciado,
+   "Loja online", "Seu negócio" (6 campos, todos opcionais), "Revisar loja",
+   "Publicar" e o painel. A mais vazia era "Loja online": hoje o produto só oferece
+   e-commerce, a tela pedia para confirmar a única opção, já marcada.
+2. **Formulário de produto longo no celular.** Para vender só se precisa de nome,
+   preço, estoque e foto, mas a tela mostra 13 campos e a pessoa rola 2,1 telas de
+   800 px para chegar ao último campo obrigatório (nome no topo, foto no meio, preço
+   e estoque depois de SKU, código de barras, peso e dimensões vêm mais abaixo).
+3. **Ida ao e-mail (49 s de 143).** É a maior parcela, mas é regra de segurança
+   (confirmação de identidade) e o modelo do e-mail é tema da JON-235. **Não foi
+   tocado** e não deve ser, nesta ordem.
+
+## O que foi mudado (só o primeiro atrito, sem migration)
+
+"Configurar minha loja" (tela do teste grátis) deixou de ser um link para a tela de
+escolha única e passou a ser um botão que, num só passo no servidor, grava o tipo da
+loja (e-commerce, a única opção) e fecha a etapa "Loja online". A pessoa cai direto
+em "Seu negócio".
+
+- `features/onboarding/actions.ts`: `startOnboardingAction`, com a mesma gravação de
+  `saveBusinessTypeAction` (extraída para `persistBusinessType`, um só caminho).
+  Tenant resolvido só pela sessão (dono com onboarding pendente), gravação pela sessão
+  sob a RLS, nunca sobrescreve um tipo já definido, e só age quando há exatamente uma
+  opção. Qualquer falha cai na tela de sempre, `/onboarding/segmento`, que continua
+  existindo para quem chega direto.
+- `app/(auth)/trial/sucesso/`: o botão mostra "Abrindo…" na hora e bloqueia toque
+  duplo.
+- Não mudou: e-mail, senha, aceite, documento, confirmação do e-mail, RLS, o modelo do
+  e-mail de confirmação. Nenhuma migration.
+
+### Depois
+
+| Etapa | Máquina (s) | Telas | Campos obrig. | Campos exibidos | Toques | Fotos | Profund. | Humano ordem (s) | Humano ampliado (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1. Conta (e-mail, senha, aceite) | 1,3 | 1 | 3 | 3 | 1 | 0 | 0,7 | 9 | 15 |
+| 2. Confirmar o e-mail | 0,6 | 1 | 0 | 0 | 0 | 0 | | 0 | 49 |
+| 3. Dados da loja | 1,7 | 1 | 4 | 4 | 1 | 0 | 0,8 | 12 | 18 |
+| 4. Teste grátis → configurar a loja | 1,4 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 5. Onboarding: Seu negócio (pular) | 0,3 | 1 | 0 | 6 | 1 | 0 | | 0 | 6 |
+| 6. Onboarding: Revisar loja (pular) | 0,4 | 1 | 0 | 6 | 1 | 0 | | 0 | 6 |
+| 7. Onboarding: Publicar | 1,3 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 8. Painel (abrir o primeiro produto) | 0,5 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 9. Produto (nome, preço, estoque, foto) | 1,9 | 1 | 3 | 13 | 1 | 1 | 2,1 | 19 | 25 |
+| **Total** | 9,2 | **9** | **10** | 32 | **8** | 1 | | **40** | **137** |
+
+Ganho: −1 tela, −1 toque, −6 s na conta ampliada (143 → 137), −1 s de máquina. É
+um ganho pequeno (≈4 %): foi a fatia mais barata e mais segura do atrito 1, e ela
+**não** resolve sozinha as telas de passagem que restam (Seu negócio, Revisar,
+Publicar, painel). O atrito 2 (formulário de produto) é a próxima candidata.
+
+## O orçamento
+
+`BUDGET`, no topo do teste, é o teto da linha de base **depois**: 9 telas, 10 campos
+obrigatórios, 8 toques, 40 s (conta da ordem), 137 s (ampliada) e profundidade do
+produto 2,25 (2,14 medidos; folga de 0,1 pelo arredondamento de fonte). O teste
+falha, listando todos os tetos furados de uma vez, se qualquer um subir. Quando uma
+etapa melhorar, o orçamento **desce na mesma mudança**; nunca sobe para "fazer passar".
+
+Provado por mutação: com todos os tetos baixados em uma unidade, o teste falha em
+cada um.
+
+## Limites desta medida
+
+- Base sintética local, sem rede real, sem e-mail real (o e-mail é lido do Mailpit
+  local) e sem cartão.
+- O tempo humano é estimativa por conta fixa, não observação de pessoas.
+- Mede o caminho mínimo: pula "Seu negócio" e "Revisar loja". Quem preenche tudo gasta mais.
+- Não mede 3G/4G, nem a primeira carga fria.
