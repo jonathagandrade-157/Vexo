@@ -78,24 +78,24 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       // Trials: lista real (trial_records), filtros sempre visíveis.
       await expect(page).toHaveURL(/\/master\/trials$/);
       await expect(page.getByRole("heading", { name: "Trials", exact: true })).toBeVisible();
-      await page.getByTestId("master-filter-expired").click();
+      await page.getByRole("main").getByTestId("master-filter-expired").click();
       await expect(page).toHaveURL(/trial=expired/);
-      await expect(page.getByTestId("master-filter-expired")).toHaveAttribute("aria-current", "page");
-      await expect(page.getByTestId("master-tenant-row")).toHaveCount(1);
-      await expect(page.getByTestId("master-tenant-row")).toContainText("Outra loja E2E");
+      await expect(page.getByRole("main").getByTestId("master-filter-expired")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("main").getByTestId("master-tenant-row")).toHaveCount(1);
+      await expect(page.getByRole("main").getByTestId("master-tenant-row")).toContainText("Outra loja E2E");
       await expect(page.getByTestId("master-results")).toHaveCSS("animation-duration", "0.14s");
 
-      await page.getByTestId("master-filter-active").click();
+      await page.getByRole("main").getByTestId("master-filter-active").click();
       await expect(page).toHaveURL(/trial=active/);
       await page.getByLabel("Buscar", { exact: true }).fill(slug);
       await page.getByTestId("master-search-submit").click();
       await expect(page).toHaveURL(new RegExp(`trial=active&q=${slug}`));
-      await expect(page.getByTestId("master-filter-active")).toBeVisible();
-      await expect(page.getByTestId("master-tenant-row")).toHaveCount(1);
+      await expect(page.getByRole("main").getByTestId("master-filter-active")).toBeVisible();
+      await expect(page.getByRole("main").getByTestId("master-tenant-row")).toHaveCount(1);
       await visual(page, info, "master-trials-filtrado");
 
       // Detalhe: consulta da assinatura; o voltar traz a mesma lista e devolve o foco.
-      const row = page.getByTestId("master-tenant-row");
+      const row = page.getByRole("main").getByTestId("master-tenant-row");
       await row.locator("a[data-row-link]").click();
       await expect(page).toHaveURL(new RegExp(`/master/lojas/${tid}\\?voltar=`));
       await expect(page.getByText("Plano da loja", { exact: true }).first()).toBeVisible();
@@ -106,7 +106,7 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       await visual(page, info, "master-loja-detalhe");
       await page.getByTestId("master-tenant-back").click();
       await expect(page).toHaveURL(new RegExp(`/master/trials\\?trial=active&q=${slug}#loja-${tid}$`));
-      await expect(page.getByTestId("master-filter-active")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("main").getByTestId("master-filter-active")).toHaveAttribute("aria-current", "page");
       await expect(page.getByLabel("Buscar", { exact: true })).toHaveValue(slug);
       await expect(row.locator("a[data-row-link]")).toBeFocused();
 
@@ -115,12 +115,12 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       await expect(page.getByTestId("master-tenant-back")).toHaveText("← Trials");
       await page.goBack();
       await expect(page).toHaveURL(new RegExp(`trial=active&q=${slug}`));
-      await expect(page.getByTestId("master-tenant-row")).toHaveCount(1);
+      await expect(page.getByRole("main").getByTestId("master-tenant-row")).toHaveCount(1);
 
       // Ação autorizada: confirmação em texto só depois da resposta real (desktop; a loja volta ao status de antes).
       if (!mobile && (otherStatus === "active" || otherStatus === "suspended")) {
         await page.goto(`/master/lojas?q=${otherSlug}`);
-        const other = page.getByTestId("master-tenant-row");
+        const other = page.getByRole("main").getByTestId("master-tenant-row");
         // Espera a lista assentar (uma linha só) antes de agir, como nos passos acima.
         await expect(other).toHaveCount(1);
         await expect(other).toContainText("Outra loja E2E");
@@ -142,12 +142,12 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       } else {
         await page.getByRole("navigation", { name: "Menu MASTER" }).getByRole("link", { name: "Trials" }).click();
       }
-      await page.getByTestId("master-filter-active").click();
-      await expect(page.getByTestId("master-filter-active")).toHaveAttribute("aria-current", "page");
-      await page.getByTestId("master-tenant-row").first().locator("a[data-row-link]").click();
+      await page.getByRole("main").getByTestId("master-filter-active").click();
+      await expect(page.getByRole("main").getByTestId("master-filter-active")).toHaveAttribute("aria-current", "page");
+      await page.getByRole("main").getByTestId("master-tenant-row").first().locator("a[data-row-link]").click();
       await expect(page.locator(".master-page-in")).toHaveCSS("animation-name", "none");
       await page.getByTestId("master-tenant-back").click();
-      await expect(page.getByTestId("master-filter-active")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("main").getByTestId("master-filter-active")).toHaveAttribute("aria-current", "page");
 
       const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(width).toBeLessThanOrEqual(0);
