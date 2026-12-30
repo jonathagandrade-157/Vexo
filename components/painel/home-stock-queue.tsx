@@ -45,7 +45,7 @@ export function HomeStockQueue({ queue, channel }: { queue: Extract<StockQueue, 
             return (
               <Link
                 aria-current={active ? "true" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-full border px-4 font-label text-label-md ${active ? "border-on-surface bg-inverse-surface text-inverse-on-surface" : "border-outline-variant text-on-surface"}`}
+                className={`inline-flex min-h-11 items-center rounded-full border px-4 font-label text-label-md ${active ? "border-on-surface bg-inverse-surface text-inverse-on-surface" : "border-fg-muted-variant text-on-surface"}`}
                 data-testid={`home-stock-filter-${c ?? "todos"}`}
                 href={hrefFor(c)}
                 key={c ?? "todos"}
@@ -64,14 +64,14 @@ export function HomeStockQueue({ queue, channel }: { queue: Extract<StockQueue, 
           Nenhuma divergência neste canal.
         </p>
       ) : (
-        <ul className="flex flex-col border-y border-dashed border-outline">
+        <ul className="flex flex-col border-y border-dashed border-fg-muted">
           {shown.map(({ key, channel: lineChannel, connectionId, item }) => {
             const tier = urgencyTier(item);
             const failure = item.publishStatus === "failed" || item.publishStatus === "blocked" ? describePublishError(item.lastErrorCode) : null;
             return (
               <li className="flex flex-col gap-3 border-b border-surface-container-highest py-4 last:border-b-0" data-channel={lineChannel} data-testid="home-stock-line" data-tier={tier} key={key}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className={`rounded px-2 py-0.5 font-label text-label-sm font-semibold uppercase tracking-wide ${TAG[tier].className}`}>{TAG[tier].label}</span>
+                  <span className={`rounded px-2 py-0.5 font-label text-label-sm font-semibold ${TAG[tier].className}`}>{TAG[tier].label}</span>
                   <span className="font-label text-label-md text-on-surface-variant">{CHANNEL_LABELS[lineChannel]}</span>
                 </div>
                 <div className="min-w-0">
@@ -128,11 +128,11 @@ export function HomeStockQueue({ queue, channel }: { queue: Extract<StockQueue, 
 /** A leitura falhou: a tela diz o que fazer e deixa tentar de novo (nunca "nenhuma divergência"). */
 export function HomeStockQueueError() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-xl border border-tone-warning/50 bg-tone-warning-container/30 p-4" data-testid="home-stock-error" role="alert">
+    <div className="flex flex-col items-start gap-3 rounded-panel border border-tone-warning/50 bg-tone-warning-container/30 p-4" data-testid="home-stock-error" role="alert">
       <p className="font-body text-body-md text-on-surface">Não deu para conferir o saldo dos canais agora. Isso não quer dizer que está tudo certo.</p>
       <div className="flex flex-wrap gap-2">
         <StockQueueRetry />
-        <Link className="inline-flex min-h-11 items-center rounded-lg border border-outline px-4 font-label text-label-md text-on-surface" href="/painel/canais">
+        <Link className="inline-flex min-h-11 items-center rounded-lg border border-fg-muted px-4 font-label text-label-md text-on-surface" href="/painel/canais">
           Conferir em Canais de venda
         </Link>
       </div>

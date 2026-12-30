@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import { signOutAction } from "@/features/auth/sign-out-action";
 
 /**
@@ -10,10 +11,10 @@ export function LogoutButton({ variant }: { variant: "nav" | "settings" }) {
     return (
       <form action={signOutAction}>
         <button
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-error/30 px-4 py-2.5 font-label text-label-md text-error transition-colors hover:bg-error-container/10"
+          className="flex w-full items-center justify-center gap-2 os-press rounded-button border border-line px-4 py-2.5 font-label text-label-md text-fg transition-colors hover:bg-raised"
           type="submit"
         >
-          <span aria-hidden className="material-symbols-outlined text-[18px]">logout</span>
+          <Icon name="logout" size={16} />
           Sair da conta
         </button>
       </form>
@@ -23,10 +24,10 @@ export function LogoutButton({ variant }: { variant: "nav" | "settings" }) {
   return (
     <form action={signOutAction}>
       <button
-        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+        className="flex min-h-10 w-full items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
         type="submit"
       >
-        <span aria-hidden className="material-symbols-outlined">logout</span>
+        <Icon name="logout" size={18} />
         <span className="font-label text-label-md">Sair</span>
       </button>
     </form>

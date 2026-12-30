@@ -26,7 +26,7 @@ function CatalogGridSkeleton() {
         Carregando produtos…
       </span>
       {Array.from({ length: 6 }, (_, i) => (
-        <div aria-hidden="true" className="h-40 animate-pulse rounded-xl border border-surface-container-highest bg-surface-container-lowest motion-reduce:animate-none" key={i} />
+        <div aria-hidden="true" className="h-40 animate-pulse rounded-panel border border-line bg-panel motion-reduce:animate-none" key={i} />
       ))}
     </div>
   );

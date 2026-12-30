@@ -88,12 +88,12 @@ export function ConfirmDialog({
         </button>
       ) : null}
       {done ? (
-        <span className="font-body text-body-sm text-emerald-400" data-testid="confirm-dialog-success" role="status">
+        <span className="font-body text-body-sm text-success" data-testid="confirm-dialog-success" role="status">
           {done}
         </span>
       ) : null}
       <dialog
-        className="w-full max-w-[420px] rounded-xl border border-surface-container-highest bg-surface-container-low p-0 text-on-surface backdrop:bg-black/60"
+        className="os-dialog-in surface-glass-raised w-full max-w-[420px] rounded-dialog border border-line p-0 text-fg backdrop:bg-black/60"
         onClose={() => {
           onClose?.();
           const target = returnFocus?.();
@@ -102,23 +102,23 @@ export function ConfirmDialog({
         ref={dialogRef}
       >
         <div className="flex flex-col gap-4 p-6">
-          <h2 className="font-headline text-headline-sm text-on-surface">{title}</h2>
-          <p className="font-body text-body-sm text-on-surface-variant">{description}</p>
+          <h2 className="font-headline text-headline-sm text-fg">{title}</h2>
+          <p className="font-body text-body-sm text-fg-muted">{description}</p>
           {error ? (
-            <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">
+            <p className="rounded-field border border-critical/40 bg-critical-bg px-3 py-2 font-body text-body-sm text-critical" role="alert">
               {error} Você pode tentar de novo.
             </p>
           ) : null}
           <div className="mt-2 flex justify-end gap-3">
             <button
-              className="rounded-lg px-4 py-2 font-label text-label-md text-on-surface-variant transition-colors hover:text-on-surface"
+              className="os-press rounded-button px-4 py-2 font-label text-label-md text-fg-muted hover:text-fg"
               onClick={() => dialogRef.current?.close()}
               type="button"
             >
               Cancelar
             </button>
             <button
-              className="rounded-lg bg-error px-4 py-2 font-label text-label-md text-on-error transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="os-press rounded-button border border-critical/40 bg-critical-bg px-4 py-2 font-label text-label-md text-critical hover:border-critical disabled:cursor-not-allowed disabled:opacity-60"
               disabled={isPending}
               onClick={handleConfirm}
               type="button"

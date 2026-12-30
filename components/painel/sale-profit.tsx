@@ -5,7 +5,7 @@ import { formatCents } from "@/features/finance/finance-schema";
 import { missingCostMessage, profitHeadline, type ProfitRow } from "@/features/margin/sale-profit-logic";
 import type { SaleProfitView } from "@/features/margin/sale-profit";
 
-const card = "rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6";
+const card = "rounded-panel border border-line bg-raised p-4 md:p-6";
 const quiet = "font-body text-body-sm text-on-surface-variant";
 
 /** Só o que tem valor entra na conta aberta; receita líquida, custo e o resultado ficam sempre. */
@@ -73,7 +73,7 @@ export function SaleProfitBlock({
       data-state="ready"
       data-testid="sale-profit"
     >
-      <p className="font-label text-label-sm uppercase tracking-wide text-on-surface-variant">Só a equipe vê · {profit.channelLabel}</p>
+      <p className="font-label text-label-sm text-on-surface-variant">Visível só para a equipe · {profit.channelLabel}</p>
       <h2 className="mt-1 font-headline text-headline-sm text-on-surface" data-testid="sale-profit-headline" id="sale-profit-title">
         {profitHeadline(profit, formatCents)}
       </h2>
@@ -84,8 +84,8 @@ export function SaleProfitBlock({
       ) : null}
 
       {counted && missing ? (
-        <div className="mt-4 rounded-lg border border-error/40 bg-error-container/30 p-3" data-testid="sale-profit-missing">
-          <p className="font-label text-label-lg text-on-surface" role="status">
+        <div className="mt-4 rounded-field border border-warning/40 bg-warning-bg p-3" data-testid="sale-profit-missing">
+          <p className="font-label text-label-lg text-warning" role="status">
             {missing}
           </p>
           <p className={`mt-1 ${quiet}`}>O lucro acima conta esses itens sem custo, então o lucro real é menor.</p>
@@ -113,12 +113,12 @@ export function SaleProfitBlock({
       ) : null}
 
       {counted ? (
-        <dl className="mt-4 flex flex-col gap-1.5 border-t border-outline-variant/20 pt-4 font-body text-body-sm" data-testid="sale-profit-account">
+        <dl className="mt-4 flex flex-col gap-1.5 border-t border-line pt-4 font-body text-body-sm" data-testid="sale-profit-account">
           {visibleRows(profit.rows).map((row) => {
             const strong = row.key === "net_revenue" || row.key === "profit";
             return (
               <div
-                className={`flex items-baseline justify-between gap-3 ${strong ? "border-t border-outline-variant/20 pt-1.5 font-label text-label-lg text-on-surface" : "text-on-surface-variant"}`}
+                className={`flex items-baseline justify-between gap-3 ${strong ? "border-t border-line pt-1.5 font-label text-label-lg text-on-surface" : "text-on-surface-variant"}`}
                 data-testid={`sale-profit-row-${row.key}`}
                 key={row.key}
               >

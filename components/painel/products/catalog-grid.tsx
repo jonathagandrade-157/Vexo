@@ -23,14 +23,15 @@ import type { CatalogCard } from "@/features/products/catalog-cards";
 import { variantGapCopy, variantsHref, type VariantGap } from "@/features/products/variant-coverage";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
+import { Icon } from "@/components/ui/icon";
 
 const CHIP: Record<ChannelCardState, string> = {
-  synced: "bg-emerald-500/10 text-emerald-400",
+  synced: "bg-success-bg text-success",
   sending: "bg-sky-500/10 text-sky-300",
-  divergent: "bg-amber-500/10 text-amber-300",
-  failed: "bg-error-container/20 text-error",
-  blocked: "bg-error-container/20 text-error",
-  reconnect: "bg-error-container/20 text-error",
+  divergent: "bg-warning-bg text-warning",
+  failed: "bg-critical-bg text-critical",
+  blocked: "bg-critical-bg text-critical",
+  reconnect: "bg-critical-bg text-critical",
   unknown: "bg-surface-container-highest text-on-surface-variant",
   not_linked: "bg-surface-container-highest text-on-surface-variant",
   not_verified: "bg-surface-container-highest text-on-surface-variant",
@@ -92,7 +93,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
         {canEdit ? (
           <div
             aria-label="Ações em lote"
-            className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-surface-container-highest bg-surface-container-low/95 p-3 backdrop-blur"
+            className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-panel border border-line surface-glass-raised p-3 backdrop-blur"
             data-testid="catalog-batch-bar"
             role="toolbar"
           >
@@ -101,7 +102,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
             </span>
             <div className="ml-auto flex flex-wrap gap-2">
               <Button
-                className={`rounded-lg bg-primary-container px-3 py-2 font-label text-label-md text-on-primary-container disabled:opacity-50 ${FOCUS_RING}`}
+                className={`os-press rounded-button bg-accent px-3 py-2 font-label text-label-md text-on-accent disabled:opacity-50 ${FOCUS_RING}`}
                 data-testid="catalog-batch-activate"
                 isDisabled={pending || selectedIds.length === 0}
                 onPress={() => run(selectedIds, "active")}
@@ -109,7 +110,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                 Ativar
               </Button>
               <Button
-                className={`rounded-lg border border-surface-container-highest px-3 py-2 font-label text-label-md text-on-surface disabled:opacity-50 ${FOCUS_RING}`}
+                className={`rounded-lg border border-line px-3 py-2 font-label text-label-md text-on-surface disabled:opacity-50 ${FOCUS_RING}`}
                 data-testid="catalog-batch-deactivate"
                 isDisabled={pending || selectedIds.length === 0}
                 onPress={() => run(selectedIds, "inactive")}
@@ -131,12 +132,12 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                 </p>
               ) : result ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className={`font-body text-body-sm ${result.ok ? "text-emerald-400" : "text-amber-300"}`} data-testid="catalog-batch-result">
+                  <p className={`font-body text-body-sm ${result.ok ? "text-success" : "text-warning"}`} data-testid="catalog-batch-result">
                     {result.text}
                   </p>
                   {result.failedIds.length > 0 ? (
                     <Button
-                      className={`rounded-lg border border-amber-300/40 px-3 py-1 font-label text-label-sm text-amber-300 ${FOCUS_RING}`}
+                      className={`rounded-lg border border-warning/40 px-3 py-1 font-label text-label-sm text-warning ${FOCUS_RING}`}
                       data-testid="catalog-batch-retry"
                       onPress={() => run(result.failedIds, result.verb)}
                     >
@@ -149,7 +150,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
           </div>
         ) : null}
 
-        <p aria-live="polite" className="font-body text-body-sm text-emerald-400 empty:hidden" data-testid="catalog-notice" role="status">
+        <p aria-live="polite" className="font-body text-body-sm text-success empty:hidden" data-testid="catalog-notice" role="status">
           {notice}
         </p>
 
@@ -169,8 +170,8 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
           {(card) => (
             <GridListItem
               className={({ isSelected, isFocusVisible }) =>
-                `relative flex cursor-pointer flex-col gap-3 rounded-xl border bg-surface-container-lowest p-3 outline-none transition-colors ${
-                  isSelected ? "border-primary bg-primary/5" : "border-surface-container-highest hover:bg-surface-container/50"
+                `relative flex cursor-pointer flex-col gap-3 rounded-panel border bg-panel p-3 outline-none transition-colors ${
+                  isSelected ? "border-fg-muted bg-raised" : "border-surface-container-highest hover:bg-surface-container/50"
                 } ${isFocusVisible ? "ring-2 ring-primary ring-offset-2 ring-offset-surface" : ""}`
               }
               data-product-id={card.id}
@@ -191,10 +192,10 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                         {({ isSelected }) => (
                           <span
                             className={`flex h-5 w-5 items-center justify-center rounded border ${
-                              isSelected ? "border-primary bg-primary text-on-primary" : "border-outline bg-transparent"
+                              isSelected ? "border-accent bg-accent text-on-accent" : "border-fg-muted bg-transparent"
                             }`}
                           >
-                            {isSelected ? <span className="material-symbols-outlined text-[16px]">check</span> : null}
+                            {isSelected ? <Icon name="check" size={14} /> : null}
                           </span>
                         )}
                       </Checkbox>
@@ -203,9 +204,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                       {card.mainImage ? (
                         <Image alt="" className="h-full w-full object-cover" height={64} src={getProductImagePublicUrl(card.mainImage)} width={64} />
                       ) : (
-                        <span aria-label="Sem foto" className="material-symbols-outlined text-outline" role="img">
-                          image
-                        </span>
+                        <Icon name="image" size={20} className="text-fg-muted" label="Sem foto" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -218,8 +217,8 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                       <p className="font-body text-body-sm text-on-surface">
                         {card.promotionalPrice !== null ? formatPrice(card.promotionalPrice) : formatPrice(card.price)}
                         <span
-                          className={`ml-2 rounded px-1.5 py-0.5 font-label text-label-sm uppercase ${
-                            card.status === "active" ? "bg-emerald-500/10 text-emerald-400" : "bg-surface-container-highest text-on-surface-variant"
+                          className={`ml-2 rounded px-1.5 py-0.5 font-label text-label-sm ${
+                            card.status === "active" ? "bg-success-bg text-success" : "bg-surface-container-highest text-on-surface-variant"
                           }`}
                           data-testid="catalog-card-status"
                         >
@@ -233,9 +232,9 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-highest ${FOCUS_RING}`}
                         data-testid="catalog-card-menu"
                       >
-                        <span className="material-symbols-outlined text-[20px]">more_vert</span>
+                        <Icon name="more_vert" size={20} />
                       </Button>
-                      <Popover className="min-w-52 rounded-xl border border-surface-container-highest bg-surface-container-low p-1 shadow-lg" placement="bottom end">
+                      <Popover className="min-w-52 rounded-panel border border-line bg-raised p-1 shadow-lg" placement="bottom end">
                         <Menu aria-label={`Ações de ${card.name}`} className="outline-none" data-testid="catalog-card-menu-list">
                           <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-surface-container-highest" href={`/painel/produtos/${card.id}/editar`}>
                             Editar produto
@@ -256,7 +255,7 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                           ) : null}
                           {canDelete ? (
                             <MenuItem
-                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-error outline-none data-[focused]:bg-error-container/20"
+                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-critical outline-none data-[focused]:bg-critical-bg"
                               data-testid="catalog-card-delete"
                               onAction={() => setDeleteTarget({ id: card.id, name: card.name })}
                             >
@@ -268,18 +267,18 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                     </MenuTrigger>
                   </div>
 
-                  <dl className="grid grid-cols-2 gap-2 rounded-lg bg-surface-container-low/60 p-2">
+                  <dl className="grid grid-cols-2 gap-2 rounded-lg bg-raised/60 p-2">
                     <div>
-                      <dt className="font-label text-label-sm uppercase text-on-surface-variant">Disponível</dt>
+                      <dt className="font-label text-label-sm text-on-surface-variant">Disponível</dt>
                       <dd
-                        className={`font-label text-label-lg ${card.available === 0 ? "text-error" : card.lowStock ? "text-amber-300" : "text-on-surface"}`}
+                        className={`font-label text-label-lg ${card.available === 0 ? "text-critical" : card.lowStock ? "text-warning" : "text-on-surface"}`}
                         data-testid="catalog-card-available"
                       >
                         {card.available === null ? "Sem controle" : card.available === 0 ? "0 · sem estoque" : card.available}
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-label text-label-sm uppercase text-on-surface-variant">Reservado</dt>
+                      <dt className="font-label text-label-sm text-on-surface-variant">Reservado</dt>
                       <dd className="font-label text-label-lg text-on-surface" data-testid="catalog-card-reserved" title={card.reserved === null && card.available !== null ? "Sem acesso ao estoque" : undefined}>
                         {card.reserved === null ? "—" : card.reserved}
                       </dd>
@@ -304,18 +303,16 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
 
                   {card.primary.kind === "review" ? (
                     <Link
-                      className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-lg bg-amber-500/15 px-3 py-2 font-label text-label-md text-amber-200 hover:bg-amber-500/25 ${FOCUS_RING}`}
+                      className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-lg bg-warning-bg px-3 py-2 font-label text-label-md text-warning hover:bg-warning-bg ${FOCUS_RING}`}
                       data-testid="catalog-card-primary"
                       href={card.primary.href}
                     >
-                      <span aria-hidden className="material-symbols-outlined text-[18px]">
-                        priority_high
-                      </span>
+                      <Icon name="priority_high" size={18} />
                       {card.primary.label}
                     </Link>
                   ) : (
                     <Link
-                      className={`mt-auto flex min-h-11 items-center justify-center rounded-lg border border-surface-container-highest px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-highest ${FOCUS_RING}`}
+                      className={`mt-auto flex min-h-11 items-center justify-center rounded-lg border border-line px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-highest ${FOCUS_RING}`}
                       data-testid="catalog-card-primary"
                       href={`/painel/produtos/${card.id}/editar`}
                     >
@@ -346,14 +343,12 @@ function VariantGapNotice({ gap, count, productId }: { gap: VariantGap; count: n
   const copy = variantGapCopy(gap, count);
   return (
     <div
-      className="flex flex-col gap-1 rounded-lg border border-error/40 bg-error-container p-2 text-on-error-container"
+      className="flex flex-col gap-1 rounded-lg border border-critical/40 bg-critical-bg p-2 text-critical"
       data-gap={gap}
       data-testid="catalog-card-variant-gap"
     >
       <p className="flex items-center gap-1 font-label text-label-md">
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
-          warning
-        </span>
+        <Icon name="warning" size={18} />
         {copy.label}
       </p>
       <p className="font-body text-body-sm">{copy.detail}</p>
@@ -431,7 +426,7 @@ function DeleteProductDialog({
   return (
     <dialog
       aria-labelledby="catalog-delete-title"
-      className="w-full max-w-[420px] rounded-xl border border-surface-container-highest bg-surface-container-low p-0 text-on-surface backdrop:bg-black/60"
+      className="w-full max-w-[420px] rounded-panel border border-line bg-raised p-0 text-on-surface backdrop:bg-black/60"
       data-testid="catalog-delete-dialog"
       onCancel={(event) => {
         event.preventDefault();
@@ -447,7 +442,7 @@ function DeleteProductDialog({
           Tem certeza que deseja excluir &quot;{target?.name}&quot;? Essa ação não pode ser desfeita.
         </p>
         {error ? (
-          <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">
+          <p className="rounded-lg border border-critical/40 bg-critical-bg px-3 py-2 font-body text-body-sm text-critical" role="alert">
             {error} Você pode tentar de novo.
           </p>
         ) : null}
@@ -461,7 +456,7 @@ function DeleteProductDialog({
             Cancelar
           </button>
           <button
-            className="min-h-11 rounded-lg bg-error px-4 py-2 font-label text-label-md text-on-error transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 os-press rounded-button border border-critical/40 bg-critical-bg px-4 py-2 font-label text-label-md text-critical hover:border-critical disabled:cursor-not-allowed disabled:opacity-60"
             data-testid="catalog-delete-confirm"
             disabled={pending}
             onClick={confirm}

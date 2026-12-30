@@ -8,6 +8,7 @@ import {
   type PaidAfterCancelTiming,
   type SiteOrderFinanceState,
 } from "@/features/orders/paid-after-cancel";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * JON-222 rev4/4b — avisos de pedido cancelado com pagamento aprovado
@@ -21,12 +22,10 @@ import {
 export function PaidAfterCancelBadge() {
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full border border-error/40 bg-error-container px-2 py-0.5 font-label text-label-sm text-on-error-container"
+      className="inline-flex items-center gap-1 rounded-full border border-critical/40 bg-critical-bg px-2 py-0.5 font-label text-label-sm text-critical"
       data-testid="paid-after-cancel-badge"
     >
-      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
-        payments
-      </span>
+      <Icon name="payments" size={16} />
       {PAID_AFTER_CANCEL_BADGE}
     </span>
   );
@@ -48,14 +47,12 @@ export function PaidAfterCancelAlert({
   return (
     <section
       aria-labelledby="paid-after-cancel-title"
-      className="rounded-xl border-2 border-error/50 bg-error-container p-4 text-on-error-container md:p-5"
+      className="rounded-panel border border-critical/50 bg-critical-bg p-4 text-critical md:p-5"
       data-testid="paid-after-cancel-alert"
       role="alert"
     >
       <div className="flex items-start gap-2">
-        <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0">
-          warning
-        </span>
+        <Icon name="warning" size={20} className="mt-0.5 shrink-0" />
         <h2 className="min-w-0 break-words font-headline text-headline-sm" id="paid-after-cancel-title">
           {copy.title}
         </h2>
@@ -74,15 +71,13 @@ export function PaidAfterCancelDashboardCard({ count }: { count: number }) {
   return (
     <section
       aria-labelledby="paid-after-cancel-summary"
-      className="flex flex-col gap-3 rounded-xl border-2 border-error/50 bg-error-container p-4 text-on-error-container sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-panel border border-critical/50 bg-critical-bg p-4 text-critical sm:flex-row sm:items-center sm:justify-between"
       data-testid="paid-after-cancel-card"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0">
-          warning
-        </span>
+        <Icon name="warning" size={20} className="mt-0.5 shrink-0" />
         <div className="min-w-0">
-          <h2 className="font-body text-body-lg font-bold" id="paid-after-cancel-summary">
+          <h2 className="font-body text-body-lg font-semibold" id="paid-after-cancel-summary">
             {paidAfterCancelSummary(count)}
           </h2>
           <p className="font-body text-body-sm">

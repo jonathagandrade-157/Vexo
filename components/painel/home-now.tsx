@@ -42,7 +42,7 @@ export function HomeNowSkeleton() {
   return (
     <section aria-busy="true" aria-label="Carregando o que fazer agora" className="flex flex-col gap-3" data-testid="home-now-loading">
       <div className="h-7 w-48 motion-safe:animate-pulse rounded bg-surface-container-high" />
-      <div className="h-24 motion-safe:animate-pulse rounded-sm border-2 border-dashed border-outline-variant bg-surface-container-lowest" />
+      <div className="h-24 motion-safe:animate-pulse rounded-sm border-2 border-dashed border-fg-muted-variant bg-panel" />
     </section>
   );
 }

@@ -130,14 +130,14 @@ export default async function PedidosPage({ searchParams }: PageProps) {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist">
+      <nav aria-label="Filtrar pedidos por situação" className="flex flex-wrap gap-2">
         {STATUS_TABS.map((tab) => (
           <Link
             aria-current={activeTabKey === tab.key ? "page" : undefined}
-            className={`rounded-full px-4 py-2 font-label text-label-sm transition-colors ${
+            className={`inline-flex min-h-11 items-center rounded-full px-4 font-label text-label-sm transition-colors ${
               activeTabKey === tab.key
-                ? "bg-primary-container text-on-primary-container"
-                : "border border-outline-variant/50 text-on-surface-variant hover:border-primary/50"
+                ? "bg-nav-active-bg text-nav-active-fg"
+                : "border border-line text-on-surface-variant hover:border-fg-muted"
             }`}
             href={buildHref({ q, status: tab.status, origin: validOrigin, payment: validPayment, period: validPeriod, alerta: validAlert })}
             key={tab.key}
@@ -145,16 +145,16 @@ export default async function PedidosPage({ searchParams }: PageProps) {
             {tab.label}
           </Link>
         ))}
-      </div>
+      </nav>
 
       <form className="flex flex-col gap-3" method="GET">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="q">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="q">
               Buscar
             </label>
             <input
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={q ?? ""}
               id="q"
               name="q"
@@ -163,11 +163,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
             />
           </div>
           <div className="sm:w-52">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="status">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="status">
               Status
             </label>
             <select
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={statusParam && (ORDER_STATUSES as readonly string[]).includes(statusParam) ? statusParam : ""}
               id="status"
               name="status"
@@ -184,11 +184,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="sm:w-52">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="origin">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="origin">
               Origem
             </label>
             <select
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validOrigin ?? ""}
               id="origin"
               name="origin"
@@ -202,11 +202,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
             </select>
           </div>
           <div className="sm:w-52">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="payment">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="payment">
               Pagamento
             </label>
             <select
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validPayment ?? ""}
               id="payment"
               name="payment"
@@ -220,11 +220,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
             </select>
           </div>
           <div className="sm:w-52">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="period">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="period">
               Período
             </label>
             <select
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validPeriod ?? ""}
               id="period"
               name="period"
@@ -250,14 +250,14 @@ export default async function PedidosPage({ searchParams }: PageProps) {
           </label>
           <div className="flex gap-3">
             <button
-              className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90"
+              className="os-press rounded-button bg-accent px-5 py-2.5 font-label text-label-md text-on-accent transition-colors hover:bg-accent-hover"
               type="submit"
             >
               Filtrar
             </button>
             {hasFilters ? (
               <Link
-                className="rounded-lg border border-outline-variant/50 px-5 py-2.5 text-center font-label text-label-md text-on-surface-variant transition-colors hover:border-primary/50"
+                className="rounded-lg border border-line px-5 py-2.5 text-center font-label text-label-md text-on-surface-variant transition-colors hover:border-fg-muted"
                 href="/painel/pedidos"
               >
                 Limpar
@@ -268,7 +268,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       </form>
 
       {validAlert === AWAITING_STORE_PAYMENT_ALERT ? (
-        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="awaiting-payment-filter" role="status">
+        <p className="rounded-lg border border-line bg-raised px-4 py-3 font-body text-body-sm text-on-surface" data-testid="awaiting-payment-filter" role="status">
           Mostrando só pedidos com pagamento combinado com a loja que ainda não foi confirmado. Abra cada um, confira se o dinheiro
           chegou e confirme o pagamento.{" "}
           <Link className="font-semibold underline" href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod })}>
@@ -278,7 +278,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       ) : null}
 
       {validAlert === READY_TO_PREPARE_ALERT ? (
-        <p className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 font-body text-body-sm text-on-surface" data-testid="ready-to-prepare-filter" role="status">
+        <p className="rounded-lg border border-line bg-raised px-4 py-3 font-body text-body-sm text-on-surface" data-testid="ready-to-prepare-filter" role="status">
           Mostrando só pedidos pagos, com o pagamento aprovado, que ainda não começaram a ser preparados. Pedido reembolsado não entra.{" "}
           <Link className="font-semibold underline" href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod })}>
             Mostrar todos
@@ -287,7 +287,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       ) : null}
 
       {validAlert === PAID_AFTER_CANCEL_ALERT ? (
-        <p className="rounded-lg border border-error/40 bg-error-container px-4 py-3 font-body text-body-sm text-on-error-container" role="status">
+        <p className="rounded-lg border border-critical/40 bg-critical-bg px-4 py-3 font-body text-body-sm text-critical" role="status">
           Mostrando só pedidos cancelados com pagamento recebido. Em cada um, confira o pagamento e devolva o valor ao cliente ou
           combine com ele.{" "}
           <Link className="font-semibold underline" href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod })}>
@@ -297,7 +297,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       ) : null}
 
       {failed ? (
-        <p className="rounded-xl border border-error/30 bg-error-container/10 p-6 font-body text-body-md text-error" data-testid="orders-error" role="alert">
+        <p className="rounded-panel border border-critical/40 bg-critical-bg p-6 font-body text-body-md text-critical" data-testid="orders-error" role="alert">
           Não deu para carregar os pedidos agora. Atualize a página em alguns instantes.
         </p>
       ) : orders.length === 0 ? (
@@ -309,19 +309,19 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       ) : (
         <>
           {/* Desktop: tabela */}
-          <div className="hidden overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest md:block" data-testid="orders-table-scroll">
+          <div className="hidden overflow-x-auto rounded-panel border border-line bg-panel md:block" data-testid="orders-table-scroll">
             <table className="w-full min-w-[960px] border-collapse text-left xl:min-w-0">
               <thead>
-                <tr className="border-b border-surface-container-highest bg-surface-container-low">
-                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Pedido</th>
-                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Cliente</th>
-                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Origem</th>
-                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Pagamento</th>
-                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Data</th>
-                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Total</th>
-                  <th className="p-4 xl:px-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
+                <tr className="border-b border-surface-container-highest bg-raised">
+                  <th className="p-4 xl:px-3 font-label text-label-sm text-on-surface-variant">Pedido</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm text-on-surface-variant">Cliente</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm text-on-surface-variant">Origem</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm text-on-surface-variant">Pagamento</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm text-on-surface-variant">Data</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm text-on-surface-variant">Total</th>
+                  <th className="p-4 xl:px-3 font-label text-label-sm text-on-surface-variant">Status</th>
                   {/* A partir de 1280 a tabela cabe sem rolar; abaixo disso (tablet) ela rola e Ações fica fixa à direita. */}
-                  <th className="sticky right-0 bg-surface-container-low p-4 xl:px-3 text-right font-label text-label-sm uppercase tracking-wider text-on-surface-variant shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.25)]">
+                  <th className="sticky right-0 bg-raised p-4 xl:px-3 text-right font-label text-label-sm text-on-surface-variant">
                     Ações
                   </th>
                 </tr>
@@ -355,7 +355,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
                         {isPaidAfterCancel(order) ? <PaidAfterCancelBadge /> : null}
                       </div>
                     </td>
-                    <td className="sticky right-0 bg-surface-container-lowest p-4 xl:px-3 text-right shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.25)]">
+                    <td className="sticky right-0 bg-panel p-4 xl:px-3 text-right">
                       <Link
                         className="whitespace-nowrap font-body text-body-sm font-semibold text-primary underline-offset-2 transition-colors hover:underline"
                         data-testid="order-row-detail"
@@ -374,7 +374,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
           <div className="flex flex-col gap-3 md:hidden">
             {orders.map((order) => (
               <Link
-                className="flex flex-col gap-2 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4"
+                className="flex flex-col gap-2 rounded-panel border border-line bg-panel p-4"
                 href={`/painel/pedidos/${order.id}`}
                 key={order.id}
               >
@@ -411,8 +411,8 @@ export default async function PedidosPage({ searchParams }: PageProps) {
             <div className="flex items-center justify-between">
               <Link
                 aria-disabled={page <= 1}
-                className={`rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface-variant transition-colors ${
-                  page <= 1 ? "pointer-events-none opacity-40" : "hover:border-primary/50"
+                className={`rounded-lg border border-line px-4 py-2 font-label text-label-sm text-on-surface-variant transition-colors ${
+                  page <= 1 ? "pointer-events-none opacity-40" : "hover:border-fg-muted"
                 }`}
                 href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod, alerta: validAlert, page: page - 1 })}
               >
@@ -423,8 +423,8 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               </span>
               <Link
                 aria-disabled={page >= pageCount}
-                className={`rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface-variant transition-colors ${
-                  page >= pageCount ? "pointer-events-none opacity-40" : "hover:border-primary/50"
+                className={`rounded-lg border border-line px-4 py-2 font-label text-label-sm text-on-surface-variant transition-colors ${
+                  page >= pageCount ? "pointer-events-none opacity-40" : "hover:border-fg-muted"
                 }`}
                 href={buildHref({ q, status: statusParam, origin: validOrigin, payment: validPayment, period: validPeriod, alerta: validAlert, page: page + 1 })}
               >

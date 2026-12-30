@@ -3,15 +3,16 @@ import type { Config } from "tailwindcss";
 const colorVar = (name: string) => `rgb(var(--color-${name}) / <alpha-value>)`;
 
 /**
- * Single source of truth for the VEXO design system, ported 1:1 from
- * `docs/architecture/vexo-arquitetura-tecnica.md` §0.3 / §17, which itself
- * ports the tokens from the official Stitch export
- * (`stitch_vexo_design_system/vexo_design_system/DESIGN.md`).
+ * Tokens do Only Seller (JON-265). Os valores vivem em `app/globals.css`
+ * (claro e escuro) e a especificação em `docs/design/only-seller-design.md`.
  *
- * Do not hand-tune these values for a single screen — if a token needs to
- * change, it changes here so every screen (painel, storefront, landing)
- * stays consistent, matching the "não redesenhar" rule for the Stitch
- * reference.
+ * - Nomes semânticos novos: app, panel, raised, field, sidebar, line, fg,
+ *   fg-muted, accent, accent-hover, on-accent, accent-fg, focus, success,
+ *   critical, neutral, warning (cada um de status com `-bg`).
+ * - Os nomes antigos (Material 3 do Stitch: primary, surface-container-*,
+ *   on-surface, tone-*...) continuam existindo como apelidos que apontam
+ *   para a paleta nova; as telas ainda não migradas seguem funcionando.
+ * - Não ajuste valores para uma tela só: mude o token.
  */
 const config: Config = {
   content: [
@@ -42,6 +43,27 @@ const config: Config = {
           ["warning", "info", "success", "violet", "danger", "brand"].flatMap((tone) => [
             [`tone-${tone}`, colorVar(`tone-${tone}`)],
             [`tone-${tone}-container`, colorVar(`tone-${tone}-container`)],
+          ]),
+        ),
+        app: colorVar("app"),
+        panel: colorVar("panel"),
+        raised: colorVar("raised"),
+        field: colorVar("field"),
+        sidebar: colorVar("sidebar"),
+        line: colorVar("line"),
+        fg: colorVar("fg"),
+        "fg-muted": colorVar("fg-muted"),
+        accent: colorVar("accent"),
+        "accent-hover": colorVar("accent-hover"),
+        "on-accent": colorVar("on-accent"),
+        "accent-fg": colorVar("accent-fg"),
+        focus: colorVar("focus"),
+        "nav-active-bg": colorVar("nav-active-bg"),
+        "nav-active-fg": colorVar("nav-active-fg"),
+        ...Object.fromEntries(
+          ["success", "critical", "neutral", "warning"].flatMap((status) => [
+            [status, colorVar(status)],
+            [`${status}-bg`, colorVar(`${status}-bg`)],
           ]),
         ),
         primary: colorVar("primary"),
@@ -77,41 +99,31 @@ const config: Config = {
         "on-background": colorVar("on-background"),
         "surface-variant": colorVar("surface-variant"),
       },
+      // O vermelho da marca como TEXTO não passa de 4,5:1 no escuro; `text-primary` usa a variante de texto
+      // (rosa claro no escuro, vermelho profundo no claro). Fundo e borda continuam no vermelho da marca.
+      textColor: {
+        primary: colorVar("primary-text"),
+      },
       fontFamily: {
-        display: ["var(--font-hanken-grotesk)", "system-ui", "sans-serif"],
-        body: ["var(--font-inter)", "system-ui", "sans-serif"],
-        label: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
-        // Monoespaçada só para códigos, SKU e chaves (no painel, font-label vira Inter: app/globals.css).
-        mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
+        display: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        body: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        label: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        // Geist Mono só para SKU, código e números de tabela.
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
       fontSize: {
-        "display-lg": [
-          "48px",
-          { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700" },
-        ],
-        "display-lg-mobile": [
-          "36px",
-          { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "700" },
-        ],
-        "headline-md": [
-          "30px",
-          { lineHeight: "38px", letterSpacing: "-0.01em", fontWeight: "600" },
-        ],
-        "headline-sm": [
-          "24px",
-          { lineHeight: "32px", fontWeight: "600" },
-        ],
-        "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+        "display-lg": ["48px", { lineHeight: "54px", letterSpacing: "-0.045em", fontWeight: "730" }],
+        "display-lg-mobile": ["36px", { lineHeight: "42px", letterSpacing: "-0.045em", fontWeight: "730" }],
+        // Título de página: 29 px, peso 730, -0,045 em.
+        "headline-md": ["29px", { lineHeight: "36px", letterSpacing: "-0.045em", fontWeight: "730" }],
+        // Título de módulo: 18 px, peso 730.
+        "headline-sm": ["18px", { lineHeight: "26px", letterSpacing: "-0.02em", fontWeight: "730" }],
+        "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
         "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
         "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-        "label-md": [
-          "13px",
-          { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "500" },
-        ],
-        "label-sm": [
-          "11px",
-          { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "500" },
-        ],
+        // Rótulo: 12 px, peso 600, sem caixa alta.
+        "label-md": ["13px", { lineHeight: "16px", fontWeight: "600" }],
+        "label-sm": ["12px", { lineHeight: "16px", fontWeight: "600" }],
       },
       borderRadius: {
         sm: "0.125rem",
@@ -120,6 +132,11 @@ const config: Config = {
         lg: "0.5rem",
         xl: "0.75rem",
         full: "9999px",
+        // Raios do Only Seller: campo 8, botão 9, painel 12, diálogo 18 (pílula só para status).
+        field: "8px",
+        button: "9px",
+        panel: "12px",
+        dialog: "18px",
       },
       spacing: {
         gutter: "24px",

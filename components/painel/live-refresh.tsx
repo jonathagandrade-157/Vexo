@@ -125,7 +125,7 @@ export function LiveRefresh({
       data-state={state}
       data-testid="live-status"
     >
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${state === "live" ? "bg-primary" : "bg-outline-variant"}`} />
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${state === "live" ? "bg-success" : "bg-line"}`} />
       {state === "live" ? "Ao vivo" : state === "connecting" ? "Conectando…" : `Atualiza a cada ${Math.round(fallbackMs / 1000)} s`}
     </span>
   );

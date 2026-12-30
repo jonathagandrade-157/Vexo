@@ -5,6 +5,7 @@ import { useTransition } from "react";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { deleteProductAction, toggleProductStatusAction } from "@/features/products/actions";
+import { Icon } from "@/components/ui/icon";
 
 /** Compartilhado entre a linha de tabela (desktop) e o card (mobile) — mesmo padrão de ações em ambos, só o container visual muda. */
 export function ProductActions({
@@ -26,7 +27,7 @@ export function ProductActions({
         href={`/painel/produtos/${productId}/editar`}
         title="Editar"
       >
-        <span className="material-symbols-outlined text-[20px]">edit</span>
+        <Icon name="edit" size={20} />
       </Link>
       <button
         className="rounded p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-primary disabled:opacity-50"
@@ -39,7 +40,7 @@ export function ProductActions({
         title={active ? "Desativar" : "Ativar"}
         type="button"
       >
-        <span className="material-symbols-outlined text-[20px]">power_settings_new</span>
+        <Icon name="power_settings_new" size={20} />
       </button>
       <ConfirmDialog
         confirmLabel="Excluir"
@@ -48,10 +49,10 @@ export function ProductActions({
         title="Excluir produto"
         trigger={
           <span
-            className="block rounded p-1.5 text-on-surface-variant transition-colors hover:bg-error-container/20 hover:text-error"
+            className="block rounded p-1.5 text-on-surface-variant transition-colors hover:bg-critical-bg hover:text-critical"
             title="Excluir"
           >
-            <span className="material-symbols-outlined text-[20px]">delete</span>
+            <Icon name="delete" size={20} />
           </span>
         }
       />

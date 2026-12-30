@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Logo } from "@/components/brand/logo";
+import { Icon } from "@/components/ui/icon";
 import { MAIN_NAV_ITEMS, SUPPORT_ITEM } from "./nav-items";
 import { LogoutButton } from "./logout-button";
 
@@ -41,13 +42,13 @@ export function Sidebar({
   const visibleNavItems = MAIN_NAV_ITEMS.filter((item) => !item.requiresPermission || granted.has(item.requiresPermission));
 
   return (
-    <nav aria-label="Menu do painel" data-testid="panel-sidebar" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
+    <nav aria-label="Menu do painel" data-testid="panel-sidebar" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-line bg-sidebar py-unit md:flex">
       <div className="mb-8 mt-4 flex items-center gap-3 px-gutter">
         <div className="min-w-0">
           <Link aria-label="Only Seller, página inicial" className="inline-flex" href="/painel">
             <Logo height={22} />
           </Link>
-          <p className="mt-1 truncate font-label text-label-sm text-on-surface-variant" title={tenantName}>
+          <p className="mt-1 truncate font-label text-label-sm text-fg-muted" title={tenantName}>
             {tenantName}
           </p>
         </div>
@@ -63,16 +64,17 @@ export function Sidebar({
                 <Link
                   className={
                     active
-                      ? "flex items-center gap-3 rounded-lg border-l-2 border-primary bg-surface-container-low px-3 py-2 font-bold text-primary transition-colors duration-200 hover:bg-surface-container-high"
-                      : "flex items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 font-medium text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+                      ? "flex min-h-10 items-center gap-3 rounded-field bg-nav-active-bg px-3 py-2 font-semibold text-nav-active-fg transition-colors duration-150"
+                      : "flex min-h-10 items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
                   }
+                  aria-current={active ? "page" : undefined}
                   href={item.href}
                 >
-                  <span className="material-symbols-outlined">{item.icon}</span>
+                  <Icon name={item.icon} size={18} />
                   <span className="flex-1 font-label text-label-md">{item.label}</span>
                   {locked ? (
-                    <span className="material-symbols-outlined text-[16px] text-on-surface-variant/60" title="Disponível em planos superiores">
-                      lock
+                    <span title="Disponível em planos superiores">
+                      <Icon className="text-fg-muted" label="Disponível em planos superiores" name="lock" size={14} />
                     </span>
                   ) : null}
                 </Link>
@@ -82,14 +84,14 @@ export function Sidebar({
         </ul>
       </div>
 
-      <div className="mt-auto border-t border-outline-variant/40 px-unit pt-2">
+      <div className="mt-auto border-t border-line px-unit pt-2">
         <ul className="space-y-1">
           <li>
             <Link
-              className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+              className="flex min-h-10 items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
               href={SUPPORT_ITEM.href}
             >
-              <span className="material-symbols-outlined">{SUPPORT_ITEM.icon}</span>
+              <Icon name={SUPPORT_ITEM.icon} size={18} />
               <span className="font-label text-label-md">{SUPPORT_ITEM.label}</span>
             </Link>
           </li>

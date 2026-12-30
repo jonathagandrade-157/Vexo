@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { panelTasksView, type PanelTasks } from "@/features/painel/panel-tasks-logic";
+import { Icon } from "@/components/ui/icon";
 
 const ICONS = {
   paid_after_cancel: "warning",
@@ -24,10 +25,8 @@ export function PanelTasksBlock({ tasks, before, after }: { tasks: PanelTasks; b
   if (view.kind === "hidden" && !extra) return null;
   if (view.kind === "done" && !extra) {
     return (
-      <p className="flex items-center gap-2 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-4 py-3 font-body text-body-md text-on-surface-variant" data-testid="panel-tasks-done">
-        <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary">
-          task_alt
-        </span>
+      <p className="flex items-center gap-2 rounded-panel border border-line bg-panel px-4 py-3 font-body text-body-md text-on-surface-variant" data-testid="panel-tasks-done">
+        <Icon name="task_alt" size={20} className="text-primary" />
         Tudo em dia: nada esperando por você agora.
       </p>
     );
@@ -43,24 +42,20 @@ export function PanelTasksBlock({ tasks, before, after }: { tasks: PanelTasks; b
           {view.items.map((item) => (
             <li key={item.key}>
               <Link
-                className={`flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 font-body text-body-md transition-colors ${
+                className={`flex min-h-12 items-center gap-3 rounded-panel px-4 py-3 font-body text-body-md transition-colors ${
                   item.alert
-                    ? "border-2 border-error/50 bg-error-container text-on-error-container"
+                    ? "border border-critical/50 bg-critical-bg text-critical"
                     : item.failed
-                      ? "border border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant"
-                      : "border border-surface-container-highest bg-surface-container-lowest text-on-surface hover:border-primary/40"
+                      ? "border border-line bg-panel text-on-surface-variant"
+                      : "border border-line bg-panel text-on-surface hover:border-fg-muted"
                 }`}
                 data-failed={item.failed ? "true" : undefined}
                 data-testid={`panel-task-${item.key}`}
                 href={item.href}
               >
-                <span aria-hidden="true" className={`material-symbols-outlined shrink-0 text-[20px] ${item.alert ? "" : "text-primary"}`}>
-                  {item.failed ? "cloud_off" : ICONS[item.key]}
-                </span>
+                <Icon name={item.failed ? "cloud_off" : ICONS[item.key]} size={20} className={`shrink-0 ${item.alert ? "" : "text-primary"}`} />
                 <span className="min-w-0 flex-1">{item.text}</span>
-                <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[20px]">
-                  chevron_right
-                </span>
+                <Icon name="chevron_right" size={16} className="shrink-0" />
               </Link>
             </li>
           ))}

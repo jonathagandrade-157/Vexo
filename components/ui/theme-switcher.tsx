@@ -53,8 +53,8 @@ function ThemeButton({
       aria-pressed={active}
       className={
         active
-          ? "flex h-8 w-8 items-center justify-center rounded-md bg-surface text-primary shadow-sm transition-[background-color,color,transform] duration-150 active:scale-[0.97]"
-          : "flex h-8 w-8 items-center justify-center rounded-md text-on-surface-variant transition-[background-color,color,transform] duration-150 hover:bg-surface hover:text-on-surface active:scale-[0.97]"
+          ? "flex h-8 w-8 items-center justify-center os-press rounded-md bg-raised text-fg"
+          : "flex h-8 w-8 items-center justify-center os-press rounded-md text-fg-muted hover:bg-raised hover:text-fg"
       }
       onClick={onClick}
       title={label}
@@ -73,7 +73,7 @@ export function ThemeSwitcher() {
     <>
       <div
         aria-label="Aparência"
-        className="hidden items-center gap-0.5 rounded-lg border border-outline-variant/40 bg-surface-container-low p-0.5 sm:flex"
+        className="hidden items-center gap-0.5 rounded-field border border-line bg-panel p-0.5 sm:flex"
         role="group"
       >
         {THEME_PREFERENCES.map((theme) => (
