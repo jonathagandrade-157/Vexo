@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { actionRequest, addBuyerProduct, fillCheckout, login, query, replayAction, seedBuyerProduct, visual, watchErrors } from "./local-commerce";
+import { actionRequest, addBuyerProduct, fillCheckout, hydrated, login, query, replayAction, seedBuyerProduct, visual, watchErrors } from "./local-commerce";
 import type { Page } from "@playwright/test";
 
 async function createOrder(page: Page) {
@@ -31,6 +31,7 @@ test.describe("pedidos completos no painel isolado",()=>{
     await page.getByRole("link",{name:"Todos",exact:true}).click();
     await page.locator('a[href="/painel/pedidos/'+order.orderId+'"]:visible').first().click();
     // Bypass the cosmetic options: the server must still reject the jump.
+    await hydrated(page.getByLabel("Novo status",{exact:true}));
     await page.getByLabel("Novo status",{exact:true}).evaluate((select: HTMLSelectElement)=>{
       const option=document.createElement("option");option.value="DELIVERED";option.text="Tentativa inválida";select.append(option);
     });
@@ -44,6 +45,7 @@ test.describe("pedidos completos no painel isolado",()=>{
     await dialog.getByRole("button",{name:"Confirmar pagamento",exact:true}).click();
     await expect(page.getByText("Pagamento confirmado.",{exact:true})).toBeVisible();
     for(const status of ["PREPARING","SHIPPED","DELIVERED"]) {
+      await hydrated(page.getByLabel("Novo status",{exact:true}));
       await page.getByLabel("Novo status",{exact:true}).selectOption(status);
       await page.getByLabel("Nota interna (opcional)",{exact:true}).fill("Etapa sintética "+status);
       await page.getByRole("button",{name:"Avançar status",exact:true}).click();
@@ -62,6 +64,7 @@ test.describe("pedidos completos no painel isolado",()=>{
     const errors=watchErrors(page); const order=await createOrder(page);
     expect((await query("select stock_quantity from public.product_inventory where product_id=$1",[order.productId])).rows[0].stock_quantity).toBe(2);
     await login(page); await page.goto("/painel/pedidos/"+order.orderId);
+    await hydrated(page.getByLabel("Novo status",{exact:true}));
     await page.getByLabel("Novo status",{exact:true}).selectOption("CANCELLED");
     await page.getByLabel("Nota interna (opcional)",{exact:true}).fill("Cancelamento sintético.");
     const captured=actionRequest(page);

@@ -1,10 +1,24 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 import { randomBytes } from "node:crypto";
 
 export const slug = process.env.E2E_STOREFRONT_SLUG!;
 export const otherSlug = process.env.E2E_OTHER_STOREFRONT_SLUG!;
 export const unique = () => randomBytes(6).toString("hex");
+
+/**
+ * Espera o React assumir o elemento (hidratação). Antes disso, o HTML veio do servidor mas nenhum
+ * evento é tratado: o formulário envia como HTML puro e qualquer mudança feita direto no DOM pode ser
+ * descartada quando o React reconstrói a árvore. O React marca cada elemento que assume com uma
+ * propriedade `__reactProps$…`; é esse o sinal, nunca uma pausa de tempo.
+ */
+export async function hydrated(target: Locator) {
+  await expect
+    .poll(() => target.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps$"))), {
+      message: "o React ainda não assumiu o elemento",
+    })
+    .toBe(true);
+}
 
 export async function query(sql: string, values: unknown[] = [], actorId?: string) {
   if (process.env.E2E_ISOLATED_SUPABASE !== "1" || !["127.0.0.1", "localhost", "[::1]"].includes(new URL(process.env.DATABASE_URL!).hostname)) throw new Error("Only disposable loopback SQL is permitted.");
