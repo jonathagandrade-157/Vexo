@@ -135,13 +135,13 @@ test.describe("Para fazer agora", () => {
 
     // O reembolsado não está entre os "pagos para preparar" (a contagem acima já bateu com esta lista).
     await page.goto("/painel/pedidos?alerta=preparar");
-    await expect(page.getByTestId("ready-to-prepare-filter")).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("ready-to-prepare-filter")).toBeVisible();
     await expect(page.getByText(toPrepare.orderNumber).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText(refunded.orderNumber).filter({ visible: true })).toHaveCount(0);
 
     // Os filtros mostram só o que pede a tarefa: o pedido já confirmado não está entre os "para confirmar".
     await page.goto("/painel/pedidos?alerta=confirmar-pagamento");
-    await expect(page.getByTestId("awaiting-payment-filter")).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("awaiting-payment-filter")).toBeVisible();
     await expect(page.getByText(toPrepare.orderNumber).filter({ visible: true })).toHaveCount(0);
     // A lista de "pago após cancelar" desta loja não traz o pedido da outra.
     await page.goto("/painel/pedidos?alerta=cancelado-com-pagamento");

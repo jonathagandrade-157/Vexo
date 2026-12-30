@@ -31,9 +31,9 @@ test.describe("matriz real de permissões da equipe", () => {
       expect((await query("select price from public.products where id=$1",[productId])).rows[0].price).toBe(entry.product?"96.00":"95.00");
       if(!entry.product) expect(await replay.text()).toContain("permiss");
       await page.goto("/painel/pedidos");
-      if(entry.orders) await expect(page.getByLabel("Buscar",{exact:true})).toBeVisible();
+      if(entry.orders) await expect(page.getByRole("main").getByLabel("Buscar",{exact:true})).toBeVisible();
       else {
-        await expect(page.getByText("Sua função não tem acesso à visualização de pedidos.",{exact:true})).toBeVisible();
+        await expect(page.getByRole("main").getByText("Sua função não tem acesso à visualização de pedidos.",{exact:true})).toBeVisible();
         await expect(page.getByLabel("Buscar",{exact:true})).toHaveCount(0);
       }
       await page.goto("/painel/equipe");
