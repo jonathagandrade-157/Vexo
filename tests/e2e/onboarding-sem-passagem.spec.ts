@@ -44,6 +44,8 @@ test.describe("onboarding sem telas de passagem (JON-275)", () => {
     await page.getByLabel("E-mail", { exact: true }).fill(email);
     await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("main").getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
+    // Espera o login terminar (a sessão só existe depois do redirecionamento) antes de qualquer outra navegação.
+    await expect(page).not.toHaveURL(/\/login/);
   }
 
   const progress = async (tenant: string) =>
