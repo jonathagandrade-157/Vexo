@@ -96,7 +96,9 @@ test.describe("página inicial: funções com prova", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "rolagem lateral").toBeLessThanOrEqual(0);
 
-    const small = await page.$$eval("a[href], button, summary", (nodes) =>
+    // Só o que é da página (header, main, footer): o servidor de desenvolvimento injeta fora deles o botão
+    // "Open Next.js Dev Tools" (portal do Next), que não é conteúdo nem existe em produção.
+    const small = await page.$$eval(":is(header, main, footer) :is(a[href], button, summary)", (nodes) =>
       nodes
         .map((n) => ({ text: (n.textContent ?? "").trim().slice(0, 30) || n.outerHTML.slice(0, 160), r: n.getBoundingClientRect() }))
         .filter(({ r }) => r.width > 0 && r.height > 0 && r.height < 44 && r.width < 44)
@@ -120,6 +122,13 @@ test.describe("página inicial: funções com prova", () => {
   }
 
   test("LCP medido no navegador fica abaixo de 2,5 s", async ({ page }) => {
+    // O limite de 2,5 s não muda. Em `next dev` a página compila sob demanda e carrega código sem otimizar, então o LCP
+    // medido ali não é o do cliente. Ele é medido (e falha acima de 2,5 s) no build de produção: o runner
+    // `npm run test:e2e:supabase` sobe `next start` e roda este mesmo teste nos três perfis.
+    test.skip(
+      process.env.E2E_SERVER_MODE === "development",
+      "LCP só vale em build de produção; este servidor é de desenvolvimento (limite de 2,5 s mantido e medido no runner de produção).",
+    );
     await page.addInitScript(() => {
       (window as unknown as { __lcp: number }).__lcp = 0;
       new PerformanceObserver((list) => {
