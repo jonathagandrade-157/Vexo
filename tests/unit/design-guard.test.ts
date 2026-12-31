@@ -35,7 +35,10 @@ const RETIRED = {
   "paleta purple/indigo/fuchsia-*": /(?<![\w-])(?:purple|indigo|fuchsia)-\d/g,
   "blur-3xl (halo)": /blur-3xl/g,
   "bg-gradient": /bg-gradient/g,
-  "Material Symbols": /material-symbols-outlined/g,
+  "gradiente em CSS": /(?:linear|radial|conic)-gradient/g,
+  "paleta emerald/amber (use success/warning)": /(?:emerald|amber)-\d/g,
+  "brilho (glow)": /glow/gi,
+  "Material Symbols": /material-symbols/g,
 } as const;
 
 /** Teto de cada padrão aposentado em todo `app/` e `components/`. Só desce. */
@@ -43,8 +46,11 @@ const CEILING: Record<keyof typeof RETIRED, number> = {
   "roxo fixo #7c3aed": 0,
   "paleta violet-*": 0,
   "paleta purple/indigo/fuchsia-*": 0,
-  "blur-3xl (halo)": 1, // login (JON-266)
-  "bg-gradient": 14, // site público, login e vitrine (JON-266 e fase 2)
+  "blur-3xl (halo)": 0, // zerado na JON-266
+  "bg-gradient": 0, // zerado na JON-266 (A2): véus chapados na vitrine, sem linha de degradê nas telas de acesso
+  "gradiente em CSS": 0,
+  "paleta emerald/amber (use success/warning)": 0,
+  "brilho (glow)": 0,
   "Material Symbols": 0, // zerado na JON-266 (A1); a fonte e o pacote saíram do projeto
 };
 
@@ -110,7 +116,7 @@ const ZERO_PATTERNS: Record<string, RegExp> = {
   "verde solto (emerald/green)": /(?<![\w-])(?:emerald|green)-\d|#10B981/i,
   "âmbar solto": /(?<![\w-])(?:amber|yellow|orange)-\d/,
   "gradiente": /bg-gradient|linear-gradient|radial-gradient|from-\[|via-\[|to-\[/,
-  "halo/brilho (blur, shadow colorida, glow)": /blur-(?:2xl|3xl|\[)|shadow-\[|ai-glow|input-focus-glow\b(?!.*focus-visible)|drop-shadow/,
+  "halo/brilho (blur, shadow colorida, glow)": /blur-(?:2xl|3xl|\[)|shadow-\[|ai-glow|field-focus\b(?!.*focus-visible)|drop-shadow/,
   "rótulo em caixa alta ou espaçado": /\buppercase\b|tracking-(?:wide|wider|widest)\b/,
   "canto decorativo grande": /rounded-(?:2xl|3xl)\b/,
   "cor fixa em hexadecimal": /#[0-9a-fA-F]{6}\b/,
@@ -123,7 +129,7 @@ describe("zero: casca, base e telas-modelo", () => {
   });
 
   for (const [name, re] of Object.entries(ZERO_PATTERNS)) {
-    // `input-focus-glow` hoje é só contorno sólido (ver globals.css); o nome fica nos campos base.
+    // `field-focus` hoje é só contorno sólido (ver globals.css); o nome fica nos campos base.
     if (name.startsWith("halo")) continue;
     it(`sem ${name}`, () => {
       const offenders = ZERO_ZONE.filter((f) => re.test(read(f)));
@@ -138,7 +144,7 @@ describe("zero: casca, base e telas-modelo", () => {
 
   it("o foco dos campos é contorno sólido, sem brilho", () => {
     const css = read("app/globals.css");
-    const rule = css.match(/\.input-focus-glow:focus \{([^}]*)\}/)?.[1] ?? "";
+    const rule = css.match(/\.field-focus:focus \{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toContain("outline: 2px solid var(--focus)");
     expect(rule).not.toMatch(/box-shadow|rgba\(/);
     expect(css.match(/\.ai-glow \{([^}]*)\}/)?.[1] ?? "").not.toMatch(/box-shadow/);

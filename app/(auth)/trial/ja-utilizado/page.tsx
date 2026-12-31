@@ -17,17 +17,13 @@ export const metadata: Metadata = {
 export default function TrialJaUtilizadoPage() {
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-container/5 blur-[120px]"
-      />
 
       <main className="relative z-10 flex w-full max-w-md flex-col items-center px-margin-mobile md:px-0">
         <div className="mb-10 text-center">
           <Logo className="mx-auto" height={40} />
         </div>
 
-        <div className="group relative flex w-full flex-col items-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 text-center shadow-2xl">
+        <div className="group relative flex w-full flex-col items-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 text-center">
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-outline-variant bg-surface-container-high">
             <Icon name="info" size={32} className="text-outline" />
           </div>
@@ -41,7 +37,7 @@ export default function TrialJaUtilizadoPage() {
 
           <div className="flex w-full flex-col gap-3">
             <Link
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label text-label-md text-on-primary-container shadow-[0_0_20px_rgba(124,58,237,0.15)] transition-colors duration-200 hover:bg-primary hover:shadow-[0_0_25px_rgba(124,58,237,0.3)]"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label text-label-md text-on-primary-container transition-colors duration-200 hover:bg-primary"
               href="/"
             >
               Ver planos pagos

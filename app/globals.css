@@ -122,8 +122,6 @@
   --color-tone-info-container: 43 29 32;
   --color-tone-success: 139 228 174;
   --color-tone-success-container: 21 40 30;
-  --color-tone-violet: 238 208 213;
-  --color-tone-violet-container: 43 29 32;
   --color-tone-danger: 255 170 169;
   --color-tone-danger-container: 56 26 30;
   --color-tone-brand: 255 193 194;
@@ -237,8 +235,6 @@
   --color-tone-info-container: 236 233 231;
   --color-tone-success: 20 99 58;
   --color-tone-success-container: 227 245 234;
-  --color-tone-violet: 74 66 68;
-  --color-tone-violet-container: 236 233 231;
   --color-tone-danger: 158 28 20;
   --color-tone-danger-container: 251 229 228;
   --color-tone-brand: 143 29 20;
@@ -252,15 +248,10 @@ body {
 
 
 /* Foco dos campos (JON-265): contorno sólido na cor de foco, nunca brilho. */
-.input-focus-glow:focus {
+.field-focus:focus {
   outline: 2px solid var(--focus);
   outline-offset: 0;
   border-color: var(--focus);
-}
-
-/* Sem brilho: o antigo "ai-glow" virou só uma borda de superfície. */
-.ai-glow {
-  border-color: var(--border);
 }
 
 /* JON-197 — movimento do painel MASTER: só opacity/transform, curto e

@@ -66,7 +66,7 @@ export function PlanFeatureChecklist({
     <div className="flex flex-col gap-6">
       {Array.from(byCategory.entries()).map(([category, categoryFeatures]) => (
         <div className="flex flex-col gap-2" key={category}>
-          <h3 className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+          <h3 className="font-label text-label-sm text-on-surface-variant">
             {CATEGORY_LABELS[category] ?? category}
           </h3>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

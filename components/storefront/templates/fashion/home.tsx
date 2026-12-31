@@ -28,14 +28,14 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
         className={`relative flex flex-col items-center justify-center overflow-hidden px-margin-mobile text-center md:px-margin-desktop ${storefrontHeroBoxClass(banners.length > 0, "min-h-[460px]")}`}
       >
         {banners.length > 0 ? <StorefrontHeroCarousel banners={banners} /> : null}
-        <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-neutral-950 via-neutral-950/60 to-neutral-900" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-neutral-950/85" />
         {/* Cor de apoio (só se a loja escolheu uma): faixa na base do destaque, decorativa, sem texto sobre ela; sem cor, transparente. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[var(--store-secondary-accent)]" data-testid="storefront-secondary-accent" />
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
-          <h1 className="font-display text-4xl font-black uppercase tracking-tight md:text-6xl">{tenant.name}</h1>
+          <h1 className="font-display text-4xl font-black tracking-tight md:text-6xl">{tenant.name}</h1>
           {tenant.description ? <p className="max-w-md font-body text-body-lg text-white/70">{tenant.description}</p> : null}
           <Link
-            className="mt-2 flex items-center gap-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
+            className="mt-2 flex items-center gap-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Comprar agora
@@ -48,7 +48,7 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
         {categories.length > 0 ? (
           <section id="categorias">
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="font-display text-lg font-black uppercase tracking-tight">Categorias</h2>
+              <h2 className="font-display text-lg font-black tracking-tight">Categorias</h2>
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {categories.map((category) => (
@@ -57,7 +57,7 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
                   href={`?categoria=${category.slug}#produtos`}
                   key={category.id}
                 >
-                  <span className="bg-black/60 px-2 py-1 font-label text-label-sm uppercase tracking-wide text-white">
+                  <span className="bg-black/60 px-2 py-1 font-label text-label-sm text-white">
                     {category.name}
                   </span>
                 </Link>
@@ -68,7 +68,7 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
 
         <section id="produtos">
           <div className="mb-6 flex items-center justify-between">
-            <h2 className="font-display text-lg font-black uppercase tracking-tight">
+            <h2 className="font-display text-lg font-black tracking-tight">
               Destaques
             </h2>
           </div>
@@ -95,8 +95,8 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
 
         {promotions.length > 0 ? (
           <section className="border border-white/10 bg-neutral-900 p-8" id="promocoes">
-            <p className="mb-1 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">Temporada de ofertas</p>
-            <h2 className="mb-6 font-display text-2xl font-black uppercase">Ofertas por tempo limitado</h2>
+            <p className="mb-1 font-label text-label-sm text-[var(--store-primary-text)]">Temporada de ofertas</p>
+            <h2 className="mb-6 font-display text-2xl font-black">Ofertas por tempo limitado</h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
               {promotions.map((product) => (
                 <StorefrontProductCard key={product.id} product={product} storeSlug={tenant.slug} variant="fashion" />
@@ -106,8 +106,8 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
         ) : null}
 
         <section className="mx-auto max-w-xl border-t border-white/10 pt-12 text-center" id="sobre">
-          <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">A marca</p>
-          <h2 className="mb-3 font-display text-lg font-black uppercase tracking-tight">{tenant.name}</h2>
+          <p className="mb-2 font-label text-label-sm text-[var(--store-primary-text)]">A marca</p>
+          <h2 className="mb-3 font-display text-lg font-black tracking-tight">{tenant.name}</h2>
           <p className="font-body text-body-md text-white/70">
             {tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}
           </p>

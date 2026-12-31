@@ -22,8 +22,8 @@ export function FeatureRow({ feature }: { feature: FeatureRowData }) {
         <span
           className={
             feature.is_active
-              ? "rounded-full bg-emerald-500/10 px-2 py-1 font-label text-label-sm uppercase text-emerald-400"
-              : "rounded-full bg-surface-container-highest px-2 py-1 font-label text-label-sm uppercase text-on-surface-variant"
+              ? "rounded-full bg-success-bg px-2 py-1 font-label text-label-sm  text-success"
+              : "rounded-full bg-surface-container-highest px-2 py-1 font-label text-label-sm  text-on-surface-variant"
           }
         >
           {feature.is_active ? "Ativo" : "Inativo"}

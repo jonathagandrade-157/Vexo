@@ -50,8 +50,8 @@ export function ShippingConnectionCard({
           <Icon name="local_shipping" size={24} className="text-primary" />
           <div>
             <p className="font-label text-label-md text-on-surface">Melhor Envio</p>
-            <p className="flex items-center gap-1.5 font-body text-body-sm text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <p className="flex items-center gap-1.5 font-body text-body-sm text-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
               Conectado
             </p>
           </div>

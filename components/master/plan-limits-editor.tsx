@@ -84,11 +84,11 @@ export function PlanLimitsEditor({ planId, limits }: { planId: string; limits: P
 
       <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="limitKey">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="limitKey">
             Chave do limite
           </label>
           <input
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             id="limitKey"
             name="limitKey"
             placeholder="ex: products_limit"
@@ -98,7 +98,7 @@ export function PlanLimitsEditor({ planId, limits }: { planId: string; limits: P
           {state.fieldErrors?.limitKey ? <p className="mt-1 text-label-sm text-error">{state.fieldErrors.limitKey}</p> : null}
         </div>
         <div className="sm:w-40">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="limitValue">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="limitValue">
             Valor
           </label>
           {unlimited ? (
@@ -109,7 +109,7 @@ export function PlanLimitsEditor({ planId, limits }: { planId: string; limits: P
             />
           ) : (
             <input
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               id="limitValue"
               min="0"
               name="limitValue"

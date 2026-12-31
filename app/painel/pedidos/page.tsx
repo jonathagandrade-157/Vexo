@@ -154,7 +154,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               Buscar
             </label>
             <input
-              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={q ?? ""}
               id="q"
               name="q"
@@ -167,7 +167,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               Status
             </label>
             <select
-              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={statusParam && (ORDER_STATUSES as readonly string[]).includes(statusParam) ? statusParam : ""}
               id="status"
               name="status"
@@ -188,7 +188,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               Origem
             </label>
             <select
-              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validOrigin ?? ""}
               id="origin"
               name="origin"
@@ -206,7 +206,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               Pagamento
             </label>
             <select
-              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validPayment ?? ""}
               id="payment"
               name="payment"
@@ -224,7 +224,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
               Período
             </label>
             <select
-              className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validPeriod ?? ""}
               id="period"
               name="period"

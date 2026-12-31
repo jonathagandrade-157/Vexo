@@ -35,7 +35,7 @@ export function SelectField({
       </label>
       <div className="relative">
         <select
-          className="input-focus-glow w-full appearance-none rounded-field border border-line bg-field px-3 py-2.5 pr-9 font-body text-body-sm text-fg transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="field-focus w-full appearance-none rounded-field border border-line bg-field px-3 py-2.5 pr-9 font-body text-body-sm text-fg transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           id={id}
           name={name}
           {...(value !== undefined ? { value } : { defaultValue: defaultValue ?? "" })}

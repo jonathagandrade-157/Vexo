@@ -84,7 +84,7 @@ export default async function PdvReceiptPage({ params }: PageProps) {
       >
         <header className="flex flex-col items-center gap-1 border-b border-dashed border-outline-variant pb-4 text-center">
           <p className="font-headline text-headline-sm">{tenant.name}</p>
-          <p className="font-label text-label-md uppercase tracking-wide">Comprovante não fiscal</p>
+          <p className="font-label text-label-md">Comprovante não fiscal</p>
           <p className="text-on-surface-variant">Venda de balcão {sale.saleNumber}</p>
           <p className="text-on-surface-variant">{formatBrasilia(sale.createdAt, "dateTimeSeconds")}</p>
           {/* JON-267: papel do cliente, nunca o e-mail da equipe. */}
@@ -93,7 +93,7 @@ export default async function PdvReceiptPage({ params }: PageProps) {
 
         <table className="my-4 w-full">
           <thead>
-            <tr className="text-left font-label text-label-sm uppercase text-on-surface-variant">
+            <tr className="text-left font-label text-label-sm text-on-surface-variant">
               <th className="pb-2">Item</th>
               <th className="pb-2 text-right">Qtd</th>
               <th className="pb-2 text-right">Valor</th>

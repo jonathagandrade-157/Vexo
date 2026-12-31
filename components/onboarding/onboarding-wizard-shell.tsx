@@ -54,7 +54,7 @@ export function OnboardingWizardShell({
 
       <header className="flex items-center justify-between px-margin-mobile py-6 md:px-margin-desktop">
         <BrandMark />
-        <span className="font-label text-label-sm uppercase tracking-widest text-on-surface-variant">
+        <span className="font-label text-label-sm text-on-surface-variant">
           Etapa {currentStepNumber} de {totalSteps}
         </span>
       </header>

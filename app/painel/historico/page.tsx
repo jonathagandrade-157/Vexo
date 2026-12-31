@@ -93,11 +93,11 @@ export default async function HistoricoPage({ searchParams }: PageProps) {
 
       <form className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end" method="GET">
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="period">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="period">
             Período
           </label>
           <select
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue={filters.period ?? ""}
             id="period"
             name="period"
@@ -112,11 +112,11 @@ export default async function HistoricoPage({ searchParams }: PageProps) {
         </div>
 
         <div className="sm:w-56">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="userId">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="userId">
             Usuário
           </label>
           <select
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue={filters.userId ?? ""}
             id="userId"
             name="userId"
@@ -131,11 +131,11 @@ export default async function HistoricoPage({ searchParams }: PageProps) {
         </div>
 
         <div className="sm:w-64">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="action">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="action">
             Evento
           </label>
           <select
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue={filters.action ?? ""}
             id="action"
             name="action"
@@ -150,11 +150,11 @@ export default async function HistoricoPage({ searchParams }: PageProps) {
         </div>
 
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="resourceType">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="resourceType">
             Entidade
           </label>
           <select
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue={filters.resourceType ?? ""}
             id="resourceType"
             name="resourceType"
@@ -197,11 +197,11 @@ export default async function HistoricoPage({ searchParams }: PageProps) {
         <>
           <div className="overflow-hidden rounded-xl border border-outline-variant/20 bg-surface-container-low">
             <div className="hidden grid-cols-12 gap-4 border-b border-outline-variant/20 bg-surface-container-lowest px-6 py-4 sm:grid">
-              <div className="col-span-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Data</div>
-              <div className="col-span-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Usuário</div>
-              <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Ação</div>
-              <div className="col-span-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Entidade</div>
-              <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Descrição</div>
+              <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Data</div>
+              <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Usuário</div>
+              <div className="col-span-3 font-label text-label-sm text-on-surface-variant">Ação</div>
+              <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Entidade</div>
+              <div className="col-span-3 font-label text-label-sm text-on-surface-variant">Descrição</div>
             </div>
             <ul>
               {logs.map((log) => (

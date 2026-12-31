@@ -230,7 +230,7 @@ export function AppearanceEditor({
           <div className="flex flex-col gap-4">
             {suggestedPalette.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <p className="font-label text-label-md uppercase text-on-surface-variant">Paleta sugerida pela sua logo</p>
+                <p className="font-label text-label-md text-on-surface-variant">Paleta sugerida pela sua logo</p>
                 <div className="flex items-center gap-3">
                   <div className="flex gap-2">
                     {suggestedPalette.map((color) => (
@@ -318,7 +318,7 @@ export function AppearanceEditor({
           </p>
         ) : null}
         {saveState.status === "success" ? (
-          <p className="rounded-lg border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2 text-body-sm text-[#10B981]" role="status">
+          <p className="rounded-lg border border-success/30 bg-success-bg px-4 py-2 text-body-sm text-success" role="status">
             {saveState.message}
           </p>
         ) : null}

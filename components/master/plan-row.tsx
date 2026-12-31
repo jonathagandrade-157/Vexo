@@ -13,7 +13,7 @@ function StatBlock({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col items-center gap-0.5 rounded-lg bg-surface-container-lowest px-3 py-2">
       <span className="font-headline text-headline-sm text-on-surface">{value}</span>
-      <span className="text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant">{label}</span>
+      <span className="text-center font-label text-label-sm text-on-surface-variant">{label}</span>
     </div>
   );
 }
@@ -40,8 +40,8 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
         <span
           className={
             plan.is_active
-              ? "rounded-full bg-emerald-500/10 px-2.5 py-1 font-label text-label-sm uppercase text-emerald-400"
-              : "rounded-full bg-surface-container-highest px-2.5 py-1 font-label text-label-sm uppercase text-on-surface-variant"
+              ? "rounded-full bg-success-bg px-2.5 py-1 font-label text-label-sm  text-success"
+              : "rounded-full bg-surface-container-highest px-2.5 py-1 font-label text-label-sm  text-on-surface-variant"
           }
         >
           {plan.is_active ? "Ativo" : "Inativo"}

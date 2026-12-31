@@ -63,7 +63,7 @@ export function ShippingMethodFormDialog({ trigger, method }: ShippingMethodForm
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="price">
+              <label className="font-label text-label-md text-on-surface-variant" htmlFor="price">
                 Preço
               </label>
               <div className="relative">
@@ -71,7 +71,7 @@ export function ShippingMethodFormDialog({ trigger, method }: ShippingMethodForm
                   R$
                 </span>
                 <input
-                  className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
+                  className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
                   defaultValue={method?.price}
                   id="price"
                   min="0"

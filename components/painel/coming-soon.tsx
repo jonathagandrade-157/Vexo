@@ -17,14 +17,14 @@ export function ComingSoon({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-6 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-outline-variant bg-surface-container-low">
+      <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low">
         <Icon name={icon} size={32} className="text-on-surface-variant opacity-60" />
       </div>
       <div className="flex max-w-md flex-col gap-2">
         <h2 className="font-headline text-headline-sm text-on-surface">{title}</h2>
         <p className="font-body text-body-md text-on-surface-variant">{description}</p>
       </div>
-      <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-label text-label-sm uppercase tracking-wider text-primary">
+      <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-label text-label-sm text-primary">
         Disponível em breve
       </span>
     </div>

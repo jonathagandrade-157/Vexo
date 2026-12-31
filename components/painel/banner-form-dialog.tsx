@@ -96,7 +96,7 @@ export function BannerFormDialog({ trigger, banner }: { trigger: React.ReactNode
           {banner ? <input name="bannerId" type="hidden" value={banner.id} /> : null}
 
           <div className="flex flex-col gap-2">
-            <label className="font-label text-label-md uppercase text-on-surface-variant">
+            <label className="font-label text-label-md text-on-surface-variant">
               Imagem{banner ? " (opcional — mantém a atual se não escolher outra)" : ""}
             </label>
             <div className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-lg border border-outline-variant/30 bg-surface-container-lowest">

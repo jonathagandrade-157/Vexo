@@ -35,7 +35,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
   },
   premium: {
     wrapper: "bg-white text-neutral-900",
-    name: "font-display text-sm font-semibold uppercase tracking-[0.3em] text-neutral-900",
+    name: "font-display text-sm font-semibold  tracking-[0.3em] text-neutral-900",
     description: "text-neutral-500",
     linkClassName: "text-neutral-500 hover:text-neutral-900",
     legend: "text-neutral-400",
@@ -59,7 +59,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
   },
   fashion: {
     wrapper: "bg-neutral-950 text-white",
-    name: "font-display text-lg font-black uppercase text-[var(--store-primary-text)]",
+    name: "font-display text-lg font-black  text-[var(--store-primary-text)]",
     description: "text-white/50",
     linkClassName: "text-white/60 hover:text-white",
     legend: "text-white/30",

@@ -34,7 +34,7 @@ export function OrderStatusForm({ orderId, currentStatus, secondary = false }: {
           Novo status
         </label>
         <select
-          className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+          className="field-focus w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
           defaultValue=""
           id="newStatus"
           name="newStatus"
@@ -56,7 +56,7 @@ export function OrderStatusForm({ orderId, currentStatus, secondary = false }: {
           Nota interna (opcional)
         </label>
         <textarea
-          className="input-focus-glow w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+          className="field-focus w-full rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
           id="note"
           maxLength={500}
           name="note"

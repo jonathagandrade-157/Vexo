@@ -89,7 +89,7 @@ export function OrderTimeline({ timeline }: { timeline: Timeline }) {
               {pkg.pickupCode ? (
                 <p className="font-body text-body-sm text-on-surface" data-testid="pickup-code">
                   Código de retirada:{" "}
-                  <strong className="font-mono text-body-lg tracking-widest">{pkg.pickupCode}</strong>
+                  <strong className="font-mono text-body-lg">{pkg.pickupCode}</strong>
                   <span className="block text-on-surface-variant">Mostre este código na loja para retirar.</span>
                 </p>
               ) : null}

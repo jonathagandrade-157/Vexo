@@ -116,7 +116,7 @@ export function PixSettingsForm({
         </div>
       </div>
 
-      <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3 font-body text-body-sm text-amber-200">
+      <p className="rounded-lg border border-warning/30 bg-warning-bg px-4 py-3 font-body text-body-sm text-warning">
         Confira cuidadosamente sua chave PIX antes de salvar. A Only Seller não confirma automaticamente pagamentos realizados
         diretamente nessa chave.
       </p>

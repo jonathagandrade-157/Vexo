@@ -232,7 +232,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
           Produtos
         </h2>
         <div className="flex flex-col gap-1.5">
-          <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="pdv-search">
+          <label className="font-label text-label-md text-on-surface-variant" htmlFor="pdv-search">
             Buscar por nome, SKU ou código de barras
           </label>
           <input
@@ -328,7 +328,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
         </h2>
 
         {lastSale ? (
-          <div className="flex flex-col gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3" role="status">
+          <div className="flex flex-col gap-2 rounded-lg border border-success/30 bg-success-bg p-3" role="status">
             <p className="font-label text-label-md text-on-surface">
               Venda {lastSale.saleNumber} registrada{lastSale.replayed ? " (já estava gravada)" : ""}.
             </p>
@@ -338,7 +338,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
             </p>
             {lastSale.pickupCode ? (
               <p className="font-body text-body-sm text-on-surface" data-testid="pdv-pickup-code">
-                Retirada em outra filial — código para o cliente: <strong className="font-mono tracking-widest">{lastSale.pickupCode}</strong>
+                Retirada em outra filial — código para o cliente: <strong className="font-mono">{lastSale.pickupCode}</strong>
                 {lastSale.pickupStatus === "awaiting_transfer" ? " (aguardando transferência)" : " (pronto para retirar)"}
               </p>
             ) : null}
@@ -382,7 +382,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
                   </div>
                   {line.trackSerial ? (
                     <div className="flex flex-col gap-1.5" data-testid="pdv-serials">
-                      <p className="font-label text-label-sm uppercase text-on-surface-variant">Número de série (um por unidade)</p>
+                      <p className="font-label text-label-sm text-on-surface-variant">Número de série (um por unidade)</p>
                       {Array.from({ length: line.quantity }, (_, index) => (
                         <input
                           aria-label={`Número de série ${index + 1} de ${name}`}
@@ -415,13 +415,13 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
         )}
 
         {notice ? (
-          <p className="font-body text-body-sm text-amber-500" role="status">
+          <p className="font-body text-body-sm text-warning" role="status">
             {notice}
           </p>
         ) : null}
 
         <div className="flex items-center justify-between border-t border-outline-variant/30 pt-3">
-          <span className="font-label text-label-md uppercase text-on-surface-variant">Total</span>
+          <span className="font-label text-label-md text-on-surface-variant">Total</span>
           <span className="font-headline text-headline-sm text-on-surface" data-testid="pdv-total">
             {formatCents(totalCents)}
           </span>
@@ -434,12 +434,12 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
             </summary>
             <div className="mt-3 flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md uppercase text-on-surface-variant">Cliente</span>
+                <span className="font-label text-label-md text-on-surface-variant">Cliente</span>
                 <CustomerPicker onChange={setCustomer} testId="pdv-customer" value={customer} />
               </div>
               {attribution.salespeople.length > 0 ? (
                 <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-md uppercase text-on-surface-variant">Vendedor</span>
+                  <span className="font-label text-label-md text-on-surface-variant">Vendedor</span>
                   <select className={INPUT_CLASS} data-testid="pdv-salesperson" onChange={(e) => setSalespersonId(e.target.value)} value={salespersonId}>
                     <option value="">Sem vendedor</option>
                     {attribution.salespeople.map((p) => (
@@ -452,7 +452,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
               ) : null}
               {attribution.branches.length > 1 ? (
                 <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-md uppercase text-on-surface-variant">Retirada</span>
+                  <span className="font-label text-label-md text-on-surface-variant">Retirada</span>
                   <select className={INPUT_CLASS} data-testid="pdv-pickup-branch" onChange={(e) => setPickupBranchId(e.target.value)} value={pickupBranchId}>
                     <option value="">Cliente leva agora</option>
                     {attribution.branches
@@ -475,7 +475,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
         ) : null}
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 font-label text-label-md uppercase text-on-surface-variant">Pagamento</legend>
+          <legend className="mb-2 font-label text-label-md text-on-surface-variant">Pagamento</legend>
           <div className="grid grid-cols-3 gap-2">
             {POS_PAYMENT_METHODS.map((method) => (
               <label
@@ -503,7 +503,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
 
           {paymentMethod === "cash" ? (
             <div className="flex flex-col gap-1.5">
-              <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="pdv-received">
+              <label className="font-label text-label-md text-on-surface-variant" htmlFor="pdv-received">
                 Valor recebido
               </label>
               <input

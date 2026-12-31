@@ -46,7 +46,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
   return (
     <section
       aria-labelledby={titleId}
-      className="flex scroll-mt-24 flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5 target:ring-2 target:ring-amber-300/60"
+      className="flex scroll-mt-24 flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5 target:ring-2 target:ring-warning/60"
       id={`estoque-${channel}`}
     >
       <div className="flex flex-col gap-1">
@@ -113,7 +113,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
               : "Desligado. Nenhuma quantidade é enviada ao canal."}
           </p>
           {publish.enabled && publish.blocked + publish.failed > 0 ? (
-            <p className="font-body text-body-sm text-amber-300" role="status">
+            <p className="font-body text-body-sm text-warning" role="status">
               {publish.blocked} anúncio(s) recusaram a atualização e {publish.failed} aguardam nova tentativa. O estoque desses anúncios pode estar
               desatualizado no {label}.
             </p>

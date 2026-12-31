@@ -56,7 +56,7 @@ export function BusinessTypeForm() {
             <span className="font-body text-body-sm text-on-surface-variant">
               Catálogo, pedidos e checkout em uma única loja online.
             </span>
-            {!choice.enabled ? <span className="text-[10px] uppercase tracking-wider">Em breve</span> : null}
+            {!choice.enabled ? <span className="text-[10px]">Em breve</span> : null}
           </label>
         ))}
       </div>

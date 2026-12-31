@@ -81,7 +81,7 @@ export default async function PdvHistoryPage({ searchParams }: PageProps) {
           <div className="overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest">
             <table className="w-full min-w-[640px] text-left">
               <thead>
-                <tr className="border-b border-outline-variant/30 font-label text-label-sm uppercase text-on-surface-variant">
+                <tr className="border-b border-outline-variant/30 font-label text-label-sm text-on-surface-variant">
                   <th className="p-3">Venda</th>
                   <th className="p-3">Data</th>
                   <th className="p-3">Operador</th>

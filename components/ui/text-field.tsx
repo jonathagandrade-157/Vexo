@@ -59,7 +59,7 @@ export function TextField({
           <Icon name={icon} size={16} />
         </span>
         <input
-          className="input-focus-glow w-full rounded-field border border-line bg-field py-2.5 pl-10 pr-3 font-body text-body-sm text-fg transition-colors placeholder:text-fg-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="field-focus w-full rounded-field border border-line bg-field py-2.5 pl-10 pr-3 font-body text-body-sm text-fg transition-colors placeholder:text-fg-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           id={id}
           name={name}
           placeholder={placeholder}

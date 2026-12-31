@@ -9,7 +9,7 @@ export default function TermsPage() {
   return (
     <article className="space-y-10">
       <header className="space-y-3 border-b border-outline-variant/20 pb-8">
-        <p className="font-label text-label-md uppercase tracking-widest text-primary">Documento legal</p>
+        <p className="font-label text-label-md text-primary">Documento legal</p>
         <h1 className="font-display text-display-lg-mobile text-on-surface md:text-headline-lg">Termos de Uso</h1>
         <p className="font-body text-body-sm text-on-surface-variant">
           Última atualização: 30 de setembro de 2026.

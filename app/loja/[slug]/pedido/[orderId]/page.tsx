@@ -236,7 +236,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
     <StorefrontShell store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--store-primary)]">
+          <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--store-primary)]">
             <Icon name={headline.icon} size={32} className="text-[var(--store-on-primary)]" />
           </div>
           <h1 className="font-headline text-headline-md text-on-surface">{headline.title}</h1>

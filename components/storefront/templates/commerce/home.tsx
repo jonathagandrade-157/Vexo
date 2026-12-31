@@ -36,14 +36,14 @@ export function CommerceHome({ tenant, categories, products, listing, promotions
         {hasBanners ? (
           <>
             <StorefrontHeroCarousel banners={banners} />
-            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-black/20 to-black/10" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-black/40" />
           </>
         ) : (
-          <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-br from-[var(--store-primary)]/15 via-white to-[var(--store-secondary)]/10" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-[var(--store-primary)]/10" />
         )}
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
           {tenant.segment ? (
-            <span className="rounded-full border border-[var(--store-primary)]/30 bg-[var(--store-primary)]/10 px-3 py-1 font-label text-label-sm uppercase tracking-wider text-[var(--store-primary-text)]">
+            <span className="rounded-full border border-[var(--store-primary)]/30 bg-[var(--store-primary)]/10 px-3 py-1 font-label text-label-sm text-[var(--store-primary-text)]">
               {segmentLabel(tenant.segment)}
             </span>
           ) : null}

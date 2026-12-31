@@ -27,7 +27,7 @@ export function TextareaField({
         {label}
       </label>
       <textarea
-        className="input-focus-glow w-full resize-none rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-fg transition-colors placeholder:text-fg-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        className="field-focus w-full resize-none rounded-field border border-line bg-field px-3 py-2.5 font-body text-body-sm text-fg transition-colors placeholder:text-fg-muted/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         id={id}
         name={name}
         placeholder={placeholder}

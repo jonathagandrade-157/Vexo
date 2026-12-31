@@ -20,8 +20,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  active: "bg-emerald-500/10 text-emerald-400",
-  pending: "bg-amber-500/10 text-amber-400",
+  active: "bg-success-bg text-success",
+  pending: "bg-warning-bg text-warning",
   suspended: "bg-error/10 text-error",
   deleted: "bg-surface-container-highest text-on-surface-variant",
 };
@@ -87,14 +87,14 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
 
       <div className="col-span-6 sm:col-span-2">
         <div className="font-body text-body-sm text-on-surface">{tenant.planName ?? "Sem plano"}</div>
-        <div className={`font-body text-body-sm ${tenant.trialStatus === "expired" ? "text-amber-300" : "text-on-surface-variant"}`} data-testid="master-row-trial">
+        <div className={`font-body text-body-sm ${tenant.trialStatus === "expired" ? "text-warning" : "text-on-surface-variant"}`} data-testid="master-row-trial">
           {trialLabel}
         </div>
       </div>
 
       <div className="col-span-6 flex justify-center sm:col-span-1">
         <span
-          className={`rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[tenant.status] ?? "bg-surface-container-highest text-on-surface-variant"}`}
+          className={`rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[tenant.status] ?? "bg-surface-container-highest text-on-surface-variant"}`}
         >
           {STATUS_LABELS[tenant.status] ?? tenant.status}
         </span>

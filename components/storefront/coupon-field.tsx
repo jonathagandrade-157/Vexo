@@ -128,7 +128,7 @@ export function CouponFieldBody({
             aria-invalid={error ? true : undefined}
             autoCapitalize="characters"
             autoComplete="off"
-            className="min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/60 bg-surface px-3 py-2 font-body text-body-md uppercase text-on-surface placeholder:normal-case placeholder:text-on-surface-variant aria-[invalid=true]:border-error"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/60 bg-surface px-3 py-2 font-body text-body-md text-on-surface placeholder:normal-case placeholder:text-on-surface-variant aria-[invalid=true]:border-error"
             data-testid="coupon-input"
             defaultValue={typed}
             form={formId}

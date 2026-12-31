@@ -47,8 +47,8 @@ export function PaymentConnectionCard({
           <Icon name="account_balance_wallet" size={24} className="text-primary" />
           <div>
             <p className="font-label text-label-md text-on-surface">Mercado Pago</p>
-            <p className="flex items-center gap-1.5 font-body text-body-sm text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <p className="flex items-center gap-1.5 font-body text-body-sm text-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
               Conectado
             </p>
           </div>

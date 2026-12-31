@@ -107,8 +107,8 @@ function PendingButton({ idle, busy, disabled, variant = "primary" }: { idle: st
 
 function StatusPill({ status }: { status: ConnectionStatus | "not_connected" | "unavailable" }) {
   const map = {
-    connected: { label: "Conectado", dot: "bg-emerald-400", text: "text-emerald-400" },
-    needs_reconnection: { label: "Reconexão necessária", dot: "bg-amber-400", text: "text-amber-400" },
+    connected: { label: "Conectado", dot: "bg-success", text: "text-success" },
+    needs_reconnection: { label: "Reconexão necessária", dot: "bg-warning", text: "text-warning" },
     disconnected: { label: "Desconectado", dot: "bg-on-surface-variant", text: "text-on-surface-variant" },
     not_connected: { label: "Não conectado", dot: "bg-on-surface-variant", text: "text-on-surface-variant" },
     unavailable: { label: "Indisponível neste ambiente", dot: "bg-on-surface-variant", text: "text-on-surface-variant" },
@@ -186,7 +186,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
       )}
 
       {active?.status === "needs_reconnection" ? (
-        <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 font-body text-body-sm text-amber-300" role="status">
+        <p className="rounded-lg border border-warning/30 bg-warning-bg p-3 font-body text-body-sm text-warning" role="status">
           {describeSalesChannelError(active.lastSyncErrorCode ?? "needs_reconnection", channel)}
         </p>
       ) : active && (active.syncStatus === "failed" || active.syncStatus === "partial") && active.lastSyncErrorCode ? (
@@ -245,12 +245,12 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
         </Link>
       ) : null}
       {catalogState.status !== "idle" ? (
-        <p className={`font-body text-body-sm ${catalogState.status === "error" ? "text-error" : "text-emerald-400"}`} role="status">
+        <p className={`font-body text-body-sm ${catalogState.status === "error" ? "text-error" : "text-success"}`} role="status">
           {catalogState.message}
         </p>
       ) : null}
       {syncState.status !== "idle" ? (
-        <p className={`font-body text-body-sm ${syncState.status === "error" ? "text-error" : "text-emerald-400"}`} role="status">
+        <p className={`font-body text-body-sm ${syncState.status === "error" ? "text-error" : "text-success"}`} role="status">
           {syncState.message}
         </p>
       ) : null}

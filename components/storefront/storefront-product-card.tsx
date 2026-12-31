@@ -58,7 +58,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
     aspect: "aspect-[3/4]",
     frame: "border border-transparent bg-neutral-100",
     imageGap: "mb-6",
-    category: "text-neutral-400 uppercase tracking-widest",
+    category: "text-neutral-400  ",
     name: "text-neutral-900 font-medium",
     price: "text-neutral-700",
     strike: "text-neutral-400",
@@ -82,7 +82,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
     aspect: "aspect-[3/4]",
     frame: "bg-neutral-100",
     imageGap: "mb-4",
-    category: "text-neutral-500 uppercase tracking-wider text-[11px]",
+    category: "text-neutral-500   text-[11px]",
     name: "text-neutral-900 italic",
     price: "text-neutral-800",
     strike: "text-neutral-400",
@@ -95,7 +95,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
     frame: "border border-white/10 bg-neutral-900 group-hover:border-[var(--store-primary)]/50",
     imageGap: "mb-4",
     category: "text-white/50",
-    name: "text-white uppercase tracking-tight group-hover:text-[var(--store-primary-text)]",
+    name: "text-white  tracking-tight group-hover:text-[var(--store-primary-text)]",
     price: "text-[var(--store-primary-text)]",
     strike: "text-white/40",
     badge: "bg-[var(--store-primary)] text-[var(--store-on-primary)]",
@@ -138,7 +138,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
   // Beleza: foto alta e texto leve; o card vive nas fileiras que deslizam.
   beleza: {
     aspect: "aspect-[4/5]",
-    frame: "rounded-2xl bg-neutral-100",
+    frame: "rounded-xl bg-neutral-100",
     imageGap: "mb-3",
     category: "text-neutral-500",
     name: "text-neutral-900",
@@ -201,18 +201,18 @@ export function StorefrontProductCard({
             </div>
           )}
           {state === "sold_out" ? (
-            <span className="absolute left-2 top-2 rounded-full bg-neutral-900/80 px-2 py-0.5 font-label text-label-sm uppercase text-white">
+            <span className="absolute left-2 top-2 rounded-full bg-neutral-900/80 px-2 py-0.5 font-label text-label-sm text-white">
               Esgotado
             </span>
           ) : promotionalPrice !== null && style.badge ? (
-            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 font-label text-label-sm uppercase ${style.badge}`}>
+            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 font-label text-label-sm  ${style.badge}`}>
               Oferta
             </span>
           ) : null}
         </div>
         <div className={style.body ?? "flex min-w-0 flex-grow flex-col"}>
         {product.category ? (
-          <span className={`mb-1 truncate font-label text-label-sm uppercase tracking-wider ${style.category}`}>
+          <span className={`mb-1 truncate font-label text-label-sm   ${style.category}`}>
             {product.category.name}
           </span>
         ) : null}
@@ -237,7 +237,7 @@ export function StorefrontProductCard({
         </div>
         {style.availability ? (
           <span
-            className={`mt-1 flex items-center gap-1 font-label text-label-sm ${state === "sold_out" ? "text-neutral-600" : "text-emerald-800"}`}
+            className={`mt-1 flex items-center gap-1 font-label text-label-sm ${state === "sold_out" ? "text-neutral-600" : "text-success"}`}
             data-testid="storefront-card-availability"
           >
             <Icon name={state === "sold_out" ? "block" : "check_circle"} size={16} />

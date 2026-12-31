@@ -32,11 +32,11 @@ export default async function MasterRecursosPage() {
 
       <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
         <div className="grid grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4">
-          <div className="col-span-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Recurso</div>
-          <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Categoria</div>
-          <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Descrição</div>
-          <div className="col-span-1 text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Status</div>
-          <div className="col-span-1 text-right font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Ações</div>
+          <div className="col-span-4 font-label text-label-sm text-on-surface-variant">Recurso</div>
+          <div className="col-span-3 font-label text-label-sm text-on-surface-variant">Categoria</div>
+          <div className="col-span-3 font-label text-label-sm text-on-surface-variant">Descrição</div>
+          <div className="col-span-1 text-center font-label text-label-sm text-on-surface-variant">Status</div>
+          <div className="col-span-1 text-right font-label text-label-sm text-on-surface-variant">Ações</div>
         </div>
         <div className="divide-y divide-surface-container-highest/50">
           {features.map((feature) => (

@@ -55,7 +55,7 @@ export function ListingImport({
   if (result) {
     return (
       <div className="flex flex-wrap items-center gap-3" data-testid="listing-import-result">
-        <p className={`font-body text-body-sm ${result.data.action === "review" ? "text-amber-300" : "text-emerald-400"}`} role="status">
+        <p className={`font-body text-body-sm ${result.data.action === "review" ? "text-warning" : "text-success"}`} role="status">
           {result.message}
         </p>
         {result.data.storeUrl ? (
@@ -93,7 +93,7 @@ export function ListingImport({
     <div className="flex flex-col gap-3 rounded-lg border border-surface-container-highest p-3" data-testid="listing-import-preview">
       <div>
         <p className="font-label text-label-md text-on-surface">{IMPORT_ACTION_LABELS[preview.action]}</p>
-        {preview.action === "review" ? <p className="font-body text-body-sm text-amber-300">{describeImportReason(preview.reason)}</p> : null}
+        {preview.action === "review" ? <p className="font-body text-body-sm text-warning">{describeImportReason(preview.reason)}</p> : null}
         {preview.productName ? <p className="font-body text-body-sm text-on-surface-variant">Produto da loja: {preview.productName}</p> : null}
       </div>
       {preview.action === "create" ? (

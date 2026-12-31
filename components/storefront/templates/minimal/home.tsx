@@ -37,7 +37,7 @@ export function MinimalHome({ tenant, categories, products, listing, promotions,
         <nav className="flex flex-wrap justify-center gap-6 border-y border-neutral-100 py-4" id="categorias">
           {categories.map((category) => (
             <Link
-              className="inline-flex min-h-11 items-center font-label text-label-sm uppercase tracking-wide text-neutral-600 transition-colors hover:text-neutral-900"
+              className="inline-flex min-h-11 items-center font-label text-label-sm text-neutral-600 transition-colors hover:text-neutral-900"
               href={`?categoria=${category.slug}#produtos`}
               key={category.id}
             >
@@ -72,7 +72,7 @@ export function MinimalHome({ tenant, categories, products, listing, promotions,
 
         {promotions.length > 0 ? (
           <section className="border border-neutral-200 px-6 py-10 text-center" id="promocoes">
-            <p className="mb-1 font-label text-label-sm uppercase tracking-wide text-[var(--store-primary-text)]">Promoção</p>
+            <p className="mb-1 font-label text-label-sm text-[var(--store-primary-text)]">Promoção</p>
             <h2 className="mb-6 font-display text-lg text-neutral-900">Peças com condição especial</h2>
             <div className="mx-auto grid max-w-3xl grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-3">
               {promotions.map((product) => (

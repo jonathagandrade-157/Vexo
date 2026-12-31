@@ -193,7 +193,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
           {/* JON-222 visual 3 — no computador a coluna de compra acompanha a rolagem enquanto a galeria for mais alta. */}
           <div className={layout.column} data-testid="product-purchase-column">
             {product.category ? (
-              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">{product.category.name}</span>
+              <span className="font-label text-label-sm text-on-surface-variant">{product.category.name}</span>
             ) : null}
             <h1 className="font-display text-display-lg-mobile text-on-surface md:text-display-lg">{product.name}</h1>
             <ProductBuyBox

@@ -95,7 +95,7 @@ export function AuditLogRow({ log }: { log: AuditLogRowData }) {
         </div>
         <div className="col-span-12 sm:col-span-3">
           <div className="font-body text-body-sm font-medium text-on-surface">{ACTION_LABELS[log.action] ?? log.action}</div>
-          <div className="font-label text-label-sm uppercase tracking-wide text-on-surface-variant">{log.action}</div>
+          <div className="font-label text-label-sm text-on-surface-variant">{log.action}</div>
         </div>
         <div className="col-span-6 sm:col-span-2">
           <div className="font-body text-body-sm text-on-surface">{log.actorName ?? ACTOR_TYPE_LABELS[log.actorType] ?? log.actorType}</div>
@@ -126,7 +126,7 @@ export function AuditLogRow({ log }: { log: AuditLogRowData }) {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {log.before !== null ? (
                 <div>
-                  <p className="mb-1 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Antes</p>
+                  <p className="mb-1 font-label text-label-sm text-on-surface-variant">Antes</p>
                   <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-black/30 p-3 font-mono text-body-sm text-on-surface-variant">
                     {JSON.stringify(log.before, null, 2)}
                   </pre>
@@ -134,7 +134,7 @@ export function AuditLogRow({ log }: { log: AuditLogRowData }) {
               ) : null}
               {log.after !== null ? (
                 <div>
-                  <p className="mb-1 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Depois</p>
+                  <p className="mb-1 font-label text-label-sm text-on-surface-variant">Depois</p>
                   <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-black/30 p-3 font-mono text-body-sm text-on-surface-variant">
                     {JSON.stringify(log.after, null, 2)}
                   </pre>
@@ -142,7 +142,7 @@ export function AuditLogRow({ log }: { log: AuditLogRowData }) {
               ) : null}
               {log.metadata !== null && Object.keys((log.metadata as object) ?? {}).length > 0 ? (
                 <div>
-                  <p className="mb-1 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Metadados</p>
+                  <p className="mb-1 font-label text-label-sm text-on-surface-variant">Metadados</p>
                   <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-black/30 p-3 font-mono text-body-sm text-on-surface-variant">
                     {JSON.stringify(log.metadata, null, 2)}
                   </pre>

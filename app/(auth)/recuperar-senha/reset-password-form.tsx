@@ -15,7 +15,7 @@ export function ResetPasswordForm() {
 
   if (state.status === "success") {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center shadow-2xl md:p-8">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center md:p-8">
         <Icon name="mark_email_read" size={40} className="text-primary" />
         <p className="font-body text-body-md text-on-surface">{state.message}</p>
         <Link className="font-label text-label-md text-primary transition-colors hover:text-primary-fixed-dim" href="/login">
@@ -26,8 +26,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form action={formAction} className="relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 shadow-2xl md:p-8" noValidate>
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/50 to-transparent" />
+    <form action={formAction} className="relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 md:p-8" noValidate>
 
       <TextField
         autoComplete="email"

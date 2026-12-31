@@ -31,7 +31,7 @@ export function MercadoHome({ tenant, categories, products, listing, promotions,
       <div className="mx-auto max-w-container-max px-margin-mobile pb-16 pt-4 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8 md:px-margin-desktop md:pt-6">
         {categories.length > 0 ? (
           <nav aria-label="Categorias" className="md:sticky md:top-24 md:self-start" id="categorias">
-            <h2 className="mb-2 hidden font-label text-label-sm uppercase tracking-wider text-neutral-600 md:block">Categorias</h2>
+            <h2 className="mb-2 hidden font-label text-label-sm text-neutral-600 md:block">Categorias</h2>
             <ul className="-mx-margin-mobile flex gap-2 overflow-x-auto px-margin-mobile pb-3 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
               <li className="shrink-0 md:w-full">
                 <Link className={CATEGORY_LINK} href="#produtos">

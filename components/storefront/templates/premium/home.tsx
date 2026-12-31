@@ -28,7 +28,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
         {banners.length > 0 ? (
           <>
             <StorefrontHeroCarousel banners={banners} />
-            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-black/30" />
           </>
         ) : null}
         {/* Cor de apoio (só se a loja escolheu uma): faixa na base do destaque, decorativa, sem texto sobre ela; sem cor, transparente. */}
@@ -37,7 +37,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
           <h1 className="font-display text-3xl font-light leading-tight md:text-5xl">{tenant.name}</h1>
           {tenant.description ? <p className="max-w-lg font-body text-body-lg text-white/70">{tenant.description}</p> : null}
           <Link
-            className="mt-2 border border-white px-8 py-3 font-label text-label-sm uppercase tracking-widest text-white transition-colors hover:bg-[var(--store-primary)] hover:text-[var(--store-on-primary)] hover:border-[var(--store-primary)]"
+            className="mt-2 border border-white px-8 py-3 font-label text-label-sm text-white transition-colors hover:bg-[var(--store-primary)] hover:text-[var(--store-on-primary)] hover:border-[var(--store-primary)]"
             href="#produtos"
           >
             Descobrir
@@ -48,11 +48,11 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
       <div className="mx-auto flex max-w-container-max flex-col gap-24 px-margin-mobile py-20 md:px-margin-desktop">
         {categories.length > 0 ? (
           <section className="text-center" id="categorias">
-            <h2 className="mb-10 font-label text-label-sm uppercase tracking-[0.3em] text-neutral-400">Categorias</h2>
+            <h2 className="mb-10 font-label text-label-sm tracking-[0.3em] text-neutral-400">Categorias</h2>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               {categories.map((category) => (
                 <Link
-                  className="flex aspect-square items-center justify-center bg-neutral-100 font-label text-label-md uppercase tracking-widest text-neutral-700 transition-colors hover:bg-neutral-200"
+                  className="flex aspect-square items-center justify-center bg-neutral-100 font-label text-label-md text-neutral-700 transition-colors hover:bg-neutral-200"
                   href={`?categoria=${category.slug}#produtos`}
                   key={category.id}
                 >
@@ -64,7 +64,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
         ) : null}
 
         <section className="text-center" id="produtos">
-          <h2 className="mb-10 font-label text-label-sm uppercase tracking-[0.3em] text-neutral-400">
+          <h2 className="mb-10 font-label text-label-sm tracking-[0.3em] text-neutral-400">
             Coleção Exclusiva
           </h2>
           {products.length === 0 ? (
@@ -90,7 +90,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
 
         {promotions.length > 0 ? (
           <section className="bg-neutral-50 px-6 py-16 text-center" id="promocoes">
-            <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-[var(--store-primary-text)]">Oferta exclusiva</p>
+            <p className="mb-2 font-label text-label-sm text-[var(--store-primary-text)]">Oferta exclusiva</p>
             <h2 className="mb-8 font-display text-2xl text-neutral-900">Peças selecionadas com condição especial</h2>
             <div className="mx-auto grid max-w-4xl grid-cols-2 gap-x-6 gap-y-10 text-left md:grid-cols-4">
               {promotions.map((product) => (
@@ -101,7 +101,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
         ) : null}
 
         <section className="mx-auto max-w-xl text-center" id="sobre">
-          <p className="mb-2 font-label text-label-sm uppercase tracking-widest text-neutral-400">Nossa história</p>
+          <p className="mb-2 font-label text-label-sm text-neutral-400">Nossa história</p>
           <p className="font-body text-body-md leading-relaxed text-neutral-600">
             {tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}
           </p>

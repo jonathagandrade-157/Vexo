@@ -17,12 +17,12 @@ function StatCard({ icon, label, value, href, hint, attention = false }: { icon:
     <Link
       aria-label={`${label}: ${value}. ${hint}`}
       className={`group flex min-h-24 items-center gap-4 rounded-xl border p-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary ${
-        highlighted ? "border-amber-400/40 bg-amber-500/5 hover:border-amber-400/70" : "border-surface-container-highest bg-surface-container-lowest hover:border-tertiary/40"
+        highlighted ? "border-warning/40 bg-warning-bg hover:border-warning/70" : "border-surface-container-highest bg-surface-container-lowest hover:border-tertiary/40"
       }`}
       data-testid="master-stat-card"
       href={href}
     >
-      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${highlighted ? "bg-amber-500/15 text-amber-300" : "bg-tertiary-container/20 text-tertiary"}`}>
+      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${highlighted ? "bg-warning-bg text-warning" : "bg-tertiary-container/20 text-tertiary"}`}>
         <Icon name={icon} size={22} />
       </div>
       <div className="min-w-0 flex-1">
@@ -57,7 +57,7 @@ export default async function MasterDashboardPage() {
       </div>
 
       <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-5">
-        <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Receita recorrente</p>
+        <p className="font-label text-label-sm text-on-surface-variant">Receita recorrente</p>
         <p className="mt-1 font-body text-body-md text-on-surface-variant">
           Em breve — infraestrutura preparada, painel financeiro e ativação comercial ainda pendentes.
         </p>

@@ -362,7 +362,7 @@ export function ProductGalleryUploader({
             >
               <Image alt="" className="object-cover" fill sizes="96px" src={getProductImagePublicUrl(image.path)} />
               {isPrimary ? (
-                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] uppercase text-on-primary-container">
+                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] text-on-primary-container">
                   Principal
                 </span>
               ) : null}
@@ -433,7 +433,7 @@ export function ProductGalleryUploader({
             >
               <Image alt="" className="object-cover" fill sizes="96px" src={item.previewUrl} unoptimized />
               {isPrimary ? (
-                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] uppercase text-on-primary-container">
+                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] text-on-primary-container">
                   Principal
                 </span>
               ) : null}
@@ -487,7 +487,7 @@ export function ProductGalleryUploader({
               )}
               {isError ? (
                 <span
-                  className="absolute bottom-0 left-0 right-0 truncate bg-error px-1 py-0.5 text-center font-label text-[9px] uppercase text-on-error"
+                  className="absolute bottom-0 left-0 right-0 truncate bg-error px-1 py-0.5 text-center font-label text-[9px] text-on-error"
                   title={item.errorMessage}
                 >
                   Falhou
@@ -509,7 +509,7 @@ export function ProductGalleryUploader({
           ) : (
             <>
               <Icon name="add_photo_alternate" size={22} />
-              <span className="font-label text-[10px] uppercase">Adicionar</span>
+              <span className="font-label text-[10px]">Adicionar</span>
             </>
           )}
           <input

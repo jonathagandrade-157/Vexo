@@ -176,11 +176,11 @@ export function TemplateSelector({
             <TemplateThumbnail primary={primaryColor} secondary={secondaryColor} template={template} />
             <span className="flex flex-1 flex-col gap-1">
               <span className="flex flex-wrap items-center gap-2">
-                <span className="font-label text-label-md uppercase tracking-wide text-on-surface">
+                <span className="font-label text-label-md text-on-surface">
                   {STOREFRONT_TEMPLATE_LABELS[template]}
                 </span>
                 {template === RECOMMENDED ? (
-                  <span className="rounded-full bg-primary-container px-2 py-0.5 font-label text-label-sm uppercase text-on-primary-container">
+                  <span className="rounded-full bg-primary-container px-2 py-0.5 font-label text-label-sm text-on-primary-container">
                     Recomendado
                   </span>
                 ) : null}
