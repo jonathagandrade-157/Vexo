@@ -293,6 +293,14 @@ body {
     transform: none;
   }
 }
+/* Caixas e botões de opção nativos (formulários simples) usam a cor da marca, não o azul do navegador. */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--accent);
+}
+
 .master-results-in {
   animation: master-fade-in var(--dur-press) var(--ease-out) both;
 }

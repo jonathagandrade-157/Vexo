@@ -78,7 +78,8 @@ test.describe("integração JON-222: cruzamentos", () => {
     const panelPage = await panel.newPage();
     await login(panelPage);
     await panelPage.goto("/painel");
-    const task = panelPage.getByTestId("panel-task-confirm_payment");
+    // Dentro do main: o streaming do Next deixa, por instantes, uma cópia oculta fora dele (JON-256).
+    const task = panelPage.getByRole("main").getByTestId("panel-task-confirm_payment");
     await expect(task).toBeVisible();
     await expect(task).not.toContainText("não carregou");
     await task.click();

@@ -50,9 +50,11 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
         await expect(page.getByRole("navigation", { name: "Menu MASTER" }).first()).toBeHidden();
         const opener = page.getByTestId("master-menu-open");
         const drawer = page.getByTestId("master-menu-drawer");
-        await expect(drawer).toHaveCSS("transition-duration", "0.2s");
+        // JON-266: a saída (estado fechado) é mais rápida que a entrada (aberto): 120 ms ao sair, 200 ms ao entrar.
+        await expect(drawer).toHaveCSS("transition-duration", "0.12s");
         await expect(drawer).toHaveCSS("transition-property", /^transform/);
         await openMenuIfMobile(page, true);
+        await expect(drawer).toHaveCSS("transition-duration", "0.2s");
         await expect(page.getByTestId("master-menu-close")).toBeFocused();
         await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(0);
         await page.keyboard.press("Escape");
