@@ -28,8 +28,17 @@ describe("cardAvailability", () => {
     expect(cardAvailability(null, [])).toEqual({ hasVariants: false, inStock: true });
   });
   it("simples com saldo e zerado", () => {
-    expect(cardAvailability([{ stock_quantity: 3, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true });
+    expect(cardAvailability([{ stock_quantity: 4, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true });
     expect(cardAvailability({ stock_quantity: 0, variant_id: null }, null)).toEqual({ hasVariants: false, inStock: false });
+  });
+  it("produto simples com 1 a 3 unidades avisa as últimas; acima disso o número não sai", () => {
+    expect(cardAvailability([{ stock_quantity: 3, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true, lastUnits: 3 });
+    expect(cardAvailability([{ stock_quantity: 1, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true, lastUnits: 1 });
+    expect(cardAvailability([{ stock_quantity: 4, variant_id: null }], null)).not.toHaveProperty("lastUnits");
+    expect(cardAvailability({ stock_quantity: 0, variant_id: null }, null)).not.toHaveProperty("lastUnits");
+    expect(cardAvailability(null, [])).not.toHaveProperty("lastUnits");
+    // com variantes não há número único: nada de "últimas"
+    expect(cardAvailability([{ stock_quantity: 1, variant_id: "v1" }], [{ id: "v1" }])).not.toHaveProperty("lastUnits");
   });
   it("com variantes: disponível se ao menos uma variante ativa tem saldo ou não controla estoque", () => {
     const variants = [{ id: "v1" }, { id: "v2" }];
