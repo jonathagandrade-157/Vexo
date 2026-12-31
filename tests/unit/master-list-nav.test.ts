@@ -39,4 +39,13 @@ describe("navegação das listas do MASTER (JON-197)", () => {
     expect(safeMasterReturnPath(["/master/trials?trial=converted", "/painel"])).toBe("/master/trials?trial=converted");
     expect(safeMasterReturnPath("/master/lojas?status=suspended&q=ja%20loja&page=2")).toBe("/master/lojas?status=suspended&q=ja%20loja&page=2");
   });
+
+  it("JON-266 D: plano, assinatura e ordem entram na URL e sobrevivem ao detalhe e ao voltar", () => {
+    const list = buildMasterListHref("/master/lojas", { status: "active", plano: ID, assinatura: "past_due", ordem: "mrr", q: "ja", page: 2 });
+    expect(list).toBe(`/master/lojas?status=active&plano=${ID}&assinatura=past_due&ordem=mrr&q=ja&page=2`);
+    const detail = tenantDetailHref(ID, list);
+    const voltar = new URL(detail, "http://x").searchParams.get("voltar")!;
+    expect(safeMasterReturnPath(voltar)).toBe(list);
+    expect(buildMasterListHref("/master/lojas", {})).toBe("/master/lojas");
+  });
 });

@@ -9,7 +9,11 @@ import { formatPrice } from "@/features/products/format-price";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { returnHref, safeMasterReturnPath } from "@/features/master/list-nav";
 import { updateTenantStatusAction, type TenantNextStatus } from "@/features/master/tenants-actions";
-import { getTenantDetailForMaster } from "@/features/master/tenants-data";
+import { listAuditLogsForMaster } from "@/features/master/audit-data";
+import { ACTION_LABELS, AUDIT_ACTOR_TYPE_LABELS } from "@/features/master/audit-labels";
+import { subscriptionMrrCents } from "@/features/master/attention";
+import { getTenantDetailForMaster, listTenantChannelsForMaster, listTenantInvoicesForMaster } from "@/features/master/tenants-data";
+import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { segmentLabel } from "@/features/settings/segments";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
@@ -39,6 +43,11 @@ function formatDate(iso: string | null): string {
 
 const TRIAL_STATUS_LABELS: Record<string, string> = { active: "Em andamento", expired: "Expirado", converted: "Convertido" };
 
+const INVOICE_STATUS_LABELS: Record<string, string> = { PENDING: "Pendente", PAID: "Paga", FAILED: "Falhou", CANCELLED: "Cancelada", REFUNDED: "Reembolsada" };
+const CHANNEL_STATUS_LABELS: Record<string, string> = { connected: "Conectado", needs_reconnection: "Precisa reconectar", disconnected: "Desconectado" };
+const SYNC_STATUS_LABELS: Record<string, string> = { never: "Nunca sincronizou", running: "Sincronizando", succeeded: "Sincronização em dia", failed: "Última sincronização falhou", partial: "Sincronização parcial" };
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ voltar?: string | string[] }>;
@@ -62,6 +71,15 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
   if (!tenant) notFound();
 
   const canManage = admin?.role === "MASTER";
+  // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
+  const [history, channels, invoices] = await Promise.all([
+    listAuditLogsForMaster({ tenantId: tenant.id, page: 1 }),
+    listTenantChannelsForMaster(tenant.id),
+    canManage ? listTenantInvoicesForMaster(tenant.id) : Promise.resolve([]),
+  ]);
+  const mrrCents = canManage && tenant.subscription
+    ? subscriptionMrrCents(tenant.subscription.status, tenant.subscription.billingCycle, { monthlyPrice: tenant.subscription.monthlyPrice, yearlyPrice: tenant.subscription.yearlyPrice })
+    : null;
   const action = nextStatusFor(tenant.status);
   const activePlans = plans.filter((p) => p.is_active).map((p) => ({ id: p.id, name: p.name, monthlyPrice: p.monthly_price }));
   const subscriptionDate = tenant.subscription
@@ -159,6 +177,52 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
         )}
       </div>
 
+      {canManage ? (
+        <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="master-tenant-billing">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-label text-label-sm text-on-surface-variant">Cobranças da assinatura</p>
+            <p className="font-body text-body-sm text-on-surface-variant" data-testid="master-tenant-mrr">
+              MRR desta loja: {mrrCents === null ? "fora do MRR (assinatura não está ativa ou o plano não tem preço)" : BRL.format(mrrCents / 100)}
+            </p>
+          </div>
+          {invoices.length === 0 ? (
+            <p className="font-body text-body-sm text-on-surface-variant">Nenhuma cobrança registrada.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-surface-container-highest/60">
+              {invoices.map((invoice) => (
+                <li className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="master-tenant-invoice" key={invoice.id}>
+                  <span className="font-body text-body-sm text-on-surface">
+                    {INVOICE_STATUS_LABELS[invoice.status] ?? invoice.status} · vence em {formatDate(invoice.dueAt)}
+                  </span>
+                  <span className="font-body text-body-sm tabular-nums text-on-surface">{BRL.format(invoice.amountCents / 100)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+
+      <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="master-tenant-channels">
+        <p className="mb-4 font-label text-label-sm text-on-surface-variant">Canais de venda</p>
+        {channels.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant">Nenhum canal conectado.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-surface-container-highest/60">
+            {channels.map((channel) => {
+              const bad = channel.status === "needs_reconnection" || channel.syncStatus === "failed";
+              return (
+                <li className="flex flex-wrap items-center justify-between gap-2 py-2" key={channel.channel}>
+                  <span className="font-body text-body-sm text-on-surface">{CHANNEL_LABELS[channel.channel as keyof typeof CHANNEL_LABELS] ?? channel.channel}</span>
+                  <span className={`font-body text-body-sm ${bad ? "text-error" : "text-on-surface-variant"}`}>
+                    {CHANNEL_STATUS_LABELS[channel.status] ?? channel.status} · {SYNC_STATUS_LABELS[channel.syncStatus] ?? channel.syncStatus}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
       <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
         <p className="mb-4 font-label text-label-sm text-on-surface-variant">Equipe</p>
         <div className="flex flex-col gap-3">
@@ -176,6 +240,29 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
             ))
           )}
         </div>
+      </div>
+
+      <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="master-tenant-history">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-label text-label-sm text-on-surface-variant">Histórico de auditoria</p>
+          <Link className="font-label text-label-sm text-tertiary underline underline-offset-2" href="/master/auditoria">
+            Ver toda a auditoria
+          </Link>
+        </div>
+        {history.logs.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant">Nenhum evento registrado para esta loja.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-surface-container-highest/60">
+            {history.logs.slice(0, 10).map((log) => (
+              <li className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between" data-testid="master-tenant-history-item" key={log.id}>
+                <span className="font-body text-body-sm font-medium text-on-surface">{ACTION_LABELS[log.action] ?? log.action}</span>
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  {log.actorName ?? AUDIT_ACTOR_TYPE_LABELS[log.actorType] ?? log.actorType} · {formatBrasilia(log.createdAt, "dateTime")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {canManage && action ? (
