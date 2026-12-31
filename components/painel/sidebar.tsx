@@ -11,7 +11,10 @@ import { LogoutButton } from "./logout-button";
 import { useOpenGroups } from "./nav-open-groups";
 import { openPanelSearch } from "./panel-search-events";
 
-const ROW = "flex min-h-10 items-center gap-3 rounded-field px-3 py-2 transition-colors duration-(--dur-state)";
+const ROW = "flex min-h-10 items-center gap-3 rounded-field py-2 pr-3 transition-colors duration-(--dur-state)";
+/** Início e grupos começam pelo ícone; os submódulos não têm ícone e entram recuados, depois do início do texto do grupo. */
+const PAD_TOP = "pl-3";
+const PAD_NESTED = "pl-12";
 const ROW_IDLE = `${ROW} font-medium text-fg-muted hover:bg-raised hover:text-fg`;
 const ROW_ACTIVE = `${ROW} bg-nav-active-bg font-semibold text-nav-active-fg`;
 
@@ -47,7 +50,7 @@ export function Sidebar({
     return (
       <Link
         aria-current={current ? "page" : undefined}
-        className={`${current ? ROW_ACTIVE : ROW_IDLE} ${nested ? "pl-9" : ""}`}
+        className={`${current ? ROW_ACTIVE : ROW_IDLE} ${nested ? PAD_NESTED : PAD_TOP}`}
         href={item.href}
       >
         {nested ? null : <Icon name={item.icon} size={18} />}
@@ -97,7 +100,7 @@ export function Sidebar({
                 <button
                   aria-controls={panelId}
                   aria-expanded={open}
-                  className={`${ROW} w-full text-left font-medium ${hasCurrent ? "text-fg" : "text-fg-muted"} hover:bg-raised hover:text-fg`}
+                  className={`${ROW} ${PAD_TOP} w-full text-left font-medium ${hasCurrent ? "text-fg" : "text-fg-muted"} hover:bg-raised hover:text-fg`}
                   data-testid={`nav-group-${group.key}`}
                   onClick={() => toggle(group.key)}
                   type="button"

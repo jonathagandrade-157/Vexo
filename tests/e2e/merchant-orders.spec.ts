@@ -18,7 +18,7 @@ test.describe("pedidos completos no painel isolado",()=>{
     const main=page.getByRole("main");
     test.setTimeout(180000);
     const errors=watchErrors(page); const order=await createOrder(page);
-    await login(page); await page.goto("/painel/pedidos");
+    await login(page); await page.goto("/painel/pedidos?canal=site");
     await page.getByRole("main").getByLabel("Buscar",{exact:true}).fill(order.email);
     await page.getByRole("main").getByLabel("Status",{exact:true}).selectOption("PENDING");
     await page.getByRole("main").getByLabel("Origem",{exact:true}).selectOption("whatsapp");

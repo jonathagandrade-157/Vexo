@@ -153,20 +153,18 @@ export function PanelSearch({ grantedPermissions }: { grantedPermissions: string
       <ul className="max-h-[50vh] overflow-y-auto p-2" id={listId} role="listbox">
         {rows.map((row, index) => (
           <li aria-selected={index === current} id={`${listId}-${index}`} key={row.key} role="option">
-            <button
-              className={`flex min-h-11 w-full items-center gap-3 rounded-field px-3 py-2 text-left transition-colors ${
+            <div
+              className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-field px-3 py-2 text-left transition-colors ${
                 index === current ? "bg-nav-active-bg text-nav-active-fg" : "text-fg hover:bg-raised"
               }`}
               data-testid="panel-search-result"
               onClick={() => go(row)}
               onMouseMove={() => setActive(index)}
-              tabIndex={-1}
-              type="button"
             >
               <Icon name={row.icon} size={18} />
               <span className="flex-1 truncate font-label text-label-md">{row.title}</span>
               <span className="truncate font-body text-body-sm text-fg-muted">{row.detail}</span>
-            </button>
+            </div>
           </li>
         ))}
       </ul>

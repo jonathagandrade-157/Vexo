@@ -55,7 +55,7 @@ export function MobileBottomNav({ grantedPermissions }: { grantedPermissions: st
         {groupTab("catalogo", "inventory_2")}
         {showPdv ? (
           <Link aria-current={active?.item.href === pdv.href ? "page" : undefined} className={`${TAB} text-fg`} data-testid="mobile-nav-pdv" href={pdv.href}>
-            <span className="flex h-9 w-12 items-center justify-center rounded-full bg-accent text-on-accent">
+            <span className="-mt-4 flex h-9 w-12 items-center justify-center rounded-full bg-accent text-on-accent">
               <Icon name="point_of_sale" size={20} />
             </span>
             <span className="font-label text-label-sm font-semibold">PDV</span>

@@ -179,8 +179,8 @@ export function UnifiedOrdersView({
               <tbody className="divide-y divide-line">
                 {result.rows.map((order) => (
                   <tr className="align-middle transition-colors hover:bg-raised/50" data-testid="order-row" key={order.key}>
-                    <td className="p-4 xl:px-3">
-                      <Link className="font-label text-label-md text-fg underline-offset-4 hover:underline" data-testid="order-row-detail" href={order.href}>
+                    <td className="p-4 font-mono xl:px-3">
+                      <Link className="text-label-md text-fg underline-offset-4 hover:underline" data-testid="order-row-detail" href={order.href}>
                         {order.reference}
                       </Link>
                       <div className="font-body text-body-sm text-fg-muted">{formatBrasilia(order.orderedAt, "date")}</div>
@@ -215,7 +215,7 @@ export function UnifiedOrdersView({
             {result.rows.map((order) => (
               <li className="flex flex-col gap-2 rounded-panel border border-line bg-panel p-4" key={order.key}>
                 <div className="flex items-start justify-between gap-2">
-                  <Link className="font-label text-label-md text-fg underline-offset-4 hover:underline" href={order.href}>
+                  <Link className="font-mono text-label-md text-fg underline-offset-4 hover:underline" href={order.href}>
                     {order.reference}
                   </Link>
                   <StatusBadge badge="status" tone={order.statusTone}>

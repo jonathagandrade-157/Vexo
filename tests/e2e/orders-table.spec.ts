@@ -93,7 +93,7 @@ test.describe("Pedidos em 1280", () => {
       await page.emulateMedia({ colorScheme: scheme });
       await login(page);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), scheme);
-      await page.goto(`/painel/pedidos?q=${encodeURIComponent(tag)}`);
+      await page.goto(`/painel/pedidos?canal=site&q=${encodeURIComponent(tag)}`);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), scheme);
 
       // Dentro do <main>: no streaming o Next/React manda o conteúdo da página numa cópia oculta (<div hidden id="S:n">) no fim do <body> e a move para o lugar; por um instante o mesmo testid existe duas vezes e o strict mode falha (JON-256).

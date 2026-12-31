@@ -64,7 +64,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/painel/pdv", label: "PDV de balcão", icon: "point_of_sale", implemented: true, requiresPermission: "pos.operate", keywords: ["caixa", "venda no balcão"] },
       { href: "/painel/clientes", label: "Clientes", icon: "group", implemented: true, featureKey: "customers", requiresPermission: "customers.view" },
       { href: "/painel/cupons", label: "Cupons", icon: "sell", implemented: true, featureKey: "coupons", requiresPermission: "coupons.view", keywords: ["desconto"] },
-      { href: "/painel/marketing", label: "Marketing", icon: "campaign", implemented: false },
     ],
   },
   {
@@ -134,7 +133,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/painel/equipe", label: "Equipe", icon: "groups", implemented: true, keywords: ["usuários", "permissões", "convites"] },
       { href: "/painel/configuracoes/erp", label: "ERP", icon: "hub", implemented: true, requiresPermission: "erp.view", match: ["/painel/configuracoes/erp"] },
       { href: "/painel/historico", label: "Histórico", icon: "history", implemented: true, requiresPermission: "settings.view", keywords: ["auditoria"] },
-      { href: "/painel/assinatura", label: "Assinatura", icon: "credit_card", implemented: false, keywords: ["plano"] },
       { href: "/painel/suporte", label: "Suporte", icon: "help", implemented: false, keywords: ["ajuda"] },
     ],
   },

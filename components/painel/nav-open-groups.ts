@@ -9,6 +9,13 @@ const CHANGE_EVENT = "os:painel:grupos-abertos-mudou";
 
 type OpenState = Partial<Record<NavGroupKey, boolean>>;
 
+/**
+ * Na primeira visita (nada guardado), Vendas e Catálogo já vêm abertos: são os dois grupos do dia a dia e é o que
+ * mantém "Pedidos", "PDV", "Produtos" e "Estoque" a 1 clique, como no menu anterior. Quem abrir ou fechar algo
+ * passa a ter a própria escolha guardada.
+ */
+const OPEN_BY_DEFAULT: readonly NavGroupKey[] = ["vendas", "catalogo"];
+
 function subscribe(onChange: () => void) {
   window.addEventListener("storage", onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
@@ -60,7 +67,7 @@ export function useOpenGroups(activeGroup: NavGroupKey | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeGroup]);
 
-  const isOpen = useCallback((key: NavGroupKey) => stored[key] ?? key === activeGroup, [activeGroup, stored]);
+  const isOpen = useCallback((key: NavGroupKey) => stored[key] ?? (key === activeGroup || OPEN_BY_DEFAULT.includes(key)), [activeGroup, stored]);
 
   const toggle = useCallback((key: NavGroupKey) => write({ ...stored, [key]: !isOpen(key) }), [stored, isOpen]);
 
