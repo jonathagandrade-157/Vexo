@@ -194,10 +194,14 @@ export function LivePreviewFrame({
 
       {pendingBar}
 
+      {/* Região que rola: precisa de foco por teclado (axe: scrollable-region-focusable) e de nome, para quem não usa o mouse. */}
       <div
+        aria-label="Prévia da loja"
         className="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4"
         data-testid="preview-container"
         ref={containerRef}
+        role="region"
+        tabIndex={0}
       >
         <div
           style={{
