@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { localAuthEmail, syntheticDocument } from "./local-auth-mail";
@@ -168,5 +169,34 @@ test.describe("onboarding sem telas de passagem (JON-275)", () => {
     expect(await ownerTenantId()).toBeTruthy();
     void email;
     void password;
+  });
+  test("estados da tela de publicar: sem violação de acessibilidade (claro e escuro) e falha de rede mostra aviso, reabilita o botão e publica na nova tentativa", async ({ page }) => {
+    test.setTimeout(240_000);
+    const main = page.getByRole("main");
+    const { tenant } = await signUp(page, "estados");
+    await main.getByRole("button", { name: /Configurar minha loja/ }).click();
+    await expect(page).toHaveURL(/\/onboarding\/publicar$/);
+    await expect(main.getByRole("button", { name: "Publicar minha loja", exact: true })).toBeVisible();
+
+    // axe A e AA nos dois temas (a prévia da loja, um iframe da própria loja, tem a varredura dela em outro teste).
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude("iframe").analyze();
+      expect(
+        results.violations.map((v) => `${scheme}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`),
+      ).toEqual([]);
+    }
+
+    // Falha de rede na hora de publicar: aviso à vista, nada gravado, botão de volta; a nova tentativa publica.
+    await page.route("**/onboarding/publicar", (route) => (route.request().method() === "POST" ? route.abort("failed") : route.continue()));
+    await main.getByRole("button", { name: "Publicar minha loja", exact: true }).click();
+    await expect(main.getByRole("alert")).toContainText("Sem resposta do servidor");
+    await expect(page).toHaveURL(/\/onboarding\/publicar$/);
+    await expect(main.getByRole("button", { name: "Publicar minha loja", exact: true })).not.toHaveAttribute("aria-disabled", "true");
+    expect((await query("select onboarding_completed_at from public.tenants where id = $1", [tenant])).rows[0].onboarding_completed_at).toBeNull();
+    await page.unroute("**/onboarding/publicar");
+    await main.getByRole("button", { name: "Publicar minha loja", exact: true }).click();
+    await expect(page).toHaveURL(/\/painel\/produtos\/novo$/);
+    expect((await query("select onboarding_completed_at is not null done from public.tenants where id = $1", [tenant])).rows[0].done).toBe(true);
   });
 });
