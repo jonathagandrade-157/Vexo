@@ -141,6 +141,40 @@ produto existente não mudou: tudo aberto.
 Total da jornada: campos obrigatórios 10 → **9**, conta da ordem 40 → **37 s**, ampliada
 137 → **134 s**; telas e toques iguais (9 e 8).
 
+## Atrito 1 restante corrigido: onboarding sem telas de passagem (JON-275)
+
+Do teste grátis ao produto criado eram 9 telas, 5 delas sem nenhum campo obrigatório ("Loja online" já
+saiu na JON-260; sobravam "Seu negócio", "Revisar loja", "Publicar" e o painel vazio). Agora:
+
+- **"Revisar loja" e "Publicar" viraram uma tela só**: "Publicar sua loja", com o botão "Publicar minha loja" acima da
+  prévia real da loja (a 360×800 a prévia ocupa a tela toda).
+- **"Seu negócio" saiu do caminho.** Os campos (todos opcionais) continuam em Configurações → Minha loja, e o checklist
+  do painel ("Complete as informações da loja") sugere completá-los depois.
+- **Ao publicar, vai direto ao cadastro do primeiro produto** (JON-272), não ao painel vazio. Quem já tem produto vai ao painel.
+- Garantias mantidas: progresso gravado (`markOnboardingStepProgress`/`recomputeOnboardingCompletion`), tenant só da sessão,
+  quem já passou do onboarding não volta, e `/onboarding/seu-negocio`, `/onboarding/revisar` e `/onboarding/segmento` (com o
+  tipo já gravado) redirecionam para a etapa pendente, sem 404. Linhas antigas de `onboarding_progress` ("seu-negocio",
+  "revisar") ficam no banco e são ignoradas. Sem migration.
+
+### Depois (JON-275)
+
+| Etapa | Máquina (s) | Telas | Campos obrig. | Campos exibidos | Toques | Fotos | Profund. | Humano ordem (s) | Humano ampliado (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1. Conta (e-mail, senha, aceite) | 0,5 | 1 | 3 | 3 | 1 | 0 | 0,7 | 9 | 15 |
+| 2. Confirmar o e-mail | 0,5 | 1 | 0 | 0 | 0 | 0 | | 0 | 49 |
+| 3. Dados da loja | 1,1 | 1 | 4 | 4 | 1 | 0 | 0,8 | 12 | 18 |
+| 4. Teste grátis → configurar a loja | 0,9 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 5. Onboarding: Publicar sua loja | 0,9 | 1 | 0 | 0 | 1 | 0 | | 0 | 6 |
+| 6. Produto (nome, preço, estoque, foto) | 1,6 | 1 | 2 | 3 | 1 | 1 | 0,87 | 16 | 22 |
+| **Total** | 5,5 | **6** | **9** | 10 | **5** | 1 | | **37** | **116** |
+
+| Total da jornada | Antes (JON-272) | Depois |
+|---|---:|---:|
+| Telas | 9 | **6** |
+| Toques | 8 | **5** |
+| Humano, conta da ordem (s) | 37 | 37 (os campos obrigatórios são os mesmos) |
+| Humano ampliado (s) | 134 | **116** |
+
 ## Do 2º produto em diante (JON-272 parte B)
 
 Depois do primeiro produto, o que pesa é repetir: Publicar → Voltar → Adicionar produto. O botão
@@ -162,8 +196,9 @@ o arquivo do Storage, então dois produtos não podem apontar para o mesmo arqui
 
 ## O orçamento
 
-`BUDGET`, no topo do teste, é o teto da linha de base **depois**: 9 telas, 9 campos
-obrigatórios, 8 toques, 37 s (conta da ordem), 134 s (ampliada), **profundidade do
+`BUDGET`, no topo do teste, é o teto da linha de base **depois**: **6 telas** (eram 9; meta da
+JON-275: 6 ou menos até o produto criado), 9 campos obrigatórios, **5 toques** (eram 8), 37 s
+(conta da ordem), **116 s** (ampliada; era 134), **profundidade do
 produto 1** (o último campo obrigatório e o botão "Publicar produto" cabem na primeira
 tela, nada para rolar; era 2,25) e **5 campos exibidos** na criação com "Mais detalhes"
 recolhido (eram 13; medidos 3). O teste falha, listando todos os tetos furados de uma vez,
