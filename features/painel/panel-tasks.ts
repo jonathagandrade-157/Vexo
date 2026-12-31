@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { countOrders } from "@/features/orders/data";
 import { AWAITING_STORE_PAYMENT_ALERT, READY_TO_PREPARE_ALERT } from "@/features/orders/order-alerts";
 import { PAID_AFTER_CANCEL_ALERT } from "@/features/orders/paid-after-cancel";
@@ -14,7 +16,7 @@ import type { PanelTask, PanelTasks } from "./panel-tasks-logic";
  * permissões e contagens saem juntas, sem espera em série. Cada número
  * vem da mesma função que monta a lista que o link abre.
  */
-export async function getPanelTasks(tenantId: string, tenantActive: boolean): Promise<PanelTasks> {
+async function loadPanelTasks(tenantId: string, tenantActive: boolean): Promise<PanelTasks> {
   const supabase = await createSupabaseServerClient();
   const can = (key: string) =>
     supabase.rpc("has_permission", { p_tenant_id: tenantId, p_permission_key: key }).then(({ data, error }) => (error ? null : Boolean(data)));
@@ -57,3 +59,6 @@ export async function getPanelTasks(tenantId: string, tenantActive: boolean): Pr
     activeWithoutStock: canProducts === true ? outOfStock : null,
   };
 }
+
+/** Uma leitura por pedido: o submenu com contadores (layout) e o início (página) dividem o mesmo resultado. */
+export const getPanelTasks = cache(loadPanelTasks);

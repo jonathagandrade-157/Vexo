@@ -642,7 +642,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
     <form action={formAction} noValidate>
       {product ? <input name="productId" type="hidden" value={product.id} /> : null}
 
-      <div className={`sticky top-16 z-10 -mx-margin-mobile ${product ? "mb-8" : "mb-6 md:mb-8"} flex items-center justify-between gap-4 border-b border-outline-variant bg-surface/95 px-margin-mobile py-4 backdrop-blur-md md:-mx-margin-desktop md:px-margin-desktop`}>
+      <div className={`sticky top-16 in-data-[menu-format=c]:md:top-[6.75rem] z-10 -mx-margin-mobile ${product ? "mb-8" : "mb-6 md:mb-8"} flex items-center justify-between gap-4 border-b border-outline-variant bg-surface/95 px-margin-mobile py-4 backdrop-blur-md md:-mx-margin-desktop md:px-margin-desktop`}>
         <div className="flex items-center gap-4">
           <Link
             className="flex items-center gap-1 text-on-surface-variant transition-colors hover:text-primary"

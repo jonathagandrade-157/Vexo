@@ -132,6 +132,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/painel/configuracoes/filiais", label: "Filiais", icon: "location_city", implemented: true, requiresPermission: "branches.view" },
       { href: "/painel/equipe", label: "Equipe", icon: "groups", implemented: true, keywords: ["usuários", "permissões", "convites"] },
       { href: "/painel/configuracoes/erp", label: "ERP", icon: "hub", implemented: true, requiresPermission: "erp.view", match: ["/painel/configuracoes/erp"] },
+      {
+        href: "/painel/configuracoes/painel",
+        label: "Aparência do painel",
+        icon: "tune",
+        implemented: true,
+        keywords: ["menu", "formato do menu", "layout", "barra lateral", "tema"],
+      },
       { href: "/painel/historico", label: "Histórico", icon: "history", implemented: true, requiresPermission: "settings.view", keywords: ["auditoria"] },
       { href: "/painel/suporte", label: "Suporte", icon: "help", implemented: false, keywords: ["ajuda"] },
     ],

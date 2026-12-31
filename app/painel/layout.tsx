@@ -4,11 +4,16 @@ import type { ReactNode } from "react";
 import { BillingGraceBanner } from "@/components/painel/billing-grace-banner";
 import { BlockedStore } from "@/components/painel/blocked-store";
 import { Header } from "@/components/painel/header";
+import { MenuFormatSwitch } from "@/components/painel/menu-formats/menu-format-switch";
+import { MenuFormatSync } from "@/components/painel/menu-formats/menu-format-sync";
 import { MobileBottomNav } from "@/components/painel/mobile-bottom-nav";
 import { PanelBreadcrumb } from "@/components/painel/panel-breadcrumb";
 import { PanelSearch } from "@/components/painel/panel-search";
 import { Sidebar } from "@/components/painel/sidebar";
+import { menuCounters } from "@/features/painel/menu-format-models";
+import { getMenuFormat } from "@/features/painel/menu-format-server";
 import { getNavAccess } from "@/features/painel/nav-access";
+import { getPanelTasks } from "@/features/painel/panel-tasks";
 import { billingGraceDaysElapsed, computeBillingGraceStatus } from "@/features/billing/grace-status";
 import { getBlockedTenantStatus } from "@/features/onboarding/resolve-tenant";
 import { getUnreadNotificationCount, listRecentNotifications } from "@/features/notifications/data";
@@ -111,23 +116,45 @@ export default async function PainelLayout({ children }: { children: ReactNode }
     getUnreadNotificationCount(membership.tenant.id),
   ]);
 
+  // JON-266 F2 — formato do menu desta pessoa (A padrão). Só o formato escolhido é renderizado, e os formatos B e C
+  // entram por `dynamic` dentro de MenuFormatSwitch: quem usa A não baixa o JS deles. O B lê os contadores do "Precisa de você".
+  const menuFormat = await getMenuFormat(user.id);
+  let menu: ReactNode;
+  if (menuFormat === "b") {
+    const counters = menuCounters(await getPanelTasks(membership.tenant.id, membership.tenant.status === "active"));
+    menu = <MenuFormatSwitch counters={counters} format="b" grantedPermissions={grantedPermissions} tenantName={membership.tenant.name} />;
+  } else if (menuFormat === "c") {
+    menu = (
+      <MenuFormatSwitch
+        format="c"
+        grantedPermissions={grantedPermissions}
+        notifications={notifications}
+        unreadNotificationCount={unreadNotificationCount}
+        userInitial={userInitial}
+        userName={userName}
+      />
+    );
+  } else {
+    menu = <Sidebar grantedPermissions={grantedPermissions} tenantName={membership.tenant.name} unlockedFeatures={unlockedFeatures} />;
+  }
+  // Margem do conteúdo no computador: A 256 px, B 84 + 224 px, C sem coluna lateral (a barra do topo tem duas linhas).
+  const mainOffset = { a: "md:ml-64", b: "md:ml-[19.25rem]", c: "md:ml-0 md:pt-[7.5rem]" }[menuFormat];
+
   return (
-    <div className="min-h-dvh bg-background" data-panel>
+    <div className="min-h-dvh bg-background" data-panel data-menu-format={menuFormat}>
       {/* PDV — comprovante e fechamento imprimem só o conteúdo da página. */}
       <div className="print:hidden">
-        <Sidebar
-          grantedPermissions={grantedPermissions}
-          tenantName={membership.tenant.name}
-          unlockedFeatures={unlockedFeatures}
-        />
+        {menu}
         <Header
+          format={menuFormat}
           notifications={notifications}
           unreadNotificationCount={unreadNotificationCount}
           userInitial={userInitial}
           userName={userName}
         />
+        <MenuFormatSync current={menuFormat} userId={user.id} />
       </div>
-      <main className="px-margin-mobile pb-24 pt-24 md:ml-64 md:px-margin-desktop md:pb-12 print:m-0 print:p-0">
+      <main className={`px-margin-mobile pb-24 pt-24 ${mainOffset} md:px-margin-desktop md:pb-12 print:m-0 print:p-0`}>
         <div className="mx-auto max-w-[1440px]">
           <div className="print:hidden">
             <BillingGraceBanner daysElapsed={billingGraceDays} status={billingGraceStatus} />
