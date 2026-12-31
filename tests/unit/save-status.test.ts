@@ -76,7 +76,7 @@ describe("computeSaveStatus", () => {
 
 describe("saveButtonLabel", () => {
   it("cobre as 5 rotulagens exatas exigidas pela Etapa 20.9.1", () => {
-    expect(saveButtonLabel("idle")).toBe("Salvar produto");
+    expect(saveButtonLabel("idle")).toBe("Publicar produto");
     expect(saveButtonLabel("editing")).toBe("Salvar alterações");
     expect(saveButtonLabel("persisting")).toBe("Salvando produto…");
     expect(saveButtonLabel("failed")).toBe("Não foi possível concluir o salvamento");

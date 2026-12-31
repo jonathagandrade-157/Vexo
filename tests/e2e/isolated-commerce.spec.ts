@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 import { localAuthEmail } from "./local-auth-mail";
+import { openMoreDetails } from "./local-commerce";
 
 const isolated = process.env.E2E_ISOLATED_SUPABASE === "1";
 const slug = process.env.E2E_STOREFRONT_SLUG;
@@ -397,13 +398,14 @@ test.describe("comércio com Supabase descartável", () => {
     await expect(categoryRow.getByText("Ativo", { exact: true })).toBeVisible();
 
     await page.goto("/painel/produtos/novo");
-    await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
+    await page.getByRole("button", { name: "Publicar produto", exact: true }).click();
     await expect(page.getByText("Informe o nome do produto", { exact: true })).toBeVisible();
     await page.getByLabel("Nome do produto", { exact: true }).fill(productName);
     await page.getByLabel("Preço de venda", { exact: true }).fill("125.50");
+    await openMoreDetails(page);
     await page.getByLabel("Categoria", { exact: true }).selectOption({ label: categoryName });
     await page.getByLabel("Quantidade em estoque", { exact: true }).fill("8");
-    await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
+    await page.getByRole("button", { name: "Publicar produto", exact: true }).click();
     await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
     await expect(page.getByLabel("Nome do produto", { exact: true })).toHaveValue(productName);
     const productId = new URL(page.url()).pathname.split("/")[3]!;
@@ -436,10 +438,11 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/painel/produtos/novo");
     await page.getByLabel("Nome do produto", { exact: true }).fill(productName);
     await page.getByLabel("Preço de venda", { exact: true }).fill("95");
+    await openMoreDetails(page);
     await page.getByRole("button", { name: /voltagem/i }).click();
     await page.getByRole("button", { name: /gerar 3 variantes/i }).click();
     await expect(page.getByText("3 combinação(ões) gerada(s).", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
+    await page.getByRole("button", { name: "Publicar produto", exact: true }).click();
     // Cria o produto e depois persiste opções, valores e 3 variações em ações sequenciais antes de navegar.
     await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/, { timeout: 15_000 });
     const productId = new URL(page.url()).pathname.split("/")[3]!;

@@ -83,12 +83,20 @@ export async function visual(page: Page, info: TestInfo, label: string) {
 export async function tenantId() {
   return (await query("select id from public.tenants where slug=$1", [slug])).rows[0].id as string;
 }
+/** JON-272 — na criação, tudo além de nome, preço, estoque e foto fica em "Mais detalhes", recolhido: abre antes de mexer num desses campos. */
+export async function openMoreDetails(page: Page) {
+  const details = page.getByRole("main").getByTestId("product-more-details");
+  await hydrated(details);
+  if (await details.evaluate((el) => (el as HTMLDetailsElement).open)) return;
+  await details.locator("summary").click();
+  await expect(details).toHaveAttribute("open", "");
+}
 export async function newProduct(page: Page, name = "Produto sintético " + unique()) {
   await page.goto("/painel/produtos/novo");
   await page.getByLabel("Nome do produto", { exact: true }).fill(name);
   await page.getByLabel("Preço de venda", { exact: true }).fill("95");
   await page.getByLabel("Quantidade em estoque", { exact: true }).fill("5");
-  await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
+  await page.getByRole("button", { name: "Publicar produto", exact: true }).click();
   await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
   return new URL(page.url()).pathname.split("/")[3]!;
 }
