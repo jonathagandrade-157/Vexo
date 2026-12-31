@@ -75,7 +75,7 @@ export async function PublicarStepContent({ tenant }: { tenant: OnboardingTenant
           Configurações.
         </p>
       ) : null}
-      <div className="h-[480px] w-full overflow-hidden rounded-xl border border-line">
+      <div className="h-[520px] w-full overflow-hidden rounded-xl border border-line p-4">
         <LivePreviewFrame payload={previewPayload} publicStoreHref={`/loja/${tenant.slug}`} />
       </div>
     </div>
