@@ -8,11 +8,17 @@ import { COUNT_STATUS_LABELS } from "@/features/inventory/inventory-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Estoque — Only Seller" };
 
 function itemHref(productId: string, variantId: string | null) {
   return `/painel/estoque/item?produto=${productId}${variantId ? `&variacao=${variantId}` : ""}`;
+}
+
+/** JON-266 F — "Comprar" abre a nova compra já com o item. */
+function buyHref(productId: string, variantId: string | null) {
+  return `/painel/compras/novo?produto=${productId}${variantId ? `&variacao=${variantId}` : ""}`;
 }
 
 /** Inventário (JON-187): físico, reservado e disponível; depósitos e contagens. */
@@ -22,10 +28,11 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
   const { tenant } = membership;
   const { busca = "" } = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const [{ data: canView }, { data: canCount }, { data: canManage }] = await Promise.all([
+  const [{ data: canView }, { data: canCount }, { data: canManage }, { data: canBuy }] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "inventory.view" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "inventory.count" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "inventory.manage" }),
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "purchases.manage" }),
   ]);
   if (!canView) {
     return <p className="font-body text-body-md text-on-surface-variant">Você não tem permissão para ver o estoque desta loja.</p>;
@@ -44,6 +51,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
           Números de série e garantia
         </Link>
       </div>
+      <ModuleTabs active="posicao" set="estoque" />
 
       <section className="flex flex-col gap-3">
         <form className="flex gap-2" role="search">
@@ -63,6 +71,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                   <th className="p-3 text-right">Físico</th>
                   <th className="p-3 text-right">Reservado</th>
                   <th className="p-3 text-right">Disponível</th>
+                  {canBuy ? <th className="p-3 text-right">Ação</th> : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container-highest">
@@ -77,6 +86,14 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                     <td className="p-3 text-right">{r.physical}</td>
                     <td className="p-3 text-right">{r.reserved}</td>
                     <td className="p-3 text-right font-label text-label-md">{r.available}</td>
+                    {canBuy ? (
+                      <td className="p-3 text-right">
+                        <Link className="whitespace-nowrap text-primary hover:underline" data-testid="inventory-buy-link" href={buyHref(r.productId, r.variantId)}>
+                          Comprar
+                          <span className="sr-only"> {r.label}</span>
+                        </Link>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

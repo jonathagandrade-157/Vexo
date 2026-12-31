@@ -6,6 +6,7 @@ import { DomainSettingsForm } from "@/components/painel/domain-settings-form";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listTenantDomains } from "@/features/settings/domain-actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Domínio — Only Seller" };
 
@@ -37,6 +38,7 @@ export default async function DominioSettingsPage() {
           Cadastre seu domínio, confirme a propriedade por DNS e acompanhe a conexão com a Vercel.
         </p>
       </div>
+      <ModuleTabs active="dominio" set="lojaVirtual" />
 
       <DomainSettingsForm canEdit={Boolean(canEdit)} domains={domains} />
     </div>

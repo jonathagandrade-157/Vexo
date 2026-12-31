@@ -99,13 +99,18 @@ interface Line {
   unitCost: string;
 }
 
-export function PurchaseOrderForm({ suppliers }: { suppliers: SupplierView[] }) {
+export function PurchaseOrderForm({ suppliers, initialItem }: { suppliers: SupplierView[]; initialItem?: PurchaseCatalogItem | null }) {
   const router = useRouter();
   const active = suppliers.filter((s) => s.isActive);
   const [supplierId, setSupplierId] = useState(active[0]?.id ?? "");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PurchaseCatalogItem[]>([]);
-  const [lines, setLines] = useState<Line[]>([]);
+  // JON-266 F — "Comprar" no estoque baixo abre a compra já com o item (quantidade 1 e custo médio, editáveis).
+  const [lines, setLines] = useState<Line[]>(() =>
+    initialItem
+      ? [{ key: newKey(), item: initialItem, quantity: "1", unitCost: initialItem.averageCostCents !== null ? (initialItem.averageCostCents / 100).toFixed(2).replace(".", ",") : "" }]
+      : [],
+  );
   const [freight, setFreight] = useState("0,00");
   const [expectedAt, setExpectedAt] = useState("");
   const [terms, setTerms] = useState("30");

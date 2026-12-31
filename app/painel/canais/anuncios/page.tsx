@@ -18,6 +18,7 @@ import {
 } from "@/features/sales-channels/listing-data";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Anúncios dos canais — Only Seller" };
 
@@ -124,6 +125,7 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
           Gerenciar canais
         </Link>
       </div>
+      <ModuleTabs active="anuncios" set="marketplaces" />
 
       <nav aria-label="Canal" className="flex gap-2">
         {CATALOG_CHANNELS.map((c) => (

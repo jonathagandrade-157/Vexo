@@ -8,6 +8,7 @@ import { DIRECTION_LABELS, formatCents, SOURCE_LABELS, TITLE_STATUS_LABELS } fro
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Financeiro — Only Seller" };
 
@@ -65,6 +66,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
           </Link>
         </div>
       </div>
+      <ModuleTabs active="geral" set="financeiro" />
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="finance-summary">
         {(

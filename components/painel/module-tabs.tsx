@@ -1,8 +1,7 @@
-import Link from "next/link";
-
 import { getNavAccess } from "@/features/painel/nav-access";
 import { isItemVisible } from "@/features/painel/nav-model";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
+import { TabsNav } from "./tabs-nav";
 import { ALL_NAV_ITEMS, MODULE_TABS, type ModuleTabsKey } from "./nav-items";
 
 /**
@@ -31,29 +30,5 @@ export async function ModuleTabs({
   });
   if (tabs.length < 2) return null;
 
-  return (
-    <nav aria-label={label ?? "Seções do módulo"} className="flex gap-1 overflow-x-auto border-b border-line" data-testid="module-tabs">
-      {tabs.map((tab) => {
-        const current = tab.key === active;
-        const count = counts?.[tab.key];
-        return (
-          <Link
-            aria-current={current ? "page" : undefined}
-            className={
-              current
-                ? "flex min-h-11 shrink-0 items-center gap-2 border-b-2 border-fg px-4 font-label text-label-md text-fg"
-                : "flex min-h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-4 font-label text-label-md text-fg-muted transition-colors hover:text-fg"
-            }
-            href={tab.href}
-            key={tab.key}
-          >
-            {tab.label}
-            {count === undefined ? null : (
-              <span className="rounded-full bg-raised px-2 font-label text-label-sm tabular-nums text-fg-muted">{count}</span>
-            )}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  return <TabsNav active={active} label={label ?? "Seções do módulo"} tabs={tabs.map((tab) => ({ ...tab, count: counts?.[tab.key] }))} />;
 }

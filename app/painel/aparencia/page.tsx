@@ -10,6 +10,7 @@ import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppearanceEditor } from "./appearance-editor";
 import { Icon } from "@/components/ui/icon";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Aparência — Only Seller" };
 
@@ -91,6 +92,7 @@ export default async function AparenciaPage() {
           <Icon name="open_in_new" size={18} />
         </a>
       </div>
+      <ModuleTabs active="aparencia" set="lojaVirtual" />
 
       <AppearanceEditor
         banners={banners}

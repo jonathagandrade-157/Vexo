@@ -17,9 +17,9 @@ import { formatBrasilia } from "@/lib/date/brasilia";
 const CHANNEL_LINKS: Record<SalesChannelKey, string> = {
   online: "/painel/pedidos",
   pdv: "/painel/pdv",
-  mercadolivre: "/painel/canais/pedidos?channel=mercadolivre",
-  shopee: "/painel/canais/pedidos?channel=shopee",
-  tiktokshop: "/painel/canais/pedidos?channel=tiktokshop",
+  mercadolivre: "/painel/pedidos?canal=marketplaces&channel=mercadolivre",
+  shopee: "/painel/pedidos?canal=marketplaces&channel=shopee",
+  tiktokshop: "/painel/pedidos?canal=marketplaces&channel=tiktokshop",
 };
 
 

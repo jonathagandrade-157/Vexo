@@ -9,6 +9,7 @@ import { CHANNEL_LABELS, formatBps, isMarginChannel, MARGIN_CHANNELS, MARGIN_STA
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Margem e rentabilidade — Only Seller" };
 
@@ -57,6 +58,7 @@ export default async function MargemPage({ searchParams }: { searchParams: Promi
           os da data da venda; mudar depois não reescreve o passado.
         </p>
       </div>
+      <ModuleTabs active="margem" set="financeiro" />
 
       <form className="flex flex-wrap items-end gap-3" method="get">
         <input name="visao" type="hidden" value={view} />
