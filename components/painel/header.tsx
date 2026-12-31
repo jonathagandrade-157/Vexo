@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/painel/notification-bell";
+import { SearchIconButton } from "@/components/painel/search-icon-button";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import type { NotificationRow } from "@/features/notifications/schema";
 
@@ -26,12 +27,13 @@ export function Header({
   unreadNotificationCount: number;
 }) {
   return (
-    <header className="fixed left-0 top-0 z-40 flex h-16 w-full items-center justify-between surface-glass border-b border-line px-margin-mobile md:left-[260px] md:w-[calc(100%-260px)] md:px-margin-desktop">
+    <header className="fixed left-0 top-0 z-40 flex h-16 w-full items-center justify-between surface-glass border-b border-line px-margin-mobile md:left-64 md:w-[calc(100%-16rem)] md:px-margin-desktop">
       <Link aria-label="Only Seller, página inicial" className="md:hidden" href="/painel">
         <Logo height={22} />
       </Link>
       <div className="hidden flex-1 md:block" />
       <div className="flex items-center gap-2">
+        <SearchIconButton />
         <ThemeSwitcher />
         <NotificationBell initialNotifications={notifications} initialUnreadCount={unreadNotificationCount} />
         <div

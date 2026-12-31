@@ -163,8 +163,8 @@
   --on-accent: #FFFFFF;
   --accent-fg: #C22A1D;
   --focus: #C22A1D;
-  --nav-active-bg: #FBE9E7;
-  --nav-active-fg: #8F1D14;
+  --nav-active-bg: #FDECEA;
+  --nav-active-fg: #B42318;
   --success: #14633A;
   --success-bg: #E3F5EA;
   --critical: #9E1C14;
@@ -188,8 +188,8 @@
   --color-on-accent: 255 255 255;
   --color-accent-fg: 194 42 29;
   --color-focus: 194 42 29;
-  --color-nav-active-bg: 251 233 231;
-  --color-nav-active-fg: 143 29 20;
+  --color-nav-active-bg: 253 236 234;
+  --color-nav-active-fg: 180 35 24;
   --color-success: 20 99 58;
   --color-success-bg: 227 245 234;
   --color-critical: 158 28 20;
