@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
@@ -49,10 +47,14 @@ test.describe("MASTER: visão geral, lojas e detalhe (JON-266 D)", () => {
     // O teste de ação sensível suspende uma loja pela tela: guarda a situação das lojas para devolver no fim.
     const tenantsBefore = (await query("select id, status from public.tenants where id = any($1::uuid[])", [[tid, otherTid]])).rows as Array<{ id: string; status: string }>;
     const trialsBefore = (await query("select * from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]])).rows as Array<Record<string, unknown>>;
-    // O plano semeado não tem preço, e o e2e não altera plano semeado (guarda do banco compartilhado): cria o próprio, inativo, com
-    // preço conhecido. As assinaturas voltam ao plano de antes no fim; a linha do plano de teste fica (inativa, sem ligação).
+    // O plano semeado não tem preço, e o e2e não altera plano semeado (guarda do banco compartilhado): usa o próprio, inativo, de slug
+    // fixo (uma linha só, reaproveitada a cada execução, já que o guarda também impede apagar). As assinaturas voltam ao plano de
+    // antes no fim.
     const planPrices = (
-      await query("insert into public.plans (slug, name, monthly_price, yearly_price, trial_days, is_active) values ($1, 'Plano MRR e2e', 100, 600, 30, false) returning id", [`e2e-mrr-${randomUUID().slice(0, 8)}`])
+      await query(
+        `insert into public.plans (slug, name, monthly_price, yearly_price, trial_days, is_active) values ('e2e-mrr-plan', 'Plano MRR e2e', 100, 600, 30, false)
+         on conflict (slug) do update set monthly_price = 100, yearly_price = 600, is_active = false returning id`,
+      )
     ).rows[0] as { id: string };
     const sub = (tenant: string) => before.find((row) => row.tenant_id === tenant)!;
 
