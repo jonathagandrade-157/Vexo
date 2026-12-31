@@ -57,7 +57,7 @@ export default async function ContagemPage({ params }: { params: Promise<{ id: s
         {count.lines.length === 0 ? (
           <p className="font-body text-body-sm text-on-surface-variant">Nenhum item contado ainda.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-surface-container-highest">
+          <div aria-label="Itens da contagem" role="region" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-container-highest">
             <table className="w-full min-w-[480px] font-body text-body-sm" data-testid="count-lines">
               <thead className="bg-surface-container-low text-left text-on-surface-variant">
                 <tr>

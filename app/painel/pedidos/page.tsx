@@ -309,7 +309,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       ) : (
         <>
           {/* Desktop: tabela */}
-          <div className="hidden overflow-x-auto rounded-panel border border-line bg-panel md:block" data-testid="orders-table-scroll">
+          <div aria-label="Pedidos" role="region" tabIndex={0} className="hidden overflow-x-auto rounded-panel border border-line bg-panel md:block" data-testid="orders-table-scroll">
             <table className="w-full min-w-[960px] border-collapse text-left xl:min-w-0">
               <thead>
                 <tr className="border-b border-surface-container-highest bg-raised">

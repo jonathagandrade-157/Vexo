@@ -56,7 +56,7 @@ export default async function ConciliacaoPage() {
               </h3>
               {canManage && imp.lines.some((l) => l.status === "unmatched") ? <ReprocessImport importId={imp.id} /> : null}
             </div>
-            <div className="overflow-x-auto rounded-lg border border-surface-container-highest">
+            <div aria-label="Conciliação" role="region" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-container-highest">
               <table className="w-full min-w-[760px] font-body text-body-sm" data-testid="statement-lines">
                 <thead className="bg-surface-container-low text-left text-on-surface-variant">
                   <tr>

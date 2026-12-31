@@ -72,15 +72,15 @@ function TermsCheckbox({ defaultChecked, onChange, error }: { defaultChecked: bo
           onChange={onChange}
           type="checkbox"
         />
-        <span className="font-body text-body-sm text-on-surface-variant">
-          Li e aceito os{" "}
-          <Link className="font-medium text-primary underline underline-offset-4" href="/termos">
+        <span className="flex flex-wrap items-center gap-x-1 font-body text-body-sm text-on-surface-variant">
+          Li e aceito os
+          <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" href="/termos">
             Termos de Uso
-          </Link>{" "}
-          e a{" "}
-          <Link className="font-medium text-primary underline underline-offset-4" href="/privacidade">
+          </Link>
+          e a
+          <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" href="/privacidade">
             Política de Privacidade
-          </Link>{" "}
+          </Link>
           da Only Seller.
         </span>
       </label>

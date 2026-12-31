@@ -28,7 +28,9 @@ describe("buttonClassName (JON-222 visual 6)", () => {
     expect(buttonClassName()).toContain("os-press");
     const css = readFileSync("app/globals.css", "utf8");
     expect(css).toMatch(/\.os-press:active[^{]*\{\s*scale: 0\.975;/);
-    expect(css).toMatch(/scale 140ms cubic-bezier\(0\.23, 1, 0\.32, 1\)/);
+    expect(css).toMatch(/scale var\(--dur-press\) var\(--ease-out\)/);
+    expect(css).toMatch(/--dur-press: 140ms;/);
+    expect(css).toMatch(/--ease-out: cubic-bezier\(0\.23, 1, 0\.32, 1\);/);
     expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.os-press \{\s*transition: none;[\s\S]*?scale: 1;/);
   });
 

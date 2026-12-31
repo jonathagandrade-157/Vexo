@@ -71,7 +71,7 @@ export default async function ComissoesPage({ searchParams }: { searchParams: Pr
         <PanelEmptyState description="Vendas com vendedor escolhido no balcão ou no orçamento geram comissão aqui." icon="payments" title="Sem comissões no período" />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-surface-container-highest">
+          <div aria-label="Comissões" role="region" tabIndex={0} className="overflow-x-auto rounded-xl border border-surface-container-highest">
             <table className="w-full min-w-[560px] text-left" data-testid="commission-summary">
               <thead className="bg-surface-container-low font-label text-label-md text-on-surface-variant">
                 <tr>

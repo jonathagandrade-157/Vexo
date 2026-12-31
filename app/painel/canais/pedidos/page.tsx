@@ -262,7 +262,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
         <PanelEmptyState description={empty.description} icon={empty.icon} title={empty.title} />
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest md:block">
+          <div aria-label="Pedidos dos canais" role="region" tabIndex={0} className="hidden overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest md:block">
             <table className="w-full min-w-[960px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-surface-container-highest bg-surface-container-low/50">

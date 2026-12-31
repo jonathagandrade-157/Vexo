@@ -67,7 +67,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: Pro
           title={search ? "Nada encontrado" : "Nenhum cliente ainda"}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-surface-container-highest">
+        <div aria-label="Clientes" role="region" tabIndex={0} className="overflow-x-auto rounded-xl border border-surface-container-highest">
           <table className="w-full min-w-[560px] text-left" data-testid="customers-table">
             <thead className="bg-surface-container-low font-label text-label-md text-on-surface-variant">
               <tr>

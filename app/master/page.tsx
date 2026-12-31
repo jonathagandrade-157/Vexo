@@ -15,7 +15,6 @@ function StatCard({ icon, label, value, href, hint, attention = false }: { icon:
   const highlighted = attention && value > 0;
   return (
     <Link
-      aria-label={`${label}: ${value}. ${hint}`}
       className={`group flex min-h-24 items-center gap-4 rounded-xl border p-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary ${
         highlighted ? "border-warning/40 bg-warning-bg hover:border-warning/70" : "border-surface-container-highest bg-surface-container-lowest hover:border-tertiary/40"
       }`}
@@ -28,6 +27,7 @@ function StatCard({ icon, label, value, href, hint, attention = false }: { icon:
       <div className="min-w-0 flex-1">
         <p className="font-headline text-headline-sm text-on-surface">{value}</p>
         <p className="font-body text-body-sm text-on-surface-variant">{label}</p>
+        <span className="sr-only">{hint}</span>
       </div>
       <Icon name="chevron_right" size={18} className="text-on-surface-variant transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
     </Link>
