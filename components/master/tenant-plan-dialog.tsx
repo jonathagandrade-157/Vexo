@@ -66,11 +66,11 @@ export function TenantPlanDialog({
           <h2 className="font-headline text-headline-sm text-on-surface">Alterar plano da loja</h2>
 
           <div className="flex flex-col gap-1.5">
-            <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="planId">
+            <label className="font-label text-label-md text-on-surface-variant" htmlFor="planId">
               Novo plano
             </label>
             <select
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={currentPlanId ?? ""}
               id="planId"
               name="planId"
@@ -88,7 +88,7 @@ export function TenantPlanDialog({
           </div>
 
           {state.status === "success" && state.message ? (
-            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 font-body text-body-sm text-emerald-400" role="status">
+            <p className="rounded-lg border border-success/30 bg-success-bg px-3 py-2 font-body text-body-sm text-success" role="status">
               {state.message}
             </p>
           ) : null}

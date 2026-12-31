@@ -1,6 +1,7 @@
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { StorefrontContact } from "./storefront-contact";
 import { brasiliaDateISO } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
 /** Fora do componente de propósito: `new Date()` é impura, a regra de pureza do react-compiler barra isso dentro do corpo de um componente. */
 function currentYear(): number {
@@ -29,23 +30,23 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
     name: "font-display text-lg font-bold text-white",
     description: "text-white/60",
     linkClassName: "text-white/70 hover:text-white",
-    legend: "text-white/40",
+    legend: "text-white/60",
     bottomBorder: "border-white/10",
   },
   premium: {
     wrapper: "bg-white text-neutral-900",
-    name: "font-display text-sm font-semibold uppercase tracking-[0.3em] text-neutral-900",
+    name: "font-display text-sm font-semibold  tracking-[0.3em] text-neutral-900",
     description: "text-neutral-500",
     linkClassName: "text-neutral-500 hover:text-neutral-900",
-    legend: "text-neutral-400",
+    legend: "text-neutral-500",
     bottomBorder: "border-neutral-200",
   },
   minimal: {
     wrapper: "bg-white text-neutral-900",
     name: "font-display text-sm font-medium text-neutral-900",
-    description: "text-neutral-400",
-    linkClassName: "text-neutral-400 hover:text-neutral-900",
-    legend: "text-neutral-300",
+    description: "text-neutral-500",
+    linkClassName: "text-neutral-500 hover:text-neutral-900",
+    legend: "text-neutral-500",
     bottomBorder: "border-neutral-100",
   },
   editorial: {
@@ -53,15 +54,15 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
     name: "font-display text-lg italic text-neutral-900",
     description: "text-neutral-500",
     linkClassName: "text-neutral-500 hover:text-[var(--store-primary-text)]",
-    legend: "text-neutral-400",
+    legend: "text-neutral-600",
     bottomBorder: "border-neutral-200",
   },
   fashion: {
     wrapper: "bg-neutral-950 text-white",
-    name: "font-display text-lg font-black uppercase text-[var(--store-primary-text)]",
-    description: "text-white/50",
+    name: "font-display text-lg font-black  text-[var(--store-primary-text)]",
+    description: "text-white/60",
     linkClassName: "text-white/60 hover:text-white",
-    legend: "text-white/30",
+    legend: "text-white/60",
     bottomBorder: "border-white/10",
   },
   mercado: {
@@ -69,7 +70,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
     name: "font-display text-lg font-bold text-neutral-900",
     description: "text-neutral-600",
     linkClassName: "text-neutral-700 hover:text-[var(--store-primary-text)]",
-    legend: "text-neutral-500",
+    legend: "text-neutral-600",
     bottomBorder: "border-neutral-300",
   },
   tecnologia: {
@@ -85,7 +86,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, FooterVariantStyle> = {
     name: "font-display text-xl text-neutral-900",
     description: "text-neutral-600",
     linkClassName: "text-neutral-600 hover:text-[var(--store-primary-text)]",
-    legend: "text-neutral-500",
+    legend: "text-neutral-600",
     bottomBorder: "border-neutral-200",
   },
 };
@@ -123,7 +124,7 @@ export function StorefrontFooter({
               data-testid="footer-my-orders"
               href={myOrdersHref}
             >
-              <span aria-hidden className="material-symbols-outlined text-[18px]">receipt_long</span>
+              <Icon name="receipt_long" size={18} />
               Meus pedidos
             </a>
           ) : null}

@@ -8,10 +8,10 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { signInAction } from "@/features/auth/actions";
 import { initialSignInState } from "@/features/auth/schema";
+import { Icon } from "@/components/ui/icon";
 
 /**
- * Etapa 19.1 — card de login, visualmente redesenhado (glass sutil, glow
- * roxo discreto, hierarquia de "produto SaaS premium"), mas chamando
+ * Card de login (JON-266: superfície lisa, sem vidro nem brilho), chamando
  * exatamente a mesma `signInAction` de sempre (Etapa 19) — nenhuma
  * mudança de lógica, só de apresentação.
  *
@@ -29,17 +29,12 @@ export function LoginForm() {
   return (
     <form
       action={formAction}
-      className="relative space-y-6 overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/90 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl md:p-10"
+      className="relative space-y-6 overflow-hidden rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-6 md:p-10"
       noValidate
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/60 to-transparent" />
-      <div
-        aria-hidden
-        className="ai-glow pointer-events-none absolute -top-16 left-1/2 h-32 w-64 -translate-x-1/2 rounded-full bg-primary-container/20 blur-3xl"
-      />
 
       <div className="relative text-center lg:text-left">
-        <h1 className="font-headline text-headline-md text-on-surface">Bem-vindo de volta! 👋</h1>
+        <h1 className="font-headline text-headline-md text-on-surface">Bem-vindo de volta</h1>
         <p className="mt-2 font-body text-body-md text-on-surface-variant">Acesse sua conta Only Seller</p>
       </div>
 
@@ -70,9 +65,7 @@ export function LoginForm() {
               onClick={() => setShowPassword((v) => !v)}
               type="button"
             >
-              <span className="material-symbols-outlined text-sm">
-                {showPassword ? "visibility_off" : "visibility"}
-              </span>
+              <Icon name={showPassword ? "visibility_off" : "visibility"} size={16} />
             </button>
           }
         />
@@ -109,7 +102,7 @@ export function LoginForm() {
 
       <div className="relative flex items-center gap-4">
         <div className="h-px flex-1 bg-outline-variant/20" />
-        <span className="font-label text-label-sm uppercase text-on-surface-variant">ou</span>
+        <span className="font-label text-label-sm text-on-surface-variant">ou</span>
         <div className="h-px flex-1 bg-outline-variant/20" />
       </div>
 
@@ -117,17 +110,17 @@ export function LoginForm() {
         className="relative flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant/40 py-3 font-body text-body-md font-medium text-on-surface transition-colors hover:border-primary/50 hover:text-primary"
         href="/cadastro"
       >
-        <span className="material-symbols-outlined text-[18px]">storefront</span>
+        <Icon name="storefront" size={18} />
         Criar minha loja
       </Link>
 
       <p className="relative text-center font-label text-label-sm text-on-surface-variant">
         Ao continuar, você concorda com nossos{" "}
-        <Link className="text-primary underline-offset-4 hover:underline" href="/termos">
+        <Link className="text-primary underline underline-offset-4" href="/termos">
           Termos de Uso
         </Link>{" "}
         e{" "}
-        <Link className="text-primary underline-offset-4 hover:underline" href="/privacidade">
+        <Link className="text-primary underline underline-offset-4" href="/privacidade">
           Política de Privacidade
         </Link>
         .

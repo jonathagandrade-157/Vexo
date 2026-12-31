@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AuditLogRow } from "@/components/master/audit-log-row";
 import { AUDIT_ACTIONS, AUDIT_PERIOD_FILTERS, listAuditLogsForMaster, type AuditPeriodFilter } from "@/features/master/audit-data";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Auditoria — Only Seller Master" };
 
@@ -69,11 +70,11 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
       <form className="flex flex-col gap-3" method="GET">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="q">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="q">
               Buscar
             </label>
             <input
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={q ?? ""}
               id="q"
               name="q"
@@ -82,11 +83,11 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
             />
           </div>
           <div className="sm:w-64">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="action">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="action">
               Evento
             </label>
             <select
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validAction ?? ""}
               id="action"
               name="action"
@@ -100,11 +101,11 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
             </select>
           </div>
           <div className="sm:w-52">
-            <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="period">
+            <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="period">
               Período
             </label>
             <select
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={validPeriod ?? ""}
               id="period"
               name="period"
@@ -138,7 +139,7 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
 
       {logs.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
-          <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">history</span>
+          <Icon name="history" size={32} className="text-on-surface-variant opacity-60" />
           <p className="font-body text-body-md text-on-surface-variant">
             {hasFilters ? "Nenhum registro corresponde à busca/filtro atual." : "Nenhum registro de auditoria encontrado."}
           </p>
@@ -147,11 +148,11 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
         <>
           <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
             <div className="hidden grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4 sm:grid">
-              <div className="col-span-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Quando</div>
-              <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Evento</div>
-              <div className="col-span-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Ator</div>
-              <div className="col-span-2 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Loja / Entidade</div>
-              <div className="col-span-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Motivo</div>
+              <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Quando</div>
+              <div className="col-span-3 font-label text-label-sm text-on-surface-variant">Evento</div>
+              <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Ator</div>
+              <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Loja / Entidade</div>
+              <div className="col-span-3 font-label text-label-sm text-on-surface-variant">Motivo</div>
             </div>
             <div>
               {logs.map((log) => (

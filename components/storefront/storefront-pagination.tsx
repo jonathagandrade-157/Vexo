@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { listingHref, paginationItems, type ListingPageInfo } from "@/features/storefront/listing-page";
 import type { SortOrder } from "@/features/storefront/listing-sort";
+import { Icon } from "@/components/ui/icon";
 
 const ITEM =
   "flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 font-label text-label-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]";
@@ -37,7 +38,7 @@ export function StorefrontPagination({
         {page > 1 ? (
           <li>
             <Link className={LINK} href={href(page - 1)} rel="prev">
-              <span aria-hidden className="material-symbols-outlined text-[18px]">chevron_left</span>
+              <Icon name="chevron_left" size={18} />
               <span className="sr-only sm:not-sr-only sm:ml-1">Anterior</span>
             </Link>
           </li>
@@ -65,7 +66,7 @@ export function StorefrontPagination({
           <li>
             <Link className={LINK} href={href(page + 1)} rel="next">
               <span className="sr-only sm:not-sr-only sm:mr-1">Próxima</span>
-              <span aria-hidden className="material-symbols-outlined text-[18px]">chevron_right</span>
+              <Icon name="chevron_right" size={18} />
             </Link>
           </li>
         ) : null}

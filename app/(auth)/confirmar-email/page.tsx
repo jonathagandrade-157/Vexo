@@ -9,7 +9,7 @@ export default async function ConfirmationPage({ searchParams }: { searchParams:
   const { data: { user } } = await (await createSupabaseServerClient()).auth.getUser();
   return <div className="flex min-h-dvh flex-col items-center px-margin-mobile py-8">
     <BrandMark />
-    <main className="my-auto w-full max-w-[480px] py-10">
+    <main className="my-auto w-full max-w-[420px] py-10">
       <h1 className="mb-6 font-headline text-headline-md">Confirme seu e-mail</h1>
       <ConfirmationForm confirmed={Boolean(user?.email_confirmed_at)} invalidLink={Boolean(error)} />
     </main>

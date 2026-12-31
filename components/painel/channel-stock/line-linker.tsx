@@ -128,15 +128,15 @@ export function LineLinker({ orderId, lineId, listingId, lineTitle, sellerSku, h
     <div className="flex flex-col gap-3 rounded-lg border border-surface-container-highest bg-surface-container-low/40 p-3">
       {suggestions.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <p className="font-label text-label-sm uppercase text-on-surface-variant">Sugestão</p>
+          <p className="font-label text-label-sm text-on-surface-variant">Sugestão</p>
           <ul className="flex flex-col gap-2">{suggestions.map((s) => renderOption(s, true))}</ul>
         </div>
       ) : null}
       <label className="flex flex-col gap-1.5">
-        <span className="font-label text-label-sm uppercase text-on-surface-variant">Procurar no catálogo</span>
+        <span className="font-label text-label-sm text-on-surface-variant">Procurar no catálogo</span>
         <input
           aria-label={`Procurar variação para ${lineTitle}`}
-          className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2 font-body text-body-sm text-on-surface focus:outline-none"
+          className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2 font-body text-body-sm text-on-surface focus:outline-none"
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Nome, SKU ou código de barras"
           type="search"

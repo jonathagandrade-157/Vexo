@@ -34,7 +34,7 @@ export default async function PackageLabelPage({ params }: { params: Promise<{ p
       </div>
       <div>
         <p className="font-label text-label-md">{label.carrier}</p>
-        <p className="break-all font-headline text-headline-sm tracking-widest" data-testid="label-tracking">
+        <p className="break-all font-headline text-headline-sm" data-testid="label-tracking">
           {label.tracking_code}
         </p>
       </div>

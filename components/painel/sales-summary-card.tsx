@@ -1,3 +1,4 @@
+import { AnimatedMoney } from "@/components/ui/animated-number";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -46,7 +47,7 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
             Vendas — todos os canais
           </h2>
           <p className="mt-2 font-headline text-headline-md text-on-surface" data-testid="sales-total">
-            {formatCents(summary.totalCents)}
+            <AnimatedMoney cents={summary.totalCents} />
           </p>
           <p className="mt-1 font-body text-body-md text-on-surface-variant" data-testid="sales-total-count">
             {salesCount(summary.totalCount)} · {SALES_PERIOD_LABELS[summary.period].toLowerCase()}
@@ -88,7 +89,7 @@ export function SalesSummaryCard({ summary, live }: { summary: SalesSummary; liv
                 </Link>
                 <span className="shrink-0 font-body text-body-md text-on-surface">
                   <span className="font-semibold" data-testid="sales-channel-amount">
-                    {formatCents(c.soldCents)}
+                    <AnimatedMoney cents={c.soldCents} />
                   </span>{" "}
                   <span className="text-on-surface-variant">({c.soldCount})</span>
                 </span>

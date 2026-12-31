@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { MASTER_NAV_ITEMS } from "@/features/master/nav-items";
+import { Icon } from "@/components/ui/icon";
 
 /** Itens do menu MASTER, usados pela barra lateral (desktop) e pela gaveta (celular). */
 export function MasterNavList({ onNavigate }: { onNavigate?: () => void }) {
@@ -18,15 +19,13 @@ export function MasterNavList({ onNavigate }: { onNavigate?: () => void }) {
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "flex items-center gap-3 rounded-lg border-l-2 border-tertiary bg-surface-container-low px-3 py-2 font-bold text-tertiary transition-colors duration-200 hover:bg-surface-container-high"
-                  : "flex items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 font-medium text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+                  ? "flex items-center gap-3 rounded-lg border-l-2 border-tertiary bg-surface-container-low px-3 py-2 font-bold text-tertiary transition-colors duration-(--dur-enter) hover:bg-surface-container-high"
+                  : "flex items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 font-medium text-on-surface-variant transition-colors duration-(--dur-enter) hover:bg-surface-container-high hover:text-on-surface"
               }
               href={item.href}
               onClick={onNavigate}
             >
-              <span aria-hidden="true" className="material-symbols-outlined">
-                {item.icon}
-              </span>
+              <Icon name={item.icon} size={24} />
               <span className="font-label text-label-md">{item.label}</span>
             </Link>
           </li>

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { StorefrontMobileNav } from "@/components/storefront/storefront-mobile-nav";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
+import { AnimatedCount } from "@/components/ui/animated-number";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Sprint 1 — Fase B2 §4. UM Header compartilhado pelos 5 templates —
@@ -89,10 +91,10 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     wrapper: "border-b border-neutral-200 bg-white",
     // Uma linha também no celular: o nome em caixa alta e espaçado continua sendo a assinatura do modelo.
     bar: "flex-row items-center justify-between gap-3 py-4 md:py-6",
-    logo: "font-display text-lg font-semibold uppercase tracking-[0.2em] text-neutral-900 md:text-xl md:tracking-[0.3em]",
+    logo: "font-display text-lg font-semibold  tracking-[0.2em] text-neutral-900 md:text-xl md:tracking-[0.3em]",
     nav: "hidden items-center gap-8 md:flex",
     navLink:
-      "font-label text-label-sm uppercase tracking-widest text-neutral-500 transition-colors hover:text-[var(--store-primary-text)]",
+      "font-label text-label-sm   text-neutral-500 transition-colors hover:text-[var(--store-primary-text)]",
     searchWrap: "hidden",
     searchInput: "hidden",
     icon: "text-neutral-800",
@@ -104,7 +106,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
     bar: "flex-row items-center justify-between gap-4 py-4",
     logo: "font-display text-base font-medium text-neutral-900",
     nav: "hidden items-center gap-6 md:flex",
-    navLink: "font-label text-label-sm uppercase tracking-wide text-neutral-500 transition-colors hover:text-neutral-900",
+    navLink: "font-label text-label-sm   text-neutral-500 transition-colors hover:text-neutral-900",
     searchWrap: "hidden sm:block",
     searchInput:
       "w-48 border-0 border-b border-neutral-200 bg-transparent py-1.5 pl-9 pr-2 font-body text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900",
@@ -128,9 +130,9 @@ const VARIANT_STYLES: Record<StorefrontTemplate, HeaderVariantStyle> = {
   fashion: {
     wrapper: "border-b border-white/10 bg-neutral-950",
     bar: "flex-row items-center justify-between gap-4 py-3",
-    logo: "font-display text-lg font-black uppercase tracking-tight text-[var(--store-primary-text)]",
+    logo: "font-display text-lg font-black  tracking-tight text-[var(--store-primary-text)]",
     nav: "hidden items-center gap-6 md:flex",
-    navLink: "font-label text-label-md uppercase tracking-wide text-white/70 transition-colors hover:text-white",
+    navLink: "font-label text-label-md   text-white/70 transition-colors hover:text-white",
     searchWrap: "hidden flex-1 max-w-sm sm:block",
     searchInput:
       "w-full rounded-lg border border-white/15 bg-white/5 py-1.5 pl-10 pr-3 font-body text-body-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]/40",
@@ -230,9 +232,7 @@ export function StorefrontHeader({
 
         <form action={homeHref} className={style.searchWrap} method="get">
           <div className="relative">
-            <span className={`material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] ${style.icon}`}>
-              search
-            </span>
+            <Icon className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${style.icon}`} name="search" size={18} />
             <input aria-label="Buscar produtos" className={style.searchInput} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
           </div>
         </form>
@@ -246,12 +246,12 @@ export function StorefrontHeader({
               aria-label="Buscar produtos"
               className={`inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full transition-opacity hover:opacity-70 [&::-webkit-details-marker]:hidden ${style.icon}`}
             >
-              {/* hidden fica no invólucro: a folha da fonte de ícones define display fora das camadas do Tailwind e venceria no próprio ícone. */}
-              <span aria-hidden className="flex group-open:hidden">
-                <span className="material-symbols-outlined text-2xl">search</span>
+              {/* Um ícone por vez: lupa fechado, X aberto. O hidden fica no invólucro. */}
+              <span aria-hidden className="flex group-open:hidden" data-icon="search">
+                <Icon name="search" size={24} />
               </span>
-              <span aria-hidden className="hidden group-open:flex">
-                <span className="material-symbols-outlined text-2xl">close</span>
+              <span aria-hidden className="hidden group-open:flex" data-icon="close">
+                <Icon name="close" size={24} />
               </span>
             </summary>
             <div className={`absolute inset-x-0 top-full border-b shadow-sm ${style.wrapper}`}>
@@ -273,10 +273,10 @@ export function StorefrontHeader({
           className={`relative inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-70 ${style.icon}`}
           href={`${homeHref}/carrinho`}
         >
-          <span className="material-symbols-outlined text-2xl">shopping_cart</span>
+          <Icon name="shopping_cart" size={24} />
           {cartCount > 0 ? (
             <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--store-primary)] px-1 font-label text-label-sm text-[var(--store-on-primary)]">
-              {cartCount > 99 ? "99+" : cartCount}
+              {cartCount > 99 ? "99+" : <AnimatedCount value={cartCount} />}
             </span>
           ) : null}
         </Link>
@@ -313,9 +313,7 @@ function SearchForm({
       role="search"
     >
       <div className="relative flex-1">
-        <span aria-hidden className={`material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] ${iconClassName}`}>
-          search
-        </span>
+        <Icon className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${iconClassName}`} name="search" size={20} />
         <input aria-label="Buscar produtos" className={inputClassName} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
       </div>
       <button

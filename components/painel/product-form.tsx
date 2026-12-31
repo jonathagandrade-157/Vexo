@@ -372,7 +372,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const priceField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="price">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="price">
         Preço de venda
       </label>
       <div className="relative">
@@ -380,7 +380,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           R$
         </span>
         <input
-          className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
+          className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
           id="price"
           min="0"
           name="price"
@@ -400,7 +400,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const promoField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="promotionalPrice">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="promotionalPrice">
         Preço promocional (opcional)
       </label>
       <div className="relative">
@@ -408,7 +408,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           R$
         </span>
         <input
-          className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
+          className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
           defaultValue={product?.promotional_price ?? undefined}
           id="promotionalPrice"
           min="0"
@@ -451,11 +451,11 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const stockField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="stockQuantity">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="stockQuantity">
         Quantidade em estoque
       </label>
       <input
-        className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+        className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
         {...(product ? { defaultValue: inventory?.stock_quantity } : { value: stockShown, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setStockValue(e.target.value) })}
         id="stockQuantity"
         min="0"
@@ -472,11 +472,11 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const lowStockField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="lowStockThreshold">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="lowStockThreshold">
         Avisar quando o estoque atingir (opcional)
       </label>
       <input
-        className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+        className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
         defaultValue={inventory?.low_stock_threshold ?? undefined}
         id="lowStockThreshold"
         min="0"
@@ -493,11 +493,11 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const weightField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="weight">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="weight">
         Peso (kg)
       </label>
       <input
-        className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+        className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
         defaultValue={product?.weight ?? undefined}
         id="weight"
         min="0.001"
@@ -512,11 +512,11 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const heightField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="height">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="height">
         Altura (cm)
       </label>
       <input
-        className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+        className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
         defaultValue={product?.height ?? undefined}
         id="height"
         min="0.01"
@@ -531,11 +531,11 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const widthField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="width">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="width">
         Largura (cm)
       </label>
       <input
-        className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+        className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
         defaultValue={product?.width ?? undefined}
         id="width"
         min="0.01"
@@ -550,11 +550,11 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const lengthField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="length">
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor="length">
         Comprimento (cm)
       </label>
       <input
-        className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+        className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
         defaultValue={product?.length ?? undefined}
         id="length"
         min="0.01"
@@ -586,7 +586,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
   const optionsSection = (
     <section className="mt-6 rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
       <h2 className="mb-2 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-primary">tune</span>
+        <Icon name="tune" size={24} className="text-primary" />
         Opções do produto
       </h2>
       <p className="mb-6 font-body text-body-sm text-on-surface-variant">
@@ -649,7 +649,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
             href="/painel/produtos"
             onClick={handleBackLinkClick}
           >
-            <span className="material-symbols-outlined text-xl">arrow_back</span>
+            <Icon name="arrow_back" size={22} />
             <span className="font-label text-label-md">Voltar</span>
           </Link>
           <div className="hidden h-6 w-px bg-outline-variant md:block" />
@@ -680,7 +680,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
       {/* D20.9.1 — B1: feedback visual explícito, distinto do rótulo do botão, enquanto imagens/opções/valores/variantes ainda estão sendo persistidas depois da criação do produto. */}
       {isSavingCritically ? (
         <div className="-mt-4 mb-6 flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-2" role="status">
-          <span className="material-symbols-outlined animate-spin text-[18px] text-primary">progress_activity</span>
+          <Icon name="progress_activity" size={18} spin className="text-primary" />
           <p className="font-body text-body-sm text-on-surface-variant">
             Salvando produto — imagens, opções e variantes ainda estão sendo configuradas. Não feche nem saia desta página.
           </p>
@@ -695,9 +695,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           role="status"
         >
           <div className="flex min-w-0 items-start gap-2">
-            <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0">
-              warning
-            </span>
+            <Icon name="warning" size={24} className="mt-0.5 shrink-0" />
             <p className="min-w-0 font-body text-body-md">
               <strong>{gapCopy.label}.</strong> {gapCopy.detail}
             </p>
@@ -714,7 +712,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">info</span>
+              <Icon name="info" size={24} className="text-primary" />
               Informações básicas
             </h2>
             <div className="flex flex-col gap-4">
@@ -726,7 +724,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">image</span>
+              <Icon name="image" size={24} className="text-primary" />
               Mídia
             </h2>
             {/*
@@ -745,7 +743,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
         <div className="flex flex-col gap-6">
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">payments</span>
+              <Icon name="payments" size={24} className="text-primary" />
               Precificação
             </h2>
             <div className="flex flex-col gap-4">
@@ -756,7 +754,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">tag</span>
+              <Icon name="tag" size={24} className="text-primary" />
               SKU
             </h2>
             {skuField}
@@ -775,7 +773,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           */}
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">inventory</span>
+              <Icon name="inventory" size={24} className="text-primary" />
               Estoque
             </h2>
             <p className="mb-4 font-body text-body-sm text-on-surface-variant">
@@ -800,7 +798,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           */}
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">scale</span>
+              <Icon name="scale" size={24} className="text-primary" />
               Peso e dimensões
             </h2>
             <p className="mb-4 font-body text-body-sm text-on-surface-variant">
@@ -841,7 +839,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           {stockField}
         </div>
         <div className="flex flex-col gap-1.5">
-          <p className="font-label text-label-md uppercase text-on-surface-variant" id="product-photo-label">
+          <p className="font-label text-label-md text-on-surface-variant" id="product-photo-label">
             Foto do produto
           </p>
           {galleryBlock}

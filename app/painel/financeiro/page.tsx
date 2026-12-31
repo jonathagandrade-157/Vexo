@@ -88,7 +88,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
       {activeDays.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h2 className="font-headline text-title-lg text-on-surface">Fluxo de caixa: previsto x realizado</h2>
-          <div className="overflow-x-auto rounded-lg border border-surface-container-highest">
+          <div aria-label="Fluxo de caixa" role="region" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-container-highest">
             <table className="w-full min-w-[560px] font-body text-body-sm" data-testid="cash-flow">
               <thead className="bg-surface-container-low text-left text-on-surface-variant">
                 <tr>
@@ -147,7 +147,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
         {titles.length === 0 ? (
           <p className="font-body text-body-sm text-on-surface-variant">Nenhum título por aqui.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-surface-container-highest">
+          <div aria-label="Títulos" role="region" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-container-highest">
             <table className="w-full min-w-[720px] font-body text-body-sm" data-testid="finance-titles">
               <thead className="bg-surface-container-low text-left text-on-surface-variant">
                 <tr>

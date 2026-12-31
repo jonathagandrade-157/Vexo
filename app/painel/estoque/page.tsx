@@ -55,7 +55,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         {rows.length === 0 ? (
           <p className="font-body text-body-sm text-on-surface-variant">Nenhum item encontrado.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-surface-container-highest">
+          <div aria-label="Estoque" role="region" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-container-highest">
             <table className="w-full min-w-[520px] font-body text-body-sm" data-testid="inventory-table">
               <thead className="bg-surface-container-low text-left text-on-surface-variant">
                 <tr>

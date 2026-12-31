@@ -95,7 +95,7 @@ export function StoreProfileForm({
         </p>
       ) : null}
       {state.status === "success" && state.message ? (
-        <p className="rounded-lg border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2 text-body-sm text-[#10B981]" role="status">
+        <p className="rounded-lg border border-success/30 bg-success-bg px-4 py-2 text-body-sm text-success" role="status">
           {state.message}
         </p>
       ) : null}

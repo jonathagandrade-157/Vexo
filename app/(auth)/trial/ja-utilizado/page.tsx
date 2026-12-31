@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
   title: "Acesso indisponível — Only Seller",
@@ -16,21 +17,15 @@ export const metadata: Metadata = {
 export default function TrialJaUtilizadoPage() {
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-container/5 blur-[120px]"
-      />
 
       <main className="relative z-10 flex w-full max-w-md flex-col items-center px-margin-mobile md:px-0">
         <div className="mb-10 text-center">
           <Logo className="mx-auto" height={40} />
         </div>
 
-        <div className="group relative flex w-full flex-col items-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 text-center shadow-2xl">
+        <div className="group relative flex w-full flex-col items-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 text-center">
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-outline-variant bg-surface-container-high">
-            <span className="material-symbols-outlined text-3xl text-outline">
-              info
-            </span>
+            <Icon name="info" size={32} className="text-outline" />
           </div>
 
           <h1 className="mb-3 font-headline text-headline-sm text-on-surface">
@@ -42,14 +37,14 @@ export default function TrialJaUtilizadoPage() {
 
           <div className="flex w-full flex-col gap-3">
             <Link
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label text-label-md text-on-primary-container shadow-[0_0_20px_rgba(124,58,237,0.15)] transition-colors duration-200 hover:bg-primary hover:shadow-[0_0_25px_rgba(124,58,237,0.3)]"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label text-label-md text-on-primary-container transition-colors duration-(--dur-enter) hover:bg-primary"
               href="/"
             >
               Ver planos pagos
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              <Icon name="arrow_forward" size={18} />
             </Link>
             <Link
-              className="flex h-12 w-full items-center justify-center rounded-lg border border-outline-variant bg-transparent font-label text-label-md text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+              className="flex h-12 w-full items-center justify-center rounded-lg border border-outline-variant bg-transparent font-label text-label-md text-on-surface-variant transition-colors duration-(--dur-enter) hover:bg-surface-container-high hover:text-on-surface"
               href="/login"
             >
               Entrar na minha conta

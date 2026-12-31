@@ -10,6 +10,7 @@ import { segmentLabel } from "@/features/settings/segments";
 import { tenantRowAnchor } from "@/features/master/list-nav";
 import type { MasterTenantRow } from "@/features/master/tenants-data";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Ativa",
@@ -19,8 +20,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  active: "bg-emerald-500/10 text-emerald-400",
-  pending: "bg-amber-500/10 text-amber-400",
+  active: "bg-success-bg text-success",
+  pending: "bg-warning-bg text-warning",
   suspended: "bg-error/10 text-error",
   deleted: "bg-surface-container-highest text-on-surface-variant",
 };
@@ -86,14 +87,14 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
 
       <div className="col-span-6 sm:col-span-2">
         <div className="font-body text-body-sm text-on-surface">{tenant.planName ?? "Sem plano"}</div>
-        <div className={`font-body text-body-sm ${tenant.trialStatus === "expired" ? "text-amber-300" : "text-on-surface-variant"}`} data-testid="master-row-trial">
+        <div className={`font-body text-body-sm ${tenant.trialStatus === "expired" ? "text-warning" : "text-on-surface-variant"}`} data-testid="master-row-trial">
           {trialLabel}
         </div>
       </div>
 
       <div className="col-span-6 flex justify-center sm:col-span-1">
         <span
-          className={`rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[tenant.status] ?? "bg-surface-container-highest text-on-surface-variant"}`}
+          className={`rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[tenant.status] ?? "bg-surface-container-highest text-on-surface-variant"}`}
         >
           {STATUS_LABELS[tenant.status] ?? tenant.status}
         </span>
@@ -115,9 +116,7 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
             data-testid="master-row-menu"
             ref={menuButton}
           >
-            <span aria-hidden className="material-symbols-outlined text-[20px]">
-              more_vert
-            </span>
+            <Icon name="more_vert" size={20} />
           </Button>
           <Popover className="min-w-52 rounded-xl border border-surface-container-highest bg-surface-container-low p-1 shadow-lg" placement="bottom end">
             <Menu
@@ -129,9 +128,7 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
             >
               <MenuItem className={MENU_ITEM} href={`/loja/${tenant.slug}`} id="storefront" rel="noopener noreferrer" target="_blank">
                 Ver vitrine
-                <span aria-hidden className="material-symbols-outlined text-[16px] text-on-surface-variant">
-                  open_in_new
-                </span>
+                <Icon name="open_in_new" size={16} className="text-on-surface-variant" />
               </MenuItem>
               {canManage && action ? (
                 <MenuItem className={`${MENU_ITEM} ${action.next === "suspended" ? "text-error" : ""}`} data-testid="master-row-status" id="status">

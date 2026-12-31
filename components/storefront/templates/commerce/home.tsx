@@ -8,6 +8,7 @@ import { segmentLabel } from "@/features/settings/segments";
 import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
 import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Sprint 1 — Fase B2 — VEXO Commerce (o modelo recomendado/default).
@@ -35,14 +36,14 @@ export function CommerceHome({ tenant, categories, products, listing, promotions
         {hasBanners ? (
           <>
             <StorefrontHeroCarousel banners={banners} />
-            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-black/20 to-black/10" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-black/40" />
           </>
         ) : (
-          <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-br from-[var(--store-primary)]/15 via-white to-[var(--store-secondary)]/10" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-[var(--store-primary)]/10" />
         )}
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
           {tenant.segment ? (
-            <span className="rounded-full border border-[var(--store-primary)]/30 bg-[var(--store-primary)]/10 px-3 py-1 font-label text-label-sm uppercase tracking-wider text-[var(--store-primary-text)]">
+            <span className="rounded-full border border-[var(--store-primary)]/30 bg-[var(--store-primary)]/10 px-3 py-1 font-label text-label-sm text-[var(--store-primary-text)]">
               {segmentLabel(tenant.segment)}
             </span>
           ) : null}
@@ -73,7 +74,7 @@ export function CommerceHome({ tenant, categories, products, listing, promotions
                   key={category.id}
                 >
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100">
-                    <span className="material-symbols-outlined text-2xl text-neutral-500">category</span>
+                    <Icon name="category" size={24} className="text-neutral-500" />
                   </span>
                   <span className="font-label text-label-md text-neutral-800">{category.name}</span>
                 </Link>

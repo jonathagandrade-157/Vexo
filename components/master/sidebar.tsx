@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { MasterNavList } from "@/components/master/nav-list";
 import { LogoutButton } from "@/components/painel/logout-button";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Shell visual próprio do MASTER (prompt §33: "não copiar o layout do
@@ -17,7 +18,7 @@ export function MasterSidebar({ adminRole }: { adminRole: string }) {
     <nav aria-label="Menu MASTER" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
       <div className="mb-8 mt-4 flex items-center gap-3 px-gutter">
         <div className="flex h-8 w-8 items-center justify-center rounded bg-tertiary-container text-white">
-          <span className="material-symbols-outlined text-[20px]">shield_person</span>
+          <Icon name="shield_person" size={20} />
         </div>
         <div className="min-w-0">
           <h1 className="font-headline text-headline-md font-bold tracking-tight text-tertiary">Only Seller MASTER</h1>
@@ -31,10 +32,10 @@ export function MasterSidebar({ adminRole }: { adminRole: string }) {
 
       <div className="mt-auto space-y-4 px-unit">
         <Link
-          className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+          className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-(--dur-enter) hover:bg-surface-container-high hover:text-on-surface"
           href="/painel"
         >
-          <span className="material-symbols-outlined">arrow_back</span>
+          <Icon name="arrow_back" size={24} />
           <span className="font-label text-label-md">Voltar ao painel</span>
         </Link>
         <ul className="space-y-1">

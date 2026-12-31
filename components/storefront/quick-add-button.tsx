@@ -10,6 +10,7 @@ import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { initialCartActionState } from "@/features/cart/schema";
 
 import { ActionErrorBoundary } from "./action-error-boundary";
+import { Icon } from "@/components/ui/icon";
 
 function Submit({ productName, className }: { productName: string; className: string }) {
   const { pending } = useFormStatus();
@@ -55,7 +56,7 @@ function CardQuantity({ productName }: { productName: string }) {
     <div className="flex items-center gap-1" data-testid="card-quantity">
       <input name="quantity" type="hidden" value={quantity} />
       <button aria-label={`Diminuir quantidade de ${productName}`} className={STEP_BUTTON} disabled={quantity <= 1} onClick={() => setText(String(clamp(quantity - 1)))} type="button">
-        <span aria-hidden className="material-symbols-outlined text-[18px]">remove</span>
+        <Icon name="remove" size={18} />
       </button>
       <input
         aria-label={`Quantidade de ${productName}`}
@@ -69,7 +70,7 @@ function CardQuantity({ productName }: { productName: string }) {
         value={text}
       />
       <button aria-label={`Aumentar quantidade de ${productName}`} className={STEP_BUTTON} disabled={quantity >= MAX_CARD_QUANTITY} onClick={() => setText(String(clamp(quantity + 1)))} type="button">
-        <span aria-hidden className="material-symbols-outlined text-[18px]">add</span>
+        <Icon name="add" size={18} />
       </button>
     </div>
   );

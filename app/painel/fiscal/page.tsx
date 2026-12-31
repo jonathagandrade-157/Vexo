@@ -89,7 +89,7 @@ export default async function FiscalPage() {
         {documents.length === 0 ? (
           <p className="font-body text-body-sm text-on-surface-variant">Nenhum documento ainda.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-surface-container-highest">
+          <div aria-label="Notas fiscais" role="region" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-container-highest">
             <table className="w-full min-w-[720px] font-body text-body-sm" data-testid="fiscal-documents">
               <thead className="bg-surface-container-low text-left text-on-surface-variant">
                 <tr>

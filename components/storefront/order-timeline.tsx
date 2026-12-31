@@ -2,6 +2,7 @@ import type { OrderTimeline as Timeline, TimelineStep } from "@/features/orders/
 import { formatBrasilia } from "@/lib/date/brasilia";
 
 import { TrackingCodeCopy } from "./tracking-code-copy";
+import { Icon } from "@/components/ui/icon";
 
 const ICON: Record<TimelineStep["key"], string> = {
   received: "receipt_long",
@@ -25,9 +26,7 @@ export function OrderTimeline({ timeline }: { timeline: Timeline }) {
   return (
     <section aria-labelledby="order-timeline-title" className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6" data-testid="order-timeline">
       <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface" id="order-timeline-title">
-        <span aria-hidden className="material-symbols-outlined text-[var(--store-primary-text)]">
-          timeline
-        </span>
+        <Icon name="timeline" size={24} className="text-[var(--store-primary-text)]" />
         Acompanhe seu pedido
       </h2>
       <ol className="flex flex-col">
@@ -53,7 +52,7 @@ export function OrderTimeline({ timeline }: { timeline: Timeline }) {
                       : "border border-outline-variant/60 bg-surface text-on-surface-variant"
                 }`}
               >
-                <span className="material-symbols-outlined text-[18px]">{ICON[step.key]}</span>
+                <Icon name={ICON[step.key]} size={18} />
               </span>
               <div className="flex min-w-0 flex-col pt-1">
                 <p className={`font-label text-label-lg ${step.state === "upcoming" ? "text-on-surface-variant" : stopped ? "text-error" : "text-on-surface"}`}>
@@ -90,7 +89,7 @@ export function OrderTimeline({ timeline }: { timeline: Timeline }) {
               {pkg.pickupCode ? (
                 <p className="font-body text-body-sm text-on-surface" data-testid="pickup-code">
                   Código de retirada:{" "}
-                  <strong className="font-mono text-body-lg tracking-widest">{pkg.pickupCode}</strong>
+                  <strong className="font-mono text-body-lg">{pkg.pickupCode}</strong>
                   <span className="block text-on-surface-variant">Mostre este código na loja para retirar.</span>
                 </p>
               ) : null}

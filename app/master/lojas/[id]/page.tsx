@@ -88,7 +88,7 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
               {segmentLabel(tenant.segment)} · /{tenant.slug} · criada em {formatDate(tenant.createdAt)}
             </p>
           </div>
-          <span className="rounded-full bg-surface-container-highest px-3 py-1.5 font-label text-label-sm uppercase text-on-surface-variant">
+          <span className="rounded-full bg-surface-container-highest px-3 py-1.5 font-label text-label-sm text-on-surface-variant">
             {STATUS_LABELS[tenant.status] ?? tenant.status}
           </span>
         </div>
@@ -96,18 +96,18 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
-          <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Proprietário</p>
+          <p className="font-label text-label-sm text-on-surface-variant">Proprietário</p>
           <p className="mt-2 font-body text-body-md text-on-surface">{tenant.ownerName ?? "—"}</p>
           <p className="font-body text-body-sm text-on-surface-variant">{tenant.ownerEmail ?? "—"}</p>
         </div>
         <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
-          <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Onboarding</p>
+          <p className="font-label text-label-sm text-on-surface-variant">Onboarding</p>
           <p className="mt-2 font-body text-body-md text-on-surface">
             {tenant.onboardingCompletedAt ? `Concluído em ${formatDate(tenant.onboardingCompletedAt)}` : "Pendente"}
           </p>
         </div>
         <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
-          <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Trial (cadastro)</p>
+          <p className="font-label text-label-sm text-on-surface-variant">Trial (cadastro)</p>
           <p className="mt-2 font-body text-body-md text-on-surface">
             {tenant.trialStatus
               ? `${TRIAL_STATUS_LABELS[tenant.trialStatus] ?? tenant.trialStatus} — término em ${formatDate(tenant.trialEndsAt)}`
@@ -118,7 +118,7 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
 
       <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Plano da loja</p>
+          <p className="font-label text-label-sm text-on-surface-variant">Plano da loja</p>
           {canManage && tenant.subscription ? (
             <TenantPlanDialog currentPlanId={tenant.subscription.planId} plans={activePlans} tenantId={tenant.id} />
           ) : null}
@@ -160,7 +160,7 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
       </div>
 
       <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
-        <p className="mb-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Equipe</p>
+        <p className="mb-4 font-label text-label-sm text-on-surface-variant">Equipe</p>
         <div className="flex flex-col gap-3">
           {tenant.members.length === 0 ? (
             <p className="font-body text-body-sm text-on-surface-variant">Nenhum membro ativo.</p>
@@ -171,7 +171,7 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
                   <p className="font-body text-body-sm text-on-surface">{member.fullName ?? "—"}</p>
                   <p className="font-body text-body-sm text-on-surface-variant">{member.email ?? "—"}</p>
                 </div>
-                <span className="font-label text-label-sm uppercase text-on-surface-variant">{member.roleKey}</span>
+                <span className="font-label text-label-sm text-on-surface-variant">{member.roleKey}</span>
               </div>
             ))
           )}

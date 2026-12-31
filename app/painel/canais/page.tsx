@@ -101,16 +101,16 @@ export default async function CanaisPage({ searchParams }: PageProps) {
       </div>
 
       {connected === "mercadolivre" ? (
-        <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
+        <p className="rounded-lg border border-success/30 bg-success-bg p-3 font-body text-body-sm text-success" role="status">
           Conta do Mercado Livre conectada. Use &quot;Sincronizar agora&quot; para importar os pedidos dos últimos 30 dias.
         </p>
       ) : connected === "tiktokshop" ? (
-        <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
+        <p className="rounded-lg border border-success/30 bg-success-bg p-3 font-body text-body-sm text-success" role="status">
           Loja do TikTok Shop conectada. Use &quot;Sincronizar agora&quot; para importar os pedidos dos últimos 30 dias e &quot;Ler anúncios&quot; para
           vincular o catálogo antes das vendas.
         </p>
       ) : connected === "shopee" ? (
-        <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3 font-body text-body-sm text-emerald-300" role="status">
+        <p className="rounded-lg border border-success/30 bg-success-bg p-3 font-body text-body-sm text-success" role="status">
           Loja Shopee conectada. Use &quot;Sincronizar agora&quot; para importar os pedidos dos últimos 30 dias e &quot;Ler anúncios&quot; para vincular o
           catálogo antes das vendas.
         </p>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Tela do painel para loja suspensa ou excluída (JON-222 visual 5, parte D).
@@ -19,9 +20,7 @@ export function BlockedStore({ status }: { status: "suspended" | "deleted" }) {
   const email = supportEmail();
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-margin-mobile text-center md:p-margin-desktop" data-testid="blocked-store">
-      <span aria-hidden="true" className="material-symbols-outlined text-4xl text-error">
-        block
-      </span>
+      <Icon name="block" size={40} className="text-error" />
       <div className="flex max-w-[440px] flex-col gap-2">
         <h1 className="font-headline text-headline-sm text-on-surface">{status === "deleted" ? "Esta loja foi excluída" : "Esta loja está suspensa"}</h1>
         {status === "suspended" ? (

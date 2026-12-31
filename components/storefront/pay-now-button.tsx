@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { resumePaymentAction, type ResumePaymentState } from "@/features/checkout/resume-payment-action";
 import { emailLink, whatsappLink } from "@/features/storefront/contact-links";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * JON-222 — retoma o pagamento de um pedido online pendente. Um envio por
@@ -55,9 +56,7 @@ export function PayNowButton({
         onClick={pay}
         type="button"
       >
-        <span aria-hidden className="material-symbols-outlined text-[20px]">
-          {pending ? "progress_activity" : "payments"}
-        </span>
+        <Icon name={pending ? "progress_activity" : "payments"} size={20} />
         {pending ? "Abrindo o pagamento…" : state.status === "error" ? "Tentar pagar de novo" : "Pagar agora"}
       </button>
       <div aria-live="polite" className="w-full text-center" role="status">

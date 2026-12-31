@@ -29,14 +29,14 @@ export function EditorialHome({ tenant, categories, products, listing, promotion
         className={`relative flex flex-col items-center justify-center overflow-hidden bg-neutral-900 px-margin-mobile text-center text-white md:px-margin-desktop ${storefrontHeroBoxClass(banners.length > 0, "min-h-[440px]")}`}
       >
         {banners.length > 0 ? <StorefrontHeroCarousel banners={banners} /> : null}
-        <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-black/35" />
         {/* Cor de apoio (só se a loja escolheu uma): faixa na base do destaque, decorativa, sem texto sobre ela; sem cor, transparente. */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[var(--store-secondary-accent)]" data-testid="storefront-secondary-accent" />
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-4">
           <h1 className="font-display text-3xl italic md:text-5xl">{tenant.name}</h1>
           {tenant.description ? <p className="font-body text-body-lg text-white/80">{tenant.description}</p> : null}
           <Link
-            className="mt-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md uppercase tracking-wide text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
+            className="mt-2 bg-[var(--store-primary)] px-6 py-3 font-label text-label-md text-[var(--store-on-primary)] transition-opacity hover:opacity-90"
             href="#produtos"
           >
             Comprar agora
@@ -53,7 +53,7 @@ export function EditorialHome({ tenant, categories, products, listing, promotion
                 className="flex aspect-[4/3] items-end bg-neutral-100 p-6 transition-opacity hover:opacity-90 md:aspect-auto md:row-span-2"
                 href={`?categoria=${firstCategory!.slug}#produtos`}
               >
-                <span className="bg-neutral-950/70 px-3 py-1 font-label text-label-md uppercase tracking-wide text-white">
+                <span className="bg-neutral-950/70 px-3 py-1 font-label text-label-md text-white">
                   {firstCategory!.name}
                 </span>
               </Link>
@@ -64,7 +64,7 @@ export function EditorialHome({ tenant, categories, products, listing, promotion
                     href={`?categoria=${category.slug}#produtos`}
                     key={category.id}
                   >
-                    <span className="bg-neutral-950/70 px-3 py-1 font-label text-label-md uppercase tracking-wide text-white">
+                    <span className="bg-neutral-950/70 px-3 py-1 font-label text-label-md text-white">
                       {category.name}
                     </span>
                   </Link>

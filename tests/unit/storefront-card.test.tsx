@@ -28,8 +28,17 @@ describe("cardAvailability", () => {
     expect(cardAvailability(null, [])).toEqual({ hasVariants: false, inStock: true });
   });
   it("simples com saldo e zerado", () => {
-    expect(cardAvailability([{ stock_quantity: 3, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true });
+    expect(cardAvailability([{ stock_quantity: 4, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true });
     expect(cardAvailability({ stock_quantity: 0, variant_id: null }, null)).toEqual({ hasVariants: false, inStock: false });
+  });
+  it("produto simples com 1 a 3 unidades avisa as últimas; acima disso o número não sai", () => {
+    expect(cardAvailability([{ stock_quantity: 3, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true, lastUnits: 3 });
+    expect(cardAvailability([{ stock_quantity: 1, variant_id: null }], null)).toEqual({ hasVariants: false, inStock: true, lastUnits: 1 });
+    expect(cardAvailability([{ stock_quantity: 4, variant_id: null }], null)).not.toHaveProperty("lastUnits");
+    expect(cardAvailability({ stock_quantity: 0, variant_id: null }, null)).not.toHaveProperty("lastUnits");
+    expect(cardAvailability(null, [])).not.toHaveProperty("lastUnits");
+    // com variantes não há número único: nada de "últimas"
+    expect(cardAvailability([{ stock_quantity: 1, variant_id: "v1" }], [{ id: "v1" }])).not.toHaveProperty("lastUnits");
   });
   it("com variantes: disponível se ao menos uma variante ativa tem saldo ou não controla estoque", () => {
     const variants = [{ id: "v1" }, { id: "v2" }];
@@ -79,6 +88,15 @@ describe("StorefrontProductCard (JON-222 etapa 7)", () => {
       expect(html).not.toContain("ao carrinho");
       expect(html).not.toContain("Escolher opções");
     }
+  });
+
+  it("últimas unidades: aviso honesto só no produto simples disponível (1 = 'Última unidade')", () => {
+    expect(render(product({ lastUnits: 2 }))).toContain("Últimas 2 unidades");
+    expect(render(product({ lastUnits: 1 }))).toContain("Última unidade");
+    expect(render(product({}))).not.toContain("storefront-card-last-units");
+    // esgotado e "Escolher opções" nunca mostram o aviso de últimas unidades
+    expect(render(product({ inStock: false, lastUnits: 2 }))).not.toContain("storefront-card-last-units");
+    expect(render(product({ hasVariants: true, lastUnits: 2 }))).not.toContain("storefront-card-last-units");
   });
 
   it("esgotado tem prioridade sobre o selo de oferta", () => {

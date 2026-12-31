@@ -65,7 +65,7 @@ export function StockDivergences({
                   {item.confirmedAt ? ` · último confirmado ${item.confirmedQuantity} em ${formatDateTime(item.confirmedAt)}` : ""}
                 </p>
                 {item.publishStatus === "failed" || item.publishStatus === "blocked" ? (
-                  <p className="font-body text-body-sm text-amber-300" data-testid="stock-divergence-reason">
+                  <p className="font-body text-body-sm text-warning" data-testid="stock-divergence-reason">
                     {describePublishError(item.lastErrorCode)}
                   </p>
                 ) : null}

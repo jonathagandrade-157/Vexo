@@ -9,6 +9,7 @@ import { PlanLimitIndicator } from "@/components/painel/plan-limit-indicator";
 import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Categorias — Only Seller" };
 
@@ -76,8 +77,8 @@ export default async function CategoriasPage() {
         {canCreate ? (
           <CategoryFormDialog
             trigger={
-              <span className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container shadow-[0_0_15px_rgba(124,58,237,0.2)] transition-colors hover:bg-primary-container/90">
-                <span className="material-symbols-outlined text-[20px]">add</span>
+              <span className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90">
+                <Icon name="add" size={20} />
                 Nova categoria
               </span>
             }
@@ -107,17 +108,17 @@ export default async function CategoriasPage() {
       ) : (
         <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
           <div className="grid grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4">
-            <div className="col-span-5 font-label text-label-sm uppercase tracking-wider text-on-surface-variant md:col-span-6">
+            <div className="col-span-5 font-label text-label-sm text-on-surface-variant md:col-span-6">
               Nome da categoria
             </div>
-            <div className="col-span-2 text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+            <div className="col-span-2 text-center font-label text-label-sm text-on-surface-variant">
               Produtos
             </div>
-            <div className="col-span-3 text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant md:col-span-2">
+            <div className="col-span-3 text-center font-label text-label-sm text-on-surface-variant md:col-span-2">
               Status
             </div>
             {canCreate ? (
-              <div className="col-span-2 text-right font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+              <div className="col-span-2 text-right font-label text-label-sm text-on-surface-variant">
                 Ações
               </div>
             ) : null}

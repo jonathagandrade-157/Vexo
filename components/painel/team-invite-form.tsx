@@ -42,11 +42,11 @@ export function TeamInviteForm() {
         </div>
 
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="roleKey">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="roleKey">
             Função
           </label>
           <select
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue="OPERATOR"
             id="roleKey"
             name="roleKey"

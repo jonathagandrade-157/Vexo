@@ -27,6 +27,7 @@ import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
 import { upToBusinessDays } from "@/lib/br/business-days";
 import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { Icon } from "@/components/ui/icon";
 
 export const dynamic = "force-dynamic";
 
@@ -235,10 +236,8 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
     <StorefrontShell store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--store-primary)]">
-            <span className="material-symbols-outlined text-3xl text-[var(--store-on-primary)]">
-              {headline.icon}
-            </span>
+          <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--store-primary)]">
+            <Icon name={headline.icon} size={32} className="text-[var(--store-on-primary)]" />
           </div>
           <h1 className="font-headline text-headline-md text-on-surface">{headline.title}</h1>
           <p className="font-body text-body-md text-on-surface-variant">
@@ -261,7 +260,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
                   rel="noopener noreferrer"
                   target="_blank"
                 >
-                  <span className="material-symbols-outlined text-[20px]">chat</span>
+                  <Icon name="chat" size={20} />
                   {whatsappButtonLabel(order.requestedPaymentMethod)}
                 </a>
               ) : (
@@ -320,7 +319,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
 
           <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
             <h2 className="mb-3 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
+              <Icon name="local_shipping" size={24} className="text-[var(--store-primary-text)]" />
               {isPickupOrder ? "Retirada na loja" : "Endereço de entrega"}
             </h2>
             {order.shippingMethod ? (

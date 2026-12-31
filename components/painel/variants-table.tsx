@@ -11,6 +11,7 @@ import {
 } from "@/features/products/variants-actions";
 import type { ProductOptionWithValues, ProductVariantRow } from "@/features/products/variants-data";
 import { updateProductVariantSchema, type ProductVariantActionState } from "@/features/products/variants-schema";
+import { Icon } from "@/components/ui/icon";
 
 const INPUT_CLASS =
   "w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-2.5 py-1.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none";
@@ -262,7 +263,7 @@ export function VariantsTable({
           onClick={handleGenerate}
           type="button"
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{isGenerating ? "progress_activity" : "dataset"}</span>
+          <Icon name={isGenerating ? "progress_activity" : "dataset"} size={18} />
           {generateLabel}
         </button>
       </div>
@@ -281,7 +282,7 @@ export function VariantsTable({
       {notice ? <p className="font-body text-body-sm text-on-surface-variant">{notice}</p> : null}
 
       {reviewVariantIds.length > 0 ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 font-body text-body-sm text-amber-400">
+        <p className="rounded-lg border border-warning/30 bg-warning-bg px-3 py-2 font-body text-body-sm text-warning">
           {reviewVariantIds.length} variante(s) existente(s) não correspondem mais às opções/valores atuais do produto. Nada foi
           excluído automaticamente — revise-as abaixo e desative as que não fizerem mais sentido.
         </p>
@@ -323,12 +324,12 @@ export function VariantsTable({
             <table className="w-full min-w-[720px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-surface-container-highest bg-surface-container-low/50">
-                  <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Variante</th>
-                  <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">SKU</th>
-                  <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Código de barras</th>
-                  <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Preço</th>
-                  <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Promoção</th>
-                  <th className="p-3 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
+                  <th className="p-3 font-label text-label-sm text-on-surface-variant">Variante</th>
+                  <th className="p-3 font-label text-label-sm text-on-surface-variant">SKU</th>
+                  <th className="p-3 font-label text-label-sm text-on-surface-variant">Código de barras</th>
+                  <th className="p-3 font-label text-label-sm text-on-surface-variant">Preço</th>
+                  <th className="p-3 font-label text-label-sm text-on-surface-variant">Promoção</th>
+                  <th className="p-3 font-label text-label-sm text-on-surface-variant">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container-highest">
@@ -444,8 +445,8 @@ function StatusToggleButton({
     <button
       className={
         isActive
-          ? "inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-1 font-label text-label-sm uppercase text-emerald-400 disabled:opacity-50"
-          : "inline-flex items-center rounded-full bg-surface-container-highest px-2 py-1 font-label text-label-sm uppercase text-on-surface-variant disabled:opacity-50"
+          ? "inline-flex items-center rounded-full bg-success-bg px-2 py-1 font-label text-label-sm  text-success disabled:opacity-50"
+          : "inline-flex items-center rounded-full bg-surface-container-highest px-2 py-1 font-label text-label-sm  text-on-surface-variant disabled:opacity-50"
       }
       disabled={isPending}
       onClick={onToggle}
@@ -472,7 +473,7 @@ function VariantRow({
   const editor = useVariantEditor(variant, onChange, actions);
 
   return (
-    <tr className={needsReview ? "bg-amber-500/5" : undefined}>
+    <tr className={needsReview ? "bg-warning-bg" : undefined}>
       <td className="p-3 align-top font-label text-label-md text-on-surface">{label}</td>
       <td className="w-32 p-3 align-top">
         <input
@@ -548,7 +549,7 @@ function VariantCard({
     <div
       className={
         needsReview
-          ? "flex flex-col gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3"
+          ? "flex flex-col gap-2 rounded-xl border border-warning/30 bg-warning-bg p-3"
           : "flex flex-col gap-2 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-3"
       }
     >

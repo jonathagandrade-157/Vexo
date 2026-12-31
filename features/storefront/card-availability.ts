@@ -20,7 +20,15 @@ export interface CardAvailability {
   hasVariants: boolean;
   /** Simples: a linha do produto. Com variantes: ao menos uma variante ativa disponível. */
   inStock: boolean;
+  /**
+   * Produto simples com 1 a 3 unidades: o card mostra "Últimas N". Acima disso o número não sai do servidor,
+   * e produto com variantes não tem número único (o estado honesto fica na página do produto).
+   */
+  lastUnits?: number;
 }
+
+/** Até quantas unidades o card avisa "Últimas N". */
+export const LAST_UNITS_LIMIT = 3;
 
 function asArray<T>(value: T | T[] | null | undefined): T[] {
   if (!value) return [];
@@ -43,5 +51,8 @@ export function cardAvailability(
     return { hasVariants: true, inStock };
   }
   const own = rows.find((r) => r.variant_id === null);
+  if (own && own.stock_quantity > 0 && own.stock_quantity <= LAST_UNITS_LIMIT) {
+    return { hasVariants: false, inStock: true, lastUnits: own.stock_quantity };
+  }
   return { hasVariants: false, inStock: !own || own.stock_quantity > 0 };
 }

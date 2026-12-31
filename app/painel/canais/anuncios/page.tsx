@@ -150,7 +150,7 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
                 <li className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between" data-testid="listing-import-row" key={imp.id}>
                   <div className="min-w-0">
                     <p className="truncate font-label text-label-md text-on-surface">{imp.productName ?? imp.title ?? `Anúncio ${imp.externalItemId}`}</p>
-                    <p className={`font-body text-body-sm ${imp.status === "review" ? "text-amber-300" : "text-on-surface-variant"}`}>
+                    <p className={`font-body text-body-sm ${imp.status === "review" ? "text-warning" : "text-on-surface-variant"}`}>
                       {IMPORT_STATUS_LABELS[imp.status]}
                       {imp.source === "auto" ? " · automático" : imp.byName ? ` · por ${imp.byName}` : ""}
                       {imp.productStatus === "inactive" ? (imp.pausedByChannel ? " · fora da loja: anúncio pausado no canal" : " · produto inativo") : ""}
@@ -181,11 +181,11 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
       <form className="flex flex-col gap-3 sm:flex-row sm:items-end" method="GET">
         <input name="channel" type="hidden" value={channel} />
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="filter">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="filter">
             Vínculo
           </label>
           <select
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue={filter}
             id="filter"
             name="filter"
@@ -198,11 +198,11 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
           </select>
         </div>
         <div className="sm:w-72">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="q">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="q">
             Buscar
           </label>
           <input
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue={q}
             id="q"
             name="q"
@@ -266,7 +266,7 @@ export default async function AnunciosDosCanaisPage({ searchParams }: PageProps)
                     {listing.channelStock !== null ? ` · Estoque no ${label}: ${listing.channelStock}` : ""}
                   </p>
                 </div>
-                <p className={`font-body text-body-sm ${listing.link ? "text-emerald-400" : "text-amber-300"}`}>
+                <p className={`font-body text-body-sm ${listing.link ? "text-success" : "text-warning"}`}>
                   {listing.link
                     ? `Vinculado a ${listing.link.productName ?? "produto"}${listing.link.variantLabel ? ` — ${listing.link.variantLabel}` : ""}${
                         listing.link.byName ? ` (por ${listing.link.byName})` : ""

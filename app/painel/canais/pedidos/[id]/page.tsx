@@ -38,8 +38,8 @@ function formatDateTime(value: string | null): string {
 
 const LINE_STYLES: Record<string, string> = {
   waiting: "text-on-surface-variant",
-  pending: "text-amber-500",
-  applied: "text-emerald-500",
+  pending: "text-warning",
+  applied: "text-success",
   reversed: "text-blue-500",
 };
 

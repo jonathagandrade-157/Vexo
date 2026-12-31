@@ -64,7 +64,7 @@ test.describe("MASTER: cards, indicadores e ações da loja (JON-222 etapa 8)", 
       );
       expect(expiredCount).toBe(dbExpired);
       expect(expiredCount).toBeGreaterThanOrEqual(1);
-      await expect(expiredCard).toHaveClass(/border-amber/);
+      await expect(expiredCard).toHaveClass(/border-warning/);
       const activeCount = Number((await (await statCard(page, "Trials ativos")).locator("p").first().textContent())!.trim());
       expect(activeCount).toBe(Number((await query("select count(*)::int as n from public.trial_records where status = 'active' and ends_at > now()")).rows[0].n));
 

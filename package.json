@@ -22,12 +22,12 @@
     "db:test:cart-rollout": "bash tests/integration/scripts/validate-cart-rollout.sh"
   },
   "dependencies": {
+    "@number-flow/react": "^0.6.2",
     "@sentry/nextjs": "^11.12.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
     "geist": "^1.10.0",
     "lucide-react": "^1.97.0",
-    "material-symbols": "^0.48.3",
     "next": "16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
@@ -35,6 +35,8 @@
     "react-dom": "19.3.1",
     "resend": "^6.37.0",
     "server-only": "0.0.1",
+    "sonner": "^2.0.8",
+    "vaul": "^1.1.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

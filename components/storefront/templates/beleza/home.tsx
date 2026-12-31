@@ -74,10 +74,10 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
         {hasBanners ? (
           <>
             <StorefrontHeroCarousel banners={banners} />
-            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-black/35" />
           </>
         ) : (
-          <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-[var(--store-secondary)]/20 to-white" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 z-0 bg-[var(--store-secondary)]/10" />
         )}
         <div className="relative z-10 flex max-w-2xl flex-col items-center gap-2 md:gap-3">
           <h1 className={`font-display text-display-lg-mobile tracking-tight md:text-display-lg ${hasBanners ? "text-white" : "text-neutral-900"}`}>{tenant.name}</h1>
@@ -121,13 +121,13 @@ export function BelezaHome({ tenant, categories, products, collections: fromServ
                   key={id}
                 >
                   <div
-                    className={`relative flex min-h-28 flex-col justify-end overflow-hidden rounded-2xl p-3 md:min-h-80 md:p-5 ${cover ? "" : "bg-[var(--store-secondary)]/15"}`}
+                    className={`relative flex min-h-28 flex-col justify-end overflow-hidden rounded-xl p-3 md:min-h-80 md:p-5 ${cover ? "" : "bg-[var(--store-secondary)]/15"}`}
                     data-testid="storefront-collection-cover"
                   >
                     {cover ? (
                       <>
                         <Image alt="" className="object-cover" fill sizes="(min-width: 768px) 33vw, 92vw" src={getProductImagePublicUrl(cover)} />
-                        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
+                        <div aria-hidden className="absolute inset-0 bg-black/40" />
                       </>
                     ) : null}
                     {/* Sobre foto, o texto fica numa placa escura própria: AA mesmo com foto branca (o degradê sozinho some em fotos claras). */}

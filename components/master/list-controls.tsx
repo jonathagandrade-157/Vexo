@@ -26,8 +26,8 @@ export function MasterFilterChip({ href, active, children, testId }: { href: str
       aria-current={active ? "page" : undefined}
       className={
         active
-          ? "rounded-full bg-tertiary-container px-4 py-1.5 font-label text-label-sm text-on-tertiary-container transition-colors duration-150"
-          : "rounded-full border border-outline-variant/50 px-4 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors duration-150 hover:border-tertiary/50"
+          ? "rounded-full bg-tertiary-container px-4 py-1.5 font-label text-label-sm text-on-tertiary-container transition-colors duration-(--dur-state)"
+          : "rounded-full border border-outline-variant/50 px-4 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors duration-(--dur-state) hover:border-tertiary/50"
       }
       data-testid={testId}
       href={href}
@@ -79,11 +79,11 @@ export function MasterSearchForm({
     >
       {Object.entries(hidden).map(([key, v]) => (v ? <input key={key} name={key} type="hidden" value={v} /> : null))}
       <div className="flex-1">
-        <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="q">
+        <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="q">
           Buscar
         </label>
         <input
-          className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+          className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
           id="q"
           maxLength={100}
           name="q"

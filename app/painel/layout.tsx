@@ -13,6 +13,8 @@ import { getBlockedTenantStatus } from "@/features/onboarding/resolve-tenant";
 import { getUnreadNotificationCount, listRecentNotifications } from "@/features/notifications/data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
+import { ToasterLoader } from "@/components/ui/toaster-loader";
 
 /**
  * Gate server-side único para TODAS as rotas `/painel/*` (arquitetura §6
@@ -60,7 +62,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
 
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-margin-mobile text-center md:p-margin-desktop">
-        <span className="material-symbols-outlined text-4xl text-on-surface-variant">hourglass_top</span>
+        <Icon name="hourglass_top" size={40} className="text-on-surface-variant" />
         <div className="flex max-w-[440px] flex-col gap-2">
           <h1 className="font-headline text-headline-sm text-on-surface">
             Sua loja ainda está sendo configurada
@@ -155,6 +157,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
       </main>
       <div className="print:hidden">
         <MobileBottomNav />
+        <ToasterLoader />
       </div>
     </div>
   );

@@ -69,8 +69,8 @@ export function PricingSection({ plans }: { plans: PublicPlan[] }) {
               <Link
                 className={
                   plan.is_featured
-                    ? "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-red px-5 text-base font-semibold text-brand-paper transition-[background-color,transform] duration-150 hover:bg-brand-red-deep active:scale-[0.97]"
-                    : "inline-flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-brand-ink-fg px-5 text-base font-semibold text-brand-ink-fg transition-[background-color,transform] duration-150 hover:bg-brand-ink-line active:scale-[0.97]"
+                    ? "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-red px-5 text-base font-semibold text-brand-paper transition-[background-color,transform] duration-(--dur-state) hover:bg-brand-red-deep active:scale-[0.97]"
+                    : "inline-flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-brand-ink-fg px-5 text-base font-semibold text-brand-ink-fg transition-[background-color,transform] duration-(--dur-state) hover:bg-brand-ink-line active:scale-[0.97]"
                 }
                 href="/cadastro"
               >

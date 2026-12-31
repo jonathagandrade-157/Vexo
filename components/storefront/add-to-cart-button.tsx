@@ -8,6 +8,7 @@ import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
 import { ActionErrorBoundary } from "./action-error-boundary";
+import { Icon } from "@/components/ui/icon";
 
 /** Formulário real (prompt Etapa 9 §9: "não criar botões meramente visuais") — quantidade + submit, confirmação inline, sem navegar (o contador do header atualiza via revalidatePath da própria action). */
 /** JON-222 etapa 9 — falha de conexão vira mensagem com nova tentativa, sem derrubar a página. */
@@ -100,7 +101,7 @@ function AddToCartForm({
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             type="button"
           >
-            <span className="material-symbols-outlined text-[18px]">remove</span>
+            <Icon name="remove" size={18} />
           </button>
           <input
             aria-label="Quantidade"
@@ -122,7 +123,7 @@ function AddToCartForm({
             onClick={() => setQuantity((q) => Math.min(CART_ITEM_MAX_QUANTITY, q + 1))}
             type="button"
           >
-            <span className="material-symbols-outlined text-[18px]">add</span>
+            <Icon name="add" size={18} />
           </button>
         </div>
         {/* JON-222 visual 6 — botão base da loja: "Adicionado" só depois da confirmação do servidor; numa linha só a 360 px (o nome acessível continua "Adicionar ao carrinho"). */}

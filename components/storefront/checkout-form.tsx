@@ -28,6 +28,7 @@ import { businessDaysLabel } from "@/lib/br/business-days";
 import { formatPrice } from "@/features/products/format-price";
 import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
 import { checkoutItemCount, itemCountLabel } from "@/features/storefront/checkout-mini-summary";
+import { Icon } from "@/components/ui/icon";
 
 const STATE_OPTIONS = BRAZILIAN_STATES.map((uf) => ({ value: uf, label: uf }));
 
@@ -363,7 +364,7 @@ function PaymentPreferenceSection({
   return (
     <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
       <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-[var(--store-primary-text)]">payments</span>
+        <Icon name="payments" size={24} className="text-[var(--store-primary-text)]" />
         Como deseja pagar?
       </h2>
       <div className="flex flex-col gap-2">
@@ -379,7 +380,7 @@ function PaymentPreferenceSection({
               type="radio"
               value={method}
             />
-            <span className="material-symbols-outlined text-[20px] text-[var(--store-primary-text)]">{PAYMENT_METHOD_ICON[method]}</span>
+            <Icon name={PAYMENT_METHOD_ICON[method]} size={20} className="text-[var(--store-primary-text)]" />
             <span className="font-body text-body-sm text-on-surface">{REQUESTED_PAYMENT_METHOD_LABELS[method]}</span>
           </label>
         ))}
@@ -427,7 +428,7 @@ function PathToggle({ selected, onSelect }: { selected: "online" | "whatsapp"; o
           type="button"
         >
           <span className="flex items-center gap-2 font-label text-label-md text-on-surface">
-            <span className="material-symbols-outlined text-[20px] text-[var(--store-primary-text)]">{option.icon}</span>
+            <Icon name={option.icon} size={20} className="text-[var(--store-primary-text)]" />
             {option.title}
           </span>
           <span className="font-body text-body-sm text-on-surface-variant">{option.description}</span>
@@ -632,9 +633,7 @@ export function CheckoutForm({
       <details className="group rounded-xl border border-outline-variant/20 bg-surface-container-low lg:hidden" data-testid="checkout-mini-summary">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2 font-body text-body-sm text-on-surface">
-            <span aria-hidden className="material-symbols-outlined text-xl text-on-surface-variant transition-transform group-open:rotate-180">
-              expand_more
-            </span>
+            <Icon name="expand_more" size={22} className="text-on-surface-variant transition-transform group-open:rotate-180" />
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate">Resumo do pedido</span>
               <span className="text-on-surface-variant" data-testid="checkout-mini-summary-count">
@@ -676,7 +675,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-[var(--store-primary-text)]">person</span>
+            <Icon name="person" size={24} className="text-[var(--store-primary-text)]" />
             Identificação
           </h2>
           <div className="flex flex-col gap-4">
@@ -714,7 +713,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
+            <Icon name="local_shipping" size={24} className="text-[var(--store-primary-text)]" />
             {isPickupSelected ? "Endereço de retirada" : "Endereço de entrega"}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -842,7 +841,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-[var(--store-primary-text)]">local_shipping</span>
+            <Icon name="local_shipping" size={24} className="text-[var(--store-primary-text)]" />
             Entrega
           </h2>
           <ShippingSection onSelect={setSelectedOption} quote={quote} selectedId={selectedOption?.id ?? null} />

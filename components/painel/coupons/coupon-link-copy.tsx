@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CopyButton } from "@/components/ui/copy-button";
 import { buildCouponLink, type CouponLinkTarget } from "@/features/coupons/coupon-link";
 import { searchCouponLinkTargetsAction } from "@/features/coupons/panel-actions";
+import { Icon } from "@/components/ui/icon";
 
 export interface CouponLinkOption {
   name: string;
@@ -114,13 +115,9 @@ export function CouponLinkCopy({
   return (
     <details className="group" data-testid="coupon-link">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-label text-label-md text-on-surface [&::-webkit-details-marker]:hidden" data-testid="coupon-link-toggle">
-        <span aria-hidden className="material-symbols-outlined text-lg text-on-surface-variant">
-          link
-        </span>
+        <Icon name="link" size={20} className="text-on-surface-variant" />
         Link do cupom
-        <span aria-hidden className="material-symbols-outlined ml-auto text-xl text-on-surface-variant transition-transform group-open:rotate-180">
-          expand_more
-        </span>
+        <Icon name="expand_more" size={22} className="ml-auto text-on-surface-variant transition-transform group-open:rotate-180" />
       </summary>
       <div className="flex flex-col gap-3 pt-2">
         <p className="font-body text-body-sm text-on-surface-variant">Quem abrir o link fica com o cupom guardado; o desconto entra quando um produto vai para o carrinho.</p>

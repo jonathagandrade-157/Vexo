@@ -64,7 +64,7 @@ export function StoreSetupChecklistCard({
         <div className="flex min-w-0 flex-1 items-center gap-3 lg:max-w-[420px]">
           <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-container-high">
             <div
-              className="h-full rounded-full bg-fg transition-[width] duration-300 ease-out"
+              className="h-full rounded-full bg-fg transition-[width] duration-(--dur-slow) ease-(--ease-out)"
               style={{ width: `${checklist.percentage}%` }}
             />
           </div>
@@ -83,8 +83,8 @@ export function StoreSetupChecklistCard({
             <Link
               className={
                 isNext
-                  ? "group flex h-full min-h-[142px] flex-col rounded-lg border border-nav-active-fg/50 bg-nav-active-bg p-4 transition-[transform,border-color,background-color] duration-150 hover:border-primary hover:bg-primary/15 active:scale-[0.98]"
-                  : "group flex h-full min-h-[142px] flex-col rounded-lg border border-line bg-raised/40 p-4 transition-[transform,border-color,background-color] duration-150 hover:border-fg-muted hover:bg-raised active:scale-[0.98]"
+                  ? "group flex h-full min-h-[142px] flex-col rounded-lg border border-nav-active-fg/50 bg-nav-active-bg p-4 transition-[transform,border-color,background-color] duration-(--dur-state) hover:border-primary hover:bg-primary/15 active:scale-[0.98]"
+                  : "group flex h-full min-h-[142px] flex-col rounded-lg border border-line bg-raised/40 p-4 transition-[transform,border-color,background-color] duration-(--dur-state) hover:border-fg-muted hover:bg-raised active:scale-[0.98]"
               }
               href={item.href}
             >
@@ -102,7 +102,7 @@ export function StoreSetupChecklistCard({
                   {index + 1}
                 </span>
               )}
-              <Icon name="arrow_forward" size={17} className="text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5" />
+              <Icon name="arrow_forward" size={17} className="text-on-surface-variant transition-transform duration-(--dur-state) group-hover:translate-x-0.5" />
               </div>
               <p className="mt-4 font-headline text-body-md font-semibold leading-5 text-on-surface">{item.title}</p>
               <p className="mt-auto pt-3 font-label text-label-sm text-primary">

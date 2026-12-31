@@ -47,7 +47,7 @@ export default async function PedidoCompraPage({ params }: PageProps) {
 
       <section className="flex flex-col gap-3">
         <h2 className="font-headline text-title-lg text-on-surface">Itens</h2>
-        <div className="overflow-x-auto">
+        <div aria-label="Itens da compra" role="region" tabIndex={0} className="overflow-x-auto">
           <table className="w-full min-w-[640px] font-body text-body-sm" data-testid="purchase-items">
             <thead>
               <tr className="text-left text-on-surface-variant">

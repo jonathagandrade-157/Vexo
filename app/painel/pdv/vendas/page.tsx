@@ -78,10 +78,10 @@ export default async function PdvHistoryPage({ searchParams }: PageProps) {
         {sales.length === 0 ? (
           <PanelEmptyState description="As vendas finalizadas no PDV aparecem aqui." icon="point_of_sale" title="Nenhuma venda" />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest">
+          <div aria-label="Vendas do PDV" role="region" tabIndex={0} className="overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest">
             <table className="w-full min-w-[640px] text-left">
               <thead>
-                <tr className="border-b border-outline-variant/30 font-label text-label-sm uppercase text-on-surface-variant">
+                <tr className="border-b border-outline-variant/30 font-label text-label-sm text-on-surface-variant">
                   <th className="p-3">Venda</th>
                   <th className="p-3">Data</th>
                   <th className="p-3">Operador</th>

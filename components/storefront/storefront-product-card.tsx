@@ -7,6 +7,7 @@ import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 
 import { QuickAddButton } from "./quick-add-button";
+import { Icon } from "@/components/ui/icon";
 
 interface CardVariantStyle {
   aspect: string;
@@ -30,6 +31,8 @@ interface CardVariantStyle {
   discount?: boolean;
   /** Mercado: escolher a quantidade no próprio card. */
   quantity?: boolean;
+  /** Texto "Sem foto" sobre o quadro do modelo, com contraste AA nos quadros claros e no escuro. */
+  empty: string;
 }
 
 /**
@@ -42,67 +45,73 @@ interface CardVariantStyle {
  */
 const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
   commerce: {
+    empty: "text-neutral-600",
     aspect: "aspect-[4/5]",
     frame: "rounded-xl border border-neutral-200 bg-neutral-50 group-hover:border-[var(--store-primary)]/40",
     imageGap: "mb-4",
     category: "text-neutral-500",
     name: "text-neutral-900 group-hover:text-[var(--store-primary-text)]",
     price: "text-neutral-900",
-    strike: "text-neutral-400",
+    strike: "text-neutral-500",
     badge: "bg-[var(--store-primary)] text-[var(--store-on-primary)]",
     action: "bg-[var(--store-primary)] text-[var(--store-on-primary)] hover:opacity-90",
     muted: "bg-neutral-100 text-neutral-500",
   },
   premium: {
+    empty: "text-neutral-600",
     aspect: "aspect-[3/4]",
     frame: "border border-transparent bg-neutral-100",
     imageGap: "mb-6",
-    category: "text-neutral-400 uppercase tracking-widest",
+    category: "text-neutral-500",
     name: "text-neutral-900 font-medium",
     price: "text-neutral-700",
-    strike: "text-neutral-400",
+    strike: "text-neutral-500",
     badge: null,
     action: "bg-neutral-900 text-white hover:bg-neutral-700",
     muted: "bg-neutral-100 text-neutral-500",
   },
   minimal: {
+    empty: "text-neutral-600",
     aspect: "aspect-square",
     frame: "bg-neutral-50",
     imageGap: "mb-3",
-    category: "text-neutral-400",
+    category: "text-neutral-500",
     name: "text-neutral-900",
     price: "text-neutral-700",
-    strike: "text-neutral-400",
+    strike: "text-neutral-500",
     badge: null,
     action: "border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white",
     muted: "border border-neutral-200 text-neutral-500",
   },
   editorial: {
+    empty: "text-neutral-600",
     aspect: "aspect-[3/4]",
     frame: "bg-neutral-100",
     imageGap: "mb-4",
-    category: "text-neutral-500 uppercase tracking-wider text-[11px]",
+    category: "text-neutral-600 text-[11px]",
     name: "text-neutral-900 italic",
     price: "text-neutral-800",
-    strike: "text-neutral-400",
+    strike: "text-neutral-500",
     badge: null,
     action: "bg-neutral-900 text-white hover:bg-neutral-700",
     muted: "bg-neutral-100 text-neutral-500",
   },
   fashion: {
+    empty: "text-white/70",
     aspect: "aspect-[4/5]",
     frame: "border border-white/10 bg-neutral-900 group-hover:border-[var(--store-primary)]/50",
     imageGap: "mb-4",
     category: "text-white/50",
-    name: "text-white uppercase tracking-tight group-hover:text-[var(--store-primary-text)]",
+    name: "text-white  tracking-tight group-hover:text-[var(--store-primary-text)]",
     price: "text-[var(--store-primary-text)]",
-    strike: "text-white/40",
+    strike: "text-white/60",
     badge: "bg-[var(--store-primary)] text-[var(--store-on-primary)]",
     action: "bg-[var(--store-primary)] text-[var(--store-on-primary)] hover:opacity-90",
     muted: "border border-white/20 text-white/60",
   },
   // Mercado: card compacto, foto pequena, preço forte e quantidade no card.
   mercado: {
+    empty: "text-neutral-600",
     aspect: "aspect-square",
     frame: "rounded-lg border border-neutral-200 bg-white",
     imageGap: "mb-2",
@@ -118,6 +127,7 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
   },
   // Tecnologia: no celular a foto fica ao lado das informações (card horizontal); no computador, grade densa.
   tecnologia: {
+    empty: "text-neutral-600",
     aspect: "aspect-square md:aspect-[4/3]",
     frame: "rounded-lg border border-neutral-200 bg-white",
     imageGap: "md:mb-3",
@@ -136,8 +146,9 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
   },
   // Beleza: foto alta e texto leve; o card vive nas fileiras que deslizam.
   beleza: {
+    empty: "text-neutral-600",
     aspect: "aspect-[4/5]",
-    frame: "rounded-2xl bg-neutral-100",
+    frame: "rounded-xl bg-neutral-100",
     imageGap: "mb-3",
     category: "text-neutral-500",
     name: "text-neutral-900",
@@ -195,25 +206,23 @@ export function StorefrontProductCard({
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1" data-testid="storefront-card-no-image">
-              <span aria-hidden className="material-symbols-outlined text-4xl text-neutral-300">
-                image
-              </span>
-              <span className="font-label text-label-sm text-neutral-400">Sem foto</span>
+              <Icon name="image" size={40} className="text-neutral-300" />
+              <span className={`font-label text-label-sm ${style.empty}`}>Sem foto</span>
             </div>
           )}
           {state === "sold_out" ? (
-            <span className="absolute left-2 top-2 rounded-full bg-neutral-900/80 px-2 py-0.5 font-label text-label-sm uppercase text-white">
+            <span className="absolute left-2 top-2 rounded-full bg-neutral-900/80 px-2 py-0.5 font-label text-label-sm text-white">
               Esgotado
             </span>
           ) : promotionalPrice !== null && style.badge ? (
-            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 font-label text-label-sm uppercase ${style.badge}`}>
+            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 font-label text-label-sm  ${style.badge}`}>
               Oferta
             </span>
           ) : null}
         </div>
         <div className={style.body ?? "flex min-w-0 flex-grow flex-col"}>
         {product.category ? (
-          <span className={`mb-1 truncate font-label text-label-sm uppercase tracking-wider ${style.category}`}>
+          <span className={`mb-1 truncate font-label text-label-sm   ${style.category}`}>
             {product.category.name}
           </span>
         ) : null}
@@ -236,14 +245,17 @@ export function StorefrontProductCard({
             <span className="rounded bg-[var(--store-primary)] px-1.5 py-0.5 font-label text-label-sm text-[var(--store-on-primary)]">−{discount}%</span>
           ) : null}
         </div>
+        {state === "add" && product.lastUnits !== undefined ? (
+          <span className={`mt-1 font-label text-label-sm ${style.category}`} data-testid="storefront-card-last-units">
+            {product.lastUnits === 1 ? "Última unidade" : `Últimas ${product.lastUnits} unidades`}
+          </span>
+        ) : null}
         {style.availability ? (
           <span
-            className={`mt-1 flex items-center gap-1 font-label text-label-sm ${state === "sold_out" ? "text-neutral-600" : "text-emerald-800"}`}
+            className={`mt-1 flex items-center gap-1 font-label text-label-sm ${state === "sold_out" ? "text-neutral-600" : "text-success"}`}
             data-testid="storefront-card-availability"
           >
-            <span aria-hidden className="material-symbols-outlined text-[16px]">
-              {state === "sold_out" ? "block" : "check_circle"}
-            </span>
+            <Icon name={state === "sold_out" ? "block" : "check_circle"} size={16} />
             {state === "sold_out" ? "Esgotado" : "Em estoque"}
           </span>
         ) : null}

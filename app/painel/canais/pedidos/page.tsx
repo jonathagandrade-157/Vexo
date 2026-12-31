@@ -32,14 +32,14 @@ interface PageProps {
 
 const BASE_PATH = "/painel/canais/pedidos";
 const selectClass =
-  "input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none";
+  "field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none";
 
 const STATUS_STYLES: Record<VexoOrderStatus, string> = {
   PENDING: "bg-surface-container-highest text-on-surface-variant",
   PAID: "bg-primary/10 text-primary",
-  PREPARING: "bg-amber-500/10 text-amber-400",
+  PREPARING: "bg-warning-bg text-warning",
   SHIPPED: "bg-blue-500/10 text-blue-400",
-  DELIVERED: "bg-emerald-500/10 text-emerald-400",
+  DELIVERED: "bg-success-bg text-success",
   CANCELLED: "bg-error-container/20 text-error",
 };
 
@@ -65,11 +65,11 @@ function StatusCell({ order }: { order: ChannelOrderView }) {
   return (
     <div className="flex flex-col items-start gap-1">
       {order.vexoStatus ? (
-        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[order.vexoStatus]}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[order.vexoStatus]}`}>
           {VEXO_STATUS_LABELS[order.vexoStatus]}
         </span>
       ) : (
-        <span className="inline-flex items-center rounded-full border border-outline-variant/50 px-2 py-1 font-label text-label-sm uppercase text-on-surface-variant">
+        <span className="inline-flex items-center rounded-full border border-outline-variant/50 px-2 py-1 font-label text-label-sm text-on-surface-variant">
           Sem correspondência
         </span>
       )}
@@ -105,7 +105,7 @@ function ConnectionHealth({ connections }: { connections: SalesChannelConnection
         const tone = failed
           ? "border-error/30 bg-error-container/10 text-error"
           : partial || c.syncStatus === "never"
-            ? "border-amber-400/30 bg-amber-500/10 text-amber-300"
+            ? "border-warning/30 bg-warning-bg text-warning"
             : "border-outline-variant/30 bg-surface-container-low text-on-surface-variant";
         const message = failed
           ? describeSalesChannelError(c.status === "needs_reconnection" ? (c.lastSyncErrorCode ?? "needs_reconnection") : c.lastSyncErrorCode, c.channel)
@@ -192,7 +192,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
 
       <form className="flex flex-col gap-3 sm:flex-row sm:items-end" method="GET">
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="channel">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="channel">
             Canal
           </label>
           <select className={selectClass} defaultValue={filters.channel ?? ""} id="channel" name="channel">
@@ -205,7 +205,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
           </select>
         </div>
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="period">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="period">
             Período
           </label>
           <select className={selectClass} defaultValue={filters.period ?? ""} id="period" name="period">
@@ -218,7 +218,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
           </select>
         </div>
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="status">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="status">
             Status
           </label>
           <select className={selectClass} defaultValue={filters.status ?? ""} id="status" name="status">
@@ -232,7 +232,7 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
           </select>
         </div>
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="stock">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="stock">
             Estoque
           </label>
           <select className={selectClass} defaultValue={filters.stock ?? ""} id="stock" name="stock">
@@ -262,12 +262,12 @@ export default async function PedidosDosCanaisPage({ searchParams }: PageProps) 
         <PanelEmptyState description={empty.description} icon={empty.icon} title={empty.title} />
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest md:block">
+          <div aria-label="Pedidos dos canais" role="region" tabIndex={0} className="hidden overflow-x-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest md:block">
             <table className="w-full min-w-[960px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-surface-container-highest bg-surface-container-low/50">
                   {["Canal", "Loja", "Nº do pedido", "Data", "Itens", "Valor", "Status", "Estoque"].map((h) => (
-                    <th className="p-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant" key={h}>
+                    <th className="p-4 font-label text-label-sm text-on-surface-variant" key={h}>
                       {h}
                     </th>
                   ))}

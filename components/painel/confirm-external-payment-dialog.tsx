@@ -62,11 +62,11 @@ export function ConfirmExternalPaymentDialog({ orderId, onConfirmed }: { orderId
           </p>
 
           <div className="flex flex-col gap-1.5">
-            <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="confirm-payment-reason">
+            <label className="font-label text-label-md text-on-surface-variant" htmlFor="confirm-payment-reason">
               Motivo/observação
             </label>
             <textarea
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               id="confirm-payment-reason"
               maxLength={500}
               onChange={(e) => setReason(e.target.value)}

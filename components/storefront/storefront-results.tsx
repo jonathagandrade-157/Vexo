@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CategoryFilterDrawer } from "./category-filter-drawer";
 import { StorefrontPagination } from "./storefront-pagination";
 import { StorefrontListingToolbar } from "@/components/storefront/storefront-listing-toolbar";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
@@ -26,6 +27,9 @@ const RESULTS_GRID: Record<StorefrontTemplate, string> = {
  * com a atual marcada (`aria-current`). "Todos" abre a lista inteira. Só
  * aparece com duas categorias ou mais.
  */
+/** Acima disto, no celular, as categorias saem da fileira e vão para a gaveta. */
+const MANY_CATEGORIES = 6;
+
 function CategorySwitcher({
   storeSlug,
   categories,
@@ -50,8 +54,12 @@ function CategorySwitcher({
       active: category.slug === activeCategorySlug,
     })),
   ];
+  // Com muitas categorias, no celular a fileira vira uma gaveta (CategoryFilterDrawer); do tablet para cima, os chips de sempre.
+  const manyCategories = categories.length > MANY_CATEGORIES;
   return (
-    <nav aria-label="Categorias" className="mb-4" data-testid="results-categories">
+    <>
+      {manyCategories ? <CategoryFilterDrawer className="mb-4 md:hidden" items={items} /> : null}
+    <nav aria-label="Categorias" className={`mb-4 ${manyCategories ? "hidden md:block" : ""}`} data-testid="results-categories">
       <ul className="-mx-margin-mobile flex snap-x gap-2 overflow-x-auto scroll-px-margin-mobile px-margin-mobile pb-1 md:mx-0 md:flex-wrap md:scroll-px-0 md:px-0">
         {items.map((item) => (
           <li className="snap-start" key={item.key}>
@@ -62,6 +70,7 @@ function CategorySwitcher({
         ))}
       </ul>
     </nav>
+    </>
   );
 }
 

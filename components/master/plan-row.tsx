@@ -7,12 +7,13 @@ import { PlanFormDialog } from "@/components/master/plan-form-dialog";
 import { togglePlanActiveAction } from "@/features/commercial/actions";
 import { formatPrice } from "@/features/products/format-price";
 import type { PlanRowWithCounts } from "@/features/commercial/data";
+import { Icon } from "@/components/ui/icon";
 
 function StatBlock({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col items-center gap-0.5 rounded-lg bg-surface-container-lowest px-3 py-2">
       <span className="font-headline text-headline-sm text-on-surface">{value}</span>
-      <span className="text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant">{label}</span>
+      <span className="text-center font-label text-label-sm text-on-surface-variant">{label}</span>
     </div>
   );
 }
@@ -29,8 +30,8 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
           <div className="flex items-center gap-2 font-headline text-headline-sm text-on-surface">
             {plan.name}
             {plan.is_featured ? (
-              <span className="material-symbols-outlined text-[18px] text-tertiary" title="Destaque comercial">
-                star
+              <span title="Destaque comercial">
+                <Icon className="text-tertiary" label="Destaque comercial" name="star" size={18} />
               </span>
             ) : null}
           </div>
@@ -39,8 +40,8 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
         <span
           className={
             plan.is_active
-              ? "rounded-full bg-emerald-500/10 px-2.5 py-1 font-label text-label-sm uppercase text-emerald-400"
-              : "rounded-full bg-surface-container-highest px-2.5 py-1 font-label text-label-sm uppercase text-on-surface-variant"
+              ? "rounded-full bg-success-bg px-2.5 py-1 font-label text-label-sm  text-success"
+              : "rounded-full bg-surface-container-highest px-2.5 py-1 font-label text-label-sm  text-on-surface-variant"
           }
         >
           {plan.is_active ? "Ativo" : "Inativo"}
@@ -70,14 +71,14 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
           className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-tertiary"
           href={`/master/planos/${plan.id}`}
         >
-          <span className="material-symbols-outlined text-[18px]">tune</span>
+          <Icon name="tune" size={18} />
           Recursos e limites
         </Link>
         <PlanFormDialog
           plan={plan}
           trigger={
             <span className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-tertiary">
-              <span className="material-symbols-outlined text-[18px]">edit</span>
+              <Icon name="edit" size={18} />
               Editar
             </span>
           }
@@ -92,7 +93,7 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
           }
           type="button"
         >
-          <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
+          <Icon name="power_settings_new" size={18} />
           {plan.is_active ? "Desativar" : "Ativar"}
         </button>
       </div>

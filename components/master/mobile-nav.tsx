@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 
 import { MasterNavList } from "@/components/master/nav-list";
 import { LogoutButton } from "@/components/painel/logout-button";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * JON-197 — menu do MASTER no celular. Antes não havia menu abaixo de
@@ -104,27 +105,25 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
         ref={buttonRef}
         type="button"
       >
-        <span aria-hidden="true" className="material-symbols-outlined">
-          menu
-        </span>
+        <Icon name="menu" size={24} />
       </button>
 
       {isClient
         ? createPortal(
             <div
-              className={`fixed inset-0 z-50 md:hidden ${open ? "visible" : "pointer-events-none invisible transition-[visibility] duration-200 motion-reduce:transition-none"}`}
+              className={`fixed inset-0 z-50 md:hidden ${open ? "visible" : "pointer-events-none invisible transition-[visibility] duration-(--dur-exit) motion-reduce:transition-none"}`}
               inert={!open}
             >
               <div
                 aria-hidden="true"
-                className={`absolute inset-0 bg-black/60 transition-opacity duration-200 ease-out motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}
+                className={`absolute inset-0 bg-black/60 transition-opacity ${open ? "duration-(--dur-enter)" : "duration-(--dur-exit)"} ease-(--ease-out) motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}
                 data-testid="master-menu-backdrop"
                 onClick={() => close(true)}
               />
               <div
                 aria-label="Menu MASTER"
                 aria-modal="true"
-                className={`absolute inset-y-0 left-0 flex w-[min(300px,85vw)] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit shadow-xl transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                className={`absolute inset-y-0 left-0 flex w-[min(300px,85vw)] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit shadow-xl transition-transform ${open ? "duration-(--dur-enter)" : "duration-(--dur-exit)"} ease-(--ease-out) motion-reduce:transition-none ${
                   open ? "translate-x-0" : "-translate-x-full"
                 }`}
                 data-testid="master-menu-drawer"
@@ -149,12 +148,7 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
                     onClick={() => close(true)}
                     type="button"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="material-symbols-outlined"
-                    >
-                      close
-                    </span>
+                    <Icon name="close" size={24} />
                   </button>
                 </div>
                 <nav
@@ -165,16 +159,11 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
                 </nav>
                 <div className="mt-auto space-y-2 px-unit pt-4">
                   <Link
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+                    className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-(--dur-enter) hover:bg-surface-container-high hover:text-on-surface"
                     href="/painel"
                     onClick={() => close(false)}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="material-symbols-outlined"
-                    >
-                      arrow_back
-                    </span>
+                    <Icon name="arrow_back" size={24} />
                     <span className="font-label text-label-md">
                       Voltar ao painel
                     </span>

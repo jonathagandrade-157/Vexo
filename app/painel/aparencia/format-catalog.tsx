@@ -115,7 +115,7 @@ export function FormatCatalog({
                 onClick={() => onPreview(format)}
                 type="button"
               >
-                {active ? "Na prévia" : "Ver na prévia"}
+                {active ? "Na prévia" : `Ver ${format.name} na prévia`}
               </button>
             </li>
           );

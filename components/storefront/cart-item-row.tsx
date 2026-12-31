@@ -12,6 +12,7 @@ import { UPDATE_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
 import { ActionErrorBoundary } from "./action-error-boundary";
+import { Icon } from "@/components/ui/icon";
 
 /** Mobile uses two grid rows so the image, quantity and subtotal cannot shrink the product name to zero width. Desktop keeps the same single row. */
 export function CartItemRow(props: { item: CartItemView; storeSlug: string }) {
@@ -40,7 +41,7 @@ function CartItemRowForm({ item, storeSlug }: { item: CartItemView; storeSlug: s
           <Image alt={item.product.name} className="object-cover" fill sizes="64px" src={getProductImagePublicUrl(item.product.main_image)} />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <span className="material-symbols-outlined text-xl text-outline">image</span>
+            <Icon name="image" size={22} className="text-outline" />
           </div>
         )}
       </div>
@@ -66,7 +67,7 @@ function CartItemRowForm({ item, storeSlug }: { item: CartItemView; storeSlug: s
             value={item.quantity - 1}
             type="submit"
           >
-            <span aria-hidden className="material-symbols-outlined text-[16px]">remove</span>
+            <Icon name="remove" size={16} />
           </button>
           <span className="w-8 shrink-0 text-center font-label text-label-sm text-on-surface" data-testid="cart-item-quantity">
             <span className="sr-only">Quantidade: </span>
@@ -80,7 +81,7 @@ function CartItemRowForm({ item, storeSlug }: { item: CartItemView; storeSlug: s
             value={item.quantity + 1}
             type="submit"
           >
-            <span aria-hidden className="material-symbols-outlined text-[16px]">add</span>
+            <Icon name="add" size={16} />
           </button>
         </form>
       ) : null}
@@ -96,7 +97,7 @@ function CartItemRowForm({ item, storeSlug }: { item: CartItemView; storeSlug: s
           disabled={isPending}
           type="submit"
         >
-          <span aria-hidden className="material-symbols-outlined text-[20px]">delete</span>
+          <Icon name="delete" size={20} />
         </button>
       </form>
       {error ? <p className="col-span-3 text-body-sm text-error" role="alert">{error}</p> : null}

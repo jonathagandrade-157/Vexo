@@ -8,6 +8,7 @@ import { initialWhatsappSettingsState } from "@/features/settings/whatsapp-schem
 import { updateWhatsappSettingsAction } from "@/features/settings/whatsapp-actions";
 import { buildWhatsappLink } from "@/lib/whatsapp/link";
 import { normalizeBrazilianPhone } from "@/lib/whatsapp/phone";
+import { Icon } from "@/components/ui/icon";
 
 const TEST_MESSAGE = "Olá! Esta é uma mensagem de teste da configuração de WhatsApp para pedidos da sua loja na Only Seller.";
 
@@ -61,7 +62,7 @@ export function WhatsappSettingsForm({ canEdit, initialWhatsappPhone }: { canEdi
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span className="material-symbols-outlined text-[18px]">chat</span>
+            <Icon name="chat" size={18} />
             Testar WhatsApp
           </a>
         </div>

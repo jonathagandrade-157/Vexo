@@ -24,7 +24,7 @@ export function LogoutButton({ variant }: { variant: "nav" | "settings" }) {
   return (
     <form action={signOutAction}>
       <button
-        className="flex min-h-10 w-full items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+        className="flex min-h-10 w-full items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-(--dur-state) hover:bg-raised hover:text-fg"
         type="submit"
       >
         <Icon name="logout" size={18} />

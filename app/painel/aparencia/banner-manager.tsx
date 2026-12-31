@@ -4,6 +4,7 @@ import { BannerCard } from "@/components/painel/banner-card";
 import { BannerFormDialog } from "@/components/painel/banner-form-dialog";
 import { MAX_BANNERS_PER_TENANT } from "@/features/settings/banner-storage";
 import type { StaffBanner } from "@/features/settings/banner-schema";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Sprint 1 — Fase C2. Lista em grid de cards (auditoria §14: "não fazer
@@ -27,7 +28,7 @@ export function BannerManager({ banners, canEdit }: { banners: StaffBanner[]; ca
             <BannerFormDialog
               trigger={
                 <span className="flex w-fit items-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110">
-                  <span className="material-symbols-outlined text-[20px]">add</span>
+                  <Icon name="add" size={20} />
                   Adicionar banner
                 </span>
               }

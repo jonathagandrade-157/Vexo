@@ -28,6 +28,8 @@ export interface PublicProductSummary {
   inStock: boolean;
   /** Produto com variantes ativas: o card leva a "Escolher opções" na página do produto. */
   hasVariants: boolean;
+  /** Produto simples com 1 a 3 unidades: o card avisa "Últimas N" (ver card-availability.ts). */
+  lastUnits?: number;
 }
 
 export interface PublicProduct extends Omit<PublicProductSummary, "hasVariants"> {

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { connectMercadoPagoAction, disconnectMercadoPagoAction } from "@/features/payments/actions";
 import { initialPaymentConnectionState } from "@/features/payments/schema";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
 function ConnectButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -43,11 +44,11 @@ export function PaymentConnectionCard({
     return (
       <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6">
         <div className="flex items-center gap-3">
-          <span className="material-symbols-outlined text-2xl text-primary">account_balance_wallet</span>
+          <Icon name="account_balance_wallet" size={24} className="text-primary" />
           <div>
             <p className="font-label text-label-md text-on-surface">Mercado Pago</p>
-            <p className="flex items-center gap-1.5 font-body text-body-sm text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <p className="flex items-center gap-1.5 font-body text-body-sm text-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
               Conectado
             </p>
           </div>
@@ -82,7 +83,7 @@ export function PaymentConnectionCard({
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6">
       <div className="flex items-center gap-3">
-        <span className="material-symbols-outlined text-2xl text-on-surface-variant">account_balance_wallet</span>
+        <Icon name="account_balance_wallet" size={24} className="text-on-surface-variant" />
         <div>
           <p className="font-label text-label-md text-on-surface">Mercado Pago</p>
           <p className="font-body text-body-sm text-on-surface-variant">Não conectado</p>

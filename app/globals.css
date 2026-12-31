@@ -1,6 +1,25 @@
 @import "tailwindcss";
 @config "../tailwind.config.ts";
 
+/*
+ * Movimento (JON-266, parte B). Única fonte de durações e curvas do produto: nada fora daqui usa ms nem cubic-bezier
+ * (a trava em tests/unit/motion-guard.test.ts barra). Toque e estado ficam entre 120 e 200 ms, diálogo e gaveta até
+ * 250 ms, saída mais rápida que entrada, e nada passa de 300 ms em ação frequente.
+ */
+:root {
+  --dur-exit: 120ms;
+  --dur-press: 140ms;
+  --dur-state: 160ms;
+  --dur-dialog: 170ms;
+  --dur-enter: 200ms;
+  --dur-slow: 300ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* `transition-colors` e afins, sem duração própria, seguem estes dois. */
+  --default-transition-duration: var(--dur-state);
+  --default-transition-timing-function: var(--ease-out);
+}
+
 :root,
 [data-theme="dark"] {
   /* Semânticos (JON-265). Fonte da verdade: docs/design/only-seller-design.md. */
@@ -122,8 +141,6 @@
   --color-tone-info-container: 43 29 32;
   --color-tone-success: 139 228 174;
   --color-tone-success-container: 21 40 30;
-  --color-tone-violet: 238 208 213;
-  --color-tone-violet-container: 43 29 32;
   --color-tone-danger: 255 170 169;
   --color-tone-danger-container: 56 26 30;
   --color-tone-brand: 255 193 194;
@@ -237,8 +254,6 @@
   --color-tone-info-container: 236 233 231;
   --color-tone-success: 20 99 58;
   --color-tone-success-container: 227 245 234;
-  --color-tone-violet: 74 66 68;
-  --color-tone-violet-container: 236 233 231;
   --color-tone-danger: 158 28 20;
   --color-tone-danger-container: 251 229 228;
   --color-tone-brand: 143 29 20;
@@ -247,30 +262,15 @@
 }
 
 body {
-  transition: background-color 180ms cubic-bezier(0.23, 1, 0.32, 1), color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: background-color var(--dur-enter) var(--ease-out), color var(--dur-enter) var(--ease-out);
 }
 
-/* Matches the Stitch reference's own <style> block for icon rendering
-   (e.g. criar_conta_e_elegibilidade_trial/code.html) — kept as plain CSS
-   since font-variation-settings isn't something Tailwind utilities cover. */
-.material-symbols-outlined {
-  font-variation-settings:
-    "FILL" 0,
-    "wght" 400,
-    "GRAD" 0,
-    "opsz" 24;
-}
 
 /* Foco dos campos (JON-265): contorno sólido na cor de foco, nunca brilho. */
-.input-focus-glow:focus {
+.field-focus:focus {
   outline: 2px solid var(--focus);
   outline-offset: 0;
   border-color: var(--focus);
-}
-
-/* Sem brilho: o antigo "ai-glow" virou só uma borda de superfície. */
-.ai-glow {
-  border-color: var(--border);
 }
 
 /* JON-197 — movimento do painel MASTER: só opacity/transform, curto e
@@ -293,11 +293,19 @@ body {
     transform: none;
   }
 }
+/* Caixas e botões de opção nativos (formulários simples) usam a cor da marca, não o azul do navegador. */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--accent);
+}
+
 .master-results-in {
-  animation: master-fade-in 140ms ease-out both;
+  animation: master-fade-in var(--dur-press) var(--ease-out) both;
 }
 .master-page-in {
-  animation: master-page-in 160ms ease-out both;
+  animation: master-page-in var(--dur-state) var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -395,10 +403,10 @@ body {
 /* Resposta ao toque: botões encolhem para 0,975 em 140 ms; diálogos entram em 170 ms. */
 .os-press {
   transition:
-    scale 140ms cubic-bezier(0.23, 1, 0.32, 1),
-    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
-    border-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+    scale var(--dur-press) var(--ease-out),
+    background-color var(--dur-press) var(--ease-out),
+    border-color var(--dur-press) var(--ease-out),
+    color var(--dur-press) var(--ease-out);
 }
 .os-press:active:not(:disabled):not([aria-disabled="true"]) {
   scale: 0.975;
@@ -414,7 +422,7 @@ body {
   }
 }
 .os-dialog-in {
-  animation: os-dialog-in 170ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: os-dialog-in var(--dur-dialog) var(--ease-out) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .os-press {
@@ -425,5 +433,47 @@ body {
   }
   .os-dialog-in {
     animation: none;
+  }
+}
+
+/*
+ * Gaveta (vaul) e aviso (sonner): as duas bibliotecas trazem tempo próprio (0,5 s e 0,4 s). Aqui voltam para os tokens do
+ * produto: gaveta entra em --dur-enter e sai em --dur-exit; arrastar com o dedo continua sem transição (a classe
+ * `vaul-dragging` é do próprio vaul e fica de fora).
+ */
+[data-vaul-drawer]:not(.vaul-dragging),
+[data-vaul-overlay] {
+  transition-duration: var(--dur-enter) !important;
+  transition-timing-function: var(--ease-out) !important;
+  animation-duration: var(--dur-enter) !important;
+  animation-timing-function: var(--ease-out) !important;
+}
+[data-vaul-drawer][data-state="closed"],
+[data-vaul-overlay][data-state="closed"] {
+  transition-duration: var(--dur-exit) !important;
+  animation-duration: var(--dur-exit) !important;
+}
+[data-sonner-toast] {
+  transition-duration: var(--dur-enter) !important;
+  transition-timing-function: var(--ease-out) !important;
+}
+
+/* Movimento reduzido (JON-266): nenhuma transição anima; o estado muda na hora. Carregamento girando segue visível. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  /* Mesma especificidade das regras da gaveta e do aviso acima (e depois delas), para o movimento reduzido vencer. */
+  [data-vaul-drawer]:not(.vaul-dragging),
+  [data-vaul-drawer][data-state="closed"],
+  [data-vaul-overlay],
+  [data-vaul-overlay][data-state="closed"],
+  [data-sonner-toast] {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

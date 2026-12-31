@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { completeSignupAction, signUpAction } from "@/features/auth/actions";
 import { initialSignUpState, type SignUpActionState } from "@/features/auth/schema";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * JON-222 visual 4 (item B) — cadastro do lojista em duas etapas:
@@ -20,7 +21,7 @@ import { initialSignUpState, type SignUpActionState } from "@/features/auth/sche
  */
 
 const FORM_CLASS =
-  "relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 shadow-2xl md:p-8";
+  "relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 md:p-8";
 
 export function SignupSteps({ current }: { current: 1 | 2 }) {
   const steps = ["Conta", "Loja"] as const;
@@ -38,7 +39,7 @@ export function SignupSteps({ current }: { current: 1 | 2 }) {
                 active ? "bg-primary text-on-primary" : done ? "bg-primary/15 text-primary" : "border border-outline-variant text-on-surface-variant"
               }`}
             >
-              {done ? <span className="material-symbols-outlined text-[16px]">check</span> : step}
+              {done ? <Icon name="check" size={16} /> : step}
             </span>
             <span className={`font-label text-label-md ${active ? "text-on-surface" : "text-on-surface-variant"}`}>
               <span className="sr-only">Etapa {step} de 2: </span>
@@ -71,15 +72,15 @@ function TermsCheckbox({ defaultChecked, onChange, error }: { defaultChecked: bo
           onChange={onChange}
           type="checkbox"
         />
-        <span className="font-body text-body-sm text-on-surface-variant">
-          Li e aceito os{" "}
-          <Link className="font-medium text-primary underline underline-offset-4" href="/termos">
+        <span className="flex flex-wrap items-center gap-x-1 font-body text-body-sm text-on-surface-variant">
+          Li e aceito os
+          <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" href="/termos">
             Termos de Uso
-          </Link>{" "}
-          e a{" "}
-          <Link className="font-medium text-primary underline underline-offset-4" href="/privacidade">
+          </Link>
+          e a
+          <Link className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4" href="/privacidade">
             Política de Privacidade
-          </Link>{" "}
+          </Link>
           da Only Seller.
         </span>
       </label>
@@ -123,7 +124,6 @@ export function AccountStepForm() {
         }
       }}
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/50 to-transparent" />
       <div className="space-y-4">
         <TextField
           autoComplete="email"
@@ -156,9 +156,7 @@ export function AccountStepForm() {
                 onClick={() => setShowPassword((v) => !v)}
                 type="button"
               >
-                <span aria-hidden className="material-symbols-outlined text-[20px]">
-                  {showPassword ? "visibility_off" : "visibility"}
-                </span>
+                <Icon name={showPassword ? "visibility_off" : "visibility"} size={20} />
               </button>
             }
             type={showPassword ? "text" : "password"}
@@ -211,7 +209,6 @@ export function StoreStepForm({ askTerms, pendingConfirmation }: { askTerms: boo
         }
       }}
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/50 to-transparent" />
       <div className="space-y-4" key={JSON.stringify(values)}>
         <TextField
           autoComplete="name"
@@ -272,7 +269,7 @@ export function StoreStepForm({ askTerms, pendingConfirmation }: { askTerms: boo
 
       <div className="mt-6 space-y-3 border-t border-surface-container-highest pt-4 text-center">
         <p className="flex items-center justify-center gap-2 font-label text-label-sm text-on-surface-variant">
-          <span aria-hidden className="material-symbols-outlined text-[14px]">info</span>
+          <Icon name="info" size={14} />
           O CPF/CNPJ identifica sua conta e controla o período de teste: um por documento.
         </p>
         {pendingConfirmation ? (

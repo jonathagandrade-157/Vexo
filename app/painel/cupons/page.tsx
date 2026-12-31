@@ -15,6 +15,7 @@ import { formatPrice } from "@/features/products/format-price";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Cupons — Only Seller" };
 
@@ -94,9 +95,7 @@ export default async function CuponsPage() {
         <details className="group rounded-xl border border-surface-container-highest bg-surface-container-low" open={coupons.length === 0 || undefined}>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-label text-label-lg text-on-surface [&::-webkit-details-marker]:hidden" data-testid="coupon-new-toggle">
             Novo cupom
-            <span aria-hidden className="material-symbols-outlined text-xl text-on-surface-variant transition-transform group-open:rotate-180">
-              expand_more
-            </span>
+            <Icon name="expand_more" size={22} className="text-on-surface-variant transition-transform group-open:rotate-180" />
           </summary>
           <div className="border-t border-surface-container-highest p-4">
             <CouponCreateForm freeShippingReadiness={freeShippingReadiness} />

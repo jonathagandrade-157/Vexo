@@ -188,7 +188,7 @@ test.describe("feedback das ações (JON-222 etapa 9)", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/master");
       // Movimento reduzido: o indicador não desloca a seta.
-      await expect(page.getByTestId("master-stat-card").first().locator("span.material-symbols-outlined").last()).toHaveCSS("transition-property", "none");
+      await expect(page.getByTestId("master-stat-card").first().locator("svg").last()).toHaveCSS("transition-property", "none");
 
       await page.goto(`/master/lojas?q=${other.slug}`);
       // Next 16 guarda rotas anteriores ocultas (<Activity>, display: none) no DOM: só a linha visível conta.

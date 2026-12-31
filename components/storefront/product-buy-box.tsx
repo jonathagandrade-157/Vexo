@@ -99,7 +99,7 @@ export function ProductBuyBox({
 
       {sortedOptions.map((option) => (
         <fieldset className="flex min-w-0 flex-col gap-2" key={option.id}>
-          <legend className={`mb-2 font-label text-label-md uppercase text-on-surface-variant ${centered ? "w-full text-center" : ""}`}>{option.name}</legend>
+          <legend className={`mb-2 font-label text-label-md  text-on-surface-variant ${centered ? "w-full text-center" : ""}`}>{option.name}</legend>
           <div className={`flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}>
             {option.values.map((value) => {
               const isSelected = selected[option.id] === value.id;

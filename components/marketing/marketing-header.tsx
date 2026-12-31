@@ -31,13 +31,13 @@ export function MarketingHeader({ hasPlans = true }: { hasPlans?: boolean }) {
         <div className="flex items-center gap-1 sm:gap-2">
           <ThemeSwitcher touch />
           <Link
-            className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-fg transition-[background-color,transform] duration-150 hover:bg-raised active:scale-[0.97] sm:px-4"
+            className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-fg transition-[background-color,transform] duration-(--dur-state) hover:bg-raised active:scale-[0.97] sm:px-4"
             href="/login"
           >
             Entrar
           </Link>
           <Link
-            className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.97] sm:px-5"
+            className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-[background-color,transform] duration-(--dur-state) hover:bg-accent-hover active:scale-[0.97] sm:px-5"
             href="/cadastro"
           >
             Começar

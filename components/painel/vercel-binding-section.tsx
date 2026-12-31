@@ -7,11 +7,11 @@ import { isRegisterAction, resolveVercelPrimaryActionLabel, resolveVercelStatusL
 
 const STATUS_STYLES: Record<VercelDomainStatus, string> = {
   not_registered: "bg-surface-container-highest text-on-surface-variant",
-  registering: "bg-amber-500/10 text-amber-400",
-  registered: "bg-emerald-500/10 text-emerald-400",
+  registering: "bg-warning-bg text-warning",
+  registered: "bg-success-bg text-success",
   configuration_error: "bg-error-container/10 text-error",
   certificate_error: "bg-error-container/10 text-error",
-  unknown: "bg-amber-500/10 text-amber-400",
+  unknown: "bg-warning-bg text-warning",
 };
 
 /**
@@ -53,8 +53,8 @@ export function VercelBindingSection({
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-outline-variant/30 bg-surface-container-low p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-label text-label-sm uppercase text-on-surface-variant">Configuração na Vercel</p>
-        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[status]}`}>
+        <p className="font-label text-label-sm text-on-surface-variant">Configuração na Vercel</p>
+        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[status]}`}>
           {resolveVercelStatusLabel(status)}
         </span>
       </div>

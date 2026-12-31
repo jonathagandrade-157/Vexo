@@ -43,7 +43,7 @@ export function OpenCashSessionForm({ registerId = null, registerLabel = null }:
         <p className="font-body text-body-sm text-on-surface-variant">Conte o dinheiro da gaveta antes da primeira venda e informe o valor inicial.</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="pdv-opening">
+        <label className="font-label text-label-md text-on-surface-variant" htmlFor="pdv-opening">
           Valor inicial
         </label>
         <input
@@ -121,7 +121,7 @@ export function CloseCashSessionForm({ summary }: { summary: PosSessionSummary }
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="pdv-counted">
+        <label className="font-label text-label-md text-on-surface-variant" htmlFor="pdv-counted">
           Dinheiro contado na gaveta
         </label>
         <input
@@ -142,7 +142,7 @@ export function CloseCashSessionForm({ summary }: { summary: PosSessionSummary }
         </dl>
       ) : null}
       <div className="flex flex-col gap-1.5">
-        <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="pdv-close-note">
+        <label className="font-label text-label-md text-on-surface-variant" htmlFor="pdv-close-note">
           Observação (opcional)
         </label>
         <textarea className={INPUT_CLASS} id="pdv-close-note" maxLength={500} onChange={(e) => setNote(e.target.value)} rows={2} value={note} />

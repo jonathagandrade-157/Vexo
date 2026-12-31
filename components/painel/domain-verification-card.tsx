@@ -26,8 +26,8 @@ const STATUS_LABELS: Record<TenantDomainRow["status"], string> = {
 
 const STATUS_STYLES: Record<TenantDomainRow["status"], string> = {
   pending: "bg-surface-container-highest text-on-surface-variant",
-  verifying: "bg-amber-500/10 text-amber-400",
-  active: "bg-emerald-500/10 text-emerald-400",
+  verifying: "bg-warning-bg text-warning",
+  active: "bg-success-bg text-success",
 };
 
 
@@ -63,7 +63,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
     return (
       <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-3">
         <span className="break-all font-label text-label-md text-on-surface">{domain.domain}</span>
-        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[domain.status]}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[domain.status]}`}>
           {STATUS_LABELS[domain.status]}
         </span>
       </li>
@@ -112,7 +112,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
           {domain.domain}
           {domain.isPrimary ? <span className="ml-2 font-body text-body-sm text-on-surface-variant">(primário)</span> : null}
         </span>
-        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[status]}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[status]}`}>
           {STATUS_LABELS[status]}
         </span>
       </div>
@@ -138,12 +138,12 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
           </ol>
 
           <div>
-            <p className="font-label text-label-sm uppercase text-on-surface-variant">Tipo</p>
+            <p className="font-label text-label-sm text-on-surface-variant">Tipo</p>
             <p className="font-body text-body-sm text-on-surface">{DNS_TXT_RECORD_TYPE}</p>
           </div>
 
           <div>
-            <p className="font-label text-label-sm uppercase text-on-surface-variant">Host</p>
+            <p className="font-label text-label-sm text-on-surface-variant">Host</p>
             <p className="break-all font-body text-body-sm text-on-surface">{challenge.dnsRecordName}</p>
             <div className="mt-1">
               <CopyButton data-testid="domain-copy-host" failedNotice="Não deu para copiar. Selecione o host acima e copie." label="Copiar host" size="sm" value={challenge.dnsRecordName} />
@@ -151,7 +151,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
           </div>
 
           <div>
-            <p className="font-label text-label-sm uppercase text-on-surface-variant">Valor</p>
+            <p className="font-label text-label-sm text-on-surface-variant">Valor</p>
             <p className="break-all font-body text-body-sm text-on-surface">{challenge.verificationToken}</p>
             <div className="mt-1">
               <CopyButton data-testid="domain-copy-value" failedNotice="Não deu para copiar. Selecione o valor acima e copie." label="Copiar valor" size="sm" value={challenge.verificationToken} />
@@ -159,7 +159,7 @@ export function DomainVerificationCard({ domain, canEdit }: { domain: TenantDoma
           </div>
 
           <div>
-            <p className="font-label text-label-sm uppercase text-on-surface-variant">TTL</p>
+            <p className="font-label text-label-sm text-on-surface-variant">TTL</p>
             <p className="font-body text-body-sm text-on-surface">{DNS_TXT_TTL_SECONDS}</p>
           </div>
         </div>

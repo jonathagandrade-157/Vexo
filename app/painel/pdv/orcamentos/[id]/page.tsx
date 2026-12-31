@@ -113,11 +113,11 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
       </article>
 
       {converted?.saleNumber ? (
-        <section className="flex flex-col gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 print:hidden" data-testid="quote-converted" role="status">
+        <section className="flex flex-col gap-2 rounded-xl border border-success/30 bg-success-bg p-4 print:hidden" data-testid="quote-converted" role="status">
           <p className="font-label text-label-md text-on-surface">Venda {converted.saleNumber} registrada a partir do orçamento.</p>
           {converted.pickupCode ? (
             <p className="font-body text-body-sm text-on-surface">
-              Código de retirada para o cliente: <strong className="tracking-widest">{converted.pickupCode}</strong>
+              Código de retirada para o cliente: <strong className="">{converted.pickupCode}</strong>
             </p>
           ) : null}
         </section>

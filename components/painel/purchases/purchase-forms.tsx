@@ -219,7 +219,7 @@ export function PurchaseOrderForm({ suppliers }: { suppliers: SupplierView[] }) 
       </div>
 
       {lines.length > 0 ? (
-        <div className="overflow-x-auto">
+        <div aria-label="Itens da compra" role="region" tabIndex={0} className="overflow-x-auto">
           <table className="w-full min-w-[560px] font-body text-body-sm" data-testid="purchase-lines">
             <thead>
               <tr className="text-left text-on-surface-variant">
@@ -337,7 +337,7 @@ export function ReceiveForm({ orderId, items }: { orderId: string; items: Purcha
         });
       }}
     >
-      <div className="overflow-x-auto">
+      <div aria-label="Itens do recebimento" role="region" tabIndex={0} className="overflow-x-auto">
         <table className="w-full min-w-[560px] font-body text-body-sm">
           <thead>
             <tr className="text-left text-on-surface-variant">

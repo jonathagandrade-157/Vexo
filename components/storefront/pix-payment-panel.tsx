@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { CopyButton } from "@/components/ui/copy-button";
 import { PIX_KEY_TYPE_LABELS, type PixKeyType } from "@/lib/pix/key-types";
+import { Icon } from "@/components/ui/icon";
 
 function formatBRL(value: number): string {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -39,7 +40,7 @@ export function PixPaymentPanel({ amount, pixKey, pixKeyType, recipientName, cop
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
       <h2 className="flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-[var(--store-primary-text)]">bolt</span>
+        <Icon name="bolt" size={24} className="text-[var(--store-primary-text)]" />
         Pagamento via Pix
       </h2>
 

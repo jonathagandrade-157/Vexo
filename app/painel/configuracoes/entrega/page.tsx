@@ -13,6 +13,7 @@ import { ShippingSettingsForm } from "@/components/painel/shipping-settings-form
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { maskAccountId } from "@/features/shipping-connections/mask";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Entrega — Only Seller" };
 
@@ -124,7 +125,7 @@ export default async function EntregaPage({ searchParams }: PageProps) {
         <div className="flex flex-col gap-4">
           <h2 className="font-headline text-headline-sm text-on-surface">Integrações de entrega</h2>
           {meConnected ? (
-            <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 font-body text-body-sm text-emerald-400">
+            <p className="rounded-lg border border-success/30 bg-success-bg px-4 py-3 font-body text-body-sm text-success">
               Melhor Envio conectado com sucesso.
             </p>
           ) : null}
@@ -171,8 +172,8 @@ export default async function EntregaPage({ searchParams }: PageProps) {
             {canManage ? (
               <ShippingMethodFormDialog
                 trigger={
-                  <span className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container shadow-[0_0_15px_rgba(124,58,237,0.2)] transition-colors hover:bg-primary-container/90">
-                    <span className="material-symbols-outlined text-[20px]">add</span>
+                  <span className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90">
+                    <Icon name="add" size={20} />
                     Nova modalidade
                   </span>
                 }
@@ -200,20 +201,20 @@ export default async function EntregaPage({ searchParams }: PageProps) {
           ) : (
             <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
               <div className="grid grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4">
-                <div className="col-span-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant md:col-span-5">
+                <div className="col-span-4 font-label text-label-sm text-on-surface-variant md:col-span-5">
                   Modalidade
                 </div>
-                <div className="col-span-2 text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+                <div className="col-span-2 text-center font-label text-label-sm text-on-surface-variant">
                   Preço
                 </div>
-                <div className="col-span-2 text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+                <div className="col-span-2 text-center font-label text-label-sm text-on-surface-variant">
                   Prazo
                 </div>
-                <div className="col-span-2 text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant md:col-span-1">
+                <div className="col-span-2 text-center font-label text-label-sm text-on-surface-variant md:col-span-1">
                   Status
                 </div>
                 {canManage ? (
-                  <div className="col-span-2 text-right font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  <div className="col-span-2 text-right font-label text-label-sm text-on-surface-variant">
                     Ações
                   </div>
                 ) : null}

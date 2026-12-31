@@ -7,6 +7,7 @@ import { PlanFormDialog } from "@/components/master/plan-form-dialog";
 import { PlanLimitsEditor } from "@/components/master/plan-limits-editor";
 import { getPlanDetail, listFeatures, listPlanLimits } from "@/features/commercial/data";
 import { formatPrice } from "@/features/products/format-price";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Recursos do plano — Only Seller Master" };
 
@@ -44,7 +45,7 @@ export default async function MasterPlanoDetalhePage({ params }: PageProps) {
             }}
             trigger={
               <span className="flex items-center justify-center gap-2 rounded-lg border border-tertiary/40 px-5 py-2.5 font-label text-label-md text-tertiary transition-colors hover:bg-tertiary/10">
-                <span className="material-symbols-outlined text-[20px]">edit</span>
+                <Icon name="edit" size={20} />
                 Editar plano
               </span>
             }

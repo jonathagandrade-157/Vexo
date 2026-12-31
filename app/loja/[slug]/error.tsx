@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * D14.1 — error boundary compartilhado por toda a loja pública
@@ -28,7 +29,7 @@ export default function StorefrontError({ reset }: { error: Error & { digest?: s
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-margin-mobile text-center md:p-margin-desktop">
-      <span className="material-symbols-outlined text-4xl text-error">error</span>
+      <Icon name="error" size={40} className="text-error" />
       <div className="flex max-w-[440px] flex-col gap-2">
         <h1 className="font-headline text-headline-sm text-on-surface">Ops! Tivemos um problema.</h1>
         <p className="font-body text-body-md text-on-surface-variant">Não conseguimos carregar esta página agora.</p>

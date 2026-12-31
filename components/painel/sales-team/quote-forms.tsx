@@ -231,9 +231,9 @@ export function ConvertQuoteForm({
 
   if (result) {
     return (
-      <div className="flex flex-col gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3" data-testid="quote-converted" role="status">
+      <div className="flex flex-col gap-2 rounded-lg border border-success/30 bg-success-bg p-3" data-testid="quote-converted" role="status">
         <p className="font-label text-label-md text-on-surface">Venda {result.saleNumber} registrada a partir do orçamento.</p>
-        {result.pickupCode ? <p className="font-body text-body-sm text-on-surface">Código de retirada para o cliente: <strong className="tracking-widest">{result.pickupCode}</strong></p> : null}
+        {result.pickupCode ? <p className="font-body text-body-sm text-on-surface">Código de retirada para o cliente: <strong className="">{result.pickupCode}</strong></p> : null}
         <Link className="font-label text-label-md text-primary underline" href={`/painel/pdv/vendas/${result.saleId}`}>
           Ver comprovante
         </Link>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Estado 1 (arquitetura §6 Etapa 6) — sem shell/header de loja nenhuma:
@@ -10,7 +11,7 @@ import Link from "next/link";
 export function StorefrontNotFound() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-margin-mobile text-center md:p-margin-desktop">
-      <span className="material-symbols-outlined text-4xl text-on-surface-variant">storefront</span>
+      <Icon name="storefront" size={40} className="text-on-surface-variant" />
       <div className="flex max-w-[440px] flex-col gap-2">
         <h1 className="font-headline text-headline-md text-on-surface">Loja não encontrada</h1>
         <p className="font-body text-body-md text-on-surface-variant">

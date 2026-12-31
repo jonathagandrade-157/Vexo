@@ -10,13 +10,14 @@ import { removeStoreLogoAction, uploadStoreLogoAction } from "@/features/setting
 import { initialStoreLogoState } from "@/features/settings/appearance-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
 import { extractPaletteFromImage } from "@/lib/color/extract-palette";
+import { Icon } from "@/components/ui/icon";
 
 function UploadStatus() {
   const { pending } = useFormStatus();
   if (!pending) return null;
   return (
     <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/60">
-      <span className="material-symbols-outlined animate-spin text-2xl text-on-surface">progress_activity</span>
+      <Icon name="progress_activity" size={24} spin className="text-on-surface" />
     </div>
   );
 }
@@ -123,7 +124,7 @@ export function LogoUploader({
           {displayUrl ? (
             <Image alt="" className="object-contain" fill sizes="80px" src={displayUrl} unoptimized={previewUrl !== null} />
           ) : (
-            <span className="material-symbols-outlined text-3xl text-outline">storefront</span>
+            <Icon name="storefront" size={32} className="text-outline" />
           )}
           <UploadStatus />
         </div>

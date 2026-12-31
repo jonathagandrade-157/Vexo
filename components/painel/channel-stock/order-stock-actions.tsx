@@ -27,7 +27,7 @@ export function ReprocessOrderButton({ orderId }: { orderId: string }) {
         {pending ? "Reprocessando…" : "Reprocessar estoque"}
       </button>
       {message ? (
-        <p className={`font-body text-body-sm ${message.ok ? "text-emerald-500" : "text-error"}`} role="status">
+        <p className={`font-body text-body-sm ${message.ok ? "text-success" : "text-error"}`} role="status">
           {message.text}
         </p>
       ) : null}
