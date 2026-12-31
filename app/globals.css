@@ -42,6 +42,20 @@
   --color-on-accent: 255 255 255;
   --color-accent-fg: 255 193 194;
   --color-focus: 255 151 153;
+
+  /* Blocos de cor inteira do site público (JON-274). Iguais nos dois temas: a página é da marca. */
+  --color-brand-red: 223 46 34;
+  --color-brand-red-deep: 194 42 29;
+  --color-brand-ink: 11 9 10;
+  --color-brand-ink-raised: 32 25 26;
+  --color-brand-ink-line: 57 44 46;
+  --color-brand-ink-fg: 250 247 247;
+  --color-brand-ink-muted: 191 178 179;
+  --color-brand-paper: 255 255 255;
+  --color-brand-paper-fg: 27 18 19;
+  --color-brand-paper-muted: 93 85 87;
+  --color-brand-paper-line: 222 216 213;
+  --color-brand-paper-soft: 243 241 239;
   --color-nav-active-bg: 48 24 27;
   --color-nav-active-fg: 255 193 194;
   --color-success: 139 228 174;

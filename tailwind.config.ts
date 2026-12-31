@@ -59,6 +59,18 @@ const config: Config = {
         "accent-fg": colorVar("accent-fg"),
         focus: colorVar("focus"),
         "nav-active-bg": colorVar("nav-active-bg"),
+        "brand-red": colorVar("brand-red"),
+        "brand-red-deep": colorVar("brand-red-deep"),
+        "brand-ink": colorVar("brand-ink"),
+        "brand-ink-raised": colorVar("brand-ink-raised"),
+        "brand-ink-line": colorVar("brand-ink-line"),
+        "brand-ink-fg": colorVar("brand-ink-fg"),
+        "brand-ink-muted": colorVar("brand-ink-muted"),
+        "brand-paper": colorVar("brand-paper"),
+        "brand-paper-fg": colorVar("brand-paper-fg"),
+        "brand-paper-muted": colorVar("brand-paper-muted"),
+        "brand-paper-line": colorVar("brand-paper-line"),
+        "brand-paper-soft": colorVar("brand-paper-soft"),
         "nav-active-fg": colorVar("nav-active-fg"),
         ...Object.fromEntries(
           ["success", "critical", "neutral", "warning"].flatMap((status) => [

@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { LOGO_GEOMETRY as G } from "@/components/brand/logo-geometry";
 
-export const alt = "Only Seller — Sua loja online, do seu jeito";
+export const alt = "Only Seller — Venda no site e no balcão com um estoque só";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -40,7 +40,7 @@ export default function OpenGraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 900 }}>
           <div style={{ color: MUTED, display: "flex", fontSize: 24, marginBottom: 22 }}>
-            E-commerce para operar com clareza
+            Loja online, balcão e estoque
           </div>
           <div
             style={{
@@ -52,16 +52,16 @@ export default function OpenGraphImage() {
               lineHeight: 1.06,
             }}
           >
-            <span>Sua loja online,</span>
-            <span>do seu jeito.</span>
+            <span>Venda no site e no balcão</span>
+            <span>com um estoque só.</span>
           </div>
           <div style={{ color: MUTED, display: "flex", fontSize: 27, lineHeight: 1.4, marginTop: 26 }}>
-            Catálogo, pedidos, pagamentos e entrega em um único painel.
+            Pedidos, caixa, estoque e lucro por venda no mesmo painel.
           </div>
         </div>
 
         <div style={{ color: MUTED, display: "flex", fontSize: 20 }}>
-          Crie sua loja • Personalize • Publique • Venda
+          Vender • Controlar • Saber quanto sobrou • Organizar a equipe
         </div>
       </div>
     ),

@@ -11,8 +11,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getPublicEnv().NEXT_PUBLIC_SITE_URL),
-  title: "Only Seller — Crie e gerencie sua loja online",
-  description: "Only Seller — plataforma de criação e gerenciamento de lojas virtuais.",
+  title: "Only Seller — Venda no site e no balcão com um estoque só",
+  description: "Only Seller — loja online, balcão, estoque e lucro por venda no mesmo painel.",
   applicationName: "Only Seller",
   openGraph: {
     type: "website",
