@@ -25,7 +25,12 @@ export default async function PedidoCompraPage({ params }: PageProps) {
   const membership = await getCurrentMembership();
   if (!membership) redirect("/sem-loja");
   const supabase = await createSupabaseServerClient();
-  const { data: canManage } = await supabase.rpc("has_permission", { p_tenant_id: membership.tenant.id, p_permission_key: "purchases.manage" });
+  const [{ data: canManage }, { data: canEditProduct }, { data: canViewStock }] = await Promise.all([
+    supabase.rpc("has_permission", { p_tenant_id: membership.tenant.id, p_permission_key: "purchases.manage" }),
+    // JON-266 F: os atalhos do item só aparecem para quem pode abrir o destino.
+    supabase.rpc("has_permission", { p_tenant_id: membership.tenant.id, p_permission_key: "products.update" }),
+    supabase.rpc("has_permission", { p_tenant_id: membership.tenant.id, p_permission_key: "inventory.view" }),
+  ]);
   const order = await getPurchaseOrder(membership.tenant.id, id);
   if (!order) notFound();
   const open = order.status === "ordered" || order.status === "partially_received";
@@ -66,6 +71,21 @@ export default async function PedidoCompraPage({ params }: PageProps) {
                   <td className="p-2">
                     {i.label}
                     {i.sku ? <span className="block text-on-surface-variant">{i.sku}</span> : null}
+                    {/* JON-266 F: do item da compra para o produto e para o estoque (a entrada do que foi recebido aparece lá). */}
+                    {canEditProduct || canViewStock ? (
+                      <span className="mt-1 flex gap-3 font-label text-label-sm">
+                        {canEditProduct ? (
+                          <Link className="text-primary hover:underline" data-testid="purchase-item-product" href={`/painel/produtos/${i.productId}/editar`}>
+                            Produto
+                          </Link>
+                        ) : null}
+                        {canViewStock ? (
+                          <Link className="text-primary hover:underline" data-testid="purchase-item-stock" href={`/painel/estoque/item?produto=${i.productId}${i.variantId ? `&variacao=${i.variantId}` : ""}`}>
+                            Estoque
+                          </Link>
+                        ) : null}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="p-2">{i.quantityOrdered}</td>
                   <td className="p-2">{i.quantityReceived}</td>

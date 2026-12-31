@@ -26,6 +26,9 @@ export interface PurchaseOrderSummary {
 
 export interface PurchaseOrderItemView {
   id: string;
+  /** JON-266 F — para ligar o item às telas do produto e do estoque. */
+  productId: string;
+  variantId: string | null;
   label: string;
   sku: string | null;
   quantityOrdered: number;
@@ -143,6 +146,8 @@ export async function getPurchaseOrder(tenantId: string, orderId: string): Promi
     const l = labels.get(`${i.product_id}:${i.variant_id ?? ""}`);
     return {
       id: i.id as string,
+      productId: i.product_id as string,
+      variantId: (i.variant_id as string | null) ?? null,
       label: l?.label ?? "Produto",
       sku: l?.sku ?? null,
       quantityOrdered: i.quantity_ordered as number,

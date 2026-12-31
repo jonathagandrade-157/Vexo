@@ -90,7 +90,6 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                       <td className="p-3 text-right">
                         <Link className="whitespace-nowrap text-primary hover:underline" data-testid="inventory-buy-link" href={buyHref(r.productId, r.variantId)}>
                           Comprar
-                          <span className="sr-only"> {r.label}</span>
                         </Link>
                       </td>
                     ) : null}

@@ -327,7 +327,10 @@ test("toques até as tarefas mais comuns: nenhuma pior que no menu anterior, som
       async () => {
         if (mobile) await drawerLink("Estoque");
         else await tap(side.getByRole("link", { name: "Estoque", exact: true }));
-        await tap(main.getByRole("row", { name: new RegExp(`Toque ${tag}`) }).getByRole("link", { name: /Comprar/ }));
+        // Digitar o nome e Enter não contam como toque (no menu anterior a busca do item na compra também era digitada).
+        await main.getByTestId("inventory-search").fill(`Toque ${tag}`);
+        await main.getByTestId("inventory-search").press("Enter");
+        await tap(main.getByRole("row", { name: new RegExp(`Toque ${tag}`) }).getByRole("link", { name: "Comprar" }));
         await expect(page).toHaveURL(new RegExp(`/painel/compras/novo\\?produto=${product}`));
         await expect(main.getByTestId("purchase-order-form")).toContainText(`Toque ${tag}`);
       },

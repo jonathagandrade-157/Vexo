@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { StockBadge } from "@/components/painel/channel-stock/stock-badge";
-import { LiveRefresh } from "@/components/painel/live-refresh";
+import { LiveRefreshLazy } from "@/components/painel/live-refresh-lazy";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { formatPrice } from "@/features/products/format-price";
 import {
@@ -158,7 +158,7 @@ export async function ChannelOrdersView({ tenantId, params }: { tenantId: string
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <LiveRefresh tenantId={tenantId} topics={["sales", "stock"]} />
+        <LiveRefreshLazy tenantId={tenantId} topics={["sales", "stock"]} />
         <p className="mt-1 font-body text-body-md text-on-surface-variant">
           {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança nem e-mail na Only Seller. O estoque local só muda quando a atualização de estoque está ativa no canal.
         </p>
