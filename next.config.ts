@@ -61,8 +61,8 @@ const nextConfig: NextConfig = {
           //    dev para reconstruir stack traces; nunca em produção —
           //    https://nextjs.org/docs/app/guides/content-security-policy).
           //  - style-src/font-src só precisam de 'self': as 3 fontes de
-          //    texto usam next/font e Material Symbols vem do pacote local
-          //    material-symbols; tudo é servido por /_next/static.
+          //    texto usam next/font e os ícones são SVG (lucide); tudo é servido por
+          //    /_next/static.
           //  - img-src inclui blob: (preview local antes do upload —
           //    URL.createObjectURL em app/painel/aparencia/logo-uploader.tsx,
           //    components/painel/product-image-uploader.tsx,

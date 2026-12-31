@@ -10,6 +10,7 @@ import { segmentLabel } from "@/features/settings/segments";
 import { tenantRowAnchor } from "@/features/master/list-nav";
 import type { MasterTenantRow } from "@/features/master/tenants-data";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
 const STATUS_LABELS: Record<string, string> = {
   active: "Ativa",
@@ -115,9 +116,7 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
             data-testid="master-row-menu"
             ref={menuButton}
           >
-            <span aria-hidden className="material-symbols-outlined text-[20px]">
-              more_vert
-            </span>
+            <Icon name="more_vert" size={20} />
           </Button>
           <Popover className="min-w-52 rounded-xl border border-surface-container-highest bg-surface-container-low p-1 shadow-lg" placement="bottom end">
             <Menu
@@ -129,9 +128,7 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
             >
               <MenuItem className={MENU_ITEM} href={`/loja/${tenant.slug}`} id="storefront" rel="noopener noreferrer" target="_blank">
                 Ver vitrine
-                <span aria-hidden className="material-symbols-outlined text-[16px] text-on-surface-variant">
-                  open_in_new
-                </span>
+                <Icon name="open_in_new" size={16} className="text-on-surface-variant" />
               </MenuItem>
               {canManage && action ? (
                 <MenuItem className={`${MENU_ITEM} ${action.next === "suspended" ? "text-error" : ""}`} data-testid="master-row-status" id="status">

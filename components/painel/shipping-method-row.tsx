@@ -7,6 +7,7 @@ import { ShippingMethodFormDialog } from "@/components/painel/shipping-method-fo
 import { formatPrice } from "@/features/products/format-price";
 import { deleteShippingMethodAction, toggleShippingMethodStatusAction } from "@/features/shipping/actions";
 import { businessDaysLabel } from "@/lib/br/business-days";
+import { Icon } from "@/components/ui/icon";
 
 export interface ShippingMethodRowData {
   id: string;
@@ -25,7 +26,7 @@ export function ShippingMethodRow({ method, canManage }: { method: ShippingMetho
     <div className="grid grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-surface-container">
       <div className="col-span-4 flex items-center gap-3 md:col-span-5">
         <div className="flex h-8 w-8 items-center justify-center rounded border border-outline-variant bg-surface-container-highest">
-          <span className="material-symbols-outlined text-[18px] text-primary">local_shipping</span>
+          <Icon name="local_shipping" size={18} className="text-primary" />
         </div>
         <span className="font-body text-body-md font-medium text-on-surface">{method.name}</span>
       </div>
@@ -59,7 +60,7 @@ export function ShippingMethodRow({ method, canManage }: { method: ShippingMetho
             title={active ? "Desativar" : "Ativar"}
             type="button"
           >
-            <span className="material-symbols-outlined text-[20px]">power_settings_new</span>
+            <Icon name="power_settings_new" size={20} />
           </button>
           <ShippingMethodFormDialog
             method={method}
@@ -68,7 +69,7 @@ export function ShippingMethodRow({ method, canManage }: { method: ShippingMetho
                 className="block rounded p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-primary"
                 title="Editar"
               >
-                <span className="material-symbols-outlined text-[20px]">edit</span>
+                <Icon name="edit" size={20} />
               </span>
             }
           />
@@ -82,7 +83,7 @@ export function ShippingMethodRow({ method, canManage }: { method: ShippingMetho
                 className="block rounded p-1.5 text-on-surface-variant transition-colors hover:bg-error-container/20 hover:text-error"
                 title="Excluir"
               >
-                <span className="material-symbols-outlined text-[20px]">delete</span>
+                <Icon name="delete" size={20} />
               </span>
             }
           />

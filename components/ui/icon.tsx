@@ -97,13 +97,26 @@ import {
   Type,
   X,
   Smile,
+  ShieldCheck,
+  Menu,
+  Printer,
+  ChartLine,
+  ScanBarcode,
+  Megaphone,
+  Database,
+  Table,
+  House,
+  UserCheck,
+  Ruler,
+  Grid3x3,
+  EyeOff,
   type LucideIcon,
 } from "lucide-react";
 
 /**
  * JON-265 — ícones lineares do Only Seller (lucide, traço de 1,75, 16 a 20 px).
  *
- * Aceita os nomes antigos (Material Symbols) para que telas e props `icon`
+ * Aceita os nomes antigos (do tempo dos Material Symbols, já removidos) para que telas e props `icon`
  * já existentes migrem sem mudar de contrato. Nome desconhecido cai num
  * círculo vazio (nunca quebra a tela). Os ícones são decorativos por padrão
  * (`aria-hidden`); quando o ícone sozinho tem sentido, passe `label`.
@@ -219,6 +232,21 @@ const ICONS: Record<string, LucideIcon> = {
   warning: AlertTriangle,
   workspace_premium: Award,
   groups_2: Smile,
+  expand_more: ChevronDown,
+  admin_panel_settings: ShieldCheck,
+  menu: Menu,
+  add_shopping_cart: ShoppingCart,
+  print: Printer,
+  timeline: ChartLine,
+  barcode: ScanBarcode,
+  campaign: Megaphone,
+  database: Database,
+  dataset: Table,
+  home: House,
+  how_to_reg: UserCheck,
+  straighten: Ruler,
+  texture: Grid3x3,
+  visibility_off: EyeOff,
   user_round: UserRound,
 };
 

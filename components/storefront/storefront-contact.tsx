@@ -1,4 +1,5 @@
 import { emailLink, instagramLink, whatsappLink } from "@/features/storefront/contact-links";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Cada link só aparece se o campo correspondente (Etapa 4) estiver
@@ -40,7 +41,7 @@ export function StorefrontContact({
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span className="material-symbols-outlined text-[18px]">{link.icon}</span>
+            <Icon name={link.icon} size={18} />
             {link.label}
           </a>
         </li>

@@ -53,7 +53,7 @@ export function SubmitButton({
   failedAnnouncement?: string;
   /** Estado devolvido pela Server Action (`useActionState`). */
   result?: SubmitResult;
-  /** Ícone Material Symbols do estado pronto (nunca o brilho de IA fora de recurso de IA). */
+  /** Ícone (nome do `<Icon>`) do estado pronto (nunca o brilho de IA fora de recurso de IA). */
   icon?: string;
   name?: string;
   value?: string;

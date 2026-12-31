@@ -7,6 +7,7 @@ import {
   isAppearancePreviewReadyMessage,
   type AppearancePreviewMessage,
 } from "@/features/storefront/preview-message";
+import { Icon } from "@/components/ui/icon";
 
 const PREVIEW_URL = "/painel-preview/aparencia";
 
@@ -163,7 +164,7 @@ export function LivePreviewFrame({
               onClick={() => setDevice("desktop")}
               type="button"
             >
-              <span aria-hidden className="material-symbols-outlined text-[16px]">desktop_windows</span>
+              <Icon name="desktop_windows" size={16} />
               Computador
             </button>
             <button
@@ -176,7 +177,7 @@ export function LivePreviewFrame({
               onClick={() => setDevice("mobile")}
               type="button"
             >
-              <span aria-hidden className="material-symbols-outlined text-[16px]">smartphone</span>
+              <Icon name="smartphone" size={16} />
               Celular
             </button>
           </div>
@@ -186,7 +187,7 @@ export function LivePreviewFrame({
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span aria-hidden className="material-symbols-outlined text-[16px]">open_in_new</span>
+            <Icon name="open_in_new" size={16} />
             Abrir loja
           </a>
         </div>

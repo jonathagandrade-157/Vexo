@@ -20,6 +20,7 @@ import {
 } from "@/features/products/image-storage";
 import type { ProductGalleryImage } from "@/features/products/schema";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { Icon } from "@/components/ui/icon";
 
 /** D13.1 — mesmo prefixo de bytes de `ProductImageUploader` (D11.8) — suficiente para `sniffImageMime` reconhecer as 3 assinaturas reais. */
 const MIME_SNIFF_PREFIX_BYTES = 32;
@@ -367,7 +368,7 @@ export function ProductGalleryUploader({
               ) : null}
               {isPending ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-                  <span className="material-symbols-outlined animate-spin text-xl text-on-surface">progress_activity</span>
+                  <Icon name="progress_activity" size={22} spin className="text-on-surface" />
                 </div>
               ) : (
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-0.5 bg-black/70 px-1 py-1">
@@ -378,7 +379,7 @@ export function ProductGalleryUploader({
                     onClick={() => handleMovePersisted(image.id, -1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_left</span>
+                    <Icon name="chevron_left" size={16} />
                   </button>
                   {!isPrimary ? (
                     <button
@@ -388,7 +389,7 @@ export function ProductGalleryUploader({
                       title="Definir como principal"
                       type="button"
                     >
-                      <span className="material-symbols-outlined text-sm">star</span>
+                      <Icon name="star" size={16} />
                     </button>
                   ) : null}
                   <ConfirmDialog
@@ -398,7 +399,7 @@ export function ProductGalleryUploader({
                     title="Excluir imagem"
                     trigger={
                       <span aria-label="Excluir" className="block rounded p-0.5 text-white" title="Excluir">
-                        <span className="material-symbols-outlined text-sm">delete</span>
+                        <Icon name="delete" size={16} />
                       </span>
                     }
                   />
@@ -409,7 +410,7 @@ export function ProductGalleryUploader({
                     onClick={() => handleMovePersisted(image.id, 1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_right</span>
+                    <Icon name="chevron_right" size={16} />
                   </button>
                 </div>
               )}
@@ -438,7 +439,7 @@ export function ProductGalleryUploader({
               ) : null}
               {isUploading ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-                  <span className="material-symbols-outlined animate-spin text-xl text-on-surface">progress_activity</span>
+                  <Icon name="progress_activity" size={22} spin className="text-on-surface" />
                 </div>
               ) : (
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-0.5 bg-black/70 px-1 py-1">
@@ -449,7 +450,7 @@ export function ProductGalleryUploader({
                     onClick={() => handleMoveStaged(item.localId, -1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_left</span>
+                    <Icon name="chevron_left" size={16} />
                   </button>
                   {!isPrimary && canSetStagedPrimary ? (
                     <button
@@ -460,7 +461,7 @@ export function ProductGalleryUploader({
                       title="Definir como principal"
                       type="button"
                     >
-                      <span className="material-symbols-outlined text-sm">star</span>
+                      <Icon name="star" size={16} />
                     </button>
                   ) : null}
                   <button
@@ -471,7 +472,7 @@ export function ProductGalleryUploader({
                     title="Remover"
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">delete</span>
+                    <Icon name="delete" size={16} />
                   </button>
                   <button
                     aria-label="Mover para a direita"
@@ -480,7 +481,7 @@ export function ProductGalleryUploader({
                     onClick={() => handleMoveStaged(item.localId, 1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_right</span>
+                    <Icon name="chevron_right" size={16} />
                   </button>
                 </div>
               )}
@@ -504,10 +505,10 @@ export function ProductGalleryUploader({
           }
         >
           {isUploadingStaged ? (
-            <span className="material-symbols-outlined animate-spin text-xl">progress_activity</span>
+            <Icon name="progress_activity" size={22} spin />
           ) : (
             <>
-              <span className="material-symbols-outlined text-xl">add_photo_alternate</span>
+              <Icon name="add_photo_alternate" size={22} />
               <span className="font-label text-[10px] uppercase">Adicionar</span>
             </>
           )}

@@ -9,6 +9,7 @@ import { TextField } from "@/components/ui/text-field";
 import { createBannerAction, updateBannerAction } from "@/features/settings/banner-actions";
 import { BANNER_STATUSES, initialBannerActionState, type StaffBanner } from "@/features/settings/banner-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
+import { Icon } from "@/components/ui/icon";
 
 const STATUS_OPTIONS = BANNER_STATUSES.map((value) => ({ value, label: value === "active" ? "Ativo" : "Inativo" }));
 
@@ -102,7 +103,7 @@ export function BannerFormDialog({ trigger, banner }: { trigger: React.ReactNode
               {previewUrl ? (
                 <Image alt="" className="object-cover" fill sizes="480px" src={previewUrl} unoptimized={localPreview !== null} />
               ) : (
-                <span className="material-symbols-outlined text-3xl text-outline">image</span>
+                <Icon name="image" size={32} className="text-outline" />
               )}
             </div>
             <label className="w-fit cursor-pointer rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface-variant transition-colors hover:border-primary/50 hover:text-on-surface">

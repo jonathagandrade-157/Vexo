@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * JON-260 — botão "Configurar minha loja" da tela do teste grátis. Dentro de
@@ -16,17 +17,10 @@ export function StartOnboardingButton() {
       disabled={pending}
       type="submit"
     >
-      <span aria-hidden className="material-symbols-outlined">
-        storefront
-      </span>
+      <Icon name="storefront" size={24} />
       {pending ? "Abrindo…" : "Configurar minha loja"}
       {pending ? null : (
-        <span
-          aria-hidden
-          className="material-symbols-outlined -ml-4 opacity-0 transition-all duration-300 group-hover:ml-0 group-hover:opacity-100"
-        >
-          arrow_forward
-        </span>
+        <Icon name="arrow_forward" size={24} className="-ml-4 opacity-0 transition-all duration-300 group-hover:ml-0 group-hover:opacity-100" />
       )}
     </button>
   );

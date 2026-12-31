@@ -4,6 +4,7 @@ import { MasterFilterChip, MasterReturnFocus, MasterSearchForm } from "@/compone
 import { TenantRow } from "@/components/master/tenant-row";
 import { buildMasterListHref, tenantDetailHref, type MasterListPath } from "@/features/master/list-nav";
 import type { MasterTenantRow } from "@/features/master/tenants-data";
+import { Icon } from "@/components/ui/icon";
 
 export interface MasterListFilter {
   /** Parâmetro da URL que o filtro usa (`status` em Lojas, `trial` em Trials). */
@@ -82,7 +83,7 @@ export function TenantListView({
       <div className="master-results-in flex flex-col gap-4" data-testid="master-results" key={current}>
         {tenants.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
-            <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">storefront</span>
+            <Icon name="storefront" size={32} className="text-on-surface-variant opacity-60" />
             <p className="font-body text-body-md text-on-surface-variant">{hasFilters ? "Nenhuma loja corresponde aos filtros atuais." : emptyText}</p>
           </div>
         ) : (

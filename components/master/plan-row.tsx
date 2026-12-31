@@ -7,6 +7,7 @@ import { PlanFormDialog } from "@/components/master/plan-form-dialog";
 import { togglePlanActiveAction } from "@/features/commercial/actions";
 import { formatPrice } from "@/features/products/format-price";
 import type { PlanRowWithCounts } from "@/features/commercial/data";
+import { Icon } from "@/components/ui/icon";
 
 function StatBlock({ label, value }: { label: string; value: number }) {
   return (
@@ -29,8 +30,8 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
           <div className="flex items-center gap-2 font-headline text-headline-sm text-on-surface">
             {plan.name}
             {plan.is_featured ? (
-              <span className="material-symbols-outlined text-[18px] text-tertiary" title="Destaque comercial">
-                star
+              <span title="Destaque comercial">
+                <Icon className="text-tertiary" label="Destaque comercial" name="star" size={18} />
               </span>
             ) : null}
           </div>
@@ -70,14 +71,14 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
           className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-tertiary"
           href={`/master/planos/${plan.id}`}
         >
-          <span className="material-symbols-outlined text-[18px]">tune</span>
+          <Icon name="tune" size={18} />
           Recursos e limites
         </Link>
         <PlanFormDialog
           plan={plan}
           trigger={
             <span className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-tertiary">
-              <span className="material-symbols-outlined text-[18px]">edit</span>
+              <Icon name="edit" size={18} />
               Editar
             </span>
           }
@@ -92,7 +93,7 @@ export function PlanRow({ plan }: { plan: PlanRowWithCounts }) {
           }
           type="button"
         >
-          <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
+          <Icon name="power_settings_new" size={18} />
           {plan.is_active ? "Desativar" : "Ativar"}
         </button>
       </div>

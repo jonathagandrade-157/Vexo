@@ -5,6 +5,7 @@ import { useState } from "react";
 import { STOREFRONT_TEMPLATES, STOREFRONT_TEMPLATE_LABELS, type StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { STORE_FORMAT_SEGMENTS, STORE_FORMATS, type StoreFormatSegment } from "@/features/settings/store-formats";
 import { STOREFRONT_THEME_BY_TEMPLATE } from "@/features/storefront/store-identity";
+import { Icon } from "@/components/ui/icon";
 
 const TEMPLATE_DESCRIPTIONS: Record<StorefrontTemplate, string> = {
   commerce: "O mais completo, feito para vender mais. Ideal para lojas com muitos produtos e promoções.",
@@ -194,7 +195,7 @@ export function TemplateSelector({
                   : "mt-1 h-5 w-5 shrink-0 rounded-full border border-outline-variant"
               }
             >
-              {selected ? <span className="material-symbols-outlined text-[14px]">check</span> : null}
+              {selected ? <Icon name="check" size={14} /> : null}
             </span>
           </button>
         );

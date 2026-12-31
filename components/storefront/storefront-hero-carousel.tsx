@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
 import type { PublicBanner } from "@/features/storefront/banners";
+import { Icon } from "@/components/ui/icon";
 
 const AUTOPLAY_MS = 5000;
 
@@ -83,7 +84,7 @@ export function StorefrontHeroCarousel({ banners }: { banners: PublicBanner[] })
             onClick={() => setIndex((current) => (current - 1 + banners.length) % banners.length)}
             type="button"
           >
-            <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+            <Icon name="chevron_left" size={20} />
           </button>
           <button
             aria-label="Próximo banner"
@@ -91,7 +92,7 @@ export function StorefrontHeroCarousel({ banners }: { banners: PublicBanner[] })
             onClick={() => setIndex((current) => (current + 1) % banners.length)}
             type="button"
           >
-            <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+            <Icon name="chevron_right" size={20} />
           </button>
           <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2">
             {banners.map((banner, position) => (

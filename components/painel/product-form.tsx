@@ -586,7 +586,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
   const optionsSection = (
     <section className="mt-6 rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
       <h2 className="mb-2 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-primary">tune</span>
+        <Icon name="tune" size={24} className="text-primary" />
         Opções do produto
       </h2>
       <p className="mb-6 font-body text-body-sm text-on-surface-variant">
@@ -649,7 +649,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
             href="/painel/produtos"
             onClick={handleBackLinkClick}
           >
-            <span className="material-symbols-outlined text-xl">arrow_back</span>
+            <Icon name="arrow_back" size={22} />
             <span className="font-label text-label-md">Voltar</span>
           </Link>
           <div className="hidden h-6 w-px bg-outline-variant md:block" />
@@ -680,7 +680,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
       {/* D20.9.1 — B1: feedback visual explícito, distinto do rótulo do botão, enquanto imagens/opções/valores/variantes ainda estão sendo persistidas depois da criação do produto. */}
       {isSavingCritically ? (
         <div className="-mt-4 mb-6 flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-2" role="status">
-          <span className="material-symbols-outlined animate-spin text-[18px] text-primary">progress_activity</span>
+          <Icon name="progress_activity" size={18} spin className="text-primary" />
           <p className="font-body text-body-sm text-on-surface-variant">
             Salvando produto — imagens, opções e variantes ainda estão sendo configuradas. Não feche nem saia desta página.
           </p>
@@ -695,9 +695,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           role="status"
         >
           <div className="flex min-w-0 items-start gap-2">
-            <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0">
-              warning
-            </span>
+            <Icon name="warning" size={24} className="mt-0.5 shrink-0" />
             <p className="min-w-0 font-body text-body-md">
               <strong>{gapCopy.label}.</strong> {gapCopy.detail}
             </p>
@@ -714,7 +712,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">info</span>
+              <Icon name="info" size={24} className="text-primary" />
               Informações básicas
             </h2>
             <div className="flex flex-col gap-4">
@@ -726,7 +724,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">image</span>
+              <Icon name="image" size={24} className="text-primary" />
               Mídia
             </h2>
             {/*
@@ -745,7 +743,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
         <div className="flex flex-col gap-6">
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">payments</span>
+              <Icon name="payments" size={24} className="text-primary" />
               Precificação
             </h2>
             <div className="flex flex-col gap-4">
@@ -756,7 +754,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">tag</span>
+              <Icon name="tag" size={24} className="text-primary" />
               SKU
             </h2>
             {skuField}
@@ -775,7 +773,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           */}
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">inventory</span>
+              <Icon name="inventory" size={24} className="text-primary" />
               Estoque
             </h2>
             <p className="mb-4 font-body text-body-sm text-on-surface-variant">
@@ -800,7 +798,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           */}
           <section className="rounded-lg border border-surface-container-highest bg-surface-container-lowest p-6">
             <h2 className="mb-6 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-              <span className="material-symbols-outlined text-primary">scale</span>
+              <Icon name="scale" size={24} className="text-primary" />
               Peso e dimensões
             </h2>
             <p className="mb-4 font-body text-body-sm text-on-surface-variant">

@@ -27,7 +27,6 @@
     "@supabase/supabase-js": "2.119.0",
     "geist": "^1.10.0",
     "lucide-react": "^1.97.0",
-    "material-symbols": "^0.48.3",
     "next": "16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.3.1",

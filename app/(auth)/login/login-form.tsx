@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { signInAction } from "@/features/auth/actions";
 import { initialSignInState } from "@/features/auth/schema";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Etapa 19.1 — card de login, visualmente redesenhado (glass sutil, glow
@@ -70,9 +71,7 @@ export function LoginForm() {
               onClick={() => setShowPassword((v) => !v)}
               type="button"
             >
-              <span className="material-symbols-outlined text-sm">
-                {showPassword ? "visibility_off" : "visibility"}
-              </span>
+              <Icon name={showPassword ? "visibility_off" : "visibility"} size={16} />
             </button>
           }
         />
@@ -117,7 +116,7 @@ export function LoginForm() {
         className="relative flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant/40 py-3 font-body text-body-md font-medium text-on-surface transition-colors hover:border-primary/50 hover:text-primary"
         href="/cadastro"
       >
-        <span className="material-symbols-outlined text-[18px]">storefront</span>
+        <Icon name="storefront" size={18} />
         Criar minha loja
       </Link>
 

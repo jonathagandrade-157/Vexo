@@ -27,13 +27,14 @@ import {
 } from "@/features/products/variants-actions";
 import type { ProductOptionActionState, ProductOptionValueActionState } from "@/features/products/variants-schema";
 import type { ProductOptionValueRow, ProductOptionWithValues } from "@/features/products/variants-data";
+import { Icon } from "@/components/ui/icon";
 
 type ActionResult = { status: string; message?: string };
 
 /**
  * D20.8.1 — só apresentação (Melhoria 1): um ícone por preset, reaproveitando
- * o MESMO sistema de ícones já usado em todo o painel (Material Symbols via
- * `.material-symbols-outlined`, nenhuma biblioteca nova) — nunca emoji, para
+ * o MESMO sistema de ícones já usado em todo o painel (lucide, pelo
+ * `<Icon>`; nenhuma biblioteca nova) — nunca emoji, para
  * não conflitar com o design system existente. Fica aqui (não em
  * option-presets.ts) porque é puramente visual — o arquivo de dados
  * continua sem nenhuma dependência de apresentação.
@@ -335,7 +336,7 @@ export function ProductOptionsEditor({
               onClick={() => handleAddPresetOption(preset)}
               type="button"
             >
-              <span className="material-symbols-outlined text-[16px] text-primary">{PRESET_ICONS[preset.key] ?? "sell"}</span>
+              <Icon name={PRESET_ICONS[preset.key] ?? "sell"} size={16} className="text-primary" />
               {preset.label}
             </button>
           ))}
@@ -345,7 +346,7 @@ export function ProductOptionsEditor({
             onClick={() => setShowCustomInput((v) => !v)}
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">add</span>
+            <Icon name="add" size={16} />
             Personalizada
           </button>
         </div>
@@ -372,7 +373,7 @@ export function ProductOptionsEditor({
               onClick={handleCreateOption}
               type="button"
             >
-              <span className="material-symbols-outlined text-[18px]">add</span>
+              <Icon name="add" size={18} />
               Adicionar opção
             </button>
           </div>
@@ -434,7 +435,7 @@ function OptionRow({
             onClick={() => onMove(-1)}
             type="button"
           >
-            <span className="material-symbols-outlined text-base">keyboard_arrow_up</span>
+            <Icon name="keyboard_arrow_up" size={18} />
           </button>
           <button
             aria-label="Mover opção para baixo"
@@ -443,7 +444,7 @@ function OptionRow({
             onClick={() => onMove(1)}
             type="button"
           >
-            <span className="material-symbols-outlined text-base">keyboard_arrow_down</span>
+            <Icon name="keyboard_arrow_down" size={18} />
           </button>
         </div>
 
@@ -492,7 +493,7 @@ function OptionRow({
               className="block rounded p-1 text-on-surface-variant hover:text-error"
               title="Excluir opção"
             >
-              <span className="material-symbols-outlined text-[18px]">delete</span>
+              <Icon name="delete" size={18} />
             </span>
           }
         />
@@ -642,7 +643,7 @@ function OptionValuesEditor({
           onClick={handleCreate}
           type="button"
         >
-          <span className="material-symbols-outlined text-[16px]">add</span>
+          <Icon name="add" size={16} />
           Adicionar valor
         </button>
       </div>
@@ -696,7 +697,7 @@ function OptionValueChip({
         onClick={() => onMove(-1)}
         type="button"
       >
-        <span className="material-symbols-outlined text-sm">chevron_left</span>
+        <Icon name="chevron_left" size={16} />
       </button>
 
       {isEditing ? (
@@ -736,7 +737,7 @@ function OptionValueChip({
         onClick={() => onMove(1)}
         type="button"
       >
-        <span className="material-symbols-outlined text-sm">chevron_right</span>
+        <Icon name="chevron_right" size={16} />
       </button>
 
       <ConfirmDialog
@@ -750,7 +751,7 @@ function OptionValueChip({
             className="block rounded p-0.5 text-on-surface-variant hover:text-error"
             title="Excluir valor"
           >
-            <span className="material-symbols-outlined text-sm">close</span>
+            <Icon name="close" size={16} />
           </span>
         }
       />

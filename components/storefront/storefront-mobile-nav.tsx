@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Sprint 1 — Fase B2 — correção final. Botão hambúrguer + painel de
@@ -38,7 +39,7 @@ export function StorefrontMobileNav({
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
-        <span className="material-symbols-outlined text-2xl">{open ? "close" : "menu"}</span>
+        <Icon name={open ? "close" : "menu"} size={24} />
       </button>
 
       {open ? (

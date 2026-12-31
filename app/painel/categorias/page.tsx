@@ -9,6 +9,7 @@ import { PlanLimitIndicator } from "@/components/painel/plan-limit-indicator";
 import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Categorias — Only Seller" };
 
@@ -77,7 +78,7 @@ export default async function CategoriasPage() {
           <CategoryFormDialog
             trigger={
               <span className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container shadow-[0_0_15px_rgba(124,58,237,0.2)] transition-colors hover:bg-primary-container/90">
-                <span className="material-symbols-outlined text-[20px]">add</span>
+                <Icon name="add" size={20} />
                 Nova categoria
               </span>
             }

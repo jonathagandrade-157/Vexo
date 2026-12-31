@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { deletePlanLimitAction, upsertPlanLimitAction } from "@/features/commercial/actions";
 import { initialPlanLimitState } from "@/features/commercial/schema";
 import type { PlanLimitRow } from "@/features/commercial/data";
+import { Icon } from "@/components/ui/icon";
 
 /** Rótulo amigável para as chaves já conhecidas (Etapa 20 §5) — só apresentação; `limitKey` continua sendo texto livre no banco, nenhuma chave nova precisa ser cadastrada aqui para funcionar (mesmo princípio de extensibilidade sem migration). */
 const LIMIT_LABELS: Record<string, string> = {
@@ -48,7 +49,7 @@ function LimitRow({ planId, limit }: { planId: string; limit: PlanLimitRow }) {
         title="Remover"
         type="button"
       >
-        <span className="material-symbols-outlined text-[20px]">delete</span>
+        <Icon name="delete" size={20} />
       </button>
     </div>
   );

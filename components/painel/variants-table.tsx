@@ -11,6 +11,7 @@ import {
 } from "@/features/products/variants-actions";
 import type { ProductOptionWithValues, ProductVariantRow } from "@/features/products/variants-data";
 import { updateProductVariantSchema, type ProductVariantActionState } from "@/features/products/variants-schema";
+import { Icon } from "@/components/ui/icon";
 
 const INPUT_CLASS =
   "w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-2.5 py-1.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none";
@@ -262,7 +263,7 @@ export function VariantsTable({
           onClick={handleGenerate}
           type="button"
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{isGenerating ? "progress_activity" : "dataset"}</span>
+          <Icon name={isGenerating ? "progress_activity" : "dataset"} size={18} />
           {generateLabel}
         </button>
       </div>

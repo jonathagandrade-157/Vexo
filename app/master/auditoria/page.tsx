@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AuditLogRow } from "@/components/master/audit-log-row";
 import { AUDIT_ACTIONS, AUDIT_PERIOD_FILTERS, listAuditLogsForMaster, type AuditPeriodFilter } from "@/features/master/audit-data";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Auditoria — Only Seller Master" };
 
@@ -138,7 +139,7 @@ export default async function MasterAuditoriaPage({ searchParams }: PageProps) {
 
       {logs.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
-          <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">history</span>
+          <Icon name="history" size={32} className="text-on-surface-variant opacity-60" />
           <p className="font-body text-body-md text-on-surface-variant">
             {hasFilters ? "Nenhum registro corresponde à busca/filtro atual." : "Nenhum registro de auditoria encontrado."}
           </p>

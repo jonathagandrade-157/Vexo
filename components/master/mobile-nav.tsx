@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 
 import { MasterNavList } from "@/components/master/nav-list";
 import { LogoutButton } from "@/components/painel/logout-button";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * JON-197 — menu do MASTER no celular. Antes não havia menu abaixo de
@@ -104,9 +105,7 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
         ref={buttonRef}
         type="button"
       >
-        <span aria-hidden="true" className="material-symbols-outlined">
-          menu
-        </span>
+        <Icon name="menu" size={24} />
       </button>
 
       {isClient
@@ -149,12 +148,7 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
                     onClick={() => close(true)}
                     type="button"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="material-symbols-outlined"
-                    >
-                      close
-                    </span>
+                    <Icon name="close" size={24} />
                   </button>
                 </div>
                 <nav
@@ -169,12 +163,7 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
                     href="/painel"
                     onClick={() => close(false)}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="material-symbols-outlined"
-                    >
-                      arrow_back
-                    </span>
+                    <Icon name="arrow_back" size={24} />
                     <span className="font-label text-label-md">
                       Voltar ao painel
                     </span>

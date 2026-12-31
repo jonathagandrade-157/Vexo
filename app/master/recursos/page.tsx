@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { FeatureFormDialog } from "@/components/master/feature-form-dialog";
 import { FeatureRow } from "@/components/master/feature-row";
 import { listFeatures } from "@/features/commercial/data";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Recursos — Only Seller Master" };
 
@@ -22,7 +23,7 @@ export default async function MasterRecursosPage() {
         <FeatureFormDialog
           trigger={
             <span className="flex items-center justify-center gap-2 rounded-lg bg-tertiary-container px-5 py-2.5 font-label text-label-md text-on-tertiary-container transition-opacity hover:opacity-90">
-              <span className="material-symbols-outlined text-[20px]">add</span>
+              <Icon name="add" size={20} />
               Novo recurso
             </span>
           }

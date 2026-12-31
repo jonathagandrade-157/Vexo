@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { buttonClassName } from "@/components/ui/button";
 import { PhaseLabels, useActionPhase } from "@/components/ui/phase-labels";
 import { setCouponStatusAction, updateCouponLimitsAction } from "@/features/coupons/panel-actions";
+import { Icon } from "@/components/ui/icon";
 
 const input =
   "min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface aria-[invalid=true]:border-error";
@@ -84,9 +85,7 @@ export function CouponCardActions({
       <details className="group rounded-lg border border-outline-variant/30">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 font-label text-label-md text-on-surface [&::-webkit-details-marker]:hidden" data-testid="coupon-limits-toggle">
           Alterar limites e fim
-          <span aria-hidden className="material-symbols-outlined text-xl text-on-surface-variant transition-transform group-open:rotate-180">
-            expand_more
-          </span>
+          <Icon name="expand_more" size={22} className="text-on-surface-variant transition-transform group-open:rotate-180" />
         </summary>
         <form
           className="flex flex-col gap-3 border-t border-outline-variant/30 p-3"

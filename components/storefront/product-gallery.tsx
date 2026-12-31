@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 
 import type { ProductGalleryLayout } from "@/features/storefront/product-page-layout";
+import { Icon } from "@/components/ui/icon";
 
 type GalleryImage = { id: string; url: string };
 
@@ -34,9 +35,7 @@ export function ProductGallery({ images, productName, layout = "thumbs" }: { ima
     return (
       <div className={`relative ${singleAspect} overflow-hidden rounded-xl border border-outline-variant/20 bg-surface-container-low`} data-testid="product-gallery">
         <div className="flex h-full w-full items-center justify-center">
-          <span aria-hidden="true" className="material-symbols-outlined text-6xl text-outline">
-            image
-          </span>
+          <Icon name="image" size={56} className="text-outline" />
         </div>
       </div>
     );
@@ -130,10 +129,10 @@ function Carousel({ images, productName, desktop }: { images: GalleryImage[]; pr
       {desktop ? (
         <>
           <button aria-label="Foto anterior" className={`${arrow} left-3`} disabled={slide === 0} onClick={() => go(-1)} type="button">
-            <span aria-hidden="true" className="material-symbols-outlined">chevron_left</span>
+            <Icon name="chevron_left" size={24} />
           </button>
           <button aria-label="Próxima foto" className={`${arrow} right-3`} disabled={slide === images.length - 1} onClick={() => go(1)} type="button">
-            <span aria-hidden="true" className="material-symbols-outlined">chevron_right</span>
+            <Icon name="chevron_right" size={24} />
           </button>
         </>
       ) : null}

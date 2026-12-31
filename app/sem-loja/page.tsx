@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { LogoutButton } from "@/components/painel/logout-button";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
   title: "Nenhuma loja encontrada — Only Seller",
@@ -36,9 +37,7 @@ export default async function SemLojaPage() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-margin-mobile text-center md:p-margin-desktop">
       <BrandMark />
       <div className="flex max-w-[480px] flex-col gap-3">
-        <span className="material-symbols-outlined mx-auto text-4xl text-on-surface-variant">
-          storefront
-        </span>
+        <Icon name="storefront" size={40} className="mx-auto text-on-surface-variant" />
         <h1 className="font-headline text-headline-md text-on-surface">
           Não encontramos uma loja associada à sua conta
         </h1>

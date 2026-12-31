@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { resolvePostLoginDestination } from "@/features/auth/post-login-destination";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LoginForm } from "./login-form";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
   title: "Entrar — Only Seller",
@@ -24,7 +25,7 @@ function BenefitsList({ className = "" }: { className?: string }) {
       {BENEFITS.map((benefit) => (
         <li className="flex items-center gap-3" key={benefit.label}>
           <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-primary-container/15 text-primary">
-            <span className="material-symbols-outlined text-[18px]">{benefit.icon}</span>
+            <Icon name={benefit.icon} size={18} />
           </span>
           <span className="font-body text-body-sm text-on-surface-variant">{benefit.label}</span>
         </li>

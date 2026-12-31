@@ -1,6 +1,7 @@
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { StorefrontContact } from "./storefront-contact";
 import { brasiliaDateISO } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
 /** Fora do componente de propósito: `new Date()` é impura, a regra de pureza do react-compiler barra isso dentro do corpo de um componente. */
 function currentYear(): number {
@@ -123,7 +124,7 @@ export function StorefrontFooter({
               data-testid="footer-my-orders"
               href={myOrdersHref}
             >
-              <span aria-hidden className="material-symbols-outlined text-[18px]">receipt_long</span>
+              <Icon name="receipt_long" size={18} />
               Meus pedidos
             </a>
           ) : null}

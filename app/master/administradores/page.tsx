@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { countMasters, listPlatformAdmins } from "@/features/master/admins-data";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Administradores — Only Seller Master" };
 
@@ -49,9 +50,7 @@ export default async function MasterAdministradoresPage() {
 
       {admins.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
-          <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">
-            admin_panel_settings
-          </span>
+          <Icon name="admin_panel_settings" size={32} className="text-on-surface-variant opacity-60" />
           <p className="font-body text-body-md text-on-surface-variant">Nenhum administrador encontrado.</p>
         </div>
       ) : (

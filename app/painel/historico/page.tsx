@@ -9,6 +9,7 @@ import { resolveHistoryActionLabel, resolveHistoryEntityLabel } from "@/features
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listTeamMembers } from "@/features/team/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Histórico — Only Seller" };
 
@@ -187,7 +188,7 @@ export default async function HistoricoPage({ searchParams }: PageProps) {
 
       {logs.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low px-6 py-20 text-center">
-          <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">history</span>
+          <Icon name="history" size={32} className="text-on-surface-variant opacity-60" />
           <p className="font-body text-body-md text-on-surface-variant">
             {hasFilters ? "Nenhuma atividade encontrada para os filtros selecionados." : "Não há atividades para exibir."}
           </p>

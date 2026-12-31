@@ -1,5 +1,6 @@
 import { applyPendingCouponAction } from "@/features/coupons/storefront-actions";
 import { getPendingCouponCode } from "@/features/coupons/pending-coupon";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Faixa do cupom guardado pelo link (features/coupons/coupon-link.ts).
@@ -14,9 +15,7 @@ export async function PendingCouponBanner({ storeSlug, cartCount }: { storeSlug:
   return (
     <div className="border-b border-outline-variant/30 bg-surface-container-low" data-testid="pending-coupon-banner">
       <div className="mx-auto flex max-w-container-max flex-wrap items-center gap-x-3 gap-y-1 px-margin-mobile py-2 font-body text-body-sm text-on-surface md:px-margin-desktop" role="status">
-        <span aria-hidden className="material-symbols-outlined text-lg text-on-surface-variant">
-          sell
-        </span>
+        <Icon name="sell" size={20} className="text-on-surface-variant" />
         {cartCount > 0 ? (
           <>
             <span className="min-w-0 flex-1">

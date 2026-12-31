@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 /**
  * Estado "disponível em breve" para seções que pertencem a etapas
  * futuras (arquitetura §3/§4/§8 Etapa 5: manter o item visualmente
@@ -17,9 +18,7 @@ export function ComingSoon({
   return (
     <div className="flex flex-col items-center justify-center gap-6 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-outline-variant bg-surface-container-low">
-        <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">
-          {icon}
-        </span>
+        <Icon name={icon} size={32} className="text-on-surface-variant opacity-60" />
       </div>
       <div className="flex max-w-md flex-col gap-2">
         <h2 className="font-headline text-headline-sm text-on-surface">{title}</h2>

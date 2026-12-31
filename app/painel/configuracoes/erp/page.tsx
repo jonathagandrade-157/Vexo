@@ -6,6 +6,7 @@ import { ErpAuthorityTable, ErpModeForm, ErpModeHistory } from "@/components/pai
 import { getErpSettings, listErpModeChanges } from "@/features/erp/erp-data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Sistema de gestão — Only Seller" };
 
@@ -49,9 +50,7 @@ export default async function ErpSettingsPage() {
               <span className="font-label text-label-lg text-on-surface">Conector e sincronização</span>
               <span className="font-body text-body-sm text-on-surface-variant">Catálogo, vendas, saldo oficial, falhas por registro e reprocessamento.</span>
             </span>
-            <span className="material-symbols-outlined text-primary" aria-hidden>
-              chevron_right
-            </span>
+            <Icon name="chevron_right" size={24} className="text-primary" />
           </Link>
 
           <section className="flex flex-col gap-3">

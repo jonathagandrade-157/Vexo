@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/ui/theme-provider";
 import { THEME_STORAGE_KEY } from "@/features/theme/theme";
 import { getPublicEnv } from "@/lib/env";
 
-import "material-symbols/outlined.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { changeTeamMemberRoleAction, removeTeamMemberAction, type TeamMemberRow as TeamMemberRowData } from "@/features/team/actions";
 import { resolveRoleLabel, resolveStatusLabel } from "@/features/team/messages";
 import { ROLE_KEYS } from "@/features/team/schema";
+import { Icon } from "@/components/ui/icon";
 
 const STATUS_STYLES: Record<string, string> = {
   invited: "bg-amber-500/10 text-amber-400",
@@ -119,7 +120,7 @@ export function TeamMemberRow({
                 onClick={() => setConfirmingRemove(true)}
                 type="button"
               >
-                <span className="material-symbols-outlined text-[20px]">delete</span>
+                <Icon name="delete" size={20} />
               </button>
             )
           ) : null}

@@ -45,7 +45,7 @@ const CEILING: Record<keyof typeof RETIRED, number> = {
   "paleta purple/indigo/fuchsia-*": 0,
   "blur-3xl (halo)": 1, // login (JON-266)
   "bg-gradient": 14, // site público, login e vitrine (JON-266 e fase 2)
-  "Material Symbols": 216, // telas fora do escopo da fase 1; meta da fase 2 é zero (e então sai `material-symbols` do layout)
+  "Material Symbols": 0, // zerado na JON-266 (A1); a fonte e o pacote saíram do projeto
 };
 
 describe("catraca: o que a direção visual aposentou só desce", () => {

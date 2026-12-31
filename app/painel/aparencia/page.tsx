@@ -9,6 +9,7 @@ import { getStorefrontCategories, getStorefrontListing } from "@/features/storef
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppearanceEditor } from "./appearance-editor";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Aparência — Only Seller" };
 
@@ -85,9 +86,9 @@ export default async function AparenciaPage() {
           rel="noopener noreferrer"
           target="_blank"
         >
-          <span className="material-symbols-outlined text-[20px]">visibility</span>
+          <Icon name="visibility" size={20} />
           Ver loja pública
-          <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+          <Icon name="open_in_new" size={18} />
         </a>
       </div>
 

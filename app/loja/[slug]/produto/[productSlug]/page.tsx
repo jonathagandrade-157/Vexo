@@ -23,6 +23,7 @@ import { ProductPurchaseInfo } from "@/components/storefront/product-purchase-in
 import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getPublicEnv } from "@/lib/env";
+import { Icon } from "@/components/ui/icon";
 
 /** Etapa 9: "Adicionar ao carrinho" depende de `cookies()` (via `getCart`) — a rota deixa de ser elegível a ISR (mesma mudança feita na home do storefront). */
 export const dynamic = "force-dynamic";
@@ -147,9 +148,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
     <details className={layout.description} data-testid="product-description" open>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-body text-body-md font-semibold text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
         Descrição
-        <span aria-hidden="true" className="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">
-          expand_more
-        </span>
+        <Icon name="expand_more" size={20} className="transition-transform group-open:rotate-180" />
       </summary>
       <p className={layout.descriptionText}>{product.description}</p>
     </details>
@@ -166,9 +165,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
             {breadcrumb.map((item, index) => (
               <li className={`flex items-center gap-1 ${index === 0 ? "shrink-0" : item.href ? "min-w-0 max-w-[45%]" : "min-w-0 flex-1"}`} key={item.name + index}>
                 {index > 0 ? (
-                  <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px]">
-                    chevron_right
-                  </span>
+                  <Icon name="chevron_right" size={16} className="shrink-0" />
                 ) : null}
                 {item.href ? (
                   <Link

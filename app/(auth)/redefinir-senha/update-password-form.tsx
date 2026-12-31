@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { updatePasswordAction } from "@/features/auth/actions";
 import { initialUpdatePasswordState } from "@/features/auth/schema";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { Icon } from "@/components/ui/icon";
 
 type SessionCheck = "checking" | "ready" | "invalid";
 
@@ -78,7 +79,7 @@ export function UpdatePasswordForm({ invalidLink = false }: { invalidLink?: bool
   if (invalidLink || sessionCheck === "invalid") {
     return (
       <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center shadow-2xl md:p-8">
-        <span className="material-symbols-outlined text-4xl text-error">link_off</span>
+        <Icon name="link_off" size={40} className="text-error" />
         <p className="font-body text-body-md text-on-surface">
           Este link de redefinição é inválido ou já expirou.
         </p>
@@ -92,7 +93,7 @@ export function UpdatePasswordForm({ invalidLink = false }: { invalidLink?: bool
   if (state.status === "success") {
     return (
       <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center shadow-2xl md:p-8">
-        <span className="material-symbols-outlined text-4xl text-primary">check_circle</span>
+        <Icon name="check_circle" size={40} className="text-primary" />
         <p className="font-body text-body-md text-on-surface">{state.message}</p>
         <Link className="font-label text-label-md text-primary transition-colors hover:text-primary-fixed-dim" href="/login">
           Ir para o login

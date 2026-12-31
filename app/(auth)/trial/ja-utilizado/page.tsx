@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
   title: "Acesso indisponível — Only Seller",
@@ -28,9 +29,7 @@ export default function TrialJaUtilizadoPage() {
 
         <div className="group relative flex w-full flex-col items-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 text-center shadow-2xl">
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-outline-variant bg-surface-container-high">
-            <span className="material-symbols-outlined text-3xl text-outline">
-              info
-            </span>
+            <Icon name="info" size={32} className="text-outline" />
           </div>
 
           <h1 className="mb-3 font-headline text-headline-sm text-on-surface">
@@ -46,7 +45,7 @@ export default function TrialJaUtilizadoPage() {
               href="/"
             >
               Ver planos pagos
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+              <Icon name="arrow_forward" size={18} />
             </Link>
             <Link
               className="flex h-12 w-full items-center justify-center rounded-lg border border-outline-variant bg-transparent font-label text-label-md text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"

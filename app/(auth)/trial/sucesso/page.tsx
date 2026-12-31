@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
 import { StartOnboardingButton } from "./start-onboarding-button";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
   title: "Teste grátis iniciado — Only Seller",
@@ -111,9 +112,7 @@ export default async function TrialSucessoPage({
           <div className="mb-10 flex flex-col items-center text-center">
             <div className="relative mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-surface-container-highest bg-surface-container-lowest">
               <div className="absolute inset-0 rounded-full bg-primary-container/10 blur-md" />
-              <span className="material-symbols-outlined relative z-10 text-[32px] text-primary">
-                rocket_launch
-              </span>
+              <Icon name="rocket_launch" size={32} className="relative z-10 text-primary" />
             </div>
             <h1 className="mb-3 font-headline text-headline-md text-on-surface">
               Seu teste grátis começou! 🎉
@@ -141,9 +140,7 @@ export default async function TrialSucessoPage({
                 Período de teste
               </span>
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-on-surface-variant">
-                  schedule
-                </span>
+                <Icon name="schedule" size={20} className="text-on-surface-variant" />
                 <span className="font-headline text-headline-sm text-on-surface">{days} dias</span>
               </div>
             </div>
@@ -152,9 +149,7 @@ export default async function TrialSucessoPage({
                 Cartão de crédito
               </span>
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-[#10B981]">
-                  check_circle
-                </span>
+                <Icon name="check_circle" size={20} className="text-[#10B981]" />
                 <span className="font-body text-body-md text-on-surface">Não exigido</span>
               </div>
             </div>
@@ -168,7 +163,7 @@ export default async function TrialSucessoPage({
 
           <div className="mb-8 flex justify-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-surface-container-highest bg-surface-container-lowest px-4 py-2">
-              <span className="material-symbols-outlined text-[16px] text-primary">info</span>
+              <Icon name="info" size={16} className="text-primary" />
               <p className="font-body text-body-sm text-on-surface-variant">
                 Você não será cobrado durante os {days} dias de teste.
               </p>

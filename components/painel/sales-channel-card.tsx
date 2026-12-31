@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Icon } from "@/components/ui/icon";
 import { useFormStatus } from "react-dom";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
@@ -142,7 +143,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6" data-channel={channel}>
       <div className="flex items-center gap-3">
-        <span className={`material-symbols-outlined text-2xl ${active?.status === "connected" ? "text-primary" : "text-on-surface-variant"}`}>storefront</span>
+        <Icon className={active?.status === "connected" ? "text-primary" : "text-on-surface-variant"} name="storefront" size={24} />
         <div>
           <p className="font-label text-label-md text-on-surface">{copy.name}</p>
           <StatusPill status={pill} />

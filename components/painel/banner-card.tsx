@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { deleteBannerAction, moveBannerAction, toggleBannerStatusAction } from "@/features/settings/banner-actions";
 import type { StaffBanner } from "@/features/settings/banner-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
+import { Icon } from "@/components/ui/icon";
 
 /** Sprint 1 — Fase C2. Card (não tabela crua — auditoria §14) reaproveitando `ConfirmDialog`/`BannerFormDialog`, mesmo espírito de `ShippingMethodRow`. */
 export function BannerCard({
@@ -55,7 +56,7 @@ export function BannerCard({
                 }
                 type="button"
               >
-                <span className="material-symbols-outlined text-[20px]">arrow_upward</span>
+                <Icon name="arrow_upward" size={20} />
               </button>
               <button
                 aria-label="Mover para baixo"
@@ -68,7 +69,7 @@ export function BannerCard({
                 }
                 type="button"
               >
-                <span className="material-symbols-outlined text-[20px]">arrow_downward</span>
+                <Icon name="arrow_downward" size={20} />
               </button>
               <button
                 aria-label={active ? "Desativar" : "Ativar"}
@@ -82,7 +83,7 @@ export function BannerCard({
                 title={active ? "Desativar" : "Ativar"}
                 type="button"
               >
-                <span className="material-symbols-outlined text-[20px]">power_settings_new</span>
+                <Icon name="power_settings_new" size={20} />
               </button>
             </div>
             <div className="flex items-center gap-1">
@@ -93,7 +94,7 @@ export function BannerCard({
                     className="block rounded p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-primary"
                     title="Editar"
                   >
-                    <span className="material-symbols-outlined text-[20px]">edit</span>
+                    <Icon name="edit" size={20} />
                   </span>
                 }
               />
@@ -107,7 +108,7 @@ export function BannerCard({
                     className="block rounded p-1.5 text-on-surface-variant transition-colors hover:bg-error-container/20 hover:text-error"
                     title="Excluir"
                   >
-                    <span className="material-symbols-outlined text-[20px]">delete</span>
+                    <Icon name="delete" size={20} />
                   </span>
                 }
               />

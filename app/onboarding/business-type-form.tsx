@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { BUSINESS_TYPE_CHOICES } from "@/features/onboarding/business-type-choices";
 import { saveBusinessTypeAction } from "@/features/onboarding/actions";
 import { initialBusinessTypeState } from "@/features/onboarding/schema";
+import { Icon } from "@/components/ui/icon";
 
 function ContinueButton() {
   const { pending } = useFormStatus();
@@ -16,7 +17,7 @@ function ContinueButton() {
       type="submit"
     >
       {pending ? "Salvando…" : "Continuar"}
-      {pending ? null : <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
+      {pending ? null : <Icon name="arrow_forward" size={18} />}
     </button>
   );
 }

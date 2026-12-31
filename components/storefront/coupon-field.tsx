@@ -7,6 +7,7 @@ import { PhaseLabels } from "@/components/ui/phase-labels";
 import { cartCouponAction } from "@/features/coupons/storefront-actions";
 import type { CouponFieldError } from "@/features/coupons/coupon-link";
 import { COUPON_FIELD_IDLE, type AppliedCouponView, type CouponFieldState } from "@/features/coupons/coupon-view";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Campo do cupom (carrinho e checkout). Recolhido em "Tem um cupom?" para
@@ -56,9 +57,7 @@ export function CouponFieldBody({
         {noScriptNotice}
         <div className="flex items-center justify-between gap-3 rounded-lg border border-outline-variant/40 bg-surface px-3 py-2">
           <p className="flex min-w-0 items-center gap-2 font-body text-body-sm text-on-surface" data-testid="coupon-applied">
-            <span aria-hidden className="material-symbols-outlined text-lg text-on-surface-variant">
-              sell
-            </span>
+            <Icon name="sell" size={20} className="text-on-surface-variant" />
             <span className="min-w-0 break-words">
               Cupom <strong className="break-all font-label">{applied.code}</strong>{" "}
               {applied.ok ? "aplicado" : applied.tone === "neutral" ? "guardado" : "não aplicado"}
@@ -84,9 +83,7 @@ export function CouponFieldBody({
               data-tone="neutral"
               role="status"
             >
-              <span aria-hidden className="material-symbols-outlined text-lg text-[var(--store-primary-text)]">
-                add_shopping_cart
-              </span>
+              <Icon name="add_shopping_cart" size={20} className="text-[var(--store-primary-text)]" />
               <span>{applied.warning}</span>
             </p>
           ) : (
@@ -115,13 +112,9 @@ export function CouponFieldBody({
         className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-label text-label-md text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden"
         data-testid="coupon-toggle"
       >
-        <span aria-hidden className="material-symbols-outlined text-lg text-on-surface-variant">
-          sell
-        </span>
+        <Icon name="sell" size={20} className="text-on-surface-variant" />
         Tem um cupom?
-        <span aria-hidden className="material-symbols-outlined ml-auto text-xl text-on-surface-variant transition-transform group-open:rotate-180">
-          expand_more
-        </span>
+        <Icon name="expand_more" size={22} className="ml-auto text-on-surface-variant transition-transform group-open:rotate-180" />
       </summary>
       <div className="flex flex-col gap-2 pt-2">
         {from}

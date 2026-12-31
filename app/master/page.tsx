@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { getMasterDashboardStats } from "@/features/master/dashboard-data";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Dashboard MASTER — Only Seller" };
 
@@ -22,17 +23,13 @@ function StatCard({ icon, label, value, href, hint, attention = false }: { icon:
       href={href}
     >
       <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${highlighted ? "bg-amber-500/15 text-amber-300" : "bg-tertiary-container/20 text-tertiary"}`}>
-        <span aria-hidden className="material-symbols-outlined text-[22px]">
-          {icon}
-        </span>
+        <Icon name={icon} size={22} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-headline text-headline-sm text-on-surface">{value}</p>
         <p className="font-body text-body-sm text-on-surface-variant">{label}</p>
       </div>
-      <span aria-hidden className="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none">
-        chevron_right
-      </span>
+      <Icon name="chevron_right" size={18} className="text-on-surface-variant transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
     </Link>
   );
 }

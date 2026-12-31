@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PlanFormDialog } from "@/components/master/plan-form-dialog";
 import { PlanRow } from "@/components/master/plan-row";
 import { listPlans } from "@/features/commercial/data";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Planos — Only Seller Master" };
 
@@ -22,7 +23,7 @@ export default async function MasterPlanosPage() {
         <PlanFormDialog
           trigger={
             <span className="flex items-center justify-center gap-2 rounded-lg bg-tertiary-container px-5 py-2.5 font-label text-label-md text-on-tertiary-container transition-opacity hover:opacity-90">
-              <span className="material-symbols-outlined text-[20px]">add</span>
+              <Icon name="add" size={20} />
               Novo plano
             </span>
           }

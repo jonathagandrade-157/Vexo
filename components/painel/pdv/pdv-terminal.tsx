@@ -21,6 +21,7 @@ import {
   type PosPaymentMethod,
   type PosSaleResult,
 } from "@/features/pos/schema";
+import { Icon } from "@/components/ui/icon";
 
 const INPUT_CLASS =
   "w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-3 py-2 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none";
@@ -308,9 +309,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
                           }}
                           type="button"
                         >
-                          <span aria-hidden="true" className="material-symbols-outlined text-base">
-                            add_shopping_cart
-                          </span>
+                          <Icon name="add_shopping_cart" size={18} />
                           {unavailable ? "Sem saldo" : "Adicionar"}
                         </button>
                       </li>
@@ -378,9 +377,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
                       +
                     </button>
                     <button aria-label={`Remover ${name}`} className={`${SECONDARY_BUTTON} ml-auto`} onClick={() => setLineQuantity(key, 0)} type="button">
-                      <span aria-hidden="true" className="material-symbols-outlined text-base">
-                        delete
-                      </span>
+                      <Icon name="delete" size={18} />
                     </button>
                   </div>
                   {line.trackSerial ? (

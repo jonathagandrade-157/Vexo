@@ -250,16 +250,6 @@ body {
   transition: background-color 180ms cubic-bezier(0.23, 1, 0.32, 1), color 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Matches the Stitch reference's own <style> block for icon rendering
-   (e.g. criar_conta_e_elegibilidade_trial/code.html) — kept as plain CSS
-   since font-variation-settings isn't something Tailwind utilities cover. */
-.material-symbols-outlined {
-  font-variation-settings:
-    "FILL" 0,
-    "wght" 400,
-    "GRAD" 0,
-    "opsz" 24;
-}
 
 /* Foco dos campos (JON-265): contorno sólido na cor de foco, nunca brilho. */
 .input-focus-glow:focus {

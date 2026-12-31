@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
+import { Icon } from "@/components/ui/icon";
 
 export interface OrderSummaryLine {
   name: string;
@@ -41,9 +42,7 @@ function OrderSummaryThumb({ imagePath }: { imagePath: string | null | undefined
         <Image alt="" className="object-cover" fill sizes="48px" src={getProductImagePublicUrl(imagePath)} />
       ) : (
         <div className="flex h-full w-full items-center justify-center" data-testid="order-summary-thumb-empty">
-          <span aria-hidden className="material-symbols-outlined text-xl text-outline">
-            image
-          </span>
+          <Icon name="image" size={22} className="text-outline" />
         </div>
       )}
     </div>

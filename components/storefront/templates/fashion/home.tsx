@@ -7,6 +7,7 @@ import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-l
 import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
 import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Sprint 1 — Fase B2 — VEXO Fashion. Tema escuro, tipografia bold/uppercase,
@@ -38,7 +39,7 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
             href="#produtos"
           >
             Comprar agora
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            <Icon name="arrow_forward" size={18} />
           </Link>
         </div>
       </section>

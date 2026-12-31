@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 
 export function PrintButton({ label = "Imprimir" }: { label?: string }) {
   return (
@@ -7,9 +8,7 @@ export function PrintButton({ label = "Imprimir" }: { label?: string }) {
       onClick={() => window.print()}
       type="button"
     >
-      <span aria-hidden="true" className="material-symbols-outlined text-base">
-        print
-      </span>
+      <Icon name="print" size={18} />
       {label}
     </button>
   );

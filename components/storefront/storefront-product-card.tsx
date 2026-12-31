@@ -7,6 +7,7 @@ import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 
 import { QuickAddButton } from "./quick-add-button";
+import { Icon } from "@/components/ui/icon";
 
 interface CardVariantStyle {
   aspect: string;
@@ -195,9 +196,7 @@ export function StorefrontProductCard({
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1" data-testid="storefront-card-no-image">
-              <span aria-hidden className="material-symbols-outlined text-4xl text-neutral-300">
-                image
-              </span>
+              <Icon name="image" size={40} className="text-neutral-300" />
               <span className="font-label text-label-sm text-neutral-400">Sem foto</span>
             </div>
           )}
@@ -241,9 +240,7 @@ export function StorefrontProductCard({
             className={`mt-1 flex items-center gap-1 font-label text-label-sm ${state === "sold_out" ? "text-neutral-600" : "text-emerald-800"}`}
             data-testid="storefront-card-availability"
           >
-            <span aria-hidden className="material-symbols-outlined text-[16px]">
-              {state === "sold_out" ? "block" : "check_circle"}
-            </span>
+            <Icon name={state === "sold_out" ? "block" : "check_circle"} size={16} />
             {state === "sold_out" ? "Esgotado" : "Em estoque"}
           </span>
         ) : null}
