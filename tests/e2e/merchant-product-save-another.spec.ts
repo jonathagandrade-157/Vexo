@@ -118,4 +118,35 @@ test.describe("salvar e cadastrar outro (JON-272 B)", () => {
     await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
     expect(errors).toEqual([]);
   });
+  test("voltar e adicionar de novo logo após publicar: a nova tentativa da tela anterior não tira a pessoa do formulário novo", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await login(page);
+    const tag = unique();
+    const main = page.getByRole("main");
+    // Relógio da página sob controle: os 2 s da "nova tentativa" de navegação do formulário anterior passam quando o teste
+    // manda, e não pela velocidade da máquina (no executor lento do CI o intervalo cabia exatamente entre Voltar e Adicionar).
+    await page.clock.install();
+    await page.goto("/painel/produtos/novo");
+    await fill(page, `Primeiro ${tag}`, "9", "1");
+    await main.getByRole("button", { name: "Publicar produto", exact: true }).click();
+    await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
+    await main.getByRole("link", { name: "Voltar" }).click();
+    await expect(page).toHaveURL(/\/painel\/produtos$/);
+    await main.getByRole("link", { name: "Adicionar produto" }).first().click();
+    await expect(page).toHaveURL(/\/painel\/produtos\/novo$/);
+    await expect(page.getByLabel("Nome do produto", { exact: true })).toHaveValue("");
+    await fill(page, `Segundo ${tag}`, "8", "1");
+    // Passam os 2 s do formulário anterior (já desmontado). Ele não pode mais agir: a URL é a mesma, mas a tela é outra.
+    await page.clock.fastForward(2500);
+    await expect(page.getByLabel("Nome do produto", { exact: true })).toHaveValue(`Segundo ${tag}`);
+    await main.getByRole("button", { name: "Publicar produto", exact: true }).click();
+    await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
+    const rows = (await query("select id, name from public.products where name in ($1,$2) order by created_at", [`Primeiro ${tag}`, `Segundo ${tag}`])).rows as { id: string; name: string }[];
+    expect(rows.map((row) => row.name)).toEqual([`Primeiro ${tag}`, `Segundo ${tag}`]);
+    // Termina na edição do SEGUNDO produto (não na do primeiro, para onde a tentativa tardia levaria).
+    expect(page.url()).toContain(`/painel/produtos/${rows[1]!.id}/editar`);
+    await expect(page.getByLabel("Nome do produto", { exact: true })).toHaveValue(`Segundo ${tag}`);
+    expect(errors).toEqual([]);
+  });
 });
