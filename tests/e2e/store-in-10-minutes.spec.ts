@@ -36,12 +36,14 @@ const VIEWPORT = { width: 360, height: 800 } as const;
 
 export const BUDGET = {
   screens: 9,
-  fields: 10,
+  fields: 9,
   taps: 8,
-  humanSeconds: 40,
-  humanExtendedSeconds: 137,
-  /** profundidade do último campo obrigatório do produto, em telas de 800 px (folga de 0,1 por arredondamento de fonte entre perfis) */
-  productDepth: 2.25,
+  humanSeconds: 37,
+  humanExtendedSeconds: 134,
+  /** o último campo obrigatório e o botão "Publicar produto" cabem na primeira tela de 800 px: nada para rolar (JON-272; era 2,25) */
+  productDepth: 1,
+  /** controles de formulário visíveis na criação do produto, com "Mais detalhes" recolhido (JON-272; eram 13) */
+  productShown: 5,
 } as const;
 
 type Tally = {
@@ -121,6 +123,11 @@ class Stopwatch {
   async tap(target: Locator) {
     await target.click();
     this.t.taps += 1;
+  }
+  /** Toque num botão que também precisa estar à vista sem rolar: a profundidade conta o fundo dele. */
+  async tapReached(target: Locator) {
+    await this.reach(target);
+    await this.tap(target);
   }
 }
 
@@ -236,13 +243,14 @@ test.describe("loja em 10 minutos (cronômetro)", () => {
     });
 
     await watch.step("9. Produto (nome, preço, estoque, foto)", async () => {
-      await watch.screen(/Informações básicas/);
+      await watch.screen();
       await watch.fill(page.getByLabel("Nome do produto", { exact: true }), productName);
       await watch.fill(page.getByLabel("Preço de venda", { exact: true }), "49.9");
-      await watch.fill(page.getByLabel("Quantidade em estoque", { exact: true }), "1");
+      // O estoque já vem com 1: quem vende uma peça não digita nada (a conferência no banco, abaixo, prova que gravou 1).
+      await expect(page.getByLabel("Quantidade em estoque", { exact: true })).toHaveValue("1");
       await watch.photo(page.locator('input[type="file"]').first(), await imageFile(page), main.getByLabel("Adicionar imagens", { exact: true }));
       await shot("9-produto");
-      await watch.tap(page.getByRole("button", { name: "Salvar produto", exact: true }));
+      await watch.tapReached(page.getByRole("button", { name: "Publicar produto", exact: true }));
       await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
     });
 
@@ -274,7 +282,8 @@ test.describe("loja em 10 minutos (cronômetro)", () => {
     expect.soft(t.taps, "toques").toBeLessThanOrEqual(BUDGET.taps);
     expect.soft(t.humanSeconds, "tempo humano estimado (conta da ordem)").toBeLessThanOrEqual(BUDGET.humanSeconds);
     expect.soft(t.humanExtendedSeconds, "tempo humano estimado (conta ampliada)").toBeLessThanOrEqual(BUDGET.humanExtendedSeconds);
-    expect.soft(productRow.depth, "profundidade do último campo obrigatório do produto (telas de 800 px)").toBeLessThanOrEqual(BUDGET.productDepth);
+    expect.soft(productRow.depth, "profundidade do último campo obrigatório e do botão Publicar produto (telas de 800 px)").toBeLessThanOrEqual(BUDGET.productDepth);
+    expect.soft(productRow.shown, "campos exibidos na criação do produto (Mais detalhes recolhido)").toBeLessThanOrEqual(BUDGET.productShown);
     expect(errors).toEqual([]);
   });
 

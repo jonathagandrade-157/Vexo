@@ -104,7 +104,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
           title="Nenhum produto cadastrado"
         />
       ) : (
-        <CatalogGridClient canDelete={Boolean(canDelete)} canEdit={Boolean(canUpdate)} cards={products} />
+        <CatalogGridClient canCreate={Boolean(canCreate)} canDelete={Boolean(canDelete)} canEdit={Boolean(canUpdate)} cards={products} />
       )}
     </div>
   );

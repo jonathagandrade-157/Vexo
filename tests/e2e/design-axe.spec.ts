@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { seedDesignStore } from "./design-seed";
-import { login } from "./local-commerce";
+import { login, openMoreDetails } from "./local-commerce";
 
 /**
  * JON-265 — acessibilidade (axe, WCAG 2 A e AA) das telas-modelo da direção visual: Início, Pedidos (lista e
@@ -37,6 +37,14 @@ for (const scheme of ["dark", "light"] as const) {
       await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       for (const v of results.violations) found.push(`${name}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+    }
+    // JON-272 — produto novo em uma tela: com "Mais detalhes" recolhido e aberto.
+    await page.goto("/painel/produtos/novo");
+    await page.waitForLoadState("networkidle");
+    for (const open of [false, true]) {
+      if (open) await openMoreDetails(page);
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      for (const v of results.violations) found.push(`produto novo${open ? " (Mais detalhes aberto)" : ""}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
     }
     expect(found, `telas em ${scheme}`).toEqual([]);
   });

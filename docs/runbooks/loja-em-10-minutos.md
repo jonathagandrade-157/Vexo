@@ -114,16 +114,64 @@ um ganho pequeno (≈4 %): foi a fatia mais barata e mais segura do atrito 1, e 
 **não** resolve sozinha as telas de passagem que restam (Seu negócio, Revisar,
 Publicar, painel). O atrito 2 (formulário de produto) é a próxima candidata.
 
+## Atrito 2 corrigido: primeiro produto em uma tela (JON-272)
+
+Na criação, a tela mostra só **nome, preço, estoque (já com 1) e foto**, e "Publicar
+produto" logo abaixo, tudo na primeira tela de 800 px. O resto (descrição, categoria,
+preço promocional, SKU, código de barras, aviso de estoque, peso e medidas, opções e
+variações) fica em **"Mais detalhes"**, recolhido, e continua sendo enviado e validado
+pelo servidor como antes. Se o servidor recusar um campo que está lá dentro (código de
+barras repetido, por exemplo), a seção abre sozinha e mostra o motivo. A edição de um
+produto existente não mudou: tudo aberto.
+
+- Não mudou: validação do servidor, preço, estoque, RLS, nenhuma migration. O 1 de
+  estoque é só o valor inicial do campo; vale para produto simples. Com opções e
+  variações o campo do produto começa vazio (o saldo é de cada variação), como sempre foi.
+- O botão da criação passou de "Salvar produto" para "Publicar produto" (o produto
+  nasce ativo, como antes). Na edição segue "Salvar alterações".
+
+| Etapa 9 (Produto) | Antes | Depois |
+|---|---:|---:|
+| Campos exibidos | 13 | **3** |
+| Campos obrigatórios preenchidos pela pessoa | 3 (nome, preço, estoque) | **2** (nome, preço; o estoque já vem com 1) |
+| Profundidade (telas de 800 px, até o último obrigatório e o botão) | 2,1 | **0,87** (nada para rolar) |
+| Humano, conta da ordem (s) | 19 | **16** |
+| Humano ampliado (s) | 25 | **22** |
+
+Total da jornada: campos obrigatórios 10 → **9**, conta da ordem 40 → **37 s**, ampliada
+137 → **134 s**; telas e toques iguais (9 e 8).
+
+## Do 2º produto em diante (JON-272 parte B)
+
+Depois do primeiro produto, o que pesa é repetir: Publicar → Voltar → Adicionar produto. O botão
+secundário **Salvar e cadastrar outro** salva, reabre o formulário vazio (estoque 1), mantém a
+categoria escolhida e mostra "Produto salvo: <nome>" com o link para ele.
+
+Medido em `tests/e2e/merchant-product-save-another.spec.ts` (3 produtos seguidos, mesmo teste, contando
+cada clique em botão ou link; digitar não conta):
+
+| Caminho | Toques para 3 produtos |
+| --- | --- |
+| Antes (Publicar produto → Voltar → Adicionar produto) | **8** |
+| Agora (Salvar e cadastrar outro) | **3** (+1 uma vez, para abrir "Mais detalhes" e escolher a categoria) |
+
+**Duplicar produto** (lista e tela do produto) cria "<nome> (cópia)" inativo, com descrição,
+categoria, preço, custo, peso e medidas, opções e variações. Não leva estoque (0), SKU, código
+de barras, vínculos com anúncios, números de série nem fotos (apagar a foto de um produto remove
+o arquivo do Storage, então dois produtos não podem apontar para o mesmo arquivo; a tela avisa).
+
 ## O orçamento
 
-`BUDGET`, no topo do teste, é o teto da linha de base **depois**: 9 telas, 10 campos
-obrigatórios, 8 toques, 40 s (conta da ordem), 137 s (ampliada) e profundidade do
-produto 2,25 (2,14 medidos; folga de 0,1 pelo arredondamento de fonte). O teste
-falha, listando todos os tetos furados de uma vez, se qualquer um subir. Quando uma
-etapa melhorar, o orçamento **desce na mesma mudança**; nunca sobe para "fazer passar".
+`BUDGET`, no topo do teste, é o teto da linha de base **depois**: 9 telas, 9 campos
+obrigatórios, 8 toques, 37 s (conta da ordem), 134 s (ampliada), **profundidade do
+produto 1** (o último campo obrigatório e o botão "Publicar produto" cabem na primeira
+tela, nada para rolar; era 2,25) e **5 campos exibidos** na criação com "Mais detalhes"
+recolhido (eram 13; medidos 3). O teste falha, listando todos os tetos furados de uma vez,
+se qualquer um subir. Quando uma etapa melhorar, o orçamento **desce na mesma mudança**;
+nunca sobe para "fazer passar".
 
-Provado por mutação: com todos os tetos baixados em uma unidade, o teste falha em
-cada um.
+Provado por mutação: com os tetos baixados (campos 8, 36 s, profundidade 0,5, exibidos 2),
+o teste falha em cada um.
 
 ## Limites desta medida
 

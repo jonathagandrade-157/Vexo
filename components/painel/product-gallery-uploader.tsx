@@ -66,9 +66,12 @@ export function ProductGalleryUploader({
   productId,
   initialImages,
   onUploadsSettled,
+  compact = false,
 }: {
   productId?: string;
   initialImages: ProductGalleryImage[];
+  /** JON-272 — criação em uma tela: ajuda em uma linha curta (a regra completa de formato e limite continua valendo e aparece no erro). */
+  compact?: boolean;
   /** D20.7 — chamado toda vez que uma rodada de envio dos arquivos pendentes termina (automática, ao ganhar productId, ou por um clique em "Tentar novamente"). `hasPending: true` quando ao menos um arquivo ficou em erro. Quem decide o que fazer com isso (ex.: navegar para a tela de edição) é `ProductForm`, nunca este componente. */
   onUploadsSettled?: (result: { hasPending: boolean }) => void;
 }) {
@@ -521,8 +524,14 @@ export function ProductGalleryUploader({
       </div>
 
       <p className="font-body text-body-sm text-on-surface-variant">
-        JPEG, PNG ou WebP — até 5MB cada, até {PRODUCT_GALLERY_MAX_IMAGES} imagens. A primeira é sempre a principal.
-        {!productId ? " As imagens são enviadas assim que o produto for salvo." : null}
+        {compact ? (
+          "Tire a foto agora ou escolha da galeria. A primeira é a principal."
+        ) : (
+          <>
+            JPEG, PNG ou WebP — até 5MB cada, até {PRODUCT_GALLERY_MAX_IMAGES} imagens. A primeira é sempre a principal.
+            {!productId ? " As imagens são enviadas assim que o produto for salvo." : null}
+          </>
+        )}
       </p>
 
       {hasFailedStaged ? (
