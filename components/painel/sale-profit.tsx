@@ -137,10 +137,23 @@ export function SaleProfitBlock({
         </dl>
       ) : null}
 
-      {counted && (profit.lateCapture || profit.withoutFeeRule) ? (
+      {counted && profit.withoutFeeRule ? (
+        <div className="mt-4 rounded-field border border-warning/40 bg-warning-bg p-3" data-testid="sale-profit-no-rule">
+          <p className="font-label text-label-lg text-warning" role="status">
+            Sem regra de taxa para este canal
+          </p>
+          <p className={`mt-1 ${quiet}`}>
+            O lucro acima não desconta as taxas de {profit.channelLabel}, então o lucro real é menor. Cadastre a regra e o cálculo passa a usar a que valia na data da venda.
+          </p>
+          <Link className="mt-1 inline-flex min-h-11 w-fit items-center font-label text-label-md text-primary underline" data-testid="sale-profit-rule-link" href="/painel/financeiro/margem">
+            Abrir Financeiro → Margem
+          </Link>
+        </div>
+      ) : null}
+
+      {counted && profit.lateCapture ? (
         <ul className={`mt-3 flex list-disc flex-col gap-1 pl-5 ${quiet}`} data-testid="sale-profit-notes">
-          {profit.lateCapture ? <li>Calculado depois da venda, com o custo e as taxas de hoje.</li> : null}
-          {profit.withoutFeeRule ? <li>Este canal ainda não tem regra de taxas: as taxas contam como R$ 0,00.</li> : null}
+          <li>Calculado depois da venda, com o custo e as taxas de hoje.</li>
         </ul>
       ) : null}
     </section>

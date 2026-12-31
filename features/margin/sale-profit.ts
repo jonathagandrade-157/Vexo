@@ -3,11 +3,11 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { buildSaleProfit, type MarginOrderPayload, type SaleProfit } from "./sale-profit-logic";
 
-export type SaleProfitSource = { type: "site_order" | "pos_sale"; id: string };
+export type SaleProfitSource = { type: "site_order" | "pos_sale" | "channel_order"; id: string };
 
 /**
  * - `ready`: a conta da venda.
- * - `pending`: a venda ainda não tem margem. No site ela é calculada quando o pagamento é aprovado.
+ * - `pending`: a venda ainda não tem margem. No site ela é calculada quando o pagamento é aprovado; no marketplace, quando o canal confirma o pedido como pago.
  * - `error`: a leitura falhou ou os números não fecham; a tela diz isso, nunca mostra zero no lugar.
  */
 export type SaleProfitView = { kind: "ready"; profit: SaleProfit } | { kind: "pending" } | { kind: "error" };
