@@ -32,7 +32,7 @@ export function MasterSidebar({ adminRole }: { adminRole: string }) {
 
       <div className="mt-auto space-y-4 px-unit">
         <Link
-          className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+          className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-on-surface-variant transition-colors duration-(--dur-enter) hover:bg-surface-container-high hover:text-on-surface"
           href="/painel"
         >
           <Icon name="arrow_back" size={24} />

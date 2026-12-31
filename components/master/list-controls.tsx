@@ -26,8 +26,8 @@ export function MasterFilterChip({ href, active, children, testId }: { href: str
       aria-current={active ? "page" : undefined}
       className={
         active
-          ? "rounded-full bg-tertiary-container px-4 py-1.5 font-label text-label-sm text-on-tertiary-container transition-colors duration-150"
-          : "rounded-full border border-outline-variant/50 px-4 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors duration-150 hover:border-tertiary/50"
+          ? "rounded-full bg-tertiary-container px-4 py-1.5 font-label text-label-sm text-on-tertiary-container transition-colors duration-(--dur-state)"
+          : "rounded-full border border-outline-variant/50 px-4 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors duration-(--dur-state) hover:border-tertiary/50"
       }
       data-testid={testId}
       href={href}

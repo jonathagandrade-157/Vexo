@@ -37,14 +37,14 @@ export default function TrialJaUtilizadoPage() {
 
           <div className="flex w-full flex-col gap-3">
             <Link
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label text-label-md text-on-primary-container transition-colors duration-200 hover:bg-primary"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-container font-label text-label-md text-on-primary-container transition-colors duration-(--dur-enter) hover:bg-primary"
               href="/"
             >
               Ver planos pagos
               <Icon name="arrow_forward" size={18} />
             </Link>
             <Link
-              className="flex h-12 w-full items-center justify-center rounded-lg border border-outline-variant bg-transparent font-label text-label-md text-on-surface-variant transition-colors duration-200 hover:bg-surface-container-high hover:text-on-surface"
+              className="flex h-12 w-full items-center justify-center rounded-lg border border-outline-variant bg-transparent font-label text-label-md text-on-surface-variant transition-colors duration-(--dur-enter) hover:bg-surface-container-high hover:text-on-surface"
               href="/login"
             >
               Entrar na minha conta

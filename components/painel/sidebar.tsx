@@ -64,8 +64,8 @@ export function Sidebar({
                 <Link
                   className={
                     active
-                      ? "flex min-h-10 items-center gap-3 rounded-field bg-nav-active-bg px-3 py-2 font-semibold text-nav-active-fg transition-colors duration-150"
-                      : "flex min-h-10 items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+                      ? "flex min-h-10 items-center gap-3 rounded-field bg-nav-active-bg px-3 py-2 font-semibold text-nav-active-fg transition-colors duration-(--dur-state)"
+                      : "flex min-h-10 items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-(--dur-state) hover:bg-raised hover:text-fg"
                   }
                   aria-current={active ? "page" : undefined}
                   href={item.href}
@@ -88,7 +88,7 @@ export function Sidebar({
         <ul className="space-y-1">
           <li>
             <Link
-              className="flex min-h-10 items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-150 hover:bg-raised hover:text-fg"
+              className="flex min-h-10 items-center gap-3 rounded-field px-3 py-2 font-medium text-fg-muted transition-colors duration-(--dur-state) hover:bg-raised hover:text-fg"
               href={SUPPORT_ITEM.href}
             >
               <Icon name={SUPPORT_ITEM.icon} size={18} />

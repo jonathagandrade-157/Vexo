@@ -67,9 +67,9 @@ const FAQ_ITEMS = [
 ];
 
 const PRIMARY_CTA =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-ink px-7 text-base font-semibold text-brand-ink-fg transition-[background-color,transform] duration-150 hover:bg-brand-ink-raised active:scale-[0.97]";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-ink px-7 text-base font-semibold text-brand-ink-fg transition-[background-color,transform] duration-(--dur-state) hover:bg-brand-ink-raised active:scale-[0.97]";
 const SECONDARY_CTA =
-  "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-brand-paper px-7 text-base font-semibold text-brand-paper transition-[background-color,transform] duration-150 hover:bg-brand-red-deep active:scale-[0.97]";
+  "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-brand-paper px-7 text-base font-semibold text-brand-paper transition-[background-color,transform] duration-(--dur-state) hover:bg-brand-red-deep active:scale-[0.97]";
 
 export default async function MarketingHomePage() {
   const plans = await listPublicPlans();

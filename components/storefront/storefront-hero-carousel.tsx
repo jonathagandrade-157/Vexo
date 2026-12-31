@@ -61,7 +61,7 @@ export function StorefrontHeroCarousel({ banners }: { banners: PublicBanner[] })
         return (
           <div
             aria-hidden={!active}
-            className={`absolute inset-0 transition-opacity duration-700 ${active ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            className={`absolute inset-0 transition-opacity duration-(--dur-slow) ${active ? "opacity-100" : "pointer-events-none opacity-0"}`}
             key={banner.id}
           >
             {banner.linkUrl ? (

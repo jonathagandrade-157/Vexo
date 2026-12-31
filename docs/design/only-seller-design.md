@@ -124,8 +124,9 @@ tamanho; **a cor não muda**.
 
 `components/ui/icon.tsx` (`<Icon name=… />`), lucide, traço 1,75, 16–20 px,
 decorativos por padrão (`aria-hidden`). Passe `label` quando o ícone sozinho
-carrega o sentido. Aceita os nomes antigos de Material Symbols; a meta da fase 2
-é **zero** uso de Material Symbols.
+carrega o sentido. Aceita os nomes antigos de Material Symbols (o pacote
+`material-symbols` saiu em JON-266); um nome sem desenho lucide cai num círculo
+vazio, e `tests/unit/icon-names-guard.test.ts` barra nome novo sem mapeamento.
 
 ## Estado e cor
 
@@ -142,9 +143,23 @@ Uma por tela, visível sem rolar no celular. As demais ações são `secondary` 
 
 ## Movimento
 
-Botão encolhe para 0,975 em 140 ms (`cubic-bezier(.23,1,.32,1)`), classe
-`os-press`. Diálogo e menu entram em 170 ms (`os-dialog-in`). Com
-`prefers-reduced-motion`, tudo é instantâneo. O toque responde em até 100 ms.
+Durações e curvas existem **só** como tokens em `app/globals.css`: `--dur-exit`
+120 ms, `--dur-press` 140, `--dur-state` 160, `--dur-dialog` 170, `--dur-enter`
+200, `--dur-slow` 300; `--ease-out` `cubic-bezier(.23,1,.32,1)` e `--ease-in-out`.
+No código: `duration-(--dur-state)`, `ease-(--ease-out)`. `transition-colors` e afins
+já usam `--dur-state`.
+
+- Toque e estado: 120–200 ms. Diálogo e gaveta: até 250 ms. Nada passa de 300 ms
+  em ação frequente. Saída mais rápida que entrada (gaveta: 200 entra, 120 sai).
+- Botão encolhe para 0,975 (`os-press`). Diálogo e menu nascem do ponto de origem
+  (`os-dialog-in`). Ação repetida (código de barras no PDV, teclado) não anima.
+- Toda animação é interrompível. Passar o mouse só vale com mouse
+  (`@media (hover: hover)`, já garantido pelo Tailwind).
+- Com `prefers-reduced-motion`, nenhuma transição anima: o estado muda na hora.
+- Sem paralaxe, rolagem sequestrada, animação em laço, cursor próprio ou 3D.
+
+`tests/unit/motion-guard.test.ts` barra `duration-150`, `ease-out`,
+`cubic-bezier(...)`, `300ms` e `transition-all` fora dos tokens.
 
 ## Componentes base (fase 1)
 
@@ -161,15 +176,17 @@ casca (barra lateral, barra superior, menu de baixo no celular).
 
 ## Trava automática
 
-`tests/unit/design-guard.test.ts`: falha se `#7c3aed`, `violet-`, `purple-`,
-`blur-3xl` ou `bg-gradient` entrarem em `app/` ou `components/` acima do teto
-atual, se o uso de Material Symbols **subir**, ou se qualquer um deles aparecer
-na casca, nos componentes base e nas telas-modelo (teto zero). Os tetos só descem.
-`tests/e2e/design-axe.spec.ts` roda axe (WCAG 2 A/AA) nas telas-modelo em claro e
-escuro, inclusive sobre o vidro fosco.
+`tests/unit/design-guard.test.ts`: o que a direção visual aposentou está em
+**zero** em `app/` e `components/`: `#7c3aed`, `violet-`, `purple-`, `blur-3xl`,
+`bg-gradient`/`linear-gradient`, `glow`, `emerald-`/`amber-` (use `success` e
+`warning`) e Material Symbols; também na casca, nos componentes base e nas
+telas-modelo. Os tetos só descem. `tests/unit/motion-guard.test.ts` guarda o
+movimento. `tests/e2e/design-axe.spec.ts` roda axe (WCAG 2 A/AA) nas telas-modelo
+em claro e escuro, inclusive sobre o vidro fosco.
 
-## Fase 2 (fora deste documento)
+## Fase 2 (JON-266)
 
-Site público e login (JON-266), demais telas do painel, zerar Material Symbols,
-`emerald-` solto e `uppercase` restante. Fora do escopo: logo e ícone do app
+Telas de acesso (login, cadastro, recuperação) em coluna única de até 420 px,
+sobre fundo liso, sem painel de marca, vidro, brilho ou linha de degradê. Véus
+sobre foto na vitrine são cor chapada. Fora do escopo: logo e ícone do app
 (JON-268), regras de negócio, rotas, permissões e banco.

@@ -47,7 +47,7 @@ export function OnboardingWizardShell({
     <div className="flex min-h-dvh flex-col">
       <div className="h-1 w-full border-b border-outline-variant/20 bg-surface-container-lowest">
         <div
-          className="h-full bg-primary-container transition-all duration-500"
+          className="h-full bg-primary-container transition-[width] duration-(--dur-slow)"
           style={{ width: `${percentage}%` }}
         />
       </div>
@@ -90,7 +90,7 @@ export function OnboardingWizardShell({
                     <li className="min-w-0" key={item.key}>
                       {item.href ? (
                         <Link
-                          className="flex min-h-[68px] flex-col items-center rounded-lg px-2 py-2 text-center transition-[transform,background-color] duration-150 hover:bg-surface-container-low active:scale-[0.98]"
+                          className="flex min-h-[68px] flex-col items-center rounded-lg px-2 py-2 text-center transition-[transform,background-color] duration-(--dur-state) hover:bg-surface-container-low active:scale-[0.98]"
                           href={item.href}
                         >
                           {content}

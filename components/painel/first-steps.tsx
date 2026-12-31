@@ -36,7 +36,7 @@ export function FirstStepsTicket({
   const order = (step: FirstStep) => String(view.steps.findIndex((s) => s.key === step.key) + 1).padStart(2, "0");
   return (
     <div
-      className={`flex flex-col gap-4 rounded-sm border-2 border-dashed px-4 py-5 transition-[background-color,border-color] duration-200 motion-reduce:transition-none md:px-6 ${
+      className={`flex flex-col gap-4 rounded-sm border-2 border-dashed px-4 py-5 transition-[background-color,border-color] duration-(--dur-enter) motion-reduce:transition-none md:px-6 ${
         receipt ? "border-tone-success bg-tone-success-container/30" : "border-fg-muted bg-panel"
       }`}
       data-mode={view.kind}
