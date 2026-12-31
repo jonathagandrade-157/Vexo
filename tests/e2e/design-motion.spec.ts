@@ -108,7 +108,10 @@ test.describe("movimento: gaveta de categorias e desfazer", () => {
         await toast.getByRole("button", { name: "Desfazer" }).click();
         await expect(card(a).getByTestId("catalog-card-status")).toHaveText("Ativo");
         await expect(card(b).getByTestId("catalog-card-status")).toHaveText("Ativo");
-        expect((await query("select count(*)::int as n from public.products where id = any($1::uuid[]) and status = 'active'", [[a, b]])).rows[0].n).toBe(2);
+        // A tela já mostra o resultado no toque (atualização otimista, JON-266 D); o banco é a prova final, depois que o servidor assenta.
+        await expect
+          .poll(async () => (await query("select count(*)::int as n from public.products where id = any($1::uuid[]) and status = 'active'", [[a, b]])).rows[0].n)
+          .toBe(2);
         // Desfazer não gera outro aviso de desfazer (sem corrente infinita).
         await expect(page.locator("[data-sonner-toast]").filter({ hasText: "alterado" })).toHaveCount(0, { timeout: 4000 });
         expect(errors).toEqual([]);
