@@ -14,6 +14,7 @@ import { maskAccountId } from "@/features/shipping-connections/mask";
 import { getSalesChannelConfiguration } from "@/lib/env";
 import { isStockPublishEnabled } from "@/lib/sales-channels/stock-publish";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Canais de venda — Only Seller" };
 // A sincronização manual roda dentro da Server Action desta página.
@@ -94,11 +95,12 @@ export default async function CanaisPage({ searchParams }: PageProps) {
         </div>
         <Link
           className="w-fit rounded-lg border border-outline-variant/50 px-5 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
-          href="/painel/canais/pedidos"
+          href="/painel/pedidos?canal=marketplaces"
         >
           Ver pedidos dos canais
         </Link>
       </div>
+      <ModuleTabs active="contas" set="marketplaces" />
 
       {connected === "mercadolivre" ? (
         <p className="rounded-lg border border-success/30 bg-success-bg p-3 font-body text-body-sm text-success" role="status">

@@ -64,7 +64,7 @@ export const UNSCOPED_ALLOWLIST: Record<string, [number, number, number]> = {
   "tests/e2e/merchant-erp-modes.spec.ts": [0, 19, 2],
   "tests/e2e/merchant-finance.spec.ts": [0, 28, 2],
   "tests/e2e/merchant-fiscal.spec.ts": [1, 43, 1],
-  "tests/e2e/merchant-fulfillment.spec.ts": [0, 38, 2],
+  "tests/e2e/merchant-fulfillment.spec.ts": [0, 38, 1],
   "tests/e2e/merchant-inventory.spec.ts": [0, 39, 1],
   "tests/e2e/merchant-margin.spec.ts": [0, 15, 1],
   "tests/e2e/merchant-media.spec.ts": [1, 0, 9],

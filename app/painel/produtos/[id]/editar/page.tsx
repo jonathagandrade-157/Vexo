@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { ProductElsewhereCard } from "@/components/painel/product-elsewhere";
 import { ProductForm } from "@/components/painel/product-form";
+import { getProductElsewhere } from "@/features/products/product-elsewhere";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getProductOptionsWithValues, getProductVariants } from "@/features/products/variants-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -72,10 +74,21 @@ export default async function EditarProdutoPage({ params, searchParams }: PagePr
   if (!product) notFound();
 
   // JON-272 parte B — chegou aqui por "Duplicar produto": explica o que a cópia trouxe e o que ficou de fora.
-  const [{ data: canCreate }, copySource] = await Promise.all([
+  const can = async (key: string) => {
+    const { data } = await supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: key });
+    return data === true;
+  };
+  const [{ data: canCreate }, copySource, canInventory, canMargin, canChannels, canOrders, canPurchases] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "products.create" }),
     copia && product.status === "inactive" && UUID.test(copia) && copia !== id ? loadCopySource(supabase, tenant.id, copia) : Promise.resolve(null),
+    can("inventory.view"),
+    can("margin.view"),
+    can("sales_channels.view"),
+    can("orders.view"),
+    can("purchases.manage"),
   ]);
+  // JON-266 F — resumo do produto nas outras telas (só conta e aponta; cada linha segue a permissão do destino).
+  const elsewhere = await getProductElsewhere(tenant.id, id, { channels: canChannels, orders: canOrders });
 
   const galleryImages = ((galleryRows ?? []) as { id: string; storage_path: string; sort_order: number }[]).map((row) => ({
     id: row.id,
@@ -105,6 +118,14 @@ export default async function EditarProdutoPage({ params, searchParams }: PagePr
         inventory={inventory ?? null}
         product={product}
       />
+      <div className="mx-auto mt-8 max-w-[1024px]">
+        <ProductElsewhereCard
+          can={{ inventory: canInventory, margin: canMargin, purchases: canPurchases }}
+          data={elsewhere}
+          productId={id}
+          stock={inventory ? { quantity: inventory.stock_quantity, threshold: inventory.low_stock_threshold } : null}
+        />
+      </div>
     </>
   );
 }

@@ -169,6 +169,9 @@ test.describe("Para fazer agora", () => {
       const sidebar = page.getByTestId("panel-sidebar");
       await expect(sidebar).toBeVisible();
       await expect(sidebar.getByText("Only Seller AI Spark")).toHaveCount(0);
+      // Menu em grupos (JON-266 F): abre todos os grupos para conferir que cada item continua alcançável pelo teclado e à vista.
+      const closed = sidebar.locator('button[aria-expanded="false"]');
+      while ((await closed.count()) > 0) await closed.first().click();
       const names = (await sidebar.getByRole("link").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
       expect(names.some((n) => n.includes("Equipe"))).toBe(true);
       const reached = new Set<string>();

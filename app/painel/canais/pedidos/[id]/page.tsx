@@ -83,7 +83,7 @@ export default async function PedidoDoCanalPage({ params }: PageProps) {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <Link className="w-fit font-label text-label-md text-primary underline-offset-4 hover:underline" href="/painel/canais/pedidos">
+        <Link className="w-fit font-label text-label-md text-primary underline-offset-4 hover:underline" href="/painel/pedidos?canal=marketplaces">
           Voltar aos pedidos dos canais
         </Link>
         <h1 className="font-headline text-headline-md text-on-surface">

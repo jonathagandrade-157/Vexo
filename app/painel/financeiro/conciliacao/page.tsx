@@ -8,6 +8,7 @@ import { formatCents, LINE_STATUS_LABELS, RESOLUTION_LABELS } from "@/features/f
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Conciliação — Only Seller" };
 
@@ -38,6 +39,7 @@ export default async function ConciliacaoPage() {
           diferença fica aqui até alguém classificá-la. O mesmo arquivo importado de novo não duplica nada.
         </p>
       </div>
+      <ModuleTabs active="conciliacao" set="financeiro" />
 
       {canManage ? (
         <section className="flex flex-col gap-3">

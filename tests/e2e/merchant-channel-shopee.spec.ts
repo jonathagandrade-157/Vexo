@@ -121,7 +121,7 @@ test.describe("Shopee: catálogo e estoque local", () => {
     // 2. Catálogo: vincula a variação Preta antes de qualquer venda.
     await card.getByRole("link", { name: "Ver anúncios e vínculos" }).click();
     await expect(page.getByRole("heading", { name: "Anúncios — Shopee" })).toBeVisible();
-    await page.getByLabel("Buscar").fill(tag);
+    await page.getByRole("main").getByLabel("Buscar").fill(tag);
     await page.getByRole("button", { name: "Filtrar" }).click();
     const rows = page.getByTestId("channel-listing");
     await expect(rows).toHaveCount(2);

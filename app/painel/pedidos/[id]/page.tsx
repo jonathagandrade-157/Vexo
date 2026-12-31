@@ -67,13 +67,16 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
 
-  const [{ data: canView }, { data: canUpdate }, { data: canViewPayment }, { data: canViewMargin }, { data: canManageMargin }] = await Promise.all([
+  const [{ data: canView }, { data: canUpdate }, { data: canViewPayment }, { data: canViewMargin }, { data: canManageMargin }, { data: canViewFiscal }, { data: canViewCustomers }] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "orders.view" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "orders.update" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "payments.view" }),
     // JON-259: o lucro da venda só aparece para quem vê a margem.
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.view" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.manage" }),
+    // JON-266 F: links de contexto (nota fiscal e cliente) só para quem pode abrir o destino.
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "fiscal.view" }),
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "customers.view" }),
   ]);
 
   if (!canView) {
@@ -100,7 +103,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   // esperas em série.
   const paidAfterCancel = isPaidAfterCancel(order);
   const shippingDisplay = recordedShippingDisplay({ shippingTotal: order.shipping_total, shippingMethod: order.shipping_method }, "merchant", formatPrice);
-  const [payment, storeAddress, shipment, financeState, saleProfit] = await Promise.all([
+  const [payment, storeAddress, shipment, financeState, saleProfit, fiscalDocId, customerId] = await Promise.all([
     canViewPayment && order.payment_channel === "gateway"
       ? supabase
           .from("payments")
@@ -115,6 +118,27 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
     // JON-222 rev4b: o aviso diz o que está no financeiro pelo título real, não pela ordem dos fatos.
     paidAfterCancel ? getSiteOrderFinanceState(tenant.id, id) : Promise.resolve(null),
     canViewMargin ? getSaleProfit(tenant.id, { type: "site_order", id }) : Promise.resolve(null),
+    canViewFiscal
+      ? supabase
+          .from("fiscal_documents")
+          .select("id")
+          .eq("tenant_id", tenant.id)
+          .eq("source_type", "site_order")
+          .eq("source_id", id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+          .then(({ data }) => (data?.id as string | undefined) ?? null)
+      : Promise.resolve(null),
+    canViewCustomers
+      ? supabase
+          .from("orders")
+          .select("customer_id")
+          .eq("tenant_id", tenant.id)
+          .eq("id", id)
+          .maybeSingle()
+          .then(({ data }) => (data?.customer_id as string | null | undefined) ?? null)
+      : Promise.resolve(null),
   ]);
 
   // Fase D2-B.3 §1 — decisão de produto: interseção orders.update E
@@ -278,6 +302,22 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
               </div>
             </dl>
           </section>
+
+          {fiscalDocId || customerId ? (
+            <section aria-label="Relacionados a este pedido" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-panel border border-line bg-raised p-4 md:p-6" data-testid="order-related">
+              <h2 className="font-headline text-headline-sm text-on-surface">Relacionados</h2>
+              {fiscalDocId ? (
+                <Link className="font-label text-label-md text-primary hover:underline" href={`/painel/fiscal/${fiscalDocId}`}>
+                  Ver nota fiscal
+                </Link>
+              ) : null}
+              {customerId ? (
+                <Link className="font-label text-label-md text-primary hover:underline" href={`/painel/clientes/${customerId}`}>
+                  Ver cliente
+                </Link>
+              ) : null}
+            </section>
+          ) : null}
 
           {shipment ? (
             <section className="rounded-panel border border-line bg-raised p-4 md:p-6" data-testid="order-fulfillment">

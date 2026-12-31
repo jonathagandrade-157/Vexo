@@ -42,7 +42,7 @@ test.describe("Financeiro do lojista", () => {
     await page.getByTestId("title-save").click();
     await expect(page.getByTestId("finance-message")).toHaveText("Lançamento criado.");
     await page.getByTestId("finance-search").fill(description);
-    await page.getByRole("button", { name: "Buscar" }).click();
+    await page.getByRole("button", { name: "Buscar", exact: true }).click();
     await expect(page.getByTestId("finance-titles").locator("tbody tr")).toHaveCount(2);
     await page.getByTestId("finance-titles").locator("tbody tr").first().getByRole("link").click();
     await expect(page.getByTestId("title-open")).toHaveText(/R\$\s?50,00/);
@@ -100,10 +100,15 @@ test.describe("Financeiro do lojista", () => {
   test("o menu do painel leva ao financeiro", async ({ page }) => {
     await login(page);
     await page.goto("/painel");
-    // No desktop pelo menu lateral; no celular o menu inferior tem só 4 atalhos.
-    const navLink = page.getByRole("navigation").getByRole("link", { name: "Financeiro" });
-    if (await navLink.first().isVisible()) await navLink.first().click();
-    else await page.goto("/painel/financeiro");
+    // Computador: grupo Financeiro do menu lateral. Celular: "Mais" na barra de baixo.
+    const side = page.getByRole("navigation", { name: "Menu do painel" });
+    if (await side.isVisible()) {
+      await side.getByRole("button", { name: /Financeiro/ }).click();
+      await side.getByRole("link", { name: "Visão geral", exact: true }).click();
+    } else {
+      await page.getByRole("navigation", { name: "Menu do celular" }).getByRole("button", { name: "Mais" }).click();
+      await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Visão geral", exact: true }).click();
+    }
     await expect(page).toHaveURL(/\/painel\/financeiro$/);
     await expect(page.getByTestId("finance-summary")).toBeVisible();
   });

@@ -64,7 +64,7 @@ export function StockSyncPanel({ channel, connectionId, connected, canManage, ac
       </p>
 
       {attention.pending + attention.review > 0 ? (
-        <Link className="w-fit font-label text-label-md text-primary underline-offset-4 hover:underline" href={`/painel/canais/pedidos?stock=attention&channel=${channel}`}>
+        <Link className="w-fit font-label text-label-md text-primary underline-offset-4 hover:underline" href={`/painel/pedidos?canal=marketplaces&stock=attention&channel=${channel}`}>
           {attention.pending} pedido(s) precisam de ação · {attention.review} em revisão
         </Link>
       ) : null}

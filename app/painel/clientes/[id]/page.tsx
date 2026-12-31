@@ -73,7 +73,15 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
               <li className="flex flex-wrap items-center justify-between gap-2 px-4 py-3" key={`${e.kind}-${e.reference}`}>
                 <div className="min-w-0">
                   <p className="font-label text-label-md text-on-surface">
-                    {HISTORY_KIND_LABELS[e.kind] ?? e.kind} {e.reference}
+                    {HISTORY_KIND_LABELS[e.kind] ?? e.kind}{" "}
+                    {e.kind === "site_order" || e.kind === "pos_sale" ? (
+                      // JON-266 F: abre a lista de Pedidos já filtrada por este número.
+                      <Link className="underline underline-offset-4 hover:text-primary" href={`/painel/pedidos?canal=${e.kind === "pos_sale" ? "balcao" : "site"}&q=${encodeURIComponent(e.reference)}`}>
+                        {e.reference}
+                      </Link>
+                    ) : (
+                      e.reference
+                    )}
                   </p>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {date(e.at)}

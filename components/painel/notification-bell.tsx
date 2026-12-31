@@ -41,14 +41,15 @@ export function NotificationBell({
     <div className="relative">
       <button
         aria-expanded={open}
-        aria-label={initialUnreadCount > 0 ? `Notificações — ${initialUnreadCount} não lida(s)` : "Notificações"}
+        // O nome acessível contém o texto visível do selo ("9+"): WCAG 2.5.3 (rótulo no nome).
+        aria-label={initialUnreadCount > 0 ? `Notificações — ${initialUnreadCount > 9 ? "9+" : initialUnreadCount} não lida(s)` : "Notificações"}
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-raised hover:text-fg"
         onClick={() => setOpen((v) => !v)}
         type="button"
       >
         <Icon name="notifications" size={20} />
         {initialUnreadCount > 0 ? (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-label text-[10px] leading-none text-on-accent">
+          <span aria-hidden="true" className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-label text-[10px] leading-none text-on-accent">
             {initialUnreadCount > 9 ? "9+" : initialUnreadCount}
           </span>
         ) : null}

@@ -5,9 +5,10 @@ import { BillingGraceBanner } from "@/components/painel/billing-grace-banner";
 import { BlockedStore } from "@/components/painel/blocked-store";
 import { Header } from "@/components/painel/header";
 import { MobileBottomNav } from "@/components/painel/mobile-bottom-nav";
-import { MAIN_NAV_ITEMS } from "@/components/painel/nav-items";
+import { PanelBreadcrumb } from "@/components/painel/panel-breadcrumb";
+import { PanelSearch } from "@/components/painel/panel-search";
 import { Sidebar } from "@/components/painel/sidebar";
-import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
+import { getNavAccess } from "@/features/painel/nav-access";
 import { billingGraceDaysElapsed, computeBillingGraceStatus } from "@/features/billing/grace-status";
 import { getBlockedTenantStatus } from "@/features/onboarding/resolve-tenant";
 import { getUnreadNotificationCount, listRecentNotifications } from "@/features/notifications/data";
@@ -85,18 +86,14 @@ export default async function PainelLayout({ children }: { children: ReactNode }
   const userName = (profile?.full_name as string | undefined) ?? user.email ?? "Usuário";
   const userInitial = userName.trim().charAt(0).toUpperCase() || "?";
 
-  // Etapa 16 §4/§12 — uma única leitura do plano comercial por request,
-  // reaproveitada pelo Sidebar (cadeados por feature) e por qualquer
-  // page.tsx sob este layout que precise da mesma informação (cache()
-  // por request, mesmo padrão de getCurrentMembership).
-  const commercialContext = await getTenantCommercialContext(membership.tenant.id);
+  // Etapa 16 §4/§12 + D18.4 §11 — UMA leitura por request das permissões e features que a árvore de
+  // `nav-items` (JON-266 F) usa: reaproveitada pelo menu, pela barra do celular, pela busca e pelas abas
+  // (cache() por request, mesmo padrão de getCurrentMembership). Nunca decidido dentro de Client Component.
+  const { granted: grantedPermissions, unlockedFeatures } = await getNavAccess(membership.tenant.id);
 
-  // JON-17 — mesmo princípio de commercialContext acima: uma leitura por
-  // request, reaproveitada só para exibir o aviso/bloqueio de carência
-  // (a autoridade real de bloqueio de escrita continua em cada Server
-  // Action, via checkBillingWriteAccess — este banner nunca bloqueia
-  // nada sozinho). Ausência de linha em subscriptions (tenant só em
-  // trial_records) é sempre "ok", igual à mesma checagem no servidor.
+  // JON-17 — uma leitura por request, só para exibir o aviso/bloqueio de carência (a autoridade real de
+  // bloqueio de escrita continua em cada Server Action, via checkBillingWriteAccess). Ausência de linha em
+  // subscriptions (tenant só em trial_records) é sempre "ok", igual à mesma checagem no servidor.
   const { data: subscriptionRow } = await supabase
     .from("subscriptions")
     .select("status, past_due_since")
@@ -105,23 +102,6 @@ export default async function PainelLayout({ children }: { children: ReactNode }
   const billingGraceInput = { status: subscriptionRow?.status ?? null, pastDueSince: subscriptionRow?.past_due_since ?? null };
   const billingGraceStatus = computeBillingGraceStatus(billingGraceInput);
   const billingGraceDays = billingGraceDaysElapsed(billingGraceInput);
-
-  // D18.4 §11 — mesmo princípio: uma checagem por request para cada
-  // permission que algum item de `MAIN_NAV_ITEMS` declare (hoje só
-  // `settings.view`, de "Histórico") — nunca decidido dentro do Sidebar
-  // (Client Component). Um item sem `requiresPermission` nunca entra
-  // nesta lista, então não gera nenhuma checagem extra.
-  const requiredPermissions = [...new Set(MAIN_NAV_ITEMS.map((item) => item.requiresPermission).filter((p): p is string => Boolean(p)))];
-  const permissionChecks = await Promise.all(
-    requiredPermissions.map(async (permissionKey) => {
-      const { data: allowed } = await supabase.rpc("has_permission", {
-        p_tenant_id: membership.tenant.id,
-        p_permission_key: permissionKey,
-      });
-      return allowed ? permissionKey : null;
-    }),
-  );
-  const grantedPermissions = permissionChecks.filter((p): p is string => Boolean(p));
 
   // D14.1 — mesma ideia: uma leitura por request, aqui no layout (nunca
   // dentro do NotificationBell, que é client component e nunca cria
@@ -138,7 +118,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
         <Sidebar
           grantedPermissions={grantedPermissions}
           tenantName={membership.tenant.name}
-          unlockedFeatures={Array.from(commercialContext.features)}
+          unlockedFeatures={unlockedFeatures}
         />
         <Header
           notifications={notifications}
@@ -147,16 +127,18 @@ export default async function PainelLayout({ children }: { children: ReactNode }
           userName={userName}
         />
       </div>
-      <main className="px-margin-mobile pb-24 pt-24 md:ml-[260px] md:px-margin-desktop md:pb-12 print:m-0 print:p-0">
+      <main className="px-margin-mobile pb-24 pt-24 md:ml-64 md:px-margin-desktop md:pb-12 print:m-0 print:p-0">
         <div className="mx-auto max-w-[1440px]">
           <div className="print:hidden">
             <BillingGraceBanner daysElapsed={billingGraceDays} status={billingGraceStatus} />
           </div>
+          <PanelBreadcrumb />
           {children}
         </div>
       </main>
       <div className="print:hidden">
-        <MobileBottomNav />
+        <MobileBottomNav grantedPermissions={grantedPermissions} />
+        <PanelSearch grantedPermissions={grantedPermissions} />
         <ToasterLoader />
       </div>
     </div>

@@ -47,9 +47,13 @@ test.describe("Expedição", () => {
 
     await login(page);
     await page.goto("/painel");
-    const nav = page.getByRole("link", { name: "Expedição", exact: true }).first();
-    if (await nav.isVisible()) await nav.click();
-    else await page.goto("/painel/expedicao");
+    // Menu lateral (computador): Expedição fica no grupo Operação. No celular a barra de baixo não a traz.
+    const side = page.getByRole("navigation", { name: "Menu do painel" });
+    if (await side.isVisible()) {
+      const group = side.getByRole("button", { name: /Operação/ });
+      if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
+      await side.getByRole("link", { name: "Expedição", exact: true }).click();
+    } else await page.goto("/painel/expedicao");
     await expect(page.getByRole("heading", { name: "Expedição", exact: true })).toBeVisible();
     await page.getByTestId(`queue-${number}`).getByTestId("fulfillment-open").click();
     await expect(page).toHaveURL(/\/painel\/expedicao\/[0-9a-f-]{36}$/);

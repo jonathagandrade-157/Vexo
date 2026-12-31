@@ -9,6 +9,7 @@ import { listPendingSerials, listWarrantyClaims, lookupSerial } from "@/features
 import { SERIAL_EVENT_LABELS, SERIAL_STATUS_LABELS, WARRANTY_RESOLUTION_LABELS, WARRANTY_STATUS_LABELS, warrantyLabel } from "@/features/serials/serials-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
 export const metadata: Metadata = { title: "Números de série e garantia — Only Seller" };
 
@@ -54,6 +55,7 @@ export default async function SeriesPage({ searchParams }: { searchParams: Promi
           </Link>
         ) : null}
       </div>
+      <ModuleTabs active="series" set="estoque" />
 
       <section aria-labelledby="serie-busca" className="flex flex-col gap-3">
         <h2 className="font-headline text-headline-sm text-on-surface" id="serie-busca">

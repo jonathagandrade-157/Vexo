@@ -46,6 +46,7 @@ async function resolveContext(options: { requireBillingWrite: boolean }): Promis
 
 function revalidateOrder(orderId?: string) {
   revalidatePath("/painel/canais/pedidos");
+  revalidatePath("/painel/pedidos");
   if (orderId) revalidatePath(`/painel/canais/pedidos/${orderId}`);
 }
 
