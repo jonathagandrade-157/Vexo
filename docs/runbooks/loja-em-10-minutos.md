@@ -141,6 +141,25 @@ produto existente não mudou: tudo aberto.
 Total da jornada: campos obrigatórios 10 → **9**, conta da ordem 40 → **37 s**, ampliada
 137 → **134 s**; telas e toques iguais (9 e 8).
 
+## Do 2º produto em diante (JON-272 parte B)
+
+Depois do primeiro produto, o que pesa é repetir: Publicar → Voltar → Adicionar produto. O botão
+secundário **Salvar e cadastrar outro** salva, reabre o formulário vazio (estoque 1), mantém a
+categoria escolhida e mostra "Produto salvo: <nome>" com o link para ele.
+
+Medido em `tests/e2e/merchant-product-save-another.spec.ts` (3 produtos seguidos, mesmo teste, contando
+cada clique em botão ou link; digitar não conta):
+
+| Caminho | Toques para 3 produtos |
+| --- | --- |
+| Antes (Publicar produto → Voltar → Adicionar produto) | **8** |
+| Agora (Salvar e cadastrar outro) | **3** (+1 uma vez, para abrir "Mais detalhes" e escolher a categoria) |
+
+**Duplicar produto** (lista e tela do produto) cria "<nome> (cópia)" inativo, com descrição,
+categoria, preço, custo, peso e medidas, opções e variações. Não leva estoque (0), SKU, código
+de barras, vínculos com anúncios, números de série nem fotos (apagar a foto de um produto remove
+o arquivo do Storage, então dois produtos não podem apontar para o mesmo arquivo; a tela avisa).
+
 ## O orçamento
 
 `BUDGET`, no topo do teste, é o teto da linha de base **depois**: 9 telas, 9 campos
