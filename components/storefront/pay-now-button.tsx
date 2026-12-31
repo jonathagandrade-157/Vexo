@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { resumePaymentAction, type ResumePaymentState } from "@/features/checkout/resume-payment-action";
 import { emailLink, whatsappLink } from "@/features/storefront/contact-links";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * JON-222 — retoma o pagamento de um pedido online pendente. Um envio por

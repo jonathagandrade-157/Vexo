@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
 import type { PublicBanner } from "@/features/storefront/banners";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 const AUTOPLAY_MS = 5000;
 

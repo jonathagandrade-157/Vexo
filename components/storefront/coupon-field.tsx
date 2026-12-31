@@ -7,7 +7,7 @@ import { PhaseLabels } from "@/components/ui/phase-labels";
 import { cartCouponAction } from "@/features/coupons/storefront-actions";
 import type { CouponFieldError } from "@/features/coupons/coupon-link";
 import { COUPON_FIELD_IDLE, type AppliedCouponView, type CouponFieldState } from "@/features/coupons/coupon-view";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Campo do cupom (carrinho e checkout). Recolhido em "Tem um cupom?" para

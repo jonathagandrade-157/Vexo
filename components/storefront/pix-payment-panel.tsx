@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { CopyButton } from "@/components/ui/copy-button";
 import { PIX_KEY_TYPE_LABELS, type PixKeyType } from "@/lib/pix/key-types";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 function formatBRL(value: number): string {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

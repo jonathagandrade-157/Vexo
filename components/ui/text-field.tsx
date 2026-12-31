@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Campo com rótulo (JON-265): rótulo de 12 px/600 sem caixa alta, ícone

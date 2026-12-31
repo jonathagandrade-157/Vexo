@@ -41,7 +41,7 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       await login(page, manager);
       await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [managerId]);
       await page.goto("/master");
-      await expect(page).toHaveTitle("Dashboard MASTER — Only Seller");
+      await expect(page).toHaveTitle("Visão geral MASTER — Only Seller");
       const masthead = mobile ? page.getByRole("banner") : page.getByRole("navigation", { name: "Menu MASTER" });
       await expect(masthead.getByText("Only Seller MASTER", { exact: true })).toBeVisible();
 

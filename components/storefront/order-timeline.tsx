@@ -2,7 +2,7 @@ import type { OrderTimeline as Timeline, TimelineStep } from "@/features/orders/
 import { formatBrasilia } from "@/lib/date/brasilia";
 
 import { TrackingCodeCopy } from "./tracking-code-copy";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 const ICON: Record<TimelineStep["key"], string> = {
   received: "receipt_long",

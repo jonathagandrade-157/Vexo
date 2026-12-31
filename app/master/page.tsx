@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AttentionSection, IndicatorsSection } from "@/components/master/overview";
 import { getMasterDashboardStats } from "@/features/master/dashboard-data";
+import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { getMasterOverview } from "@/features/master/overview-data";
 import { Icon } from "@/components/ui/icon";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Dashboard MASTER — Only Seller" };
+export const metadata: Metadata = { title: "Visão geral MASTER — Only Seller" };
 
 /**
  * JON-222 etapa 8 (referência Tremor) — cada indicador abre a lista já
@@ -34,34 +38,44 @@ function StatCard({ icon, label, value, href, hint, attention = false }: { icon:
   );
 }
 
-/** Dashboard inicial do MASTER — só dados reais, sem estimar MRR a partir de cadastros ou cobranças pendentes. */
+/**
+ * Visão geral do MASTER (JON-266 D). Ordem: o que precisa de atenção, indicadores e atalhos para as listas.
+ * Só dados reais, sem estimar nada: o que o banco não tem aparece como “sem dado” (ver `getMasterOverview`).
+ * Receita e valores de cobrança só são consultados para MASTER; suporte vê o restante.
+ */
 export default async function MasterDashboardPage() {
-  const stats = await getMasterDashboardStats();
+  const admin = await getCurrentPlatformAdmin();
+  const isMaster = admin?.role === "MASTER";
+  const [stats, overview] = await Promise.all([getMasterDashboardStats(), getMasterOverview({ isMaster })]);
 
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="font-headline text-headline-md text-on-surface">Dashboard</h1>
-        <p className="mt-1 font-body text-body-md text-on-surface-variant">Visão geral da plataforma Only Seller.</p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard hint="Abre a lista de trials vencidos." attention href="/master/trials?trial=expired" icon="hourglass_disabled" label="Trials expirados" value={stats.expiredTrials} />
-        <StatCard hint="Abre a lista de lojas pendentes." attention href="/master/lojas?status=pending" icon="pending_actions" label="Lojas pendentes" value={stats.pendingTenants} />
-        <StatCard hint="Abre a lista de trials em andamento." href="/master/trials?trial=active" icon="hourglass_top" label="Trials ativos" value={stats.activeTrials} />
-        <StatCard hint="Abre a lista de lojas ativas." href="/master/lojas?status=active" icon="check_circle" label="Lojas ativas" value={stats.activeTenants} />
-        <StatCard hint="Abre a lista de lojas suspensas." href="/master/lojas?status=suspended" icon="block" label="Lojas suspensas" value={stats.suspendedTenants} />
-        <StatCard hint="Abre a lista de todas as lojas." href="/master/lojas" icon="storefront" label="Lojas totais" value={stats.totalTenants} />
-        <StatCard hint="Abre os planos." href="/master/planos" icon="workspace_premium" label="Planos cadastrados" value={stats.totalPlans} />
-        <StatCard hint="Abre as assinaturas." href="/master/assinaturas" icon="receipt_long" label="Assinaturas atribuídas" value={stats.totalSubscriptions} />
-      </div>
-
-      <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-5">
-        <p className="font-label text-label-sm text-on-surface-variant">Receita recorrente</p>
+        <h1 className="font-headline text-headline-md text-on-surface">Visão geral</h1>
         <p className="mt-1 font-body text-body-md text-on-surface-variant">
-          Em breve — infraestrutura preparada, painel financeiro e ativação comercial ainda pendentes.
+          Plataforma Only Seller · atualizada em {formatBrasilia(overview.generatedAt, "dateTime")}
         </p>
       </div>
+
+      <AttentionSection attention={overview.attention} canSeeMoney={isMaster} />
+
+      <IndicatorsSection indicators={overview.indicators} />
+
+      <section aria-labelledby="master-shortcuts-title" className="flex flex-col gap-4">
+        <h2 className="font-headline text-headline-sm text-on-surface" id="master-shortcuts-title">
+          Lojas e planos
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <StatCard hint="Abre a lista de trials vencidos." attention href="/master/trials?trial=expired" icon="hourglass_disabled" label="Trials expirados" value={stats.expiredTrials} />
+          <StatCard hint="Abre a lista de lojas pendentes." attention href="/master/lojas?status=pending" icon="pending_actions" label="Lojas pendentes" value={stats.pendingTenants} />
+          <StatCard hint="Abre a lista de trials em andamento." href="/master/trials?trial=active" icon="hourglass_top" label="Trials ativos" value={stats.activeTrials} />
+          <StatCard hint="Abre a lista de lojas ativas." href="/master/lojas?status=active" icon="check_circle" label="Lojas ativas" value={stats.activeTenants} />
+          <StatCard hint="Abre a lista de lojas suspensas." href="/master/lojas?status=suspended" icon="block" label="Lojas suspensas" value={stats.suspendedTenants} />
+          <StatCard hint="Abre a lista de todas as lojas." href="/master/lojas" icon="storefront" label="Lojas totais" value={stats.totalTenants} />
+          <StatCard hint="Abre os planos." href="/master/planos" icon="workspace_premium" label="Planos cadastrados" value={stats.totalPlans} />
+          <StatCard hint="Abre as assinaturas." href="/master/assinaturas" icon="receipt_long" label="Assinaturas atribuídas" value={stats.totalSubscriptions} />
+        </div>
+      </section>
     </div>
   );
 }

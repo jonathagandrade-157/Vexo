@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 /**
  * JON-17 — "Dia 10+: bloquear também a loja pública". Deliberadamente
  * distinto de `StorefrontNotFound`: aqui o slug existe e a loja é real

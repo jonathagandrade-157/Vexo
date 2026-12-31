@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { memo, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { memo, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   Button,
   Checkbox,
@@ -46,8 +46,13 @@ const FOCUS_RING = "outline-none data-[focus-visible]:ring-2 data-[focus-visible
 type Verb = "active" | "inactive";
 const VERB_TEXT: Record<Verb, string> = { active: "ativados", inactive: "desativados" };
 
-export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { cards: CatalogCard[]; canEdit: boolean; canDelete: boolean; canCreate?: boolean }) {
+export function CatalogGrid({ cards: serverCards, canEdit, canDelete, canCreate = false }: { cards: CatalogCard[]; canEdit: boolean; canDelete: boolean; canCreate?: boolean }) {
   const router = useRouter();
+  // JON-266 D — atualização otimista: o novo status e o aviso com "Desfazer" aparecem no clique (sem esperar o servidor).
+  // Se o servidor recusar, o status volta sozinho ao do servidor (o React descarta o otimista ao fim da transição) e o aviso sai.
+  const [cards, setOptimisticStatus] = useOptimistic(serverCards, (current, change: { ids: string[]; status: "active" | "inactive" }) =>
+    current.map((card) => (change.ids.includes(card.id) ? { ...card, status: change.status } : card)),
+  );
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<Selection>(new Set());
@@ -90,10 +95,27 @@ export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { 
     if (inFlight.current || ids.length === 0) return; // um envio por vez: clique duplo não dispara outro lote
     inFlight.current = true;
     setResult(null);
+    // O "Desfazer" já aparece no clique; um toque nele pode chegar antes de o servidor assentar, então ele espera este envio acabar.
+    let markSettled: () => void = () => {};
+    const thisRunSettled = new Promise<void>((resolve) => {
+      markSettled = resolve;
+    });
     startTransition(async () => {
+      let undoNotice: Promise<() => void> | null = null;
+      const dismissUndo = () => void undoNotice?.then((dismiss) => dismiss());
       try {
+        setOptimisticStatus({ ids, status: verb });
+        const undoVerb: Verb = verb === "active" ? "inactive" : "active";
+        undoNotice = undoing
+          ? null
+          : notifyWithUndo({ message: ids.length === 1 ? "Status do produto alterado" : `Status de ${ids.length} produtos alterado`, onUndo: async () => {
+                await thisRunSettled;
+                run(ids, undoVerb, true);
+              },
+            });
         const response = await setProductsStatusAction(ids, verb);
         if (!response.ok) {
+          dismissUndo();
           setResult({ text: response.error, failedIds: ids, verb, ok: false });
           return;
         }
@@ -101,18 +123,17 @@ export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { 
         const results: BatchItemResult[] = response.results.map((r) => ({ ...r, name: seenNames.current.get(r.id) ?? r.name }));
         const failedIds = results.filter((r) => !r.ok).map((r) => r.id);
         setResult({ text: describeBatchResult(results, VERB_TEXT[verb]), failedIds, verb, ok: failedIds.length === 0 });
-        // JON-266: lote inteiro certo ganha "Desfazer", que devolve exatamente estes produtos ao estado de antes.
-        if (failedIds.length === 0 && !undoing) {
-          const undoVerb: Verb = verb === "active" ? "inactive" : "active";
-          void notifyWithUndo({ message: ids.length === 1 ? "Status do produto alterado" : `Status de ${ids.length} produtos alterado`, onUndo: () => run(ids, undoVerb, true) });
-        }
+        // JON-266: lote inteiro certo mantém o "Desfazer" (já na tela desde o clique); se algum falhou, o aviso sai e fica o resultado.
+        if (failedIds.length > 0) dismissUndo();
         // Só o que falhou continua selecionado, pronto para tentar de novo.
         setSelected(new Set(failedIds));
         router.refresh();
       } catch {
+        dismissUndo();
         setResult({ text: "Não recebemos a resposta. Confira a lista e tente de novo; repetir não duplica nada.", failedIds: ids, verb, ok: false });
       } finally {
         inFlight.current = false;
+        markSettled();
       }
     });
   }

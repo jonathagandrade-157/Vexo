@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Mesmo padrão visual de TextField (rótulo 12 px/600, foco com contorno

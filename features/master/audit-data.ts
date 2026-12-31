@@ -104,6 +104,8 @@ export type AuditPeriodFilter = (typeof AUDIT_PERIOD_FILTERS)[number];
 const PERIOD_TO_DAYS: Record<AuditPeriodFilter, number> = { today: 1, "7d": 7, "30d": 30 };
 
 export interface ListAuditLogsOptions {
+  /** JON-266 D — só os eventos de uma loja (histórico no detalhe). */
+  tenantId?: string;
   action?: string;
   period?: AuditPeriodFilter;
   q?: string;
@@ -235,6 +237,10 @@ export async function listAuditLogsForMaster(opts: ListAuditLogsOptions): Promis
     )
     .order("created_at", { ascending: false })
     .range(from, to);
+
+  if (opts.tenantId) {
+    query = query.eq("tenant_id", opts.tenantId);
+  }
 
   if (opts.action && (AUDIT_ACTIONS as readonly string[]).includes(opts.action)) {
     query = query.eq("action", opts.action);

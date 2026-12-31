@@ -27,7 +27,7 @@ import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
 import { upToBusinessDays } from "@/lib/br/business-days";
 import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 export const dynamic = "force-dynamic";
 

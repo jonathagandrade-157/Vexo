@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 
-import { TenantListView } from "@/components/master/tenant-list-view";
+import { TenantListView, type MasterListFilter } from "@/components/master/tenant-list-view";
+import { listPlans } from "@/features/commercial/data";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
-import { listTenantsForMaster, TENANT_STATUS_FILTERS, type TenantStatusFilter } from "@/features/master/tenants-data";
+import { listTenantsForMaster, SUBSCRIPTION_FILTERS, TENANT_STATUS_FILTERS, type SubscriptionFilter, type TenantStatusFilter } from "@/features/master/tenants-data";
 
 export const metadata: Metadata = { title: "Lojas — Only Seller Master" };
 
@@ -13,8 +14,23 @@ const FILTER_LABELS: Record<"all" | TenantStatusFilter, string> = {
   suspended: "Suspensas",
 };
 
+const SUBSCRIPTION_LABELS: Record<"all" | SubscriptionFilter, string> = {
+  all: "Todas",
+  active: "Ativa",
+  past_due: "Em atraso",
+  trialing: "Em trial",
+  cancelled: "Cancelada",
+};
+
 interface PageProps {
-  searchParams: Promise<{ status?: string | string[]; q?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    plano?: string | string[];
+    assinatura?: string | string[];
+    ordem?: string | string[];
+    q?: string | string[];
+    page?: string | string[];
+  }>;
 }
 
 /** Colapsa um parâmetro duplicado na URL (`?status=a&status=b`) no primeiro valor — mesma tolerância defensiva de entrada externa já aplicada a `status`/`q`/`page` abaixo (D11.4 §13). */
@@ -57,25 +73,61 @@ export default async function MasterLojasPage({ searchParams }: PageProps) {
   const pageNumber = pageParam ? Number(pageParam) : 1;
   const page = Number.isFinite(pageNumber) && pageNumber > 0 ? Math.floor(pageNumber) : 1;
 
-  const [admin, result] = await Promise.all([
-    getCurrentPlatformAdmin(),
-    listTenantsForMaster({ status: filter, q, page }),
-  ]);
+  const [admin, plans] = await Promise.all([getCurrentPlatformAdmin(), listPlans()]);
+  const isMaster = admin?.role === "MASTER";
+  // Só aceita plano que existe e assinatura/ordem conhecidas: qualquer outro valor da URL é ignorado, nunca vai ao banco.
+  const planParam = firstParam(raw.plano);
+  const plan = plans.some((p) => p.id === planParam) ? planParam : undefined;
+  const subParam = firstParam(raw.assinatura);
+  const subscription = (SUBSCRIPTION_FILTERS as readonly string[]).includes(subParam ?? "") ? (subParam as SubscriptionFilter) : undefined;
+  const sort = isMaster && firstParam(raw.ordem) === "mrr" ? "mrr" : undefined;
+
+  const result = await listTenantsForMaster({ status: filter, plan, subscription, sort, withMoney: isMaster, q, page });
   const { tenants, total, pageCount } = result;
+
+  const filters: MasterListFilter[] = [
+    {
+      param: "status",
+      label: "Situação",
+      active: filter,
+      options: (["all", ...TENANT_STATUS_FILTERS] as const).map((key) => ({ key: key === "all" ? undefined : key, label: FILTER_LABELS[key] })),
+    },
+    {
+      param: "plano",
+      label: "Plano",
+      active: plan,
+      options: [{ key: undefined, label: "Todos" }, ...plans.map((p) => ({ key: p.id, label: p.name }))],
+    },
+    {
+      param: "assinatura",
+      label: "Assinatura",
+      active: subscription,
+      options: (["all", ...SUBSCRIPTION_FILTERS] as const).map((key) => ({ key: key === "all" ? undefined : key, label: SUBSCRIPTION_LABELS[key] })),
+    },
+  ];
+  if (isMaster) {
+    filters.push({
+      param: "ordem",
+      label: "Ordem",
+      active: sort,
+      options: [
+        { key: undefined, label: "Mais recentes" },
+        { key: "mrr", label: "Maior MRR" },
+      ],
+    });
+  }
 
   return (
     <TenantListView
       base="/master/lojas"
-      canManage={admin?.role === "MASTER"}
+      canManage={isMaster}
       emptyText="Nenhuma loja cadastrada."
-      filter={{
-        param: "status",
-        active: filter,
-        options: (["all", ...TENANT_STATUS_FILTERS] as const).map((key) => ({ key: key === "all" ? undefined : key, label: FILTER_LABELS[key] })),
-      }}
+      filters={filters}
+      notice={result.truncated ? "A ordenação por MRR considerou só as lojas mais recentes (limite de leitura)." : undefined}
       page={page}
       pageCount={pageCount}
-      q={q}
+      params={{ status: filter, plano: plan, assinatura: subscription, ordem: sort, q }}
+      showMrr={isMaster}
       summary={`${total} loja(s) ${filter ? FILTER_LABELS[filter].toLowerCase() : "no total"}${q ? ` correspondendo a "${q}"` : ""}.`}
       tenants={tenants}
       title="Lojas"

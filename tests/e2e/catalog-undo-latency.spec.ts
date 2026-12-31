@@ -1,0 +1,127 @@
+import { expect, test } from "@playwright/test";
+
+import { login, query, tenantId, unique, watchErrors } from "./local-commerce";
+
+/**
+ * JON-266 D (pendência a) — "mudar o status com Desfazer" responde no clique, não depois do servidor.
+ *
+ * Mede, no navegador, do evento de clique até (1) o aviso com "Desfazer" existir e (2) o cartão mostrar o novo status.
+ * Teto: 150 ms no pior de 8 repetições (antes da atualização otimista: mediana 184 ms, pior 200 ms). O servidor continua sendo a
+ * verdade: depois de assentar, o banco tem o status novo; e, se o servidor recusar, o aviso sai e o status volta (teste de falha).
+ */
+test.describe("status em lote: resposta imediata com Desfazer", () => {
+  test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
+
+  const BUDGET_MS = 150;
+  const REPEATS = 8;
+
+  async function seedProduct(tid: string, tag: string, name: string) {
+    const id = (await query("insert into public.products(tenant_id,name,slug,price,status) values($1,$2,$3,50,'active') returning id", [tid, `${name} ${tag}`, `lat-${name}-${tag}`.toLowerCase()])).rows[0].id as string;
+    await query("insert into public.product_inventory(tenant_id,product_id,variant_id,stock_quantity) values($1,$2,null,5)", [tid, id]);
+    return id;
+  }
+
+  test("aviso e novo status aparecem em até 150 ms no pior de 8 cliques", async ({ page, isMobile }) => {
+    test.setTimeout(180_000);
+    const errors = watchErrors(page);
+    const tid = await tenantId();
+    const tag = unique();
+    const id = await seedProduct(tid, tag, "Latencia");
+    try {
+      await login(page);
+      await page.goto("/painel/produtos");
+      const card = page.locator(`[data-testid="catalog-card"][data-product-id="${id}"]`);
+      const status = card.getByTestId("catalog-card-status");
+      const select = card.getByTestId("catalog-card-select");
+      if (isMobile) await select.tap();
+      else await select.click();
+      await expect(page.getByRole("main").getByTestId("catalog-selected-count")).toHaveText("1 selecionado");
+
+      // Observador instalado antes do clique: guarda o instante do clique e o de cada efeito visível.
+      await page.evaluate(() => {
+        const w = window as unknown as { __lat: { click: number; toast: number; status: number; target: string } };
+        w.__lat = { click: 0, toast: 0, status: 0, target: "" };
+        document.addEventListener("pointerdown", () => (w.__lat.click = performance.now()), { capture: true });
+        new MutationObserver(() => {
+          const now = performance.now();
+          if (w.__lat.click && !w.__lat.toast && document.querySelector("[data-sonner-toast]")) w.__lat.toast = now;
+          const el = document.querySelector('[data-testid="catalog-card-status"]');
+          if (w.__lat.click && !w.__lat.status && el?.textContent === w.__lat.target) w.__lat.status = now;
+        }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+      });
+
+      const worst = { toast: 0, status: 0 };
+      for (let i = 0; i < REPEATS; i += 1) {
+        const deactivating = i % 2 === 0;
+        await page.evaluate((target) => {
+          const w = window as unknown as { __lat: { click: number; toast: number; status: number; target: string } };
+          w.__lat.click = 0;
+          w.__lat.toast = 0;
+          w.__lat.status = 0;
+          w.__lat.target = target;
+        }, deactivating ? "Inativo" : "Ativo");
+        const toastsBefore = await page.locator("[data-sonner-toast]").count();
+        // Desativar (lote) nas rodadas pares; "Ativar" nas ímpares. O clique é o mesmo gesto do usuário.
+        const button = page.getByRole("main").getByTestId(deactivating ? "catalog-batch-deactivate" : "catalog-batch-activate");
+        if (isMobile) await button.tap();
+        else await button.click();
+        await expect(status).toHaveText(deactivating ? "Inativo" : "Ativo");
+        await expect(page.locator("[data-sonner-toast]")).toHaveCount(toastsBefore + 1);
+        const lat = await page.evaluate(() => (window as unknown as { __lat: { click: number; toast: number; status: number } }).__lat);
+        expect(lat.click, "clique observado").toBeGreaterThan(0);
+        expect(lat.toast, "aviso observado").toBeGreaterThan(0);
+        expect(lat.status, "status observado").toBeGreaterThan(0);
+        worst.toast = Math.max(worst.toast, lat.toast - lat.click);
+        worst.status = Math.max(worst.status, lat.status - lat.click);
+        // Espera o servidor assentar antes da próxima rodada (um envio por vez) e mantém a seleção.
+        await expect(page.getByRole("main").getByTestId("catalog-batch-pending")).toHaveCount(0);
+        if ((await page.getByRole("main").getByTestId("catalog-selected-count").textContent()) !== "1 selecionado") {
+          if (isMobile) await select.tap();
+          else await select.click();
+          await expect(page.getByRole("main").getByTestId("catalog-selected-count")).toHaveText("1 selecionado");
+        }
+      }
+      test.info().annotations.push({ type: "pior caso (ms)", description: `aviso ${worst.toast.toFixed(0)} | status ${worst.status.toFixed(0)}` });
+      console.log(`PIOR_CASO_MS aviso=${worst.toast.toFixed(0)} status=${worst.status.toFixed(0)}`);
+      expect(worst.toast, `aviso com Desfazer no pior caso (${worst.toast.toFixed(0)} ms)`).toBeLessThan(BUDGET_MS);
+      expect(worst.status, `novo status no pior caso (${worst.status.toFixed(0)} ms)`).toBeLessThan(BUDGET_MS);
+
+      // O servidor é a verdade: o banco acompanha o último clique (8 rodadas, a última foi "Ativar").
+      await expect
+        .poll(async () => (await query("select status from public.products where id = $1", [id])).rows[0].status)
+        .toBe("active");
+      expect(errors).toEqual([]);
+    } finally {
+      await query("delete from public.products where id = $1", [id]);
+    }
+  });
+
+  test("se o servidor recusar, o status volta e o aviso de Desfazer sai", async ({ page, isMobile }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    const tid = await tenantId();
+    const tag = unique();
+    const id = await seedProduct(tid, tag, "Recusa");
+    try {
+      await login(page);
+      await page.goto("/painel/produtos");
+      const card = page.locator(`[data-testid="catalog-card"][data-product-id="${id}"]`);
+      const select = card.getByTestId("catalog-card-select");
+      if (isMobile) await select.tap();
+      else await select.click();
+      await expect(page.getByRole("main").getByTestId("catalog-selected-count")).toHaveText("1 selecionado");
+      // Some o produto no banco antes do clique: o servidor não acha o item e o lote falha por inteiro.
+      await query("delete from public.product_inventory where product_id = $1", [id]);
+      await query("delete from public.products where id = $1", [id]);
+      const deactivate = page.getByRole("main").getByTestId("catalog-batch-deactivate");
+      if (isMobile) await deactivate.tap();
+      else await deactivate.click();
+      await expect(page.getByRole("main").getByTestId("catalog-batch-result")).toBeVisible();
+      await expect(page.getByRole("main").getByTestId("catalog-batch-result")).not.toHaveText(/^$/);
+      await expect(page.locator("[data-sonner-toast]").filter({ hasText: "alterado" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    } finally {
+      await query("delete from public.products where id = $1", [id]);
+    }
+  });
+});

@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "Trials — Only Seller Master" };
 const FILTER_LABELS: Record<"all" | TrialStatusFilter, string> = {
   all: "Todos",
   active: "Em andamento",
+  ending: "Terminam em até 7 dias",
   expired: "Expirados",
   converted: "Convertidos",
 };
@@ -49,14 +50,18 @@ export default async function MasterTrialsPage({ searchParams }: PageProps) {
       base="/master/trials"
       canManage={admin?.role === "MASTER"}
       emptyText="Nenhuma loja com trial de cadastro."
-      filter={{
-        param: "trial",
-        active: trial,
-        options: (["all", ...TRIAL_STATUS_FILTERS] as const).map((key) => ({ key: key === "all" ? undefined : key, label: FILTER_LABELS[key] })),
-      }}
+      filters={[
+        {
+          param: "trial",
+          label: "Trial",
+          active: trial,
+          options: (["all", ...TRIAL_STATUS_FILTERS] as const).map((key) => ({ key: key === "all" ? undefined : key, label: FILTER_LABELS[key] })),
+        },
+      ]}
       page={page}
       pageCount={pageCount}
-      q={q}
+      params={{ trial, q }}
+      showMrr={false}
       summary={`${total} loja(s) com trial ${trial ? FILTER_LABELS[trial].toLowerCase() : "no total"}${q ? ` correspondendo a "${q}"` : ""}.`}
       tenants={tenants}
       title="Trials"

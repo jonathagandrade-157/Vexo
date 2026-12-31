@@ -1,7 +1,7 @@
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { StorefrontContact } from "./storefront-contact";
 import { brasiliaDateISO } from "@/lib/date/brasilia";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /** Fora do componente de propósito: `new Date()` é impura, a regra de pureza do react-compiler barra isso dentro do corpo de um componente. */
 function currentYear(): number {

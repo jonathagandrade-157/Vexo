@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { LazyBottomSheet, preloadBottomSheet } from "@/components/ui/lazy-bottom-sheet";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 export interface FilterDrawerItem {
   key: string;

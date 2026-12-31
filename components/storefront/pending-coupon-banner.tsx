@@ -1,6 +1,6 @@
 import { applyPendingCouponAction } from "@/features/coupons/storefront-actions";
 import { getPendingCouponCode } from "@/features/coupons/pending-coupon";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Faixa do cupom guardado pelo link (features/coupons/coupon-link.ts).

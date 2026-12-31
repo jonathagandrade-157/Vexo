@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Estado 1 (arquitetura §6 Etapa 6) — sem shell/header de loja nenhuma:

@@ -7,7 +7,7 @@ import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 
 import { QuickAddButton } from "./quick-add-button";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 interface CardVariantStyle {
   aspect: string;

@@ -54,6 +54,25 @@ export function withExpiredTrialFilter<Q extends TenantTrialQuery<Q>>(query: Q, 
     .is("paying", null);
 }
 
+/**
+ * "Trials que terminam em breve" (JON-266 D): trial ainda dentro do prazo, com fim até `endIso`, E sem assinatura que dê
+ * acesso. Mesma estrutura de `withExpiredTrialFilter` (embed `paying` + anti-join), para a lista bater com a visão geral.
+ */
+export function withEndingTrialFilter<Q extends TenantTrialQuery<Q> & TenantEndingQuery<Q>>(query: Q, nowIso: string, endIso: string): Q {
+  return query
+    .eq("trial_records.status", "active")
+    .gt("trial_records.ends_at", nowIso)
+    .lte("trial_records.ends_at", endIso)
+    .in("paying.status", ACCESS_SUBSCRIPTION_STATUSES)
+    .is("paying", null);
+}
+
+export interface TenantEndingQuery<Q> {
+  eq(column: string, value: string): Q;
+  gt(column: string, value: string): Q;
+  lte(column: string, value: string): Q;
+}
+
 /** Filtro PostgREST (em trial_records) equivalente a effectiveTrialStatus === "expired". */
 export function expiredTrialFilter(nowIso: string): string {
   return `status.eq.expired,and(status.eq.active,ends_at.lte.${nowIso})`;

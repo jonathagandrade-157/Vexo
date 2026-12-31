@@ -12,6 +12,8 @@ import type { MasterTenantRow } from "@/features/master/tenants-data";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { Icon } from "@/components/ui/icon";
 
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
 const STATUS_LABELS: Record<string, string> = {
   active: "Ativa",
   pending: "Pendente",
@@ -51,7 +53,7 @@ const MENU_ITEM =
  * mudar o status ficam no menu secundário. O status continua pedindo
  * confirmação e, ao fechar, o foco volta ao botão do menu.
  */
-export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTenantRow; canManage: boolean; detailHref?: string }) {
+export function TenantRow({ tenant, canManage, detailHref, showMrr = false }: { tenant: MasterTenantRow; canManage: boolean; detailHref?: string; showMrr?: boolean }) {
   const action = nextStatusFor(tenant.status);
   const href = detailHref ?? `/master/lojas/${tenant.id}`;
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -80,7 +82,7 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
         </div>
       </div>
 
-      <div className="col-span-12 sm:col-span-3">
+      <div className={`col-span-12 ${showMrr ? "sm:col-span-2" : "sm:col-span-3"}`}>
         <div className="font-body text-body-sm text-on-surface">{tenant.ownerName ?? "—"}</div>
         <div className="break-all font-body text-body-sm text-on-surface-variant">{tenant.ownerEmail ?? "—"}</div>
       </div>
@@ -91,6 +93,13 @@ export function TenantRow({ tenant, canManage, detailHref }: { tenant: MasterTen
           {trialLabel}
         </div>
       </div>
+
+      {showMrr ? (
+        <div className="col-span-6 font-body text-body-sm tabular-nums text-on-surface sm:col-span-1 sm:text-right" data-testid="master-row-mrr">
+          <span className="font-label text-label-sm text-on-surface-variant sm:hidden">MRR </span>
+          {tenant.mrrCents === null ? <span className="text-on-surface-variant">—</span> : BRL.format(tenant.mrrCents / 100)}
+        </div>
+      ) : null}
 
       <div className="col-span-6 flex justify-center sm:col-span-1">
         <span

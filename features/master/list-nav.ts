@@ -10,6 +10,10 @@ export type MasterListPath = (typeof MASTER_LIST_PATHS)[number];
 export interface MasterListParams {
   status?: string;
   trial?: string;
+  /** JON-266 D — plano (id), situação da assinatura e ordenação. */
+  plano?: string;
+  assinatura?: string;
+  ordem?: string;
   q?: string;
   page?: number;
 }
@@ -18,6 +22,9 @@ export function buildMasterListHref(base: MasterListPath, params: MasterListPara
   const search = new URLSearchParams();
   if (params.status) search.set("status", params.status);
   if (params.trial) search.set("trial", params.trial);
+  if (params.plano) search.set("plano", params.plano);
+  if (params.assinatura) search.set("assinatura", params.assinatura);
+  if (params.ordem) search.set("ordem", params.ordem);
   if (params.q) search.set("q", params.q);
   if (params.page && params.page > 1) search.set("page", String(params.page));
   const qs = search.toString();
