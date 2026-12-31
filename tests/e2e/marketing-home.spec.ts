@@ -56,9 +56,10 @@ test.describe("página inicial: funções com prova", () => {
   test("proposta, grupos e uma ação principal; nada promete emissão de nota nem número inventado", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveTitle("Only Seller — Venda no site e no balcão com um estoque só");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Venda no site e no balcão com um estoque só");
+    const region = page.getByRole("main");
+    await expect(region.getByRole("heading", { level: 1 })).toHaveText("Venda no site e no balcão com um estoque só");
     for (const title of ["Vender", "Controlar", "Saber quanto sobrou", "Organizar a equipe", "Dúvidas"]) {
-      await expect(page.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
+      await expect(region.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible();
     }
     // Uma ação principal: "Começar o teste grátis" leva ao cadastro.
     const primary = page.getByRole("main").getByRole("link", { name: "Começar o teste grátis" }).first();
