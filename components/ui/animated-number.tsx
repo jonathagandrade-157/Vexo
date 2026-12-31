@@ -54,6 +54,12 @@ function useFlowReady(): boolean {
   return ready;
 }
 
+/**
+ * Caixa única para o texto estático e para o NumberFlow (o host dele é inline-block com line-height 1): sem isso, a troca
+ * quando o chunk chega mudaria a altura da linha e empurraria o que está abaixo (CLS).
+ */
+const BOX = "inline-block whitespace-nowrap leading-none";
+
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Valor em reais a partir de centavos, com o texto legível ao lado da animação. */
@@ -72,7 +78,7 @@ export function AnimatedMoney({
   const ready = useFlowReady();
   const text = BRL.format(cents / 100);
   return (
-    <span className={className} data-testid={testId}>
+    <span className={`${BOX} ${className ?? ""}`.trim()} data-testid={testId}>
       {ready ? (
         <>
           <span className="sr-only">{text}</span>
@@ -104,7 +110,7 @@ export function AnimatedCount({
   const animated = useQuietChange(value, quietMs);
   const ready = useFlowReady();
   return (
-    <span className={className} data-testid={testId}>
+    <span className={`${BOX} ${className ?? ""}`.trim()} data-testid={testId}>
       {ready ? (
         <>
           <span className="sr-only">{text ?? String(value)}</span>

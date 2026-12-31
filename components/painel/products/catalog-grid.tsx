@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Button,
   Checkbox,
@@ -117,6 +117,20 @@ export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { 
     });
   }
 
+  // Ações estáveis (sempre a versão mais recente por ref) para o corpo memoizado do cartão não redesenhar à toa.
+  const latest = useRef({ duplicate, run });
+  useEffect(() => {
+    latest.current = { duplicate, run };
+  });
+  const actions = useMemo<CardActions>(
+    () => ({
+      duplicate: (id) => latest.current.duplicate(id),
+      toggle: (id, status) => latest.current.run([id], status === "active" ? "inactive" : "active"),
+      askDelete: (id, name) => setDeleteTarget({ id, name }),
+    }),
+    [],
+  );
+
   return (
     <RouterProvider navigate={(href) => router.push(href)}>
       <div className="flex flex-col gap-4">
@@ -215,156 +229,15 @@ export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { 
               textValue={card.name}
             >
               {({ selectionMode }) => (
-                <>
-                  <div className="flex items-start gap-3">
-                    {selectionMode === "multiple" ? (
-                      <Checkbox
-                        aria-label={`Selecionar ${card.name}`}
-                        className={`group mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${FOCUS_RING}`}
-                        data-testid="catalog-card-select"
-                        slot="selection"
-                      >
-                        {({ isSelected }) => (
-                          <span
-                            className={`flex h-5 w-5 items-center justify-center rounded border ${
-                              isSelected ? "border-accent bg-accent text-on-accent" : "border-fg-muted bg-transparent"
-                            }`}
-                          >
-                            {isSelected ? <Icon name="check" size={14} /> : null}
-                          </span>
-                        )}
-                      </Checkbox>
-                    ) : null}
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-field border border-line bg-app">
-                      {card.mainImage ? (
-                        <Image alt="" className="h-full w-full object-cover" height={64} src={getProductImagePublicUrl(card.mainImage)} width={64} />
-                      ) : (
-                        <Icon name="image" size={20} className="text-fg-muted" label="Sem foto" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="line-clamp-2 font-label text-label-md text-on-surface" data-testid="catalog-card-name">
-                        {card.name}
-                      </h3>
-                      <p className="font-body text-body-sm text-on-surface-variant" data-testid="catalog-card-sku">
-                        {card.skuLabel ?? "Sem SKU"}
-                      </p>
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-body-sm text-on-surface">
-                        {card.promotionalPrice !== null ? formatPrice(card.promotionalPrice) : formatPrice(card.price)}
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-label text-label-sm ${
-                            card.status === "active" ? "bg-success-bg text-success" : "bg-neutral-bg text-neutral"
-                          }`}
-                          data-testid="catalog-card-status"
-                        >
-                          {card.status === "active" ? "Ativo" : "Inativo"}
-                        </span>
-                      </p>
-                    </div>
-                    <MenuTrigger>
-                      <Button
-                        aria-label={`Mais ações para ${card.name}`}
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-raised ${FOCUS_RING}`}
-                        data-testid="catalog-card-menu"
-                      >
-                        <Icon name="more_vert" size={20} />
-                      </Button>
-                      <Popover className="min-w-52 rounded-panel border border-line bg-raised p-1 shadow-lg" placement="bottom end">
-                        <Menu aria-label={`Ações de ${card.name}`} className="outline-none" data-testid="catalog-card-menu-list">
-                          <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised" href={`/painel/produtos/${card.id}/editar`}>
-                            Editar produto
-                          </MenuItem>
-                          {card.inventoryHref ? (
-                            <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised" href={card.inventoryHref}>
-                              Histórico do estoque
-                            </MenuItem>
-                          ) : null}
-                          {canCreate ? (
-                            <MenuItem
-                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised data-[disabled]:opacity-50"
-                              data-testid="catalog-card-duplicate"
-                              isDisabled={pending}
-                              onAction={() => duplicate(card.id)}
-                            >
-                              Duplicar produto
-                            </MenuItem>
-                          ) : null}
-                          {canEdit ? (
-                            <MenuItem
-                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised data-[disabled]:opacity-50"
-                              isDisabled={pending}
-                              onAction={() => run([card.id], card.status === "active" ? "inactive" : "active")}
-                            >
-                              {card.status === "active" ? "Desativar" : "Ativar"}
-                            </MenuItem>
-                          ) : null}
-                          {canDelete ? (
-                            <MenuItem
-                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-critical outline-none data-[focused]:bg-critical-bg"
-                              data-testid="catalog-card-delete"
-                              onAction={() => setDeleteTarget({ id: card.id, name: card.name })}
-                            >
-                              Excluir produto
-                            </MenuItem>
-                          ) : null}
-                        </Menu>
-                      </Popover>
-                    </MenuTrigger>
-                  </div>
-
-                  <dl className="grid grid-cols-2 gap-2 rounded-lg bg-raised/60 p-2">
-                    <div>
-                      <dt className="font-label text-label-sm text-on-surface-variant">Disponível</dt>
-                      <dd
-                        className={`font-label text-label-lg ${card.available === 0 ? "text-critical" : card.lowStock ? "text-warning" : "text-on-surface"}`}
-                        data-testid="catalog-card-available"
-                      >
-                        {card.available === null ? "Sem controle" : card.available === 0 ? "0 · sem estoque" : card.available}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-label text-label-sm text-on-surface-variant">Reservado</dt>
-                      <dd className="font-label text-label-lg text-on-surface" data-testid="catalog-card-reserved" title={card.reserved === null && card.available !== null ? "Sem acesso ao estoque" : undefined}>
-                        {card.reserved === null ? "—" : card.reserved}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {card.variantGap ? <VariantGapNotice count={card.variantCount} gap={card.variantGap} productId={card.id} /> : null}
-
-                  {card.channels.length > 0 ? (
-                    <ul aria-label="Canais de venda" className="flex flex-col gap-1" data-testid="catalog-card-channels">
-                      {card.channels.map((ch) => (
-                        <li className="flex flex-wrap items-center gap-2" data-channel={ch.channel} data-state={ch.state} key={ch.connectionId}>
-                          <span className="w-28 shrink-0 font-body text-body-sm text-on-surface-variant">{ch.channelLabel}</span>
-                          <span className={`rounded-full px-2 py-0.5 font-label text-label-sm ${CHIP[ch.state]}`}>{ch.label}</span>
-                          {ch.detail ? <span className="w-full font-body text-body-sm text-on-surface-variant">{ch.detail}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="font-body text-body-sm text-on-surface-variant">Nenhum canal de venda conectado.</p>
-                  )}
-
-                  {card.primary.kind === "review" ? (
-                    <Link
-                      className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-lg bg-warning-bg px-3 py-2 font-label text-label-md text-warning hover:bg-warning-bg ${FOCUS_RING}`}
-                      data-testid="catalog-card-primary"
-                      href={card.primary.href}
-                    >
-                      <Icon name="priority_high" size={18} />
-                      {card.primary.label}
-                    </Link>
-                  ) : (
-                    <Link
-                      className={`mt-auto flex min-h-11 items-center justify-center rounded-lg border border-line px-3 py-2 font-label text-label-md text-on-surface hover:bg-raised ${FOCUS_RING}`}
-                      data-testid="catalog-card-primary"
-                      href={`/painel/produtos/${card.id}/editar`}
-                    >
-                      Abrir
-                    </Link>
-                  )}
-                </>
+                <CatalogCardBody
+                  actions={actions}
+                  canCreate={canCreate}
+                  canDelete={canDelete}
+                  canEdit={canEdit}
+                  card={card}
+                  multiple={selectionMode === "multiple"}
+                  pending={pending}
+                />
               )}
             </GridListItem>
           )}
@@ -382,6 +255,187 @@ export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { 
     </RouterProvider>
   );
 }
+
+interface CardActions {
+  duplicate: (id: string) => void;
+  toggle: (id: string, status: "active" | "inactive") => void;
+  askDelete: (id: string, name: string) => void;
+}
+
+/**
+ * Corpo do cartão memoizado: marcar um produto muda a seleção de todo o grid, mas só o cartão marcado precisa redesenhar
+ * (foto, menu, canais e estoque dos outros ficam como estão). Mede-se no INP do clique de seleção com a CPU 4× mais lenta.
+ */
+const CatalogCardBody = memo(function CatalogCardBody({
+  card,
+  canEdit,
+  canDelete,
+  canCreate,
+  multiple,
+  pending,
+  actions,
+}: {
+  card: CatalogCard;
+  canEdit: boolean;
+  canDelete: boolean;
+  canCreate: boolean;
+  multiple: boolean;
+  pending: boolean;
+  actions: CardActions;
+}) {
+  return (
+    <>
+        <div className="flex items-start gap-3">
+          {multiple ? (
+            <Checkbox
+              aria-label={`Selecionar ${card.name}`}
+              className={`group mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${FOCUS_RING}`}
+              data-testid="catalog-card-select"
+              slot="selection"
+            >
+              {({ isSelected }) => (
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded border ${
+                    isSelected ? "border-accent bg-accent text-on-accent" : "border-fg-muted bg-transparent"
+                  }`}
+                >
+                  {isSelected ? <Icon name="check" size={14} /> : null}
+                </span>
+              )}
+            </Checkbox>
+          ) : null}
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-field border border-line bg-app">
+            {card.mainImage ? (
+              <Image alt="" className="h-full w-full object-cover" height={64} src={getProductImagePublicUrl(card.mainImage)} width={64} />
+            ) : (
+              <Icon name="image" size={20} className="text-fg-muted" label="Sem foto" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="line-clamp-2 font-label text-label-md text-on-surface" data-testid="catalog-card-name">
+              {card.name}
+            </h3>
+            <p className="font-body text-body-sm text-on-surface-variant" data-testid="catalog-card-sku">
+              {card.skuLabel ?? "Sem SKU"}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-body-sm text-on-surface">
+              {card.promotionalPrice !== null ? formatPrice(card.promotionalPrice) : formatPrice(card.price)}
+              <span
+                className={`rounded-full px-2 py-0.5 font-label text-label-sm ${
+                  card.status === "active" ? "bg-success-bg text-success" : "bg-neutral-bg text-neutral"
+                }`}
+                data-testid="catalog-card-status"
+              >
+                {card.status === "active" ? "Ativo" : "Inativo"}
+              </span>
+            </p>
+          </div>
+          <MenuTrigger>
+            <Button
+              aria-label={`Mais ações para ${card.name}`}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-raised ${FOCUS_RING}`}
+              data-testid="catalog-card-menu"
+            >
+              <Icon name="more_vert" size={20} />
+            </Button>
+            <Popover className="min-w-52 rounded-panel border border-line bg-raised p-1 shadow-lg" placement="bottom end">
+              <Menu aria-label={`Ações de ${card.name}`} className="outline-none" data-testid="catalog-card-menu-list">
+                <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised" href={`/painel/produtos/${card.id}/editar`}>
+                  Editar produto
+                </MenuItem>
+                {card.inventoryHref ? (
+                  <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised" href={card.inventoryHref}>
+                    Histórico do estoque
+                  </MenuItem>
+                ) : null}
+                {canCreate ? (
+                  <MenuItem
+                    className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised data-[disabled]:opacity-50"
+                    data-testid="catalog-card-duplicate"
+                    isDisabled={pending}
+                    onAction={() => actions.duplicate(card.id)}
+                  >
+                    Duplicar produto
+                  </MenuItem>
+                ) : null}
+                {canEdit ? (
+                  <MenuItem
+                    className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised data-[disabled]:opacity-50"
+                    isDisabled={pending}
+                    onAction={() => actions.toggle(card.id, card.status)}
+                  >
+                    {card.status === "active" ? "Desativar" : "Ativar"}
+                  </MenuItem>
+                ) : null}
+                {canDelete ? (
+                  <MenuItem
+                    className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-critical outline-none data-[focused]:bg-critical-bg"
+                    data-testid="catalog-card-delete"
+                    onAction={() => actions.askDelete(card.id, card.name)}
+                  >
+                    Excluir produto
+                  </MenuItem>
+                ) : null}
+              </Menu>
+            </Popover>
+          </MenuTrigger>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-2 rounded-lg bg-raised/60 p-2">
+          <div>
+            <dt className="font-label text-label-sm text-on-surface-variant">Disponível</dt>
+            <dd
+              className={`font-label text-label-lg ${card.available === 0 ? "text-critical" : card.lowStock ? "text-warning" : "text-on-surface"}`}
+              data-testid="catalog-card-available"
+            >
+              {card.available === null ? "Sem controle" : card.available === 0 ? "0 · sem estoque" : card.available}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-label text-label-sm text-on-surface-variant">Reservado</dt>
+            <dd className="font-label text-label-lg text-on-surface" data-testid="catalog-card-reserved" title={card.reserved === null && card.available !== null ? "Sem acesso ao estoque" : undefined}>
+              {card.reserved === null ? "—" : card.reserved}
+            </dd>
+          </div>
+        </dl>
+
+        {card.variantGap ? <VariantGapNotice count={card.variantCount} gap={card.variantGap} productId={card.id} /> : null}
+
+        {card.channels.length > 0 ? (
+          <ul aria-label="Canais de venda" className="flex flex-col gap-1" data-testid="catalog-card-channels">
+            {card.channels.map((ch) => (
+              <li className="flex flex-wrap items-center gap-2" data-channel={ch.channel} data-state={ch.state} key={ch.connectionId}>
+                <span className="w-28 shrink-0 font-body text-body-sm text-on-surface-variant">{ch.channelLabel}</span>
+                <span className={`rounded-full px-2 py-0.5 font-label text-label-sm ${CHIP[ch.state]}`}>{ch.label}</span>
+                {ch.detail ? <span className="w-full font-body text-body-sm text-on-surface-variant">{ch.detail}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="font-body text-body-sm text-on-surface-variant">Nenhum canal de venda conectado.</p>
+        )}
+
+        {card.primary.kind === "review" ? (
+          <Link
+            className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-lg bg-warning-bg px-3 py-2 font-label text-label-md text-warning hover:bg-warning-bg ${FOCUS_RING}`}
+            data-testid="catalog-card-primary"
+            href={card.primary.href}
+          >
+            <Icon name="priority_high" size={18} />
+            {card.primary.label}
+          </Link>
+        ) : (
+          <Link
+            className={`mt-auto flex min-h-11 items-center justify-center rounded-lg border border-line px-3 py-2 font-label text-label-md text-on-surface hover:bg-raised ${FOCUS_RING}`}
+            data-testid="catalog-card-primary"
+            href={`/painel/produtos/${card.id}/editar`}
+          >
+            Abrir
+          </Link>
+        )}
+    </>
+  );
+});
 
 /** JON-222 rev4 — opções sem variante ativa: na loja aparece como Esgotado. Texto + ícone + link, não só cor. */
 function VariantGapNotice({ gap, count, productId }: { gap: VariantGap; count: number; productId: string }) {
