@@ -65,6 +65,9 @@ describe("pedidos unificados (JON-266 F)", () => {
     expect(canOpenOrders(onlyMarket)).toBe(true);
     expect(firstAvailableScope(onlyMarket)).toBe("marketplaces");
     expect(firstAvailableScope(all)).toBe("todos");
+    // Operador: site + balcão, sem marketplaces → a lista misturada dos dois.
+    expect(firstAvailableScope({ site: true, balcao: true, marketplaces: false })).toBe("todos");
+    expect(firstAvailableScope({ site: false, balcao: true, marketplaces: false })).toBe("balcao");
     expect(visibleScopes(onlyMarket)).toEqual(["marketplaces"]);
     expect(visibleScopes(all)).toEqual(["todos", "site", "balcao", "marketplaces"]);
   });

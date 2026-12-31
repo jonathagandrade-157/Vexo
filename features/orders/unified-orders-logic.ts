@@ -103,7 +103,7 @@ export function canOpenOrders(access: SourceAccess): boolean {
 
 /** Aba padrão de quem não vê tudo: a primeira que mostra algo. */
 export function firstAvailableScope(access: SourceAccess): OrderScope {
-  if (access.site && access.balcao && access.marketplaces) return "todos";
+  if (Number(access.site) + Number(access.balcao) + Number(access.marketplaces) > 1) return "todos";
   if (access.site) return "site";
   if (access.balcao) return "balcao";
   return "marketplaces";
