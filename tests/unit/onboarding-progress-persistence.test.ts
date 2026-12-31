@@ -10,6 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const TENANT_ID = "11111111-1111-4111-8111-111111111111";
 
 function progressRows() {
+  // "seu-negocio" e "revisar" são linhas antigas (JON-275): continuam no banco e são ignoradas pela definição atual.
   return ["segmento", "seu-negocio", "revisar", "publicar"].map((step_key) => ({
     step_key,
     status: "completed",
@@ -66,13 +67,13 @@ describe("persistência do onboarding", () => {
       from: () => ({ upsert: () => Promise.resolve({ error: { message: "write failed" } }) }),
     } as never);
 
-    await expect(markOnboardingStepProgress(TENANT_ID, "revisar", "completed")).resolves.toBe(false);
+    await expect(markOnboardingStepProgress(TENANT_ID, "publicar", "completed")).resolves.toBe(false);
   });
 
   it("nunca rejeita quando a gravação lança uma exceção inesperada", async () => {
     vi.mocked(createSupabaseServerClient).mockRejectedValue(new Error("client unavailable"));
 
-    await expect(markOnboardingStepProgress(TENANT_ID, "revisar", "completed")).resolves.toBe(false);
+    await expect(markOnboardingStepProgress(TENANT_ID, "publicar", "completed")).resolves.toBe(false);
   });
 
   it("retorna false quando não consegue reler o estado antes de concluir", async () => {

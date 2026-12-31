@@ -33,9 +33,14 @@ function resolveUpTo(stepKey: string, status: StepProgressStatus = "completed"):
 }
 
 describe("ONBOARDING_STEPS.ecommerce", () => {
-  it("mantém somente as quatro etapas que executam uma ação real", () => {
-    expect(ECOMMERCE_STEPS.map((step) => step.key)).toEqual(["segmento", "seu-negocio", "revisar", "publicar"]);
-    expect(ECOMMERCE_STEPS.map((step) => step.kind)).toEqual(["data", "data", "review", "publish"]);
+  it("mantém somente as duas etapas que executam uma ação real (JON-275: sem telas de passagem)", () => {
+    expect(ECOMMERCE_STEPS.map((step) => step.key)).toEqual(["segmento", "publicar"]);
+    expect(ECOMMERCE_STEPS.map((step) => step.kind)).toEqual(["data", "publish"]);
+  });
+
+  it("não tem mais as etapas 'seu-negocio' e 'revisar' (viraram Configurações e a tela única de publicar)", () => {
+    expect(ECOMMERCE_STEPS.map((step) => step.key)).not.toEqual(expect.arrayContaining(["seu-negocio"]));
+    expect(ECOMMERCE_STEPS.map((step) => step.key)).not.toEqual(expect.arrayContaining(["revisar"]));
   });
 
   it("não mantém etapas que apenas simulavam configuração", () => {
@@ -44,15 +49,13 @@ describe("ONBOARDING_STEPS.ecommerce", () => {
     );
   });
 
-  it("tem keys únicas e permite pular apenas dados e revisão", () => {
+  it("tem keys únicas e nenhuma etapa do caminho é pulável", () => {
     const keys = ECOMMERCE_STEPS.map((step) => step.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys.every((key) => !/^\d+$/.test(key))).toBe(true);
     expect(ECOMMERCE_STEPS.every((step) => step.required)).toBe(true);
     expect(ECOMMERCE_STEPS.map((step) => [step.key, step.skippable])).toEqual([
       ["segmento", false],
-      ["seu-negocio", true],
-      ["revisar", true],
       ["publicar", false],
     ]);
   });
@@ -101,54 +104,48 @@ describe("withLegacyBusinessTypeCompletion", () => {
 });
 
 describe("navegação e conclusão do onboarding", () => {
-  it("começa em segmento e avança somente quando a etapa anterior foi concluída", () => {
+  it("começa em segmento e avança para publicar somente quando segmento foi concluída", () => {
     expect(resolveCurrentStepKey(ECOMMERCE_STEPS, [])).toBe("segmento");
-    expect(isStepReachable(ECOMMERCE_STEPS, [], "seu-negocio")).toBe(false);
-    expect(resolveCurrentStepKey(ECOMMERCE_STEPS, [entry("segmento")])).toBe("seu-negocio");
-    expect(isStepReachable(ECOMMERCE_STEPS, [entry("segmento")], "seu-negocio")).toBe(true);
-  });
-
-  it("aceita skipped nos dados da loja e permite avançar", () => {
-    const progress = resolveUpTo("publicar").map((item) =>
-      item.stepKey === "seu-negocio" ? entry("seu-negocio", "skipped") : item,
-    );
-    expect(isOnboardingComplete(ECOMMERCE_STEPS, progress)).toBe(true);
+    expect(isStepReachable(ECOMMERCE_STEPS, [], "publicar")).toBe(false);
+    expect(resolveCurrentStepKey(ECOMMERCE_STEPS, [entry("segmento")])).toBe("publicar");
+    expect(isStepReachable(ECOMMERCE_STEPS, [entry("segmento")], "publicar")).toBe(true);
   });
 
   it("só conclui depois de publicar", () => {
-    expect(isOnboardingComplete(ECOMMERCE_STEPS, resolveUpTo("revisar"))).toBe(false);
+    expect(isOnboardingComplete(ECOMMERCE_STEPS, resolveUpTo("segmento"))).toBe(false);
     expect(isOnboardingComplete(ECOMMERCE_STEPS, resolveUpTo("publicar"))).toBe(true);
   });
 
-  it("protege acesso direto a etapas futuras e keys removidas", () => {
+  it("protege acesso direto a etapas futuras e keys removidas (links antigos)", () => {
     expect(isStepReachable(ECOMMERCE_STEPS, [], "publicar")).toBe(false);
     expect(isStepReachable(ECOMMERCE_STEPS, resolveUpTo("publicar"), "produtos")).toBe(false);
+    expect(isStepReachable(ECOMMERCE_STEPS, resolveUpTo("publicar"), "seu-negocio")).toBe(false);
+    expect(isStepReachable(ECOMMERCE_STEPS, resolveUpTo("publicar"), "revisar")).toBe(false);
   });
 
   it("resolve próxima e anterior pela definição atual", () => {
-    expect(resolveNextStepKey(ECOMMERCE_STEPS, "segmento")).toBe("seu-negocio");
-    expect(resolveNextStepKey(ECOMMERCE_STEPS, "seu-negocio")).toBe("revisar");
-    expect(resolvePreviousStepKey(ECOMMERCE_STEPS, "revisar")).toBe("seu-negocio");
+    expect(resolveNextStepKey(ECOMMERCE_STEPS, "segmento")).toBe("publicar");
+    expect(resolvePreviousStepKey(ECOMMERCE_STEPS, "publicar")).toBe("segmento");
     expect(resolveNextStepKey(ECOMMERCE_STEPS, "publicar")).toBeNull();
     expect(resolvePreviousStepKey(ECOMMERCE_STEPS, "segmento")).toBeNull();
   });
 
-  it("calcula posição e progresso com quatro etapas", () => {
-    expect(describeStepPosition(ECOMMERCE_STEPS, "revisar")).toEqual({ stepNumber: 3, totalSteps: 4, percentage: 75 });
+  it("calcula posição e progresso com duas etapas", () => {
+    expect(describeStepPosition(ECOMMERCE_STEPS, "publicar")).toEqual({ stepNumber: 2, totalSteps: 2, percentage: 100 });
     expect(calculateOnboardingProgress(ECOMMERCE_STEPS, [])).toMatchObject({
-      totalSteps: 4,
+      totalSteps: 2,
       currentStepNumber: 1,
       currentStepKey: "segmento",
-      percentage: 25,
+      percentage: 50,
       isComplete: false,
     });
     expect(calculateOnboardingProgress(ECOMMERCE_STEPS, resolveUpTo("publicar"))).toMatchObject({
-      totalSteps: 4,
-      currentStepNumber: 4,
+      totalSteps: 2,
+      currentStepNumber: 2,
       currentStepKey: "publicar",
       percentage: 100,
-      resolvedRequiredCount: 4,
-      completedRequiredCount: 4,
+      resolvedRequiredCount: 2,
+      completedRequiredCount: 2,
       isComplete: true,
     });
   });
@@ -163,12 +160,10 @@ describe("navegação e conclusão do onboarding", () => {
   });
 
   it.each([
-    ["segmento", 1, 25],
-    ["seu-negocio", 2, 50],
-    ["revisar", 3, 75],
-    ["publicar", 4, 100],
+    ["segmento", 1, 50],
+    ["publicar", 2, 100],
   ] as const)("descreve a posição de %s", (stepKey, stepNumber, percentage) => {
-    expect(describeStepPosition(ECOMMERCE_STEPS, stepKey)).toEqual({ stepNumber, totalSteps: 4, percentage });
+    expect(describeStepPosition(ECOMMERCE_STEPS, stepKey)).toEqual({ stepNumber, totalSteps: 2, percentage });
   });
 
   it.each(["segmento", "publicar"])(
@@ -181,13 +176,34 @@ describe("navegação e conclusão do onboarding", () => {
     },
   );
 
+  // JON-275 — quem retoma o onboarding pela metade, inclusive com linhas antigas de etapas que saíram da definição.
   it.each([
-    [[], "segmento"],
-    [[entry("segmento")], "seu-negocio"],
-    [[entry("segmento"), entry("seu-negocio")], "revisar"],
-    [[entry("segmento"), entry("seu-negocio"), entry("revisar")], "publicar"],
-  ] as const)("retoma sempre na primeira etapa pendente", (progress, expected) => {
+    ["do zero", [], "segmento"],
+    ["com segmento feito", [entry("segmento")], "publicar"],
+    ["com o antigo 'seu-negocio' feito e sem segmento", [entry("seu-negocio")], "segmento"],
+    ["com segmento e o antigo 'seu-negocio' feito", [entry("segmento"), entry("seu-negocio")], "publicar"],
+    ["com segmento e o antigo 'seu-negocio' pulado", [entry("segmento"), entry("seu-negocio", "skipped")], "publicar"],
+    ["com segmento, 'seu-negocio' e 'revisar' feitos", [entry("segmento"), entry("seu-negocio"), entry("revisar")], "publicar"],
+    ["com segmento e só o antigo 'revisar' pulado", [entry("segmento"), entry("revisar", "skipped")], "publicar"],
+  ] as const)("retoma %s na etapa pendente real", (_name, progress, expected) => {
     expect(resolveCurrentStepKey(ECOMMERCE_STEPS, progress)).toBe(expected);
+  });
+
+  it("linhas antigas de 'seu-negocio' e 'revisar' nunca contam para concluir nem bloqueiam", () => {
+    const stale = [entry("seu-negocio"), entry("revisar")];
+    expect(isOnboardingComplete(ECOMMERCE_STEPS, stale)).toBe(false);
+    expect(isOnboardingComplete(ECOMMERCE_STEPS, [...stale, entry("segmento"), entry("publicar")])).toBe(true);
+    expect(calculateOnboardingProgress(ECOMMERCE_STEPS, [...stale, entry("segmento")])).toMatchObject({
+      totalSteps: 2,
+      resolvedRequiredCount: 1,
+      currentStepKey: "publicar",
+      isComplete: false,
+    });
+  });
+
+  it("tenant com tipo gravado e linha antiga 'seu-negocio' (sem linha de segmento) retoma em publicar", () => {
+    const progress = withLegacyBusinessTypeCompletion("ecommerce", [entry("seu-negocio")]);
+    expect(resolveCurrentStepKey(ECOMMERCE_STEPS, progress)).toBe("publicar");
   });
 });
 

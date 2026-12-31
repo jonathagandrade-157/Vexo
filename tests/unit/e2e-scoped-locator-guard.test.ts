@@ -49,7 +49,7 @@ export const UNSCOPED_ALLOWLIST: Record<string, [number, number, number]> = {
   "tests/e2e/coupons.spec.ts": [5, 122, 23],
   "tests/e2e/home-now.spec.ts": [0, 0, 3],
   "tests/e2e/integration-crossings.spec.ts": [0, 11, 2],
-  "tests/e2e/isolated-commerce.spec.ts": [30, 1, 58],
+  "tests/e2e/isolated-commerce.spec.ts": [30, 1, 55],
   "tests/e2e/local-commerce.ts": [0, 0, 6],
   "tests/e2e/master-cards.spec.ts": [0, 9, 5],
   "tests/e2e/master-motion.spec.ts": [3, 14, 2],

@@ -7,134 +7,13 @@ import { BUSINESS_TYPE_CHOICES, isSelectableBusinessType } from "./business-type
 import { markOnboardingStepProgress, recomputeOnboardingCompletion, resolveOnboardingState, type OnboardingState } from "./progress";
 import { resolveOnboardingTenant } from "./resolve-tenant";
 import {
-  brandInfoSchema,
   businessTypeSchema,
   initialBusinessTypeState,
-  type BrandInfoActionState,
-  type BrandInfoInput,
   type BusinessTypeActionState,
   type OnboardingStepActionState,
 } from "./schema";
 import { isStepReachable } from "./progress-logic";
 import type { BusinessType, OnboardingStepDefinition } from "./step-definitions";
-
-/**
- * Etapa "seu-negocio" do wizard (D12.2). Grava os mesmos 6 campos de marca
- * de sempre (D12.0/arquitetura §24 Etapa 4; docs/architecture/etapa-4-
- * onboarding.md) — continua sendo um dos formulários de dados reais do
- * wizard nesta fase; revisão e publicação usam
- * `completeOnboardingStepAction` abaixo.
- *
- * D15.1.1 — deixou de gravar `business_type`: essa escolha agora acontece
- * antes, na nova etapa "segmento" (`saveBusinessTypeAction` abaixo), que
- * vem primeiro na definição (`step-definitions.ts`). Por isso esta action
- * passa a exigir `tenant.business_type` já definido — um POST direto a
- * esta action sem antes ter passado por "segmento" é rejeitado com
- * redirect para lá, nunca silenciosamente aceito (mesma defesa em
- * profundidade de sempre: a página só renderiza este formulário depois de
- * "segmento" resolvida, mas a action não confia só nisso).
- *
- * D12.2 — NÃO grava `onboarding_completed_at` diretamente: essa
- * responsabilidade é inteira de `recomputeOnboardingCompletion`, chamado
- * ao final desta action como de qualquer outra etapa. Com 4 etapas na
- * definição de `ecommerce`, salvar "seu-negocio" nunca é suficiente
- * sozinho para completar o onboarding — o `UPDATE` condicional em
- * `recomputeOnboardingCompletion` garante isso (só grava quando toda
- * etapa `required` estiver concluída).
- *
- * O tenant a atualizar NUNCA vem de um campo do formulário — é resolvido
- * aqui a partir da sessão (auth.getUser() + tenant_members), exatamente
- * como resolveOnboardingTenant faz para renderizar a página. Isso fecha o
- * cenário de IDOR/tenant hopping "enviar um tenant_id de outra loja no
- * formulário": não há onde colocar esse valor para começar.
- *
- * O UPDATE roda no cliente Supabase ligado à sessão (não service_role) —
- * RLS (`has_permission(id, 'settings.update')`, Etapa 2) continua sendo a
- * autoridade final; resolver o tenant no servidor é defesa em
- * profundidade, não substituição da RLS.
- *
- * Idempotente por natureza: é um UPDATE de uma linha já existente, nunca
- * um INSERT — reenvio duplo (double submit, ou o usuário voltando à
- * página depois de já ter concluído esta etapa) não cria linha duplicada
- * nenhuma, e `markOnboardingStepCompleted` é um UPSERT pela mesma razão.
- */
-export async function saveBrandInfoAction(
-  _prevState: BrandInfoActionState,
-  formData: FormData,
-): Promise<BrandInfoActionState> {
-  const parsed = brandInfoSchema.safeParse({
-    storeName: formData.get("storeName"),
-    segment: formData.get("segment"),
-    description: formData.get("description"),
-    instagram: formData.get("instagram"),
-    whatsapp: formData.get("whatsapp"),
-    email: formData.get("email"),
-  });
-
-  if (!parsed.success) {
-    const fieldErrors: BrandInfoActionState["fieldErrors"] = {};
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0] as keyof BrandInfoInput;
-      fieldErrors[key] ??= issue.message;
-    }
-    return {
-      status: "error",
-      fieldErrors,
-      message: "Verifique os campos destacados.",
-    };
-  }
-
-  const supabase = await createSupabaseServerClient();
-
-  const tenant = await resolveOnboardingTenant(supabase, true);
-  if (!tenant) {
-    // Sem sessão, sem tenant, ou onboarding já concluído por outra aba —
-    // não há o que salvar aqui; a página que chamou esta action já faz o
-    // redirect correto no próximo GET.
-    redirect("/painel");
-  }
-
-  if (!tenant.business_type) {
-    // D15.1.1 — nunca aceita dado de marca antes do tipo de negócio
-    // estar definido; manda para a etapa que realmente vem primeiro.
-    redirect("/onboarding/segmento");
-  }
-
-  const { storeName, segment, description, instagram, whatsapp, email } = parsed.data;
-
-  const { error } = await supabase
-    .from("tenants")
-    .update({
-      name: storeName,
-      segment,
-      description: description ?? null,
-      instagram_handle: instagram,
-      whatsapp_phone: whatsapp,
-      contact_email: email,
-    })
-    .eq("id", tenant.id);
-
-  if (error) {
-    return {
-      status: "error",
-      message: "Não foi possível salvar os dados da sua loja. Tente novamente.",
-    };
-  }
-
-  const progressSaved = await markOnboardingStepProgress(tenant.id, "seu-negocio", "completed");
-  if (!progressSaved) {
-    return { status: "error", message: "Os dados foram salvos, mas não foi possível avançar. Tente novamente." };
-  }
-
-  const completionRecomputed = await recomputeOnboardingCompletion(tenant.id);
-  if (!completionRecomputed) {
-    return { status: "error", message: "Os dados foram salvos, mas não foi possível atualizar o onboarding. Tente novamente." };
-  }
-
-  // Nunca uma etapa fixa — /onboarding (Server Component) resolve de
-  // novo qual é a etapa atual a partir do banco e redireciona para lá.
-  redirect("/onboarding");
-}
 
 /**
  * D15.1.1 — nova primeira etapa do wizard ("segmento"): grava

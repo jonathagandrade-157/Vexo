@@ -36,7 +36,7 @@ function nonEmpty(value: string | null | undefined): boolean {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-/** "Informações da loja" — os mesmos campos que a etapa "seu-negocio" do onboarding já exige (D12.2), nunca uma regra nova/paralela: nome, segmento, Instagram, WhatsApp, e-mail. `description` fica de fora — é o único campo opcional lá. */
+/** "Informações da loja" — os campos da antiga etapa "seu-negocio" do onboarding (D12.2; hoje editados em Configurações → Minha loja, JON-275), nunca uma regra nova/paralela: nome, segmento, Instagram, WhatsApp, e-mail. `description` fica de fora — é o único campo opcional lá. */
 export function hasMinimumStoreInfo(
   raw: Pick<StoreSetupRawSignals, "storeName" | "segment" | "instagramHandle" | "whatsappPhone" | "contactEmail">,
 ): boolean {
