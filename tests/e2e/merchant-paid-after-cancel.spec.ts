@@ -20,6 +20,7 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
   }
 
   test("painel → lista filtrada → aviso no pedido; reembolso tira o aviso", async ({ page }) => {
+    const main = page.getByRole("main");
     test.setTimeout(120000);
     const errors = watchErrors(page);
     const order = await seedPaidAfterCancelOrder();
@@ -40,7 +41,7 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
 
     // 1. "Para fazer agora" no início do painel, em destaque.
     await page.goto("/painel");
-    const task = page.getByTestId("panel-task-paid_after_cancel");
+    const task = main.getByTestId("panel-task-paid_after_cancel");
     await expect(task).toBeVisible();
     await expect(task).toHaveText(/\d+ pedidos? cancelados? com pagamento recebido: devolva o valor ou combine com o cliente/);
     await noHorizontalScroll(page);
@@ -48,18 +49,18 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
     // 2. Lista filtrada pelo link da tarefa (mesma consulta da contagem).
     await task.click();
     await expect(page).toHaveURL(/\/painel\/pedidos\?alerta=cancelado-com-pagamento$/);
-    await expect(page.getByRole("status").filter({ hasText: "Mostrando só pedidos cancelados com pagamento recebido" })).toBeVisible();
-    await expect(page.getByLabel("Só cancelados com pagamento")).toBeChecked();
-    const row = page.getByText(order.orderNumber).filter({ visible: true }).first();
+    await expect(main.getByRole("status").filter({ hasText: "Mostrando só pedidos cancelados com pagamento recebido" })).toBeVisible();
+    await expect(main.getByLabel("Só cancelados com pagamento")).toBeChecked();
+    const row = main.getByText(order.orderNumber).filter({ visible: true }).first();
     await expect(row).toBeVisible();
-    await expect(page.getByTestId("paid-after-cancel-badge").filter({ visible: true }).first()).toHaveText(/Cancelado com pagamento/);
-    await expect(page.getByText(/PED-PAGO-/).filter({ visible: true })).toHaveCount(0);
+    await expect(main.getByTestId("paid-after-cancel-badge").filter({ visible: true }).first()).toHaveText(/Cancelado com pagamento/);
+    await expect(main.getByText(/PED-PAGO-/).filter({ visible: true })).toHaveCount(0);
     await noHorizontalScroll(page);
 
     // 3. Aviso destacado no pedido, com o que fazer.
     await page.goto(`/painel/pedidos/${order.orderId}`);
     // Visível: durante o streaming o mesmo nó pode existir duas vezes por um instante (uma cópia oculta).
-    const alert = page.getByTestId("paid-after-cancel-alert").filter({ visible: true });
+    const alert = main.getByTestId("paid-after-cancel-alert").filter({ visible: true });
     await expect(alert).toBeVisible();
     await expect(alert).toHaveAttribute("role", "alert");
     await expect(alert.getByRole("heading")).toHaveText("Pagamento recebido depois do cancelamento");
@@ -85,7 +86,7 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
     await query("select apply_payment_update($1, $2, 'mercadopago', $3, 'APPROVED', 'pix', 90)", [order.tenantId, paidFirstId, "mp-" + unique()]);
     await query("update public.orders set status = 'CANCELLED' where id = $1", [paidFirstId]);
     await page.goto(`/painel/pedidos/${paidFirstId}`);
-    const paidFirstAlert = page.getByTestId("paid-after-cancel-alert").filter({ visible: true });
+    const paidFirstAlert = main.getByTestId("paid-after-cancel-alert").filter({ visible: true });
     await expect(paidFirstAlert).toBeVisible();
     await expect(paidFirstAlert).toContainText("No financeiro, o valor está registrado como recebido.");
     await expect(paidFirstAlert).not.toContainText("não entrou no financeiro");
@@ -93,17 +94,17 @@ test.describe("Pagamento recebido em pedido cancelado", () => {
 
     // 4. Pedido pago normal: sem aviso.
     await page.goto(`/painel/pedidos/${normalId}`);
-    await expect(page.getByRole("heading", { level: 1, name: /^Pedido PED-PAGO-/ })).toBeVisible();
-    await expect(page.getByTestId("paid-after-cancel-alert")).toHaveCount(0);
+    await expect(main.getByRole("heading", { level: 1, name: /^Pedido PED-PAGO-/ })).toBeVisible();
+    await expect(main.getByTestId("paid-after-cancel-alert")).toHaveCount(0);
 
     // 5. O provedor confirma o reembolso: o aviso some do pedido e da lista filtrada.
     await query("select apply_payment_update($1, $2, 'mercadopago', $3, 'REFUNDED', 'pix', 120)", [order.tenantId, order.orderId, order.paymentId]);
     await page.goto(`/painel/pedidos/${order.orderId}`);
-    await expect(page.getByRole("heading", { level: 1, name: `Pedido ${order.orderNumber}` })).toBeVisible();
-    await expect(page.getByTestId("paid-after-cancel-alert")).toHaveCount(0);
+    await expect(main.getByRole("heading", { level: 1, name: `Pedido ${order.orderNumber}` })).toBeVisible();
+    await expect(main.getByTestId("paid-after-cancel-alert")).toHaveCount(0);
     await page.goto("/painel/pedidos?alerta=cancelado-com-pagamento");
-    await expect(page.getByRole("status").filter({ hasText: "Mostrando só pedidos cancelados" })).toBeVisible();
-    await expect(page.getByText(order.orderNumber).filter({ visible: true })).toHaveCount(0);
+    await expect(main.getByRole("status").filter({ hasText: "Mostrando só pedidos cancelados" })).toBeVisible();
+    await expect(main.getByText(order.orderNumber).filter({ visible: true })).toHaveCount(0);
 
     expect(errors).toEqual([]);
   });

@@ -127,6 +127,19 @@ export async function fillCheckout(page: Page, email = "buyer-" + unique() + "@e
   await page.locator('input[name="paymentPreference"][value="cash"]').check();
   return email;
 }
+/**
+ * Cada pedido de teste sai de um IP de cliente próprio. O checkout limita 5 pedidos por minuto por (IP, loja) e a loja
+ * de teste é compartilhada: sem isto, repetir um spec (`--repeat-each`) ou rodar vários seguidos esgota o limite e o
+ * pedido é recusado com "Muitas tentativas de finalizar pedido". Não é retry nem espera: o limite continua valendo
+ * (e continua testado à parte), só deixa de ser dividido entre testes que não têm a ver um com o outro.
+ */
+export async function withOwnClientIp(page: Page) {
+  // Só uma chave de limite: 10.x.y.z sorteado (16 milhões de valores), nunca repetido entre testes na prática.
+  const [a, b, c] = [...randomBytes(3)];
+  const ip = `10.${a}.${b}.${c}`;
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": ip });
+  return ip;
+}
 export function actionRequest(page: Page) {
   return page.waitForRequest(request => request.method() === "POST" && Boolean(request.headers()["next-action"]));
 }
