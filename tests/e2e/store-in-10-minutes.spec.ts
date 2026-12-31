@@ -35,11 +35,13 @@ const HUMAN = { field: 3, choice: 10, photo: 10, tap: 2, screen: 4, emailRoundTr
 const VIEWPORT = { width: 360, height: 800 } as const;
 
 export const BUDGET = {
-  screens: 9,
+  /** conta, e-mail, dados da loja, teste iniciado, publicar a loja, produto (JON-275: eram 9; "Seu negócio", "Revisar loja" e o painel vazio saíram do caminho) */
+  screens: 6,
   fields: 9,
-  taps: 8,
+  /** Continuar, Começar teste grátis, Configurar minha loja, Publicar minha loja, Publicar produto (eram 8) */
+  taps: 5,
   humanSeconds: 37,
-  humanExtendedSeconds: 134,
+  humanExtendedSeconds: 116,
   /** o último campo obrigatório e o botão "Publicar produto" cabem na primeira tela de 800 px: nada para rolar (JON-272; era 2,25) */
   productDepth: 1,
   /** controles de formulário visíveis na criação do produto, com "Mais detalhes" recolhido (JON-272; eram 13) */
@@ -212,50 +214,32 @@ test.describe("loja em 10 minutos (cronômetro)", () => {
       await watch.screen();
       await shot("4-sucesso");
       await watch.tap(main.getByRole("button", { name: /Configurar minha loja/ }));
-      // Sem a tela de escolha única "Loja online": cai direto na primeira etapa que pede algo.
-      await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);
+      // Sem a tela de escolha única "Loja online" e sem "Seu negócio" (JON-275): cai direto na tela única de publicar.
+      await expect(page).toHaveURL(/\/onboarding\/publicar$/);
     });
 
-    await watch.step("5. Onboarding: Seu negócio (pular)", async () => {
-      await watch.screen(/Conte um pouco sobre sua marca/);
-      await shot("5-seu-negocio");
-      await watch.tap(main.getByRole("button", { name: /^Pular por enquanto/ }));
-    });
-
-    await watch.step("6. Onboarding: Revisar loja (pular)", async () => {
+    await watch.step("5. Onboarding: Publicar sua loja (prévia + Publicar minha loja)", async () => {
       await watch.screen();
-      await shot("6-revisar");
-      await watch.tap(main.getByRole("button", { name: /^Pular por enquanto/ }));
-    });
-
-    await watch.step("7. Onboarding: Publicar", async () => {
-      await watch.screen();
-      await shot("7-publicar");
-      await watch.tap(main.getByRole("button", { name: /Publicar loja/ }));
-      await expect(page).toHaveURL(/\/painel$/);
-    });
-
-    await watch.step("8. Painel (abrir o primeiro produto)", async () => {
-      await watch.screen();
-      await shot("8-painel");
-      await watch.tap(main.getByRole("link", { name: "Cadastrar produto" }).first());
+      await shot("5-publicar");
+      await watch.tap(main.getByRole("button", { name: "Publicar minha loja", exact: true }));
+      // Loja sem produto: vai direto ao cadastro do primeiro produto (sem o painel vazio no meio).
       await expect(page).toHaveURL(/\/painel\/produtos\/novo$/);
     });
 
-    await watch.step("9. Produto (nome, preço, estoque, foto)", async () => {
+    await watch.step("6. Produto (nome, preço, estoque, foto)", async () => {
       await watch.screen();
       await watch.fill(page.getByLabel("Nome do produto", { exact: true }), productName);
       await watch.fill(page.getByLabel("Preço de venda", { exact: true }), "49.9");
       // O estoque já vem com 1: quem vende uma peça não digita nada (a conferência no banco, abaixo, prova que gravou 1).
       await expect(page.getByLabel("Quantidade em estoque", { exact: true })).toHaveValue("1");
       await watch.photo(page.locator('input[type="file"]').first(), await imageFile(page), main.getByLabel("Adicionar imagens", { exact: true }));
-      await shot("9-produto");
+      await shot("6-produto");
       await watch.tapReached(page.getByRole("button", { name: "Publicar produto", exact: true }));
       await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
     });
 
     // Conferência (não conta como etapa da pessoa): produto ativo, com preço, foto e estoque 1, visível na vitrine pública.
-    await shot("10-produto-salvo");
+    await shot("7-produto-salvo");
     const tenant = (await query("select t.slug, t.id from public.tenants t join auth.users u on u.id = t.created_by where u.email = $1", [email])).rows[0] as { slug: string; id: string };
     const product = (await query("select p.id, p.status, p.price::float8 price, p.main_image, (select coalesce(sum(stock_quantity),0)::int from public.product_inventory i where i.product_id = p.id) stock from public.products p where p.tenant_id = $1 and p.name = $2", [tenant.id, productName])).rows[0];
     expect(product).toMatchObject({ status: "active", price: 49.9, stock: 1 });
@@ -266,13 +250,13 @@ test.describe("loja em 10 minutos (cronômetro)", () => {
     await page.goto("/loja/" + tenant.slug);
     await expect(page.getByRole("main").getByText(productName).first()).toBeVisible();
     await expect(page.getByRole("main")).toContainText("49,90");
-    await shot("11-vitrine");
+    await shot("8-vitrine");
 
     const result = table(watch.rows);
     await info.attach("cronometro.md", { body: result, contentType: "text/markdown" });
     console.log("JON260_TABLE_START\n" + result + "\nJON260_TABLE_END");
     const t = totals(watch.rows);
-    const productRow = watch.rows.find((r) => r.name.startsWith("9."))!;
+    const productRow = watch.rows.find((r) => r.name.startsWith("6."))!;
     console.log("JON260_TOTALS " + JSON.stringify({ ...t, productDepth: Number(productRow.depth.toFixed(2)) }));
 
     // Orçamento: a linha de base só pode descer. (soft: mostra todos os tetos furados de uma vez)
@@ -310,7 +294,7 @@ test.describe("loja em 10 minutos (cronômetro)", () => {
     await expect(page).toHaveURL(/\/onboarding\/segmento$/);
     await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Vamos configurar sua loja online" })).toBeVisible();
     await page.getByRole("main").getByRole("button", { name: /^Continuar/ }).click();
-    await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);
+    await expect(page).toHaveURL(/\/onboarding\/publicar$/);
     const saved = (
       await query(
         `select t.business_type, (select status from public.onboarding_progress p where p.tenant_id = t.id and p.step_key = 'segmento') segmento

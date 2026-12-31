@@ -335,24 +335,25 @@ test.describe("comércio com Supabase descartável", () => {
     expect(signup.cpf_hash).toMatch(/^[a-f0-9]{64}$/);
     // JON-260: "Configurar minha loja" grava o tipo da loja (única opção) e fecha a etapa "Loja online" no mesmo toque; a tela de escolha única só aparece para quem chega direto em /onboarding.
     await page.getByRole("button", { name: /configurar minha loja/i }).click();
-    await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);
+    // JON-275: sem telas de passagem. "Configurar minha loja" leva direto à tela única "Publicar sua loja".
+    await expect(page).toHaveURL(/\/onboarding\/publicar$/);
     expect((await query("select business_type from public.tenants where id = $1", [tenantId])).rows[0].business_type).toBe("ecommerce");
     expect((await query("select status from public.onboarding_progress where tenant_id = $1 and step_key = 'segmento'", [tenantId])).rows[0]?.status).toBe("completed");
-    // Required steps cannot be bypassed by typing the publish URL.
-    await page.goto("/onboarding/publicar");
-    await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);
-    await page.getByLabel("Segmento", { exact: true }).selectOption("apparel");
-    await page.getByLabel("Instagram", { exact: true }).fill("loja_e2e");
-    await page.getByLabel("WhatsApp", { exact: true }).fill("11999999999");
-    await page.getByLabel("E-mail comercial", { exact: true }).fill(email);
-    await page.getByRole("button", { name: /salvar e continuar/i }).click();
-    await expect(page).toHaveURL(/\/onboarding\/revisar$/);
-    await page.goto("/onboarding");
-    await expect(page).toHaveURL(/\/onboarding\/revisar$/);
-    await page.getByRole("button", { name: /continuar/i }).click();
-    await expect(page).toHaveURL(/\/onboarding\/publicar$/);
-    await page.getByRole("button", { name: /publicar loja/i }).click();
-    await expect(page).toHaveURL(/\/painel$/);
+    // Links antigos e etapas já resolvidas não dão 404 nem tela de passagem: caem na etapa pendente.
+    for (const old of ["/onboarding/seu-negocio", "/onboarding/revisar", "/onboarding/segmento", "/onboarding/inexistente", "/onboarding"]) {
+      await page.goto(old);
+      await expect(page, old).toHaveURL(/\/onboarding\/publicar$/);
+    }
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Publicar sua loja" })).toBeVisible();
+    await page.getByRole("main").getByRole("button", { name: "Publicar minha loja", exact: true }).click();
+    // Loja sem produto: cai direto no cadastro do primeiro produto, não no painel vazio.
+    await expect(page).toHaveURL(/\/painel\/produtos\/novo$/);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Adicionar produto" })).toBeVisible();
+    // Quem já passou do onboarding não é jogado de volta.
+    for (const done of ["/onboarding", "/onboarding/publicar", "/onboarding/segmento", "/onboarding/seu-negocio"]) {
+      await page.goto(done);
+      await expect(page, done).toHaveURL(/\/painel$/);
+    }
     const completion = (await query("select onboarding_completed_at from public.tenants where id = $1", [tenantId])).rows[0];
     expect(completion.onboarding_completed_at).not.toBeNull();
     const response = await page.goto(`/loja/${signup.slug}`);
