@@ -6,6 +6,8 @@ import { LineLinker } from "@/components/painel/channel-stock/line-linker";
 import { ReprocessOrderButton, ReviewDecision } from "@/components/painel/channel-stock/order-stock-actions";
 import { StockBadge } from "@/components/painel/channel-stock/stock-badge";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
+import { SaleProfitBlock } from "@/components/painel/sale-profit";
+import { getSaleProfit } from "@/features/margin/sale-profit";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { formatPrice } from "@/features/products/format-price";
 import { CHANNEL_LABELS, VEXO_STATUS_LABELS } from "@/features/sales-channels/schema";
@@ -50,9 +52,12 @@ export default async function PedidoDoCanalPage({ params }: PageProps) {
   const { tenant } = membership;
 
   const supabase = await createSupabaseServerClient();
-  const [{ data: canView }, { data: canManage }] = await Promise.all([
+  const [{ data: canView }, { data: canManage }, { data: canViewMargin }, { data: canManageMargin }] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "sales_channels.view" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "sales_channels.manage" }),
+    // JON-273: o lucro da venda de marketplace só aparece para quem vê a margem (igual ao site e ao balcão).
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.view" }),
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.manage" }),
   ]);
   if (!canView) {
     return (
@@ -72,6 +77,8 @@ export default async function PedidoDoCanalPage({ params }: PageProps) {
   const reasonText = describeChannelStockReason(order.stockReason);
   const lineById = new Map(order.lines.map((l) => [l.id, l]));
   const actionable = order.stockStatus === "pending" || order.stockStatus === "error";
+  const saleProfit = canViewMargin ? await getSaleProfit(tenant.id, { type: "channel_order", id: order.id }) : null;
+  const paidInChannel = order.vexoStatus !== null && ["PAID", "PREPARING", "SHIPPED", "DELIVERED"].includes(order.vexoStatus);
 
   return (
     <div className="flex flex-col gap-8">
@@ -88,6 +95,15 @@ export default async function PedidoDoCanalPage({ params }: PageProps) {
           {order.totalAmount !== null ? ` · ${order.currency && order.currency !== "BRL" ? `${order.currency} ${order.totalAmount.toFixed(2)}` : formatPrice(order.totalAmount)}` : ""}
         </p>
       </div>
+
+      {saleProfit ? (
+        <SaleProfitBlock
+          canManage={Boolean(canManageMargin)}
+          pendingHint={paidInChannel ? "Esta venda ainda não tem o lucro calculado." : "O lucro aparece quando o canal confirmar o pedido como pago."}
+          retryHref={`/painel/canais/pedidos/${order.id}`}
+          view={saleProfit}
+        />
+      ) : null}
 
       <section aria-labelledby="estoque-titulo" className="flex flex-col gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

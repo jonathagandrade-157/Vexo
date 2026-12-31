@@ -13,6 +13,11 @@
  *   4. Quem só opera o balcão (sem permissão do financeiro) não lê nada: nem a
  *      tabela de margens, nem `margin_order`, nem o relatório.
  *   5. Outra loja não lê a venda, nem com o identificador certo.
+ *   6. (JON-273) Pedido de marketplace com comissão, taxa fixa e frete pago pela loja bate
+ *      centavo a centavo com a linha do `margin_report` do canal.
+ *   7. (JON-273) Pedido vendido antes de existir regra de taxa: a conta diz "sem regra" e não
+ *      inventa taxa; a regra criada depois não reescreve a venda antiga.
+ *   8. (JON-273) Caixa e outra loja não leem o lucro do pedido de marketplace.
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -58,9 +63,13 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Lucro desta venda: bate com
     (await as<{ id: string }>(ownerId, "select id from public.sale_margins where tenant_id = $1 and source_type = $2 and source_id = $3", [tenantId, sourceType, sourceId])).rows[0]!.id;
   const detail = async (marginId: string) => (await as<{ d: MarginOrderPayload }>(ownerId, "select public.margin_order($1, $2) as d", [tenantId, marginId])).rows[0]!.d;
   /** A linha da venda no relatório do dia, filtrado para o canal, como a tela de margem a lê. */
-  const reportRow = async (channel: string, marginId: string) => {
+  const reportRow = async (channel: string, marginId: string, daysBack = 0) => {
     const report = (
-      await as<{ r: { orders: ReportOrder[]; summary: { incomplete: number } } }>(ownerId, "select public.margin_report($1, $2::date, $2::date, $3) as r", [tenantId, today, channel])
+      await as<{ r: { orders: ReportOrder[]; summary: { incomplete: number } } }>(
+        ownerId,
+        "select public.margin_report($1, ($2::date - $4::int), $2::date, $3) as r",
+        [tenantId, today, channel, daysBack],
+      )
     ).rows[0]!.r;
     return { row: report.orders.find((o) => o.margin_id === marginId)!, summary: report.summary };
   };
@@ -197,6 +206,88 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Lucro desta venda: bate com
     expect(result.profitCents).toBe(6600);
     expect(result.withoutFeeRule).toBe(true);
     expect(result.profitCents).toBe(row.contribution_cents);
+  });
+
+  it("pedido de marketplace com comissão, taxa fixa e frete: bate centavo a centavo com o margin_report do canal (JON-273)", async () => {
+    const account = `LUCRO-ML-${runId}`;
+    const connection = (
+      await service<{ id: string }>("select public.sales_channel_connect($1, 'mercadolivre', $2, 'Loja', 'BR', 'a', 'r', now() + interval '4 hours', now() + interval '30 days') as id", [tenantId, account])
+    ).rows[0]!.id;
+    await sql(
+      `insert into public.sales_channel_listing_links (tenant_id, channel, external_account_id, external_item_id, external_variation_id, product_id, variant_id)
+       values ($1, 'mercadolivre', $2, 'MLB-LUCRO', '', $3, null)`,
+      [tenantId, account, productWithCost],
+    );
+    // Vendido ANTES de existir regra: a conta tem de dizer que não havia regra naquela data.
+    const earlyOrder = (
+      await sql<{ id: string }>(
+        `insert into public.sales_channel_orders (tenant_id, connection_id, channel, external_account_id, external_order_id, external_status, vexo_status, currency, total_amount, paid_amount, ordered_at)
+         values ($1, $2, 'mercadolivre', $3, $4, 'paid', 'PAID', 'BRL', 60, 60, now() - interval '3 days') returning id`,
+        [tenantId, connection, account, `ML-ANTIGO-${runId}`],
+      )
+    ).rows[0]!.id;
+    await sql(
+      `insert into public.sales_channel_order_items (order_id, tenant_id, position, external_item_id, external_variation_id, title, quantity, unit_price, currency)
+       values ($1, $2, 1, 'MLB-LUCRO', null, 'Livro', 1, 60, 'BRL')`,
+      [earlyOrder, tenantId],
+    );
+
+    // Regra do Mercado Livre: 14% de comissão, R$ 5,00 de taxa fixa e R$ 6,00 de frete pagos pela loja (descontados do repasse).
+    await as(ownerId, "select public.margin_save_fee_rule($1, 'mercadolivre', 1400, 500, 600, true, true)", [tenantId]);
+
+    const orderId = (
+      await sql<{ id: string }>(
+        `insert into public.sales_channel_orders (tenant_id, connection_id, channel, external_account_id, external_order_id, external_status, vexo_status, currency, total_amount, paid_amount, ordered_at)
+         values ($1, $2, 'mercadolivre', $3, $4, 'paid', 'PAID', 'BRL', 120, 120, now()) returning id`,
+        [tenantId, connection, account, `ML-LUCRO-${runId}`],
+      )
+    ).rows[0]!.id;
+    await sql(
+      `insert into public.sales_channel_order_items (order_id, tenant_id, position, external_item_id, external_variation_id, title, quantity, unit_price, currency)
+       values ($1, $2, 1, 'MLB-LUCRO', null, 'Livro', 2, 60, 'BRL')`,
+      [orderId, tenantId],
+    );
+
+    const marginId = await marginIdOf("channel_order", orderId);
+    const payload = await detail(marginId);
+    const { row } = await reportRow("mercadolivre", marginId);
+    for (const key of NUMBERS) expect(payload[key], key).toBe(row[key]);
+
+    const result = buildSaleProfit(payload);
+    if (result.state !== "ok") throw new Error("conta inválida");
+    // À mão: itens 12.000 − custo 5.400 (2 × 2.700) − comissão 1.680 (14%) − taxa fixa 500 − frete 600 = 3.820.
+    expect(payload.gross_cents).toBe(12000);
+    expect(payload.cost_cents).toBe(5400);
+    expect(payload.commission_cents).toBe(1680);
+    expect(payload.fixed_fee_cents).toBe(500);
+    expect(payload.shipping_cost_cents).toBe(600);
+    expect(result.profitCents).toBe(3820);
+    expect(result.profitCents).toBe(row.contribution_cents);
+    expect(result.withoutFeeRule).toBe(false);
+    expect(result.channelLabel).toBe("Mercado Livre");
+    // A conta aberta mostra as taxas do canal (comissão + taxa fixa) numa linha só, e o frete da loja noutra.
+    expect(result.rows.find((r) => r.key === "fees")?.cents).toBe(2180);
+    expect(result.rows.find((r) => r.key === "shipping_cost")?.cents).toBe(600);
+
+    // Venda antiga (antes de existir regra): sem taxa inventada, marcada como "sem regra", e a regra nova não a reescreve.
+    const earlyMargin = await marginIdOf("channel_order", earlyOrder);
+    const early = buildSaleProfit(await detail(earlyMargin));
+    if (early.state !== "ok") throw new Error("conta inválida");
+    const earlyReport = await reportRow("mercadolivre", earlyMargin, 5);
+    expect(early.withoutFeeRule).toBe(true);
+    expect(early.profitCents).toBe(earlyReport.row.contribution_cents);
+    // 6.000 − 2.700 de custo, sem nenhuma taxa: a tela precisa avisar que o lucro está acima do real, nunca mostrar "taxa R$ 0,00".
+    expect(early.profitCents).toBe(3300);
+    expect(early.rows.find((r) => r.key === "fees")?.hideWhenZero).toBe(true);
+  });
+
+  it("negativo: caixa e outra loja não leem o lucro do pedido de marketplace (JON-273)", async () => {
+    const marginId = (await sql<{ id: string }>("select id from public.sale_margins where tenant_id = $1 and source_type = 'channel_order' limit 1", [tenantId])).rows[0]!.id;
+    expect(await codeOf(as(operatorId, "select public.margin_order($1, $2)", [tenantId, marginId]))).toBe("42501");
+    expect((await as(operatorId, "select id from public.sale_margins where tenant_id = $1 and source_type = 'channel_order'", [tenantId])).rowCount).toBe(0);
+    expect((await as(otherOwnerId, "select id from public.sale_margins where tenant_id = $1 and source_type = 'channel_order'", [tenantId])).rowCount).toBe(0);
+    expect(await codeOf(as(otherOwnerId, "select public.margin_order($1, $2)", [tenantId, marginId]))).toBe("42501");
+    expect(await codeOf(as(otherOwnerId, "select public.margin_order($1, $2)", [otherTenantId, marginId]))).toBe("P0002");
   });
 
   it("negativo: quem só opera o balcão não lê margem de jeito nenhum", async () => {
