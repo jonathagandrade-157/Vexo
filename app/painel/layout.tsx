@@ -14,6 +14,7 @@ import { getUnreadNotificationCount, listRecentNotifications } from "@/features/
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
+import { ToasterLoader } from "@/components/ui/toaster-loader";
 
 /**
  * Gate server-side único para TODAS as rotas `/painel/*` (arquitetura §6
@@ -156,6 +157,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
       </main>
       <div className="print:hidden">
         <MobileBottomNav />
+        <ToasterLoader />
       </div>
     </div>
   );

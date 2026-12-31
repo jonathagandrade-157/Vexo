@@ -17,6 +17,7 @@ import {
   type Selection,
 } from "react-aria-components";
 
+import { notifyWithUndo } from "@/components/ui/notify";
 import { deleteProductAction, setProductsStatusAction } from "@/features/products/actions";
 import { duplicateProductAction } from "@/features/products/duplicate-actions";
 import { describeBatchResult, type BatchItemResult, type ChannelCardState } from "@/features/products/catalog-cards-logic";
@@ -85,7 +86,7 @@ export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { 
   }, [cards]);
   const selectedIds = selected === "all" ? allIds : allIds.filter((id) => selected.has(id));
 
-  function run(ids: string[], verb: Verb) {
+  function run(ids: string[], verb: Verb, undoing = false) {
     if (inFlight.current || ids.length === 0) return; // um envio por vez: clique duplo não dispara outro lote
     inFlight.current = true;
     setResult(null);
@@ -100,6 +101,11 @@ export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { 
         const results: BatchItemResult[] = response.results.map((r) => ({ ...r, name: seenNames.current.get(r.id) ?? r.name }));
         const failedIds = results.filter((r) => !r.ok).map((r) => r.id);
         setResult({ text: describeBatchResult(results, VERB_TEXT[verb]), failedIds, verb, ok: failedIds.length === 0 });
+        // JON-266: lote inteiro certo ganha "Desfazer", que devolve exatamente estes produtos ao estado de antes.
+        if (failedIds.length === 0 && !undoing) {
+          const undoVerb: Verb = verb === "active" ? "inactive" : "active";
+          void notifyWithUndo({ message: ids.length === 1 ? "Status do produto alterado" : `Status de ${ids.length} produtos alterado`, onUndo: () => run(ids, undoVerb, true) });
+        }
         // Só o que falhou continua selecionado, pronto para tentar de novo.
         setSelected(new Set(failedIds));
         router.refresh();

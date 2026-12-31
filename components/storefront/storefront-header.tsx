@@ -4,6 +4,7 @@ import Link from "next/link";
 import { StorefrontMobileNav } from "@/components/storefront/storefront-mobile-nav";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
+import { AnimatedCount } from "@/components/ui/animated-number";
 import { Icon } from "@/components/ui/icon";
 
 /**
@@ -275,7 +276,7 @@ export function StorefrontHeader({
           <Icon name="shopping_cart" size={24} />
           {cartCount > 0 ? (
             <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--store-primary)] px-1 font-label text-label-sm text-[var(--store-on-primary)]">
-              {cartCount > 99 ? "99+" : cartCount}
+              {cartCount > 99 ? "99+" : <AnimatedCount value={cartCount} />}
             </span>
           ) : null}
         </Link>

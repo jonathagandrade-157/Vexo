@@ -21,6 +21,7 @@ import {
   type PosPaymentMethod,
   type PosSaleResult,
 } from "@/features/pos/schema";
+import { AnimatedMoney } from "@/components/ui/animated-number";
 import { Icon } from "@/components/ui/icon";
 
 const INPUT_CLASS =
@@ -422,9 +423,7 @@ export function PdvTerminal({ cashSessionId, attribution = null }: { cashSession
 
         <div className="flex items-center justify-between border-t border-outline-variant/30 pt-3">
           <span className="font-label text-label-md text-on-surface-variant">Total</span>
-          <span className="font-headline text-headline-sm text-on-surface" data-testid="pdv-total">
-            {formatCents(totalCents)}
-          </span>
+          <AnimatedMoney className="font-headline text-headline-sm text-on-surface" cents={totalCents} testId="pdv-total" />
         </div>
 
         {attribution ? (

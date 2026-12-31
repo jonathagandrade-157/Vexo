@@ -55,8 +55,9 @@ describe("movimento: só pelos tokens", () => {
     for (const token of ["--dur-exit", "--dur-press", "--dur-state", "--dur-dialog", "--dur-enter", "--dur-slow", "--ease-out", "--ease-in-out"]) {
       expect(GLOBALS).toContain(`${token}:`);
     }
+    // Fora dos tokens e dos blocos de movimento reduzido (onde 0,01 ms é "instantâneo") nada solta ms nem curva.
     const withoutTokens = GLOBALS.replace(/:root \{\s*--dur-exit[^}]*\}/, "").replace(
-      /@media \(prefers-reduced-motion: reduce\) \{\s*\*,[^}]*\}\s*\}/,
+      /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}\n/g,
       "",
     );
     expect(withoutTokens).not.toMatch(/cubic-bezier\(/);

@@ -428,6 +428,28 @@ body {
   }
 }
 
+/*
+ * Gaveta (vaul) e aviso (sonner): as duas bibliotecas trazem tempo próprio (0,5 s e 0,4 s). Aqui voltam para os tokens do
+ * produto: gaveta entra em --dur-enter e sai em --dur-exit; arrastar com o dedo continua sem transição (a classe
+ * `vaul-dragging` é do próprio vaul e fica de fora).
+ */
+[data-vaul-drawer]:not(.vaul-dragging),
+[data-vaul-overlay] {
+  transition-duration: var(--dur-enter) !important;
+  transition-timing-function: var(--ease-out) !important;
+  animation-duration: var(--dur-enter) !important;
+  animation-timing-function: var(--ease-out) !important;
+}
+[data-vaul-drawer][data-state="closed"],
+[data-vaul-overlay][data-state="closed"] {
+  transition-duration: var(--dur-exit) !important;
+  animation-duration: var(--dur-exit) !important;
+}
+[data-sonner-toast] {
+  transition-duration: var(--dur-enter) !important;
+  transition-timing-function: var(--ease-out) !important;
+}
+
 /* Movimento reduzido (JON-266): nenhuma transição anima; o estado muda na hora. Carregamento girando segue visível. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -436,5 +458,14 @@ body {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  /* Mesma especificidade das regras da gaveta e do aviso acima (e depois delas), para o movimento reduzido vencer. */
+  [data-vaul-drawer]:not(.vaul-dragging),
+  [data-vaul-drawer][data-state="closed"],
+  [data-vaul-overlay],
+  [data-vaul-overlay][data-state="closed"],
+  [data-sonner-toast] {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
