@@ -19,6 +19,7 @@ import {
   type StagedConfigProgress,
 } from "@/features/products/persist-staged-configuration";
 import { computeSaveStatus, isCriticalSaveInProgress, saveButtonLabel } from "@/features/products/save-status";
+import { scheduleNavigationRetry } from "@/features/products/navigation-retry";
 import { DuplicateProductButton } from "@/components/painel/duplicate-product-button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialProductState, type ProductGalleryImage } from "@/features/products/schema";
@@ -113,6 +114,9 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
   const effectiveProductId = product?.id ?? (state.status === "success" ? state.productId : undefined);
   const justCreated = !product && state.status === "success" && Boolean(state.productId);
   const hasNavigatedRef = useRef(false);
+  // JON-272 parte C — cancela a "nova tentativa" de navegação quando este formulário desmonta (ver navigation-retry.ts).
+  const cancelNavigationRetryRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelNavigationRetryRef.current?.(), []);
   // JON-272 parte B — qual botão enviou ("Publicar produto" abre a edição; "Salvar e cadastrar outro" reabre o formulário vazio) e a categoria
   // escolhida nesse momento (o formulário novo a mantém). Ref para os callbacks assíncronos; estado só para o rótulo do botão tocado.
   const intentRef = useRef<SubmitIntent>("publish");
@@ -211,11 +215,19 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
     const formLocation = window.location.pathname + window.location.search;
     router.push(target);
     // Uma atualização do servidor ainda em curso (revalidate das ações de
-    // variação) pode descartar a navegação client-side. Só se a tela ainda
-    // for este formulário, tenta de novo (nunca tira a pessoa de outra página).
-    window.setTimeout(() => {
-      if (window.location.pathname + window.location.search === formLocation) router.replace(target);
-    }, 2000);
+    // variação) pode descartar a navegação client-side. Só se ESTE formulário
+    // ainda estiver montado (a navegação foi descartada), tenta de novo. A
+    // tentativa é cancelada ao desmontar: sem isso, quem voltava e abria
+    // "Adicionar produto" dentro dos 2 s era levado para o produto anterior
+    // (a URL era a mesma, a tela era outra). Ver navigation-retry.ts (JON-272 C).
+    cancelNavigationRetryRef.current?.();
+    cancelNavigationRetryRef.current = scheduleNavigationRetry({
+      target,
+      formLocation,
+      delayMs: 2000,
+      readLocation: () => window.location.pathname + window.location.search,
+      replace: (to) => router.replace(to),
+    });
   }
 
   /** D20.7 — chamado toda vez que uma rodada de envio dos arquivos pendentes de ProductGalleryUploader termina. */
