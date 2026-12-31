@@ -19,6 +19,7 @@ import {
   type StagedConfigProgress,
 } from "@/features/products/persist-staged-configuration";
 import { computeSaveStatus, isCriticalSaveInProgress, saveButtonLabel } from "@/features/products/save-status";
+import { DuplicateProductButton } from "@/components/painel/duplicate-product-button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialProductState, type ProductGalleryImage } from "@/features/products/schema";
 import type { ProductOptionWithValues, ProductVariantRow } from "@/features/products/variants-data";
@@ -29,13 +30,39 @@ type ConfigPersistStatus = "idle" | "pending" | "success" | "error";
 const HIDDEN_FIELD_KEYS = ["description", "categoryId", "promotionalPrice", "sku", "barcode", "lowStockThreshold", "weight", "height", "width", "length"] as const;
 
 /** JON-222 visual 6 — botão base com estados; o rótulo pós-criação (salvando imagens, falhou, salvo) vem de `saveButtonLabel`. */
-function SaveButton({ label, disabled, pendingLabel = "Salvando…", fullWidth }: { label: string; disabled?: boolean; pendingLabel?: string; fullWidth?: boolean }) {
+function SaveButton({
+  label,
+  disabled,
+  pendingLabel = "Salvando…",
+  fullWidth,
+  intent,
+  onPress,
+}: {
+  label: string;
+  disabled?: boolean;
+  pendingLabel?: string;
+  fullWidth?: boolean;
+  /** Só na criação: qual dos dois botões de envio foi tocado ("Publicar produto" ou "Salvar e cadastrar outro"). */
+  intent?: SubmitIntent;
+  onPress?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}) {
   return (
-    <SubmitButton disabled={disabled} fullWidth={fullWidth} icon="save" pendingLabel={pendingLabel}>
+    <SubmitButton
+      disabled={disabled}
+      fullWidth={fullWidth}
+      icon={intent === "another" ? "add" : "save"}
+      name={intent ? "intent" : undefined}
+      onClick={onPress}
+      pendingLabel={pendingLabel}
+      value={intent}
+      {...(intent === "another" ? { variant: "secondary" as const } : {})}
+    >
       {label}
     </SubmitButton>
   );
 }
+
+type SubmitIntent = "publish" | "another";
 
 interface ProductFormProps {
   categories: { id: string; name: string }[];
@@ -63,10 +90,14 @@ interface ProductFormProps {
   initialOptions?: ProductOptionWithValues[];
   /** D20.6 Fase 3.3 — variantes já geradas, mesma regra acima. */
   initialVariants?: ProductVariantRow[];
+  /** JON-272 parte B — só na edição: quem pode criar produto vê "Duplicar produto" na barra de cima. */
+  canDuplicate?: boolean;
+  /** JON-272 parte B — "Salvar e cadastrar outro": a categoria do produto que acabou de ser salvo, já escolhida no formulário novo. */
+  initialCategoryId?: string;
 }
 
 /** Página dedicada (não modal) — igual ao padrão de `vexo_adicionar_produto_desktop` (Stitch), que mostra "Adicionar Produto" como página própria com "Voltar", diferente de categorias (modal inline). */
-export function ProductForm({ categories, product, galleryImages, inventory, initialOptions, initialVariants }: ProductFormProps) {
+export function ProductForm({ categories, product, galleryImages, inventory, initialOptions, initialVariants, canDuplicate, initialCategoryId }: ProductFormProps) {
   const router = useRouter();
   const action = product ? updateProductAction : createProductAction;
   const [state, formAction] = useActionState(action, initialProductState);
@@ -82,6 +113,17 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
   const effectiveProductId = product?.id ?? (state.status === "success" ? state.productId : undefined);
   const justCreated = !product && state.status === "success" && Boolean(state.productId);
   const hasNavigatedRef = useRef(false);
+  // JON-272 parte B — qual botão enviou ("Publicar produto" abre a edição; "Salvar e cadastrar outro" reabre o formulário vazio) e a categoria
+  // escolhida nesse momento (o formulário novo a mantém). Ref para os callbacks assíncronos; estado só para o rótulo do botão tocado.
+  const intentRef = useRef<SubmitIntent>("publish");
+  const keptCategoryRef = useRef("");
+  const [intent, setIntent] = useState<SubmitIntent>("publish");
+  function recordSubmit(next: SubmitIntent, event: React.MouseEvent<HTMLButtonElement>) {
+    intentRef.current = next;
+    setIntent(next);
+    const select = event.currentTarget.form?.elements.namedItem("categoryId");
+    keptCategoryRef.current = select instanceof HTMLSelectElement ? select.value : "";
+  }
   const [gallerySettled, setGallerySettled] = useState(false);
   const [galleryUploadsHadFailure, setGalleryUploadsHadFailure] = useState(false);
 
@@ -162,14 +204,17 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
     });
     if (status !== "done") return;
     hasNavigatedRef.current = true;
-    const target = `/painel/produtos/${effectiveProductId}/editar`;
-    const formPath = window.location.pathname;
+    const target =
+      intentRef.current === "another"
+        ? `/painel/produtos/novo?salvo=${effectiveProductId}${keptCategoryRef.current ? `&categoria=${keptCategoryRef.current}` : ""}`
+        : `/painel/produtos/${effectiveProductId}/editar`;
+    const formLocation = window.location.pathname + window.location.search;
     router.push(target);
     // Uma atualização do servidor ainda em curso (revalidate das ações de
     // variação) pode descartar a navegação client-side. Só se a tela ainda
     // for este formulário, tenta de novo (nunca tira a pessoa de outra página).
     window.setTimeout(() => {
-      if (window.location.pathname === formPath) router.replace(target);
+      if (window.location.pathname + window.location.search === formLocation) router.replace(target);
     }, 2000);
   }
 
@@ -303,7 +348,7 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const categoryField = (
     <SelectField
-      defaultValue={product?.category_id ?? ""}
+      defaultValue={product?.category_id ?? initialCategoryId ?? ""}
       error={state.fieldErrors?.categoryId}
       id="categoryId"
       label="Categoria"
@@ -564,8 +609,20 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
     <SaveButton
       disabled={justCreated}
       fullWidth={!product}
-      label={saveButtonLabel(saveStatus)}
+      intent={product ? undefined : "publish"}
+      label={product || intent === "publish" ? saveButtonLabel(saveStatus) : "Publicar produto"}
+      onPress={product ? undefined : (event) => recordSubmit("publish", event)}
       pendingLabel={product ? "Salvando…" : "Publicando…"}
+    />
+  );
+  const saveAndAnotherButton = product ? null : (
+    <SaveButton
+      disabled={justCreated}
+      fullWidth
+      intent="another"
+      label={intent === "another" ? saveButtonLabel(saveStatus) : "Salvar e cadastrar outro"}
+      onPress={(event) => recordSubmit("another", event)}
+      pendingLabel="Salvando…"
     />
   );
 
@@ -589,7 +646,16 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
           </h1>
         </div>
         {/* JON-272 — na edição o botão continua na barra fixa; na criação ele vem logo depois dos campos (abaixo), onde o polegar termina de preencher. */}
-        {product ? saveButton : null}
+        {product ? (
+          canDuplicate ? (
+            <div className="flex items-center gap-2">
+              <DuplicateProductButton productId={product.id} />
+              {saveButton}
+            </div>
+          ) : (
+            saveButton
+          )
+        ) : null}
       </div>
 
       {justCreated && state.stockSaveFailed ? (
@@ -801,7 +867,10 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
         </div>
       </details>
 
-      <div className="mt-6 flex flex-col gap-3">{saveButton}</div>
+      <div className="mt-6 flex flex-col gap-3">
+          {saveButton}
+          {saveAndAnotherButton}
+        </div>
       </div>
         </>
       )}

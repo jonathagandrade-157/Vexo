@@ -18,6 +18,7 @@ import {
 } from "react-aria-components";
 
 import { deleteProductAction, setProductsStatusAction } from "@/features/products/actions";
+import { duplicateProductAction } from "@/features/products/duplicate-actions";
 import { describeBatchResult, type BatchItemResult, type ChannelCardState } from "@/features/products/catalog-cards-logic";
 import type { CatalogCard } from "@/features/products/catalog-cards";
 import { variantGapCopy, variantsHref, type VariantGap } from "@/features/products/variant-coverage";
@@ -44,7 +45,7 @@ const FOCUS_RING = "outline-none data-[focus-visible]:ring-2 data-[focus-visible
 type Verb = "active" | "inactive";
 const VERB_TEXT: Record<Verb, string> = { active: "ativados", inactive: "desativados" };
 
-export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[]; canEdit: boolean; canDelete: boolean }) {
+export function CatalogGrid({ cards, canEdit, canDelete, canCreate = false }: { cards: CatalogCard[]; canEdit: boolean; canDelete: boolean; canCreate?: boolean }) {
   const router = useRouter();
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,6 +53,29 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ text: string; failedIds: string[]; verb: Verb; ok: boolean } | null>(null);
   const inFlight = useRef(false);
+  const duplicating = useRef(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+
+  /** JON-272 parte B — duplica como rascunho e abre a cópia; um envio por vez (toque duplo não cria duas cópias). */
+  function duplicate(id: string) {
+    if (duplicating.current) return;
+    duplicating.current = true;
+    setDuplicateError(null);
+    startTransition(async () => {
+      try {
+        const response = await duplicateProductAction(id);
+        if (response.status === "error") {
+          setDuplicateError(response.message);
+          return;
+        }
+        router.push(`/painel/produtos/${response.productId}/editar?copia=${id}`);
+      } catch {
+        setDuplicateError("Sem resposta do servidor. Confira a lista antes de tentar de novo; repetir pode criar outra cópia.");
+      } finally {
+        duplicating.current = false;
+      }
+    });
+  }
 
   const allIds = useMemo(() => cards.map((c) => c.id), [cards]);
   // Nomes vistos nesta tela, mantidos mesmo depois que um produto sai da lista (falha parcial e nova tentativa).
@@ -153,6 +177,11 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
         <p aria-live="polite" className="font-body text-body-sm text-success empty:hidden" data-testid="catalog-notice" role="status">
           {notice}
         </p>
+        {duplicateError ? (
+          <p className="font-body text-body-sm text-critical" data-testid="catalog-duplicate-error" role="alert">
+            {duplicateError}
+          </p>
+        ) : null}
 
         <GridList
           aria-label="Produtos do catálogo"
@@ -242,6 +271,16 @@ export function CatalogGrid({ cards, canEdit, canDelete }: { cards: CatalogCard[
                           {card.inventoryHref ? (
                             <MenuItem className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised" href={card.inventoryHref}>
                               Histórico do estoque
+                            </MenuItem>
+                          ) : null}
+                          {canCreate ? (
+                            <MenuItem
+                              className="cursor-pointer rounded-lg px-3 py-2 font-body text-body-md text-on-surface outline-none data-[focused]:bg-raised data-[disabled]:opacity-50"
+                              data-testid="catalog-card-duplicate"
+                              isDisabled={pending}
+                              onAction={() => duplicate(card.id)}
+                            >
+                              Duplicar produto
                             </MenuItem>
                           ) : null}
                           {canEdit ? (
