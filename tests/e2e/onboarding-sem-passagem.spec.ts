@@ -62,6 +62,8 @@ test.describe("onboarding sem telas de passagem (JON-275)", () => {
     // Não há campo nem "Pular por enquanto"/"Continuar": só a prévia e o botão que publica.
     await expect(main.locator("input:not([type=hidden]), select, textarea")).toHaveCount(0);
     await expect(main.getByRole("button", { name: /Pular|Continuar/ })).toHaveCount(0);
+    // Nada de "Voltar" para uma etapa já resolvida (levaria de volta para esta mesma tela).
+    await expect(main.getByRole("link", { name: /Voltar/ })).toHaveCount(0);
     await expect(main.getByRole("button", { name: "Publicar minha loja", exact: true })).toBeVisible();
     await expect(main.getByText("Sua loja ainda não tem produtos", { exact: false })).toBeVisible();
     expect(await progress(tenant)).toEqual([{ step_key: "segmento", status: "completed" }]);

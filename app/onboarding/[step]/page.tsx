@@ -8,7 +8,6 @@ import {
 import {
   describeStepPosition,
   isStepReachable,
-  resolvePreviousStepKey,
   type StepProgressEntry,
 } from "@/features/onboarding/progress-logic";
 import { currentStepKeyOf, isReachable, resolveOnboardingState } from "@/features/onboarding/progress";
@@ -115,12 +114,10 @@ export default async function OnboardingStepPage({ params }: { params: Promise<{
   }
 
   const position = describeStepPosition(state.steps, stepKey)!;
-  const backKey = resolvePreviousStepKey(state.steps, stepKey);
-  const backHref = backKey ? `/onboarding/${backKey}` : undefined;
+  // Sem "Voltar": a etapa anterior ("segmento") já está resolvida e redireciona de volta para cá (seria um link que não leva a lugar nenhum).
 
   return (
     <OnboardingWizardShell
-      backHref={backHref}
       currentStepNumber={position.stepNumber}
       description={step.description}
       percentage={position.percentage}
