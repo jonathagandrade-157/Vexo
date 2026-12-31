@@ -5,7 +5,7 @@ import { StorefrontMobileNav } from "@/components/storefront/storefront-mobile-n
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
 import { AnimatedCount } from "@/components/ui/animated-number";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Sprint 1 — Fase B2 §4. UM Header compartilhado pelos 5 templates —

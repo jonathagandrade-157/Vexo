@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { listingHref, paginationItems, type ListingPageInfo } from "@/features/storefront/listing-page";
 import type { SortOrder } from "@/features/storefront/listing-sort";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 const ITEM =
   "flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 font-label text-label-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)]";

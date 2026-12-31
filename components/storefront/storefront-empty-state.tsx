@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 /**
  * Mesmo padrão visual de `components/painel/coming-soon.tsx` (Etapa 5) e
  * de `vexo_estados_do_sistema_desktop` (Stitch — ícone em círculo,

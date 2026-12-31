@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 export interface OrderSummaryLine {
   name: string;

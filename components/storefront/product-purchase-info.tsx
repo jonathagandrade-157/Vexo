@@ -1,5 +1,5 @@
 import type { PurchaseInfo } from "@/features/storefront/purchase-info-logic";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * JON-222 ordem visual 1 — bloco curto junto do botão de comprar: como o

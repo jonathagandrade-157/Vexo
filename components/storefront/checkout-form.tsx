@@ -28,7 +28,7 @@ import { businessDaysLabel } from "@/lib/br/business-days";
 import { formatPrice } from "@/features/products/format-price";
 import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
 import { checkoutItemCount, itemCountLabel } from "@/features/storefront/checkout-mini-summary";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 const STATE_OPTIONS = BRAZILIAN_STATES.map((uf) => ({ value: uf, label: uf }));
 

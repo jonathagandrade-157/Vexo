@@ -10,7 +10,7 @@ import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { initialCartActionState } from "@/features/cart/schema";
 
 import { ActionErrorBoundary } from "./action-error-boundary";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 function Submit({ productName, className }: { productName: string; className: string }) {
   const { pending } = useFormStatus();

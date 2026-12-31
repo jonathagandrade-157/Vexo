@@ -8,7 +8,7 @@ import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
 import { ActionErrorBoundary } from "./action-error-boundary";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /** Formulário real (prompt Etapa 9 §9: "não criar botões meramente visuais") — quantidade + submit, confirmação inline, sem navegar (o contador do header atualiza via revalidatePath da própria action). */
 /** JON-222 etapa 9 — falha de conexão vira mensagem com nova tentativa, sem derrubar a página. */

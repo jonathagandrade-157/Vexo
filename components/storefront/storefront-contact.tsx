@@ -1,5 +1,5 @@
 import { emailLink, instagramLink, whatsappLink } from "@/features/storefront/contact-links";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Cada link só aparece se o campo correspondente (Etapa 4) estiver

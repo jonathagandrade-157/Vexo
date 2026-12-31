@@ -23,7 +23,7 @@ import { ProductPurchaseInfo } from "@/components/storefront/product-purchase-in
 import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getPublicEnv } from "@/lib/env";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /** Etapa 9: "Adicionar ao carrinho" depende de `cookies()` (via `getCart`) — a rota deixa de ser elegível a ISR (mesma mudança feita na home do storefront). */
 export const dynamic = "force-dynamic";

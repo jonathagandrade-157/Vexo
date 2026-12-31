@@ -8,7 +8,7 @@ import { segmentLabel } from "@/features/settings/segments";
 import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
 import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Sprint 1 — Fase B2 — VEXO Commerce (o modelo recomendado/default).

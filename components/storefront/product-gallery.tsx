@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 
 import type { ProductGalleryLayout } from "@/features/storefront/product-page-layout";
-import { Icon } from "@/components/ui/icon";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 type GalleryImage = { id: string; url: string };
 
