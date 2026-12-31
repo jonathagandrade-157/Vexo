@@ -3,6 +3,11 @@ import { defineConfig, devices } from "@playwright/test";
 const externalBaseUrl = process.env.E2E_BASE_URL;
 const baseURL = externalBaseUrl ?? "http://127.0.0.1:3100";
 
+// JON-274 B — quem escreve o teste precisa saber em que servidor ele roda: "development" (next dev, compila sob demanda e
+// injeta o botão "Open Next.js Dev Tools") ou "production" (next start). Este arquivo sobe o servidor de desenvolvimento;
+// um E2E_BASE_URL externo vale como produção, a não ser que quem o roda declare outro modo em E2E_SERVER_MODE.
+process.env.E2E_SERVER_MODE ??= externalBaseUrl ? "production" : "development";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
