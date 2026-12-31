@@ -90,6 +90,15 @@ describe("StorefrontProductCard (JON-222 etapa 7)", () => {
     }
   });
 
+  it("últimas unidades: aviso honesto só no produto simples disponível (1 = 'Última unidade')", () => {
+    expect(render(product({ lastUnits: 2 }))).toContain("Últimas 2 unidades");
+    expect(render(product({ lastUnits: 1 }))).toContain("Última unidade");
+    expect(render(product({}))).not.toContain("storefront-card-last-units");
+    // esgotado e "Escolher opções" nunca mostram o aviso de últimas unidades
+    expect(render(product({ inStock: false, lastUnits: 2 }))).not.toContain("storefront-card-last-units");
+    expect(render(product({ hasVariants: true, lastUnits: 2 }))).not.toContain("storefront-card-last-units");
+  });
+
   it("esgotado tem prioridade sobre o selo de oferta", () => {
     const html = render(product({ inStock: false, promotional_price: 40 }));
     expect(html).not.toContain("Oferta");

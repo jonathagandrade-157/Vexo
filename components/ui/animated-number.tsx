@@ -1,9 +1,7 @@
 "use client";
 
-import NumberFlow from "@number-flow/react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-
-import { numberTiming } from "./motion-timing";
 
 /**
  * JON-266 (parte B) — número que rola até o novo valor (NumberFlow, MIT, 5,7 KB gzip).
@@ -36,6 +34,26 @@ function useQuietChange(value: number, quietMs: number) {
   return animated;
 }
 
+const Flow = dynamic(() => import("./number-flow"), { ssr: false });
+
+/**
+ * O NumberFlow (~13 KB gzip com o componente web) baixa logo depois da hidratação, em chunk à parte: a página mostra o texto
+ * pronto (o mesmo que o leitor de tela lê) e troca pelo número animado quando o chunk chega. Fora do JavaScript inicial.
+ */
+function useFlowReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void import("./number-flow").then(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return ready;
+}
+
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Valor em reais a partir de centavos, com o texto legível ao lado da animação. */
@@ -51,12 +69,20 @@ export function AnimatedMoney({
   quietMs?: number;
 }) {
   const animated = useQuietChange(cents, quietMs);
+  const ready = useFlowReady();
+  const text = BRL.format(cents / 100);
   return (
     <span className={className} data-testid={testId}>
-      <span className="sr-only">{BRL.format(cents / 100)}</span>
-      <span aria-hidden="true">
-        <NumberFlow animated={animated} format={{ style: "currency", currency: "BRL" }} locales="pt-BR" value={cents / 100} {...numberTiming()} />
-      </span>
+      {ready ? (
+        <>
+          <span className="sr-only">{text}</span>
+          <span aria-hidden="true">
+            <Flow animated={animated} currency value={cents / 100} />
+          </span>
+        </>
+      ) : (
+        text
+      )}
     </span>
   );
 }
@@ -76,12 +102,19 @@ export function AnimatedCount({
   quietMs?: number;
 }) {
   const animated = useQuietChange(value, quietMs);
+  const ready = useFlowReady();
   return (
     <span className={className} data-testid={testId}>
-      <span className="sr-only">{text ?? String(value)}</span>
-      <span aria-hidden="true">
-        <NumberFlow animated={animated} format={{ maximumFractionDigits: 0 }} locales="pt-BR" value={value} {...numberTiming()} />
-      </span>
+      {ready ? (
+        <>
+          <span className="sr-only">{text ?? String(value)}</span>
+          <span aria-hidden="true">
+            <Flow animated={animated} currency={false} value={value} />
+          </span>
+        </>
+      ) : (
+        (text ?? String(value))
+      )}
     </span>
   );
 }

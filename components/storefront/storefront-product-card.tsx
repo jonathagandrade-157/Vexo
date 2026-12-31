@@ -245,6 +245,11 @@ export function StorefrontProductCard({
             <span className="rounded bg-[var(--store-primary)] px-1.5 py-0.5 font-label text-label-sm text-[var(--store-on-primary)]">−{discount}%</span>
           ) : null}
         </div>
+        {state === "add" && product.lastUnits !== undefined ? (
+          <span className={`mt-1 font-label text-label-sm ${style.category}`} data-testid="storefront-card-last-units">
+            {product.lastUnits === 1 ? "Última unidade" : `Últimas ${product.lastUnits} unidades`}
+          </span>
+        ) : null}
         {style.availability ? (
           <span
             className={`mt-1 flex items-center gap-1 font-label text-label-sm ${state === "sold_out" ? "text-neutral-600" : "text-success"}`}
