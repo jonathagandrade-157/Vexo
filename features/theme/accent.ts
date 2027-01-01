@@ -455,5 +455,6 @@ export function renderStoreAccentCss(storeColor: string): string {
 
 /** CSS da prévia ao vivo (`html` dá mais especificidade: vence a paleta salva sem depender da ordem). */
 export function renderPreviewAccentCss(palette: AccentPalette): string {
-  return renderAccentRules("html:root:has([data-accent-root])", palette);
+  // A prévia também carrega o toque leve da paleta em teste; ele só vale quando o wrapper está com data-bg-tint="soft".
+  return `${renderAccentRules("html:root:has([data-accent-root])", palette)}\n${renderTintRules('html:root:has([data-accent-root][data-bg-tint="soft"])', palette)}`;
 }

@@ -17,7 +17,8 @@ import { menuCounters } from "@/features/painel/menu-format-models";
 import { getMenuFormat } from "@/features/painel/menu-format-server";
 import { getNavAccess } from "@/features/painel/nav-access";
 import { getStoreBrand } from "@/features/painel/store-brand";
-import { getAccentChoice } from "@/features/theme/accent-server";
+import { getAccentChoice, getBgTint } from "@/features/theme/accent-server";
+import { isSoftBackgroundAllowed } from "@/features/theme/bg-tint-access";
 import { getPanelTasks } from "@/features/painel/panel-tasks";
 import { billingGraceDaysElapsed, computeBillingGraceStatus } from "@/features/billing/grace-status";
 import { getMfaGate } from "@/features/mfa/state";
@@ -142,6 +143,9 @@ export default async function PainelLayout({ children }: { children: ReactNode }
   const [menuFormat, brand] = await Promise.all([getMenuFormat(user.id), getStoreBrand(membership.tenant.id, membership.tenant.name, membership.tenant.slug)]);
   // JON-266 J — paleta de destaque desta pessoa, lida do cookie no servidor (primeiro quadro já na cor certa).
   const accent = await getAccentChoice("painel", user.id, brand.primaryColor);
+  // J-3 — fundo com toque leve: recurso do plano (o MASTER liga/desliga); sem a chave, sempre neutro.
+  const tintAllowed = await isSoftBackgroundAllowed(membership.tenant.id);
+  const bgTint = await getBgTint("painel", user.id, tintAllowed);
   let menu: ReactNode;
   if (menuFormat === "b") {
     const counters = menuCounters(await getPanelTasks(membership.tenant.id, membership.tenant.status === "active"));
@@ -165,7 +169,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
   const mainOffset = { a: "md:ml-64", b: "md:ml-[19.25rem]", c: "md:ml-0 md:pt-[7.5rem]" }[menuFormat];
 
   return (
-    <div className="min-h-dvh bg-background" data-accent={accent} data-accent-root data-panel data-menu-format={menuFormat}>
+    <div className="min-h-dvh bg-background" data-accent={accent} data-accent-root data-bg-tint={bgTint} data-panel data-menu-format={menuFormat}>
       <AccentStyle choice={accent} storeColor={brand.primaryColor} />
       {/* PDV — comprovante e fechamento imprimem só o conteúdo da página. */}
       <div className="print:hidden">
@@ -179,7 +183,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
           userName={userName}
         />
         <MenuFormatSync current={menuFormat} userId={user.id} />
-        <AccentSync area="painel" current={accent} storeColor={brand.primaryColor} userId={user.id} />
+        <AccentSync area="painel" current={accent} storeColor={brand.primaryColor} tint={bgTint} tintAllowed={tintAllowed} userId={user.id} />
       </div>
       <main className={`px-margin-mobile pb-24 pt-24 ${mainOffset} md:px-margin-desktop md:pb-12 print:m-0 print:p-0`}>
         <div className="mx-auto max-w-[1440px]">

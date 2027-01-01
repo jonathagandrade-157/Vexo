@@ -13,3 +13,10 @@ deste rascunho na janela; (2) dono liga o MFA TOTP no projeto do Supabase (JON-2
 no ambiente e o master ativa o dele; só então o código passa a exigir. Quem já tem fator ativo é sempre obrigado a digitar
 o código, com ou sem a variável. Fora do rascunho e ainda para a janela: a versão no banco (`is_platform_admin()` exigir
 `aal2` quando há fator), que fecha a brecha de chamar a API do Supabase direto com uma sessão só de senha.
+
+## `logo-color.sql` — cor sugerida pelo logo e fundo com toque leve (J-3)
+
+Duas chaves em `features` (`logo_color_suggestion`, `soft_background`) ligadas em todos os planos. O MASTER desliga por
+plano em Master → Planos → Recursos liberados. **Sem ele**: as duas funções ficam desligadas (fail-closed) — a Aparência e
+o começo da loja não mostram "cor sugerida", e o painel desenha sempre o fundo neutro; nada quebra. Sem tabela nova, sem
+GRANT, sem mudança de função: só linhas de dados, idempotentes. O fundo do master não depende do plano (é do administrador).

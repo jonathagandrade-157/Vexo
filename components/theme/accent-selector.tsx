@@ -14,8 +14,9 @@ import {
   type AccentArea,
   type AccentChoice,
   type AccentPresetId,
+  type BgTint,
 } from "@/features/theme/accent";
-import { saveAccent } from "./accent-storage";
+import { saveAccent, saveBgTint } from "./accent-storage";
 
 const PREVIEW_STYLE_ID = "os-accent-preview";
 
@@ -34,6 +35,11 @@ function clearPreview() {
   document.getElementById(PREVIEW_STYLE_ID)?.remove();
 }
 
+/** Prévia do fundo: só troca o atributo do wrapper (as regras do toque leve já estão no CSS); o servidor reafirma ao salvar. */
+function setTintAttribute(tint: BgTint) {
+  document.querySelector("[data-accent-root]")?.setAttribute("data-bg-tint", tint);
+}
+
 function Swatch({ choice, storeColor }: { choice: AccentChoice; storeColor: string | null }) {
   const palette = paletteForChoice(choice, storeColor);
   return (
@@ -50,16 +56,25 @@ function Swatch({ choice, storeColor }: { choice: AccentChoice; storeColor: stri
  * menu, foco e links. A escolha vale para esta pessoa, neste navegador (cookie + cópia local), sem coluna no banco.
  * "Usar as cores da minha loja" (só no painel do lojista) deriva de `tenants.primary_color`.
  */
-export function AccentSelector({ area, userId, current, storeColor, platformDefault = DEFAULT_ACCENT }: { area: AccentArea; userId: string; current: AccentChoice; storeColor: string | null; platformDefault?: AccentPresetId }) {
+export function AccentSelector({ area, userId, current, storeColor, platformDefault = DEFAULT_ACCENT, currentTint = "neutral", tintAllowed = false }: { area: AccentArea; userId: string; current: AccentChoice; storeColor: string | null; platformDefault?: AccentPresetId; currentTint?: BgTint; tintAllowed?: boolean }) {
   const router = useRouter();
   const [saved, setSaved] = useState<AccentChoice>(current);
   const [selected, setSelected] = useState<AccentChoice>(current);
+  const [savedTint, setSavedTint] = useState<BgTint>(currentTint);
+  const [selectedTint, setSelectedTint] = useState<BgTint>(currentTint);
   const [isPending, startTransition] = useTransition();
   const storeAvailable = area === "painel" && isHexColor(storeColor);
-  const dirty = selected !== saved;
+  const dirty = selected !== saved || selectedTint !== savedTint;
 
-  // Sair da tela sem salvar descarta a prévia.
-  useEffect(() => clearPreview, []);
+  // Sair da tela sem salvar descarta a prévia (paleta e fundo).
+  const tintRef = useRef(currentTint);
+  useEffect(
+    () => () => {
+      clearPreview();
+      setTintAttribute(tintRef.current);
+    },
+    [],
+  );
 
   // O servidor pode redesenhar com outra paleta sem a pessoa ter escolhido (ex.: o MASTER mudou o padrão desta área):
   // o seletor acompanha, a menos que haja uma prévia ainda não salva.
@@ -77,10 +92,21 @@ export function AccentSelector({ area, userId, current, storeColor, platformDefa
     else applyPreview(choice, storeColor);
   };
 
-  const discard = () => preview(saved);
+  const previewTint = (tint: BgTint) => {
+    setSelectedTint(tint);
+    setTintAttribute(tint);
+  };
+
+  const discard = () => {
+    preview(saved);
+    previewTint(savedTint);
+  };
 
   const save = () => {
-    saveAccent(area, userId, selected);
+    if (selected !== saved) saveAccent(area, userId, selected);
+    if (selectedTint !== savedTint) saveBgTint(area, userId, selectedTint);
+    tintRef.current = selectedTint;
+    setSavedTint(selectedTint);
     setSaved(selected);
     // A prévia fica até o servidor redesenhar com o cookie novo: sem quadro intermediário na cor antiga.
     startTransition(() => {
@@ -92,6 +118,16 @@ export function AccentSelector({ area, userId, current, storeColor, platformDefa
     if (!isPending && selected === saved) clearPreview();
   }, [isPending, selected, saved]);
 
+  // O servidor pode redesenhar o fundo (ex.: o MASTER desligou o recurso): o seletor acompanha.
+  const lastTint = useRef(currentTint);
+  useEffect(() => {
+    if (lastTint.current === currentTint) return;
+    lastTint.current = currentTint;
+    tintRef.current = currentTint;
+    setSavedTint(currentTint);
+    setSelectedTint((previous) => (previous === savedTint ? currentTint : previous));
+  }, [currentTint, savedTint]);
+
   const options: AccentChoice[] = [...ACCENT_PRESET_IDS, ...(area === "painel" ? (["store"] as const) : [])];
   const storePalette = storeAvailable ? paletteForChoice("store", storeColor) : null;
 
@@ -102,7 +138,7 @@ export function AccentSelector({ area, userId, current, storeColor, platformDefa
           Cor de destaque
         </h2>
         <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-          Muda só a cor do botão principal, do item ativo do menu, do foco e dos links. O fundo e o texto continuam branco e preto.
+          Muda só a cor do botão principal, do item ativo do menu, do foco e dos links. O texto continua preto e branco; o fundo só muda se você escolher o toque leve, logo abaixo.
         </p>
       </div>
       <fieldset className="flex flex-col gap-3">
@@ -156,6 +192,35 @@ export function AccentSelector({ area, userId, current, storeColor, platformDefa
         </div>
       </fieldset>
 
+      {tintAllowed ? (
+        <fieldset className="flex flex-col gap-3" data-testid="bg-tint-selector">
+          <legend className="font-label text-label-md font-semibold text-fg">Fundo</legend>
+          <p className="font-body text-body-sm text-fg-muted">
+            Neutro é o padrão, branco e preto puros. Com toque leve, o fundo da página e as áreas de apoio ganham uma pitada da cor de destaque; os cartões e as tabelas continuam brancos (ou pretos no escuro).
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["neutral", "Neutro", "Branco e preto puros, como hoje."],
+                ["soft", "Toque leve da cor", "Uma pitada da cor de destaque no fundo."],
+              ] as const
+            ).map(([value, name, description]) => (
+              <label
+                className={`flex cursor-pointer flex-col gap-1 rounded-panel border p-4 transition-colors duration-(--dur-state) has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+                  selectedTint === value ? "border-nav-active-fg bg-nav-active-bg" : "border-line hover:border-fg-muted"
+                }`}
+                data-testid={`bg-tint-option-${value}`}
+                key={value}
+              >
+                <input checked={selectedTint === value} className="sr-only" name="fundo" onChange={() => previewTint(value)} type="radio" value={value} />
+                <span className="font-label text-label-md font-semibold text-fg">{name}</span>
+                <span className="font-body text-body-sm text-fg-muted">{description}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
       <div aria-hidden="true" className="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-panel p-4" data-testid="accent-sample">
         <span className="rounded-button bg-accent px-4 py-2 font-label text-label-md font-semibold text-on-accent">Botão principal</span>
         <span className="rounded-field bg-nav-active-bg px-3 py-2 font-label text-label-md font-semibold text-nav-active-fg">Item ativo</span>
@@ -171,7 +236,7 @@ export function AccentSelector({ area, userId, current, storeColor, platformDefa
           onClick={save}
           type="button"
         >
-          Salvar cor
+          Salvar
         </button>
         <button
           className="os-press rounded-button border border-line px-4 py-2 font-label text-label-md font-semibold text-fg transition-colors hover:border-fg-muted disabled:cursor-not-allowed disabled:opacity-50"
