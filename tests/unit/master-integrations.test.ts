@@ -8,6 +8,7 @@ describe("evaluateIntegrations", () => {
   it("sem nenhuma variável: tudo que existe no produto falta configurar; IA e código de barras ainda não existem", () => {
     const list = evaluateIntegrations({});
     for (const spec of INTEGRATION_SPECS) expect(list.find((i) => i.id === spec.id)?.state).toBe("missing");
+    expect(list.find((i) => i.id === "catalog-feed")).toMatchObject({ state: "no_credential", missing: [] });
     expect(list.find((i) => i.id === "ai")?.state).toBe("not_built");
     expect(list.find((i) => i.id === "barcode-lookup")?.state).toBe("not_built");
   });

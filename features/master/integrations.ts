@@ -4,7 +4,7 @@
  * são o "como configurar" (não são segredo).
  */
 
-export type IntegrationState = "configured" | "missing" | "not_built";
+export type IntegrationState = "configured" | "missing" | "not_built" | "no_credential";
 
 export interface IntegrationSpec {
   id: string;
@@ -118,6 +118,16 @@ const NOT_BUILT: readonly Omit<IntegrationStatus, "state" | "missing">[] = [
   },
 ];
 
+/** Recursos que dependem de um serviço externo mas não de chave nem de conta da plataforma: a central mostra "sem chave necessária". */
+const NO_CREDENTIAL: readonly Omit<IntegrationStatus, "state" | "missing">[] = [
+  {
+    id: "catalog-feed",
+    name: "Catálogo para Google e Meta",
+    unlocks: "O arquivo de catálogo de cada loja para o Google Merchant Center e o Catálogo da Meta. É gerado pela plataforma; o lojista cola o link lá.",
+    howTo: "Nada a configurar. Liga e desliga por plano em Planos → Matriz (recurso «Catálogo para Google e Instagram»).",
+  },
+];
+
 function present(env: Record<string, string | undefined>, name: string): boolean {
   return (env[name] ?? "").trim().length > 0;
 }
@@ -130,5 +140,9 @@ export function evaluateIntegrations(env: Record<string, string | undefined>, ov
     const configured = forced ?? missing.length === 0;
     return { id: spec.id, name: spec.name, state: configured ? "configured" : "missing", unlocks: spec.unlocks, howTo: spec.howTo, missing: configured ? [] : missing };
   });
-  return [...real, ...NOT_BUILT.map((item): IntegrationStatus => ({ ...item, state: "not_built", missing: [] }))];
+  return [
+    ...real,
+    ...NO_CREDENTIAL.map((item): IntegrationStatus => ({ ...item, state: "no_credential", missing: [] })),
+    ...NOT_BUILT.map((item): IntegrationStatus => ({ ...item, state: "not_built", missing: [] })),
+  ];
 }
