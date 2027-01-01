@@ -36,3 +36,11 @@ Catálogo fechado de chaves, metadados sem valor, funções só-escrita para o M
 servidor, com a variável de ambiente como reserva. Desenho, modelo de ameaça e plano de volta em `platform-vault.md`.
 **Sem ele**: as chaves ficam nas variáveis de ambiente e `/master/configuracoes` só mostra "configurada / falta configurar";
 nada quebra. Exige o GO do dono para a janela.
+
+## `catalog-feed.sql` — feed de catálogo para Google e Instagram (K3)
+
+Uma chave em `features` (`catalog_feed`, categoria `catalog`) ligada em todos os planos e uma função `catalog_feed_enabled(tenant)`
+que responde só verdadeiro/falso para esta chave (o feed é público e a leitura do plano exige ser membro). O MASTER desliga por
+plano em Master → Planos → Recursos liberados. **Sem ele**: `/loja/<loja>/catalogo.xml` responde 404 e a tela "Google e
+Instagram" avisa que o recurso não está no plano (fail-closed); nada quebra. Sem tabela nova e sem GRANT em tabela: só o EXECUTE
+da função. Exige o GO do dono para a janela.
