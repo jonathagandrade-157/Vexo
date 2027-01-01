@@ -1,4 +1,3 @@
-import { deflateRawSync } from "node:zlib";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -6,14 +5,16 @@ import { mapColumns } from "@/features/product-import/columns";
 import { ImportFileError, parseCsv } from "@/features/product-import/csv";
 import { isFormulaLike, normalizeNumber, validateSheet, type ValidationContext } from "@/features/product-import/validate";
 import { isXlsx, parseXlsx } from "@/features/product-import/xlsx";
+import { zipFiles } from "../e2e/xlsx-fixture";
 
+const CAT = "8b1f0c52-2f0e-4c6e-9a51-3f1f3c7f0a11";
 const ctx = (over: Partial<ValidationContext> = {}): ValidationContext => ({
   mode: "products",
   existing: [
     { id: "p1", name: "Camiseta Azul", slug: "camiseta-azul", sku: "CAM-AZ", barcode: "789", stockQuantity: 5, lowStockThreshold: null, hasVariants: false },
     { id: "p2", name: "Tênis", slug: "tenis", sku: "TEN-1", barcode: null, stockQuantity: null, lowStockThreshold: null, hasVariants: true },
   ],
-  categories: [{ id: "c1", name: "Roupas" }],
+  categories: [{ id: CAT, name: "Roupas" }],
   productSlotsLeft: null,
   maxRows: 500,
   ...over,
@@ -74,7 +75,7 @@ describe("validação por linha (produtos)", () => {
     const r = validateSheet(sheet, ctx());
     expect(r.fatal).toBeNull();
     expect(r.rows.map((x) => x.status)).toEqual(["ok", "skip", "error", "error", "error", "error", "error"]);
-    expect(r.rows[0]!.product).toMatchObject({ name: "Bolsa", slug: "bolsa", price: 12.9, sku: "B-1", categoryId: "c1", stockQuantity: 3 });
+    expect(r.rows[0]!.product).toMatchObject({ name: "Bolsa", slug: "bolsa", price: 12.9, sku: "B-1", categoryId: CAT, stockQuantity: 3 });
     expect(r.rows[1]!.messages[0]).toMatch(/já existe um produto com esse nome/);
     expect(r.rows[3]!.messages[0]).toMatch(/fórmula/);
     expect(r.rows[4]!.messages[0]).toMatch(/linha 2/);
@@ -105,7 +106,7 @@ describe("validação por linha (estoque)", () => {
   it("acha por SKU ou código de barras, guarda o antes e recusa variações, desconhecidos, repetidos e negativos", () => {
     const r = stock([["CAM-AZ", "", "9"], ["", "789", "4"], ["TEN-1", "", "1"], ["NADA", "", "1"], ["", "", "1"], ["CAM-AZ", "", "2"], ["CAM-AZ", "", "x"]]);
     expect(r.rows.map((x) => x.status)).toEqual(["ok", "error", "error", "error", "error", "error", "error"]);
-    expect(r.rows[0]!.stock).toEqual({ productId: "p1", before: 5, after: 9 });
+    expect(r.rows[0]!.stock).toEqual({ productId: "p1", before: 5, beforeLow: null, after: 9 });
     expect(r.rows[1]!.messages[0]).toMatch(/já aparece na linha 2/);
     expect(r.rows[2]!.messages[0]).toMatch(/variações/);
   });
@@ -120,28 +121,7 @@ describe("validação por linha (estoque)", () => {
   });
 });
 
-// Monta um .xlsx mínimo (ZIP com deflate) para provar o leitor sem dependência.
-function zip(files: Record<string, string>, method: 0 | 8 = 8): Buffer {
-  const locals: Buffer[] = [];
-  const central: Buffer[] = [];
-  let offset = 0;
-  for (const [name, text] of Object.entries(files)) {
-    const raw = Buffer.from(text, "utf8");
-    const data = method === 8 ? deflateRawSync(raw) : raw;
-    const nameBuf = Buffer.from(name);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(method, 8); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(raw.length, 22); local.writeUInt16LE(nameBuf.length, 26);
-    locals.push(local, nameBuf, data);
-    const c = Buffer.alloc(46);
-    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(method, 10); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(nameBuf.length, 28); c.writeUInt32LE(offset, 42);
-    central.push(c, nameBuf);
-    offset += 30 + nameBuf.length + data.length;
-  }
-  const dir = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(files).length, 8); end.writeUInt16LE(Object.keys(files).length, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, dir, end]);
-}
+const zip = zipFiles;
 
 describe("xlsx", () => {
   const sheet = `<worksheet><sheetData>

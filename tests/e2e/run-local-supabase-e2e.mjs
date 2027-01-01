@@ -77,7 +77,7 @@ for (const key of ["ADMIN", "MANAGER", "SUPPORT", "OTHER_OWNER"]) {
   roleAccounts[key] = { id: createdRole.data.user.id, email: roleEmail };
 }
 
-const E2E_SQL_DRAFTS = ["docs/drafts/platform-settings.sql"];
+const E2E_SQL_DRAFTS = ["docs/drafts/platform-settings.sql", "docs/drafts/bulk-import.sql"];
 const database = new pg.Client({ connectionString: databaseUrl });
 await database.connect();
 try {

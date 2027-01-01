@@ -77,6 +77,7 @@ import {
   EyeOff,
   type LucideIcon,
   Link as LinkIcon,
+  Upload,
 } from "lucide-react";
 
 import { CORE_ICONS } from "@/components/ui/icon-core";
@@ -174,6 +175,7 @@ const ICONS: Record<string, LucideIcon> = {
   texture: Grid3x3,
   visibility_off: EyeOff,
   user_round: UserRound,
+  upload: Upload,
 };
 
 export type IconName = string;

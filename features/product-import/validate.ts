@@ -47,7 +47,7 @@ export interface ImportRow {
     categoryId?: string; weight?: number; height?: number; width?: number; length?: number;
     stockQuantity?: number; lowStockThreshold?: number;
   };
-  stock?: { productId: string; before: number | null; after: number; lowStockThreshold?: number };
+  stock?: { productId: string; before: number | null; beforeLow: number | null; after: number; lowStockThreshold?: number };
 }
 
 export interface ValidationResult {
@@ -63,9 +63,11 @@ const FIELD_LABEL: Record<string, string> = { name: "Nome", price: "Preço", sto
 
 /** `=`, `@`, tabulação e retorno de carro abrem fórmula; `+`/`-` só quando não é número. */
 export function isFormulaLike(value: string): boolean {
+  if (/^[\t\r]/.test(value)) return true;
   const v = value.trimStart();
-  if (/^[=@\t\r]/.test(v)) return true;
-  return /^[+-]/.test(v) && !/^[+-]\s*[\d.,]+\s*$/.test(v) && !/^[+-]\s*[\d.,]/.test(v);
+  if (/^[=@]/.test(v)) return true;
+  // `+`/`-` só valem como número ou telefone (dígitos, espaço, ponto, vírgula, parênteses, hífen); o resto abre fórmula.
+  return /^[+-]/.test(v) && !/^[+-]\s*[\d\s().,-]+$/.test(v);
 }
 
 /** Preço/quantidade em formato brasileiro ou internacional → texto com ponto decimal. */
@@ -152,7 +154,7 @@ export function validateSheet(sheet: RawSheet, ctx: ValidationContext): Validati
         const low = normalizeNumber(cellOf(cells, map, "lowStockThreshold"));
         row.label = found.name;
         row.action = "update-stock";
-        row.stock = { productId: found.id, before: found.stockQuantity, after: Number(qty), ...(low !== "" && Number.isInteger(Number(low)) && Number(low) >= 0 ? { lowStockThreshold: Number(low) } : {}) };
+        row.stock = { productId: found.id, before: found.stockQuantity, beforeLow: found.lowStockThreshold, after: Number(qty), ...(low !== "" && Number.isInteger(Number(low)) && Number(low) >= 0 ? { lowStockThreshold: Number(low) } : {}) };
         if (found.stockQuantity === Number(qty)) row.warnings.push("O estoque já é esse; nada muda.");
       }
       rows.push(row);
