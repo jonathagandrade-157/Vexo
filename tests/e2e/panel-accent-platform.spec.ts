@@ -46,6 +46,11 @@ async function setDefault(page: Page, area: "painel" | "master", value: AccentPr
   await form.locator("select").selectOption(value);
   await form.locator(`[data-testid="platform-accent-${area}-save"]`).click();
   await expect(form.locator(`[data-testid="platform-accent-${area}-status"]`)).toContainText("Paleta padrão salva", { timeout: 15_000 });
+  // A mensagem do salvamento ANTERIOR continua na tela (o formulário é o mesmo), então ela sozinha não prova que ESTE
+  // salvamento terminou: quem recarregava logo em seguida (passo 6) podia ler o valor velho. A prova é o valor gravado.
+  await expect
+    .poll(async () => (await query("select value from public.platform_settings where key = $1", [`default_accent_${area}`])).rows[0]?.value, { message: `o padrão de ${area} foi gravado como ${value}` })
+    .toBe(value);
 }
 
 async function pickAndSave(page: Page, choice: string) {

@@ -14,7 +14,9 @@ import { DEFAULT_STORE_PRIMARY_COLOR, DEFAULT_STORE_SECONDARY_COLOR } from "@/li
 import { BannerManager } from "./banner-manager";
 import { FormatCatalog } from "./format-catalog";
 import { LivePreviewFrame } from "./live-preview-frame";
+import { LogoColorSuggestions } from "./logo-color-suggestions";
 import { LogoUploader } from "./logo-uploader";
+import type { LogoColorResult } from "@/lib/color/logo-colors";
 import { TemplateSelector } from "./template-selector";
 
 interface TenantIdentity {
@@ -67,8 +69,11 @@ export function AppearanceEditor({
   initialPrimaryColor,
   initialSecondaryColor,
   initialTemplate,
+  logoColorAllowed,
 }: {
   canEdit: boolean;
+  /** J-3: o plano libera "cor sugerida pelo logo" (o MASTER liga/desliga). */
+  logoColorAllowed: boolean;
   tenant: TenantIdentity;
   categories: PublicCategory[];
   products: PublicProductSummary[];
@@ -86,18 +91,13 @@ export function AppearanceEditor({
   const [template, setTemplate] = useState<StorefrontTemplate>(initialTemplate);
   // Modelo publicado: trocar o card só muda a prévia até "Aplicar modelo" (ou "Salvar alterações").
   const [savedTemplate, setSavedTemplate] = useState<StorefrontTemplate>(initialTemplate);
-  const [suggestedPalette, setSuggestedPalette] = useState<string[]>([]);
+  const [logoColors, setLogoColors] = useState<LogoColorResult | null>(null);
   // JON-222 visual 3 — formato na prévia e o que estava antes dele (para "Desfazer").
   const [pendingFormat, setPendingFormat] = useState<{ format: StoreFormat; previous: { primaryColor: string; secondaryColor: string; template: StorefrontTemplate } } | null>(null);
   const [saveState, setSaveState] = useState<{ status: "idle" | "saving" | "success" | "error"; message?: string }>({
     status: "idle",
   });
 
-  function applyPalette() {
-    if (suggestedPalette.length === 0) return;
-    if (suggestedPalette[0]) setPrimaryColor(suggestedPalette[0]);
-    if (suggestedPalette[1]) setSecondaryColor(suggestedPalette[1]);
-  }
 
   // Abaixo de xl a prévia fica no fim da página: ao tocar num modelo, o aviso com "Aplicar modelo" e "Ver prévia" vem para a tela.
   const confirmRef = useRef<HTMLDivElement>(null);
@@ -220,7 +220,7 @@ export function AppearanceEditor({
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
             Nome e descrição são editados em Configurações — aqui você cuida só da logo.
           </p>
-          <LogoUploader canEdit={canEdit} initialLogoPath={initialLogoPath} onDisplayUrlChange={setLogoUrl} onPaletteExtracted={setSuggestedPalette} />
+          <LogoUploader canEdit={canEdit} initialLogoPath={initialLogoPath} onDisplayUrlChange={setLogoUrl} onColorsSuggested={logoColorAllowed ? setLogoColors : null} />
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
@@ -228,30 +228,8 @@ export function AppearanceEditor({
             Cores
           </h2>
           <div className="flex flex-col gap-4">
-            {suggestedPalette.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                <p className="font-label text-label-md text-on-surface-variant">Paleta sugerida pela sua logo</p>
-                <div className="flex items-center gap-3">
-                  <div className="flex gap-2">
-                    {suggestedPalette.map((color) => (
-                      <span
-                        className="h-8 w-8 rounded-full border border-surface-container-highest"
-                        key={color}
-                        style={{ backgroundColor: color }}
-                        title={color}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    className="rounded-lg bg-primary-container px-4 py-2 font-label text-label-sm text-on-primary-container transition-colors hover:bg-primary-container/90"
-                    disabled={!canEdit}
-                    onClick={applyPalette}
-                    type="button"
-                  >
-                    Aplicar paleta
-                  </button>
-                </div>
-              </div>
+            {logoColorAllowed ? (
+              <LogoColorSuggestions canEdit={canEdit} currentColor={primaryColor} onApplied={setPrimaryColor} result={logoColors} />
             ) : null}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

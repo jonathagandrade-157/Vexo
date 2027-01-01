@@ -56,3 +56,10 @@ export interface StoreLogoActionState {
 }
 
 export const initialStoreLogoState: StoreLogoActionState = { status: "idle" };
+
+/** Estado de `applyLogoSuggestedColorAction` (J-3): o lojista confirmou uma cor sugerida pelo logo. */
+export interface LogoColorActionState {
+  status: "idle" | "error" | "success";
+  message?: string;
+  color?: string;
+}

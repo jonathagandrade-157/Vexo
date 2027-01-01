@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { removeStoreLogoAction, uploadStoreLogoAction } from "@/features/settings/appearance-actions";
 import { initialStoreLogoState } from "@/features/settings/appearance-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
-import { extractPaletteFromImage } from "@/lib/color/extract-palette";
+import { suggestLogoColorsFromImage, type LogoColorResult } from "@/lib/color/logo-colors";
 import { Icon } from "@/components/ui/icon";
 
 function UploadStatus() {
@@ -55,19 +55,20 @@ function FileInputLabel({
  * Sprint 1 — Fase A. Mesmo padrão de `components/painel/product-image-uploader.tsx`
  * (Etapa 8) — duplicado deliberadamente (não importado): esta Sprint não
  * deve tocar arquivos do domínio de catálogo/produto. Diferença real: ao
- * escolher um arquivo, também tenta extrair uma paleta local (Canvas,
- * sem IA/dependência nova — `lib/color/extract-palette.ts`) e reporta ao
- * componente pai via `onPaletteExtracted`, além de disparar o upload.
+ * escolher um arquivo, e se o plano libera (J-3), também sugere cores do logo
+ * no navegador (Canvas, sem IA/dependência — `lib/color/logo-colors.ts`) e
+ * reporta ao componente pai via `onColorsSuggested`, além de disparar o upload.
  */
 export function LogoUploader({
   canEdit,
   initialLogoPath,
-  onPaletteExtracted,
+  onColorsSuggested,
   onDisplayUrlChange,
 }: {
   canEdit: boolean;
   initialLogoPath: string | null;
-  onPaletteExtracted: (colors: string[]) => void;
+  /** Só é chamado quando a função está ligada para o plano; `null` limpa as sugestões (logo removido). */
+  onColorsSuggested: ((result: LogoColorResult | null) => void) | null;
   /** Reporta ao pai (para o painel de preview) a URL que deve ser exibida como logo — chamado no select de arquivo (preview local imediato) e na remoção (null). Nunca chamado no estado inicial: o pai já deriva isso sozinho de `initialLogoPath`. */
   onDisplayUrlChange: (url: string | null) => void;
 }) {
@@ -92,15 +93,14 @@ export function LogoUploader({
     setPreviewUrl(objectUrl);
     onDisplayUrlChange(objectUrl);
 
-    // Extração de paleta é só uma sugestão de UX — nunca bloqueia nem
-    // atrasa o upload em si, que dispara em paralelo logo abaixo.
-    const img = document.createElement("img");
-    img.onload = () => {
-      const { colors } = extractPaletteFromImage(img);
-      onPaletteExtracted(colors);
-    };
-    img.onerror = () => onPaletteExtracted([]);
-    img.src = objectUrl;
+    // J-3 — cores sugeridas pelo logo: só no navegador, só quando o plano libera, e nunca bloqueia nem atrasa o upload
+    // (que dispara em paralelo logo abaixo). O `<img>` usa a URL local do arquivo; nada é enviado para isto.
+    if (onColorsSuggested) {
+      const img = document.createElement("img");
+      img.onload = () => onColorsSuggested(suggestLogoColorsFromImage(img));
+      img.onerror = () => onColorsSuggested({ colors: [], status: "no-strong-color" });
+      img.src = objectUrl;
+    }
 
     formRef.current?.requestSubmit();
   }
@@ -113,6 +113,7 @@ export function LogoUploader({
     } else {
       setPreviewUrl(null);
       onDisplayUrlChange(null);
+      onColorsSuggested?.(null);
     }
     return result;
   }

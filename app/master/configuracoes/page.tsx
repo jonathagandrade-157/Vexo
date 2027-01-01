@@ -6,7 +6,7 @@ import { lockoutPolicyRows } from "@/features/auth/lockout/policy";
 import { recoveryPolicyRows } from "@/features/auth/recovery/policy";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { ACCENT_PRESET_COPY, DEFAULT_ACCENT } from "@/features/theme/accent";
-import { getAccentChoice } from "@/features/theme/accent-server";
+import { getAccentChoice, getBgTint } from "@/features/theme/accent-server";
 import { getPlatformDefaultAccent } from "@/features/theme/platform-accent";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -27,6 +27,7 @@ export default async function MasterConfiguracoesPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const accent = user ? await getAccentChoice("master", user.id, null) : DEFAULT_ACCENT;
+  const bgTint = user ? await getBgTint("master", user.id, true) : "neutral";
   const [painelDefault, masterDefault] = await Promise.all([getPlatformDefaultAccent("painel"), getPlatformDefaultAccent("master")]);
   const isMaster = admin?.role === "MASTER";
   const sections = [
@@ -46,7 +47,7 @@ export default async function MasterConfiguracoesPage() {
 
       {user ? (
         <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="master-accent">
-          <AccentSelector area="master" current={accent} platformDefault={masterDefault} storeColor={null} userId={user.id} />
+          <AccentSelector area="master" current={accent} currentTint={bgTint} platformDefault={masterDefault} storeColor={null} tintAllowed userId={user.id} />
         </div>
       ) : null}
 

@@ -4,11 +4,14 @@ import { revalidatePath } from "next/cache";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
+import { isLogoColorSuggestionAllowed } from "@/features/theme/bg-tint-access";
+import { isHexColor } from "@/features/theme/accent";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   storeAppearanceSchema,
   type StoreAppearanceActionState,
   type StoreAppearanceInput,
+  type LogoColorActionState,
   type StoreLogoActionState,
 } from "./appearance-schema";
 import { buildLogoPath, LOGO_MAX_BYTES, sniffLogoMime, TENANT_MEDIA_BUCKET } from "./logo-storage";
@@ -103,6 +106,29 @@ export async function updateStoreAppearanceAction(
 
   revalidatePath("/painel/aparencia");
   return { status: "success", message: "Aparência salva." };
+}
+
+/**
+ * J-3 — o lojista CONFIRMOU uma cor sugerida pelo logo: grava só `tenants.primary_color` (mesma coluna e mesma regra de
+ * permissão/cobrança de `updateStoreAppearanceAction`; nada de logo, modelo ou cor secundária). O servidor recusa quando o
+ * plano não libera a função (o MASTER desligou) e quando o valor não é um #RRGGBB. A sugestão em si nasce no navegador:
+ * nenhuma imagem passa por aqui.
+ */
+export async function applyLogoSuggestedColorAction(color: string): Promise<LogoColorActionState> {
+  if (!isHexColor(color)) return { status: "error", message: "Cor inválida." };
+  const resolved = await resolveTenantWithSettingsPermission();
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+  if (!(await isLogoColorSuggestionAllowed(resolved.tenantId))) {
+    return { status: "error", message: "A sugestão de cor pelo logo não está disponível no seu plano." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const normalized = color.toUpperCase();
+  const { error } = await supabase.from("tenants").update({ primary_color: normalized }).eq("id", resolved.tenantId);
+  if (error) return { status: "error", message: "Não foi possível salvar a cor da loja. Tente novamente." };
+
+  revalidatePath("/painel/aparencia");
+  return { status: "success", color: normalized };
 }
 
 export async function uploadStoreLogoAction(

@@ -9,7 +9,7 @@ import Link from "next/link";
 import { getCurrentPlatformAdminIdentity } from "@/features/master/current-admin";
 import { getMfaGate, getMfaSession } from "@/features/mfa/state";
 import { MASTER_DEGRADED_MESSAGE } from "@/features/mfa/gate";
-import { getAccentChoice } from "@/features/theme/accent-server";
+import { getAccentChoice, getBgTint } from "@/features/theme/accent-server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const ROLE_LABELS: Record<string, string> = { MASTER: "Administrador MASTER", SUPPORT_AGENT: "Suporte Only Seller" };
@@ -51,10 +51,11 @@ export default async function MasterLayout({ children }: { children: ReactNode }
 
   // JON-266 J — o master tem a PRÓPRIA paleta (cookie de outra área): a do lojista nunca o afeta.
   const accent = await getAccentChoice("master", user.id, null);
+  const bgTint = await getBgTint("master", user.id, true);
 
   return (
-    <div className="min-h-dvh bg-background" data-accent={accent} data-accent-root data-master>
-      <AccentSync area="master" current={accent} storeColor={null} userId={user.id} />
+    <div className="min-h-dvh bg-background" data-accent={accent} data-accent-root data-bg-tint={bgTint} data-master>
+      <AccentSync area="master" current={accent} storeColor={null} tint={bgTint} tintAllowed userId={user.id} />
       <MasterSidebar adminRole={ROLE_LABELS[admin.role] ?? admin.role} />
       <MasterHeader adminRole={ROLE_LABELS[admin.role] ?? admin.role} userInitial={userInitial} userName={userName} />
       <main className="px-margin-mobile pb-24 pt-24 md:ml-[260px] md:px-margin-desktop md:pb-12">

@@ -2,7 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
-import { accentStorageKey, parseAccentChoice, type AccentArea, type AccentChoice } from "./accent";
+import { accentStorageKey, bgTintStorageKey, parseAccentChoice, parseBgTint, type AccentArea, type AccentChoice, type BgTint } from "./accent";
 import { getPlatformDefaultAccent } from "./platform-accent";
 
 /**
@@ -15,4 +15,14 @@ export async function getAccentChoice(area: AccentArea, userId: string, storeCol
   const store = await cookies();
   const fallback = await getPlatformDefaultAccent(area);
   return parseAccentChoice(store.get(accentStorageKey(area, userId))?.value, { storeColor, allowStore: area === "painel", fallback });
+}
+
+/**
+ * Fundo desta pessoa (neutro ou toque leve), lido do cookie no servidor como a paleta: sem JavaScript e sem piscar.
+ * `allowed=false` (o plano da loja não libera, ou o MASTER desligou) força o neutro, mesmo com cookie "soft".
+ */
+export async function getBgTint(area: AccentArea, userId: string, allowed: boolean): Promise<BgTint> {
+  if (!allowed) return "neutral";
+  const store = await cookies();
+  return parseBgTint(store.get(bgTintStorageKey(area, userId))?.value);
 }

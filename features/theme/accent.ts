@@ -210,7 +210,8 @@ function deriveTheme(base: string, theme: ThemeName): { colors: AccentThemeColor
   const away: 1 | -1 = theme === "light" ? -1 : 1; // para longe do fundo: escurece no claro, clareia no escuro
   const surfaces = ACCENT_SURFACES[theme];
 
-  const accent = adjustLightness(hsl, away, (c) => passesAll(c, FILL_BACKGROUNDS[theme], MIN_UI_RATIO));
+  // O preenchimento se destaca (3:1) do fundo neutro E do fundo com toque leve (J-3): o toque é uma mistura da própria cor.
+  const accent = adjustLightness(hsl, away, (c) => passesAll(c, [...FILL_BACKGROUNDS[theme], ...tintedBackgroundsFor(c, theme)], MIN_UI_RATIO));
   const onAccent = readableOn(accent);
 
   // Hover: um pouco mais escuro com texto branco, mais claro com texto escuro, sem perder 4,5:1 do texto.
@@ -329,6 +330,99 @@ function fixedDeclarations(fixed: AccentFixedColors): string {
 }
 
 /**
+ * J-3 — fundo com "toque leve" da cor de destaque (opção do painel do lojista e do master; a vitrine fica fora).
+ *
+ * Só o FUNDO da página e as superfícies de segundo nível (`--bg`, `--color-app/background/surface/surface-dim`,
+ * `surface-container-low/-container`) recebem uma fração da cor de destaque da paleta ativa: ~3,5% no claro e 6% no escuro
+ * (no escuro o preto puro precisa de um pouco mais para o toque aparecer). Os CARDS (`--color-panel`,
+ * `surface-container-lowest`, `--surface`) continuam brancos / #0A0A0A, então tabelas e números seguem com o mesmo contraste.
+ * A borda recebe um ajuste mínimo. É uma mistura calculada da paleta, nunca uma cor nova escolhida à mão; o contraste (AA)
+ * de todos os textos sobre o fundo tingido é conferido em tests/unit/bg-tint.test.ts para cada paleta, nos dois temas.
+ */
+export const BG_TINT_VALUES = ["neutral", "soft"] as const;
+export type BgTint = (typeof BG_TINT_VALUES)[number];
+export const DEFAULT_BG_TINT: BgTint = "neutral";
+
+export function parseBgTint(value: string | null | undefined): BgTint {
+  return value === "soft" ? "soft" : DEFAULT_BG_TINT;
+}
+
+/** Cookie/localStorage por pessoa e por área, como a paleta (o id da pessoa é filtrado do mesmo jeito). */
+export function bgTintStorageKey(area: AccentArea, userId: string): string {
+  return `os_bg_${area === "master" ? "m" : "p"}_${userId.replace(/[^a-zA-Z0-9-]/g, "")}`;
+}
+
+/** Fração da cor de destaque misturada ao fundo (fundo, superfícies de 2º nível, borda). */
+export const TINT_AMOUNT: Record<ThemeName, { background: number; border: number }> = {
+  light: { background: 0.035, border: 0.03 },
+  dark: { background: 0.06, border: 0.04 },
+};
+
+/** Neutros de partida de cada tema (os mesmos de `app/globals.css`). */
+const TINT_BASES: Record<ThemeName, { background: string; surface2Low: string; surface2: string; border: string }> = {
+  light: { background: "#FFFFFF", surface2Low: "#FAFAFA", surface2: "#F5F5F5", border: "#E5E5E5" },
+  dark: { background: "#000000", surface2Low: "#111111", surface2: "#171717", border: "#262626" },
+};
+
+/** Fundos do painel com o toque leve da cor `accent` (página e superfícies de 2º nível). */
+function tintedBackgroundsFor(accent: string, theme: ThemeName): string[] {
+  const base = TINT_BASES[theme];
+  const { background } = TINT_AMOUNT[theme];
+  return [mixHex(base.background, accent, background), mixHex(base.surface2Low, accent, background)];
+}
+
+function mixHex(base: string, accent: string, amount: number): string {
+  const [br, bg, bb] = hexToRgb(base);
+  const [ar, ag, ab] = hexToRgb(accent);
+  return rgbToHex([br + (ar - br) * amount, bg + (ag - bg) * amount, bb + (ab - bb) * amount]);
+}
+
+export interface TintedSurfaces {
+  background: string;
+  surface2Low: string;
+  surface2: string;
+  border: string;
+}
+
+/** Superfícies tingidas de uma paleta num tema (a cor de destaque é a do botão principal daquele tema). */
+export function tintedSurfaces(palette: AccentPalette, theme: ThemeName): TintedSurfaces {
+  const accent = palette[theme].accent;
+  const base = TINT_BASES[theme];
+  const { background, border } = TINT_AMOUNT[theme];
+  return {
+    background: mixHex(base.background, accent, background),
+    surface2Low: mixHex(base.surface2Low, accent, background),
+    surface2: mixHex(base.surface2, accent, background),
+    border: mixHex(base.border, accent, border),
+  };
+}
+
+function tintDeclarations(surfaces: TintedSurfaces): string {
+  const bg = hexToTriplet(surfaces.background);
+  return [
+    `--bg:${surfaces.background}`,
+    `--border:${surfaces.border}`,
+    `--color-app:${bg}`,
+    `--color-background:${bg}`,
+    `--color-surface:${bg}`,
+    `--color-surface-dim:${bg}`,
+    `--color-surface-container-low:${hexToTriplet(surfaces.surface2Low)}`,
+    `--color-surface-container:${hexToTriplet(surfaces.surface2)}`,
+    `--color-line:${hexToTriplet(surfaces.border)}`,
+  ].join(";");
+}
+
+/** Regras do toque leve de uma paleta. `rootSelector` já identifica paleta E fundo (`[data-accent="x"][data-bg-tint="soft"]`). */
+export function renderTintRules(rootSelector: string, palette: AccentPalette): string {
+  return [
+    `${rootSelector}[data-theme="light"]{${tintDeclarations(tintedSurfaces(palette, "light"))}}`,
+    `${rootSelector}[data-theme="dark"],${rootSelector}:not([data-theme]){${tintDeclarations(tintedSurfaces(palette, "dark"))}}`,
+  ].join("\n");
+}
+
+export const tintRootSelector = (choice: AccentChoice) => `:root:has([data-accent="${choice}"][data-bg-tint="soft"])`;
+
+/**
  * Regras CSS de uma paleta: as variáveis de cada tema e os tons fixos. `rootSelector` é o que identifica a paleta
  * em `:root` (ex.: `:root:has([data-accent="blue"])`): o atributo fica num invólucro do painel e `:has` o leva até
  * o `<html>`, de modo que diálogos e menus que abrem fora do invólucro (portais no fim do body) também mudam.
@@ -344,19 +438,23 @@ export function renderAccentRules(rootSelector: string, palette: AccentPalette):
 
 export const accentRootSelector = (choice: AccentChoice) => `:root:has([data-accent="${choice}"])`;
 
-/** CSS das paletas prontas (todas menos o vermelho padrão, que já é o valor base de `globals.css`). */
+/** CSS das paletas prontas (todas menos o vermelho padrão, que já é o valor base de `globals.css`) + o toque leve de cada uma. */
 export function renderPresetAccentCss(): string {
-  return ACCENT_PRESET_IDS.filter((id) => id !== "red")
+  const palettes = ACCENT_PRESET_IDS.filter((id) => id !== "red")
     .map((id) => `/* ${id} */\n${renderAccentRules(accentRootSelector(id), presetPalette(id))}`)
     .join("\n");
+  const tints = ACCENT_PRESET_IDS.map((id) => `/* ${id}: fundo com toque leve */\n${renderTintRules(tintRootSelector(id), presetPalette(id))}`).join("\n");
+  return `${palettes}\n${tints}`;
 }
 
 /** CSS de "cores da minha loja" (servidor) — só números derivados de um `#RRGGBB` validado, nunca texto livre. */
 export function renderStoreAccentCss(storeColor: string): string {
-  return renderAccentRules(accentRootSelector("store"), deriveAccentPalette(storeColor));
+  const palette = deriveAccentPalette(storeColor);
+  return `${renderAccentRules(accentRootSelector("store"), palette)}\n${renderTintRules(tintRootSelector("store"), palette)}`;
 }
 
 /** CSS da prévia ao vivo (`html` dá mais especificidade: vence a paleta salva sem depender da ordem). */
 export function renderPreviewAccentCss(palette: AccentPalette): string {
-  return renderAccentRules("html:root:has([data-accent-root])", palette);
+  // A prévia também carrega o toque leve da paleta em teste; ele só vale quando o wrapper está com data-bg-tint="soft".
+  return `${renderAccentRules("html:root:has([data-accent-root])", palette)}\n${renderTintRules('html:root:has([data-accent-root][data-bg-tint="soft"])', palette)}`;
 }

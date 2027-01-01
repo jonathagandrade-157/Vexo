@@ -140,7 +140,8 @@ describe("CSS gerado", () => {
   it("a regra da loja só carrega números derivados de um #RRGGBB (nada de texto livre)", () => {
     const css = renderStoreAccentCss("#12AB34");
     expect(css).toMatch(/^:root:has\(\[data-accent="store"\]\)\[data-theme="light"\]\{/);
-    expect(css.replace(/:root:has\(\[data-accent="store"\]\)|:not\(\[data-theme\]\)|\[data-theme="(?:light|dark)"\]|--color-[a-z-]+|[0-9 ;:,{}\n]/g, "")).toBe("");
+    // Inclui o toque leve do fundo (J-3): o seletor ganha `[data-bg-tint="soft"]` e as regras trazem `--bg`/`--border` e #RRGGBB calculados.
+    expect(css.replace(/:root:has\(\[data-accent="store"\](?:\[data-bg-tint="soft"\])?\)|:not\(\[data-theme\]\)|\[data-theme="(?:light|dark)"\]|#[0-9A-F]{6}|--(?:color-)?[a-z-]+|[0-9 ;:,{}\n]/g, "")).toBe("");
     expect(isHexColor("#12AB34")).toBe(true);
     expect(isHexColor("#12AB34; } body { display:none")).toBe(false);
     expect(hexToTriplet("#12AB34")).toBe("18 171 52");
