@@ -20,98 +20,110 @@
   --default-transition-timing-function: var(--ease-out);
 }
 
+/*
+ * Cores (JON-266, parte J). Neutros PUROS, sem matiz: branco e preto de verdade, com a separação feita por borda e
+ * superfície (nada de fundo "papel" nem tom avermelhado). O único matiz do painel é o de DESTAQUE (`--color-accent*`),
+ * que o lojista e o master trocam por paleta (features/theme/accent.ts); o resto deste arquivo não muda com ela.
+ * Tabela de contraste: docs/design/only-seller-design.md e tests/unit/neutral-palette.test.ts.
+ */
 :root,
 [data-theme="dark"] {
   /* Semânticos (JON-265). Fonte da verdade: docs/design/only-seller-design.md. */
-  --bg: #0B090A;
-  --surface: #151112;
-  --surface-raised: #20191A;
-  --field: #0F0C0D;
-  --sidebar: #120E0F;
-  --border: #392C2E;
-  --fg: #FAF7F7;
-  --fg-muted: #BFB2B3;
-  --accent: #DF2E22;
-  --accent-hover: #C22A1D;
-  --on-accent: #FFFFFF;
-  --accent-fg: #FFC1C2;
-  --focus: #FF9799;
-  --nav-active-bg: #30181B;
-  --nav-active-fg: #FFC1C2;
+  --bg: #000000;
+  --surface: #0A0A0A;
+  --surface-raised: #171717;
+  --field: #050505;
+  --sidebar: #0A0A0A;
+  --border: #262626;
+  --fg: #FAFAFA;
+  --fg-muted: #A3A3A3;
+  --accent: rgb(var(--color-accent));
+  --accent-hover: rgb(var(--color-accent-hover));
+  --on-accent: rgb(var(--color-on-accent));
+  --accent-fg: rgb(var(--color-accent-fg));
+  --focus: rgb(var(--color-focus));
+  --nav-active-bg: rgb(var(--color-nav-active-bg));
+  --nav-active-fg: rgb(var(--color-nav-active-fg));
   --success: #8BE4AE;
   --success-bg: #15281E;
   --critical: #FFAAA9;
   --critical-bg: #381A1E;
-  --neutral: #EED0D5;
-  --neutral-bg: #2B1D20;
+  --neutral: #E5E5E5;
+  --neutral-bg: #1F1F1F;
   --warning: #F5D06E;
   --warning-bg: #2B220E;
 
   /* Os mesmos valores em trincas RGB, para o Tailwind (cor com opacidade). */
-  --color-app: 11 9 10;
-  --color-panel: 21 17 18;
-  --color-raised: 32 25 26;
-  --color-field: 15 12 13;
-  --color-sidebar: 18 14 15;
-  --color-line: 57 44 46;
-  --color-fg: 250 247 247;
-  --color-fg-muted: 191 178 179;
+  --color-app: 0 0 0;
+  --color-panel: 10 10 10;
+  --color-raised: 23 23 23;
+  --color-field: 5 5 5;
+  --color-sidebar: 10 10 10;
+  --color-line: 38 38 38;
+  --color-fg: 250 250 250;
+  --color-fg-muted: 163 163 163;
+
+  /* Destaque: vermelho Only Seller (padrão). As outras paletas sobrescrevem só este grupo (bloco no fim da seção). */
   --color-accent: 223 46 34;
   --color-accent-hover: 194 42 29;
   --color-on-accent: 255 255 255;
   --color-accent-fg: 255 193 194;
   --color-focus: 255 151 153;
+  --color-nav-active-bg: 48 24 27;
+  --color-nav-active-fg: 255 193 194;
+  --color-accent-fixed: 251 233 231;
+  --color-accent-fixed-dim: 255 193 194;
+  --color-accent-on-fixed: 56 26 30;
+  --color-accent-on-fixed-variant: 143 29 20;
 
   /* Blocos de cor inteira do site público (JON-274). Iguais nos dois temas: a página é da marca. */
   --color-brand-red: 223 46 34;
   --color-brand-red-deep: 194 42 29;
-  --color-brand-ink: 11 9 10;
-  --color-brand-ink-raised: 32 25 26;
-  --color-brand-ink-line: 57 44 46;
-  --color-brand-ink-fg: 250 247 247;
-  --color-brand-ink-muted: 191 178 179;
+  --color-brand-ink: 10 10 10;
+  --color-brand-ink-raised: 23 23 23;
+  --color-brand-ink-line: 38 38 38;
+  --color-brand-ink-fg: 250 250 250;
+  --color-brand-ink-muted: 163 163 163;
   --color-brand-paper: 255 255 255;
-  --color-brand-paper-fg: 27 18 19;
-  --color-brand-paper-muted: 93 85 87;
-  --color-brand-paper-line: 222 216 213;
-  --color-brand-paper-soft: 243 241 239;
-  --color-nav-active-bg: 48 24 27;
-  --color-nav-active-fg: 255 193 194;
+  --color-brand-paper-fg: 10 10 10;
+  --color-brand-paper-muted: 82 82 82;
+  --color-brand-paper-line: 229 229 229;
+  --color-brand-paper-soft: 245 245 245;
   --color-success: 139 228 174;
   --color-success-bg: 21 40 30;
   --color-critical: 255 170 169;
   --color-critical-bg: 56 26 30;
-  --color-neutral: 238 208 213;
-  --color-neutral-bg: 43 29 32;
+  --color-neutral: 229 229 229;
+  --color-neutral-bg: 31 31 31;
   --color-warning: 245 208 110;
   --color-warning-bg: 43 34 14;
 
   /* Apelidos dos nomes antigos (Material 3 do Stitch), apontando para a paleta nova. */
-  --color-surface: 11 9 10;
-  --color-surface-dim: 11 9 10;
-  --color-surface-bright: 57 44 46;
-  --color-surface-container-lowest: 21 17 18;
-  --color-surface-container-low: 26 20 21;
-  --color-surface-container: 32 25 26;
-  --color-surface-container-high: 40 31 33;
-  --color-surface-container-highest: 50 40 42;
-  --color-on-surface: 250 247 247;
-  --color-on-surface-variant: 191 178 179;
-  --color-inverse-surface: 250 247 247;
-  --color-inverse-on-surface: 11 9 10;
-  --color-outline: 143 129 131;
-  --color-outline-variant: 57 44 46;
-  --color-surface-tint: 223 46 34;
-  --color-primary: 223 46 34;
-  --color-primary-text: 255 193 194;
-  --color-on-primary: 255 255 255;
-  --color-primary-container: 223 46 34;
-  --color-on-primary-container: 255 255 255;
-  --color-inverse-primary: 255 193 194;
-  --color-secondary: 238 208 213;
-  --color-on-secondary: 43 29 32;
-  --color-secondary-container: 43 29 32;
-  --color-on-secondary-container: 238 208 213;
+  --color-surface: 0 0 0;
+  --color-surface-dim: 0 0 0;
+  --color-surface-bright: 38 38 38;
+  --color-surface-container-lowest: 10 10 10;
+  --color-surface-container-low: 17 17 17;
+  --color-surface-container: 23 23 23;
+  --color-surface-container-high: 31 31 31;
+  --color-surface-container-highest: 38 38 38;
+  --color-on-surface: 250 250 250;
+  --color-on-surface-variant: 163 163 163;
+  --color-inverse-surface: 250 250 250;
+  --color-inverse-on-surface: 0 0 0;
+  --color-outline: 138 138 138;
+  --color-outline-variant: 38 38 38;
+  --color-surface-tint: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-primary-text: var(--color-accent-fg);
+  --color-on-primary: var(--color-on-accent);
+  --color-primary-container: var(--color-accent);
+  --color-on-primary-container: var(--color-on-accent);
+  --color-inverse-primary: var(--color-accent-fixed-dim);
+  --color-secondary: 229 229 229;
+  --color-on-secondary: 31 31 31;
+  --color-secondary-container: 31 31 31;
+  --color-on-secondary-container: 229 229 229;
   --color-tertiary: 245 208 110;
   --color-on-tertiary: 43 34 14;
   --color-tertiary-container: 43 34 14;
@@ -120,69 +132,71 @@
   --color-on-error: 56 26 30;
   --color-error-container: 56 26 30;
   --color-on-error-container: 255 170 169;
-  --color-primary-fixed: 251 233 231;
-  --color-primary-fixed-dim: 255 193 194;
-  --color-on-primary-fixed: 56 26 30;
-  --color-on-primary-fixed-variant: 143 29 20;
-  --color-secondary-fixed: 236 233 231;
-  --color-secondary-fixed-dim: 222 216 213;
-  --color-on-secondary-fixed: 27 18 19;
-  --color-on-secondary-fixed-variant: 74 66 68;
+  --color-primary-fixed: var(--color-accent-fixed);
+  --color-primary-fixed-dim: var(--color-accent-fixed-dim);
+  --color-on-primary-fixed: var(--color-accent-on-fixed);
+  --color-on-primary-fixed-variant: var(--color-accent-on-fixed-variant);
+  --color-secondary-fixed: 238 238 238;
+  --color-secondary-fixed-dim: 229 229 229;
+  --color-on-secondary-fixed: 10 10 10;
+  --color-on-secondary-fixed-variant: 64 64 64;
   --color-tertiary-fixed: 251 240 210;
   --color-tertiary-fixed-dim: 245 208 110;
   --color-on-tertiary-fixed: 43 34 14;
   --color-on-tertiary-fixed-variant: 107 74 0;
-  --color-background: 11 9 10;
-  --color-on-background: 250 247 247;
-  --color-surface-variant: 50 40 42;
+  --color-background: 0 0 0;
+  --color-on-background: 250 250 250;
+  --color-surface-variant: 38 38 38;
   --color-tone-warning: 245 208 110;
   --color-tone-warning-container: 43 34 14;
-  --color-tone-info: 238 208 213;
-  --color-tone-info-container: 43 29 32;
+  --color-tone-info: 229 229 229;
+  --color-tone-info-container: 31 31 31;
   --color-tone-success: 139 228 174;
   --color-tone-success-container: 21 40 30;
   --color-tone-danger: 255 170 169;
   --color-tone-danger-container: 56 26 30;
-  --color-tone-brand: 255 193 194;
-  --color-tone-brand-container: 48 24 27;
+  --color-tone-brand: var(--color-nav-active-fg);
+  --color-tone-brand-container: var(--color-nav-active-bg);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
   /* Semânticos (JON-265). Fonte da verdade: docs/design/only-seller-design.md. */
-  --bg: #F3F1EF;
+  --bg: #FFFFFF;
   --surface: #FFFFFF;
   --surface-raised: #FFFFFF;
   --field: #FFFFFF;
   --sidebar: #FFFFFF;
-  --border: #DED8D5;
-  --fg: #1B1213;
-  --fg-muted: #5D5557;
-  --accent: #DF2E22;
-  --accent-hover: #C22A1D;
-  --on-accent: #FFFFFF;
-  --accent-fg: #C22A1D;
-  --focus: #C22A1D;
-  --nav-active-bg: #FDECEA;
-  --nav-active-fg: #B42318;
+  --border: #E5E5E5;
+  --fg: #0A0A0A;
+  --fg-muted: #525252;
+  --accent: rgb(var(--color-accent));
+  --accent-hover: rgb(var(--color-accent-hover));
+  --on-accent: rgb(var(--color-on-accent));
+  --accent-fg: rgb(var(--color-accent-fg));
+  --focus: rgb(var(--color-focus));
+  --nav-active-bg: rgb(var(--color-nav-active-bg));
+  --nav-active-fg: rgb(var(--color-nav-active-fg));
   --success: #14633A;
   --success-bg: #E3F5EA;
   --critical: #9E1C14;
   --critical-bg: #FBE5E4;
-  --neutral: #4A4244;
-  --neutral-bg: #ECE9E7;
+  --neutral: #404040;
+  --neutral-bg: #EEEEEE;
   --warning: #6B4A00;
   --warning-bg: #FBF0D2;
 
   /* Os mesmos valores em trincas RGB, para o Tailwind (cor com opacidade). */
-  --color-app: 243 241 239;
+  --color-app: 255 255 255;
   --color-panel: 255 255 255;
   --color-raised: 255 255 255;
   --color-field: 255 255 255;
   --color-sidebar: 255 255 255;
-  --color-line: 222 216 213;
-  --color-fg: 27 18 19;
-  --color-fg-muted: 93 85 87;
+  --color-line: 229 229 229;
+  --color-fg: 10 10 10;
+  --color-fg-muted: 82 82 82;
+
+  /* Destaque: vermelho Only Seller (padrão). */
   --color-accent: 223 46 34;
   --color-accent-hover: 194 42 29;
   --color-on-accent: 255 255 255;
@@ -190,41 +204,46 @@
   --color-focus: 194 42 29;
   --color-nav-active-bg: 253 236 234;
   --color-nav-active-fg: 180 35 24;
+  --color-accent-fixed: 251 233 231;
+  --color-accent-fixed-dim: 255 193 194;
+  --color-accent-on-fixed: 56 26 30;
+  --color-accent-on-fixed-variant: 143 29 20;
+
   --color-success: 20 99 58;
   --color-success-bg: 227 245 234;
   --color-critical: 158 28 20;
   --color-critical-bg: 251 229 228;
-  --color-neutral: 74 66 68;
-  --color-neutral-bg: 236 233 231;
+  --color-neutral: 64 64 64;
+  --color-neutral-bg: 238 238 238;
   --color-warning: 107 74 0;
   --color-warning-bg: 251 240 210;
 
   /* Apelidos dos nomes antigos (Material 3 do Stitch), apontando para a paleta nova. */
-  --color-surface: 243 241 239;
-  --color-surface-dim: 243 241 239;
+  --color-surface: 255 255 255;
+  --color-surface-dim: 255 255 255;
   --color-surface-bright: 255 255 255;
   --color-surface-container-lowest: 255 255 255;
-  --color-surface-container-low: 250 249 248;
-  --color-surface-container: 236 233 231;
-  --color-surface-container-high: 228 224 222;
-  --color-surface-container-highest: 219 214 210;
-  --color-on-surface: 27 18 19;
-  --color-on-surface-variant: 93 85 87;
-  --color-inverse-surface: 27 18 19;
-  --color-inverse-on-surface: 243 241 239;
-  --color-outline: 112 103 105;
-  --color-outline-variant: 222 216 213;
-  --color-surface-tint: 223 46 34;
-  --color-primary: 223 46 34;
-  --color-primary-text: 194 42 29;
-  --color-on-primary: 255 255 255;
-  --color-primary-container: 223 46 34;
-  --color-on-primary-container: 255 255 255;
-  --color-inverse-primary: 255 193 194;
-  --color-secondary: 74 66 68;
-  --color-on-secondary: 236 233 231;
-  --color-secondary-container: 236 233 231;
-  --color-on-secondary-container: 74 66 68;
+  --color-surface-container-low: 250 250 250;
+  --color-surface-container: 245 245 245;
+  --color-surface-container-high: 238 238 238;
+  --color-surface-container-highest: 229 229 229;
+  --color-on-surface: 10 10 10;
+  --color-on-surface-variant: 82 82 82;
+  --color-inverse-surface: 10 10 10;
+  --color-inverse-on-surface: 250 250 250;
+  --color-outline: 115 115 115;
+  --color-outline-variant: 229 229 229;
+  --color-surface-tint: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-primary-text: var(--color-accent-fg);
+  --color-on-primary: var(--color-on-accent);
+  --color-primary-container: var(--color-accent);
+  --color-on-primary-container: var(--color-on-accent);
+  --color-inverse-primary: var(--color-accent-fixed-dim);
+  --color-secondary: 64 64 64;
+  --color-on-secondary: 238 238 238;
+  --color-secondary-container: 238 238 238;
+  --color-on-secondary-container: 64 64 64;
   --color-tertiary: 107 74 0;
   --color-on-tertiary: 251 240 210;
   --color-tertiary-container: 251 240 210;
@@ -233,33 +252,62 @@
   --color-on-error: 255 255 255;
   --color-error-container: 251 229 228;
   --color-on-error-container: 158 28 20;
-  --color-primary-fixed: 251 233 231;
-  --color-primary-fixed-dim: 255 193 194;
-  --color-on-primary-fixed: 56 26 30;
-  --color-on-primary-fixed-variant: 143 29 20;
-  --color-secondary-fixed: 236 233 231;
-  --color-secondary-fixed-dim: 222 216 213;
-  --color-on-secondary-fixed: 27 18 19;
-  --color-on-secondary-fixed-variant: 74 66 68;
+  --color-primary-fixed: var(--color-accent-fixed);
+  --color-primary-fixed-dim: var(--color-accent-fixed-dim);
+  --color-on-primary-fixed: var(--color-accent-on-fixed);
+  --color-on-primary-fixed-variant: var(--color-accent-on-fixed-variant);
+  --color-secondary-fixed: 238 238 238;
+  --color-secondary-fixed-dim: 229 229 229;
+  --color-on-secondary-fixed: 10 10 10;
+  --color-on-secondary-fixed-variant: 64 64 64;
   --color-tertiary-fixed: 251 240 210;
   --color-tertiary-fixed-dim: 245 208 110;
   --color-on-tertiary-fixed: 43 34 14;
   --color-on-tertiary-fixed-variant: 107 74 0;
-  --color-background: 243 241 239;
-  --color-on-background: 27 18 19;
-  --color-surface-variant: 219 214 210;
+  --color-background: 255 255 255;
+  --color-on-background: 10 10 10;
+  --color-surface-variant: 229 229 229;
   --color-tone-warning: 107 74 0;
   --color-tone-warning-container: 251 240 210;
-  --color-tone-info: 74 66 68;
-  --color-tone-info-container: 236 233 231;
+  --color-tone-info: 64 64 64;
+  --color-tone-info-container: 238 238 238;
   --color-tone-success: 20 99 58;
   --color-tone-success-container: 227 245 234;
   --color-tone-danger: 158 28 20;
   --color-tone-danger-container: 251 229 228;
-  --color-tone-brand: 143 29 20;
-  --color-tone-brand-container: 251 233 231;
+  --color-tone-brand: var(--color-nav-active-fg);
+  --color-tone-brand-container: var(--color-nav-active-bg);
   color-scheme: light;
 }
+
+/*
+ * Paletas de destaque prontas (JON-266, parte J). GERADO por `npm run design:accents` a partir de
+ * features/theme/accent.ts; não edite à mão (tests/unit/accent-palettes.test.ts compara com o gerador).
+ * O atributo `data-accent` fica num invólucro do painel/master; `:has` o leva ao `<html>`, então diálogos e menus
+ * que abrem fora do invólucro também mudam. O vermelho padrão é o valor base acima.
+ */
+/* accent-presets:begin */
+/* blue */
+:root:has([data-accent="blue"])[data-theme="light"]{--color-accent:37 99 235;--color-accent-hover:20 81 216;--color-on-accent:255 255 255;--color-accent-fg:32 96 235;--color-focus:37 99 235;--color-nav-active-bg:233 239 251;--color-nav-active-fg:32 96 235}
+:root:has([data-accent="blue"])[data-theme="dark"],:root:has([data-accent="blue"]):not([data-theme]){--color-accent:37 99 235;--color-accent-hover:20 81 216;--color-on-accent:255 255 255;--color-accent-fg:93 139 240;--color-focus:42 102 235;--color-nav-active-bg:18 26 43;--color-nav-active-fg:74 126 238}
+:root:has([data-accent="blue"]){--color-accent-fixed:233 239 251;--color-accent-fixed-dim:199 215 250;--color-accent-on-fixed:25 37 61;--color-accent-on-fixed-variant:13 53 140}
+/* green */
+:root:has([data-accent="green"])[data-theme="light"]{--color-accent:21 128 61;--color-accent-hover:16 97 46;--color-on-accent:255 255 255;--color-accent-fg:20 124 59;--color-focus:21 128 61;--color-nav-active-bg:234 250 240;--color-nav-active-fg:21 128 61}
+:root:has([data-accent="green"])[data-theme="dark"],:root:has([data-accent="green"]):not([data-theme]){--color-accent:21 128 61;--color-accent-hover:16 97 46;--color-on-accent:255 255 255;--color-accent-fg:27 163 78;--color-focus:21 128 61;--color-nav-active-bg:20 42 28;--color-nav-active-fg:27 163 78}
+:root:has([data-accent="green"]){--color-accent-fixed:234 250 240;--color-accent-fixed-dim:202 246 219;--color-accent-on-fixed:28 59 39;--color-accent-on-fixed-variant:21 127 61}
+/* orange */
+:root:has([data-accent="orange"])[data-theme="light"]{--color-accent:194 65 12;--color-accent-hover:160 54 10;--color-on-accent:255 255 255;--color-accent-fg:189 63 12;--color-focus:194 65 12;--color-nav-active-bg:252 238 233;--color-nav-active-fg:194 65 12}
+:root:has([data-accent="orange"])[data-theme="dark"],:root:has([data-accent="orange"]):not([data-theme]){--color-accent:194 65 12;--color-accent-hover:160 54 10;--color-on-accent:255 255 255;--color-accent-fg:241 92 31;--color-focus:199 67 12;--color-nav-active-bg:44 25 17;--color-nav-active-fg:237 79 15}
+:root:has([data-accent="orange"]){--color-accent-fixed:252 238 233;--color-accent-fixed-dim:251 213 197;--color-accent-on-fixed:62 35 24;--color-accent-on-fixed-variant:144 48 9}
+/* graphite */
+:root:has([data-accent="graphite"])[data-theme="light"]{--color-accent:23 23 23;--color-accent-hover:5 5 5;--color-on-accent:255 255 255;--color-accent-fg:23 23 23;--color-focus:23 23 23;--color-nav-active-bg:242 242 242;--color-nav-active-fg:23 23 23}
+:root:has([data-accent="graphite"])[data-theme="dark"],:root:has([data-accent="graphite"]):not([data-theme]){--color-accent:250 250 250;--color-accent-hover:255 255 255;--color-on-accent:10 10 10;--color-accent-fg:250 250 250;--color-focus:250 250 250;--color-nav-active-bg:31 31 31;--color-nav-active-fg:250 250 250}
+:root:has([data-accent="graphite"]){--color-accent-fixed:242 242 242;--color-accent-fixed-dim:224 224 224;--color-accent-on-fixed:43 43 43;--color-accent-on-fixed-variant:77 77 77}
+/* pink */
+:root:has([data-accent="pink"])[data-theme="light"]{--color-accent:219 39 119;--color-accent-hover:191 32 102;--color-on-accent:255 255 255;--color-accent-fg:204 34 109;--color-focus:219 39 119;--color-nav-active-bg:250 235 241;--color-nav-active-fg:204 34 109}
+:root:has([data-accent="pink"])[data-theme="dark"],:root:has([data-accent="pink"]):not([data-theme]){--color-accent:219 39 119;--color-accent-hover:191 32 102;--color-on-accent:255 255 255;--color-accent-fg:228 91 152;--color-focus:219 39 119;--color-nav-active-bg:42 20 29;--color-nav-active-fg:225 74 141}
+:root:has([data-accent="pink"]){--color-accent-fixed:250 235 241;--color-accent-fixed-dim:246 203 222;--color-accent-on-fixed:59 28 42;--color-accent-on-fixed-variant:131 22 70}
+/* accent-presets:end */
 
 body {
   transition: background-color var(--dur-enter) var(--ease-out), color var(--dur-enter) var(--ease-out);
