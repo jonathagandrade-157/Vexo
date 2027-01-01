@@ -32,7 +32,7 @@ export default async function MasterMetricsPage({ searchParams }: PageProps) {
   const report = await loadMetricsReport(filters);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="metrics-scope flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Métricas da plataforma</h1>

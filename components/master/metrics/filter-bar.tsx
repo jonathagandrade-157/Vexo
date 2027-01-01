@@ -23,7 +23,7 @@ import type { OptionItem } from "@/features/master/metrics/data";
  * Abaixo dela, as pílulas "Filtro: Moda ×" mostram o que o clique nos gráficos ligou; clicar na pílula tira o filtro.
  */
 
-const FIELD = "min-h-11 rounded-lg border border-outline bg-field px-3 font-body text-body-md text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const FIELD = "min-h-11 w-full min-w-0 rounded-lg border border-outline bg-field px-3 font-body text-body-md text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const LABEL = "flex min-w-0 flex-col gap-1 font-label text-label-sm text-on-surface-variant";
 
 export function FilterBar({
@@ -55,8 +55,8 @@ export function FilterBar({
   })();
 
   return (
-    <div className="sticky top-0 z-20 -mx-1 border-b border-line bg-panel/95 px-1 py-3 backdrop-blur-sm" data-testid="metrics-filter-bar">
-      <form action="/master/metricas" className="grid grid-cols-2 items-end gap-3 md:grid-cols-4 xl:grid-cols-8" method="get" role="search" aria-label="Filtros do painel de métricas">
+    <div className="z-20 -mx-1 lg:sticky lg:top-0 border-b border-line bg-panel/95 px-1 py-3 backdrop-blur-sm" data-testid="metrics-filter-bar">
+      <form action="/master/metricas" className="grid grid-cols-2 items-end gap-3 md:grid-cols-4 xl:grid-cols-5" method="get" role="search" aria-label="Filtros do painel de métricas">
         <label className={LABEL}>
           Período
           <select className={FIELD} data-testid="filter-period" defaultValue={filters.period} name="periodo">

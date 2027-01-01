@@ -145,10 +145,10 @@ export function MetricsDashboard({ report }: { report: MetricsReport }) {
           <Pending label="MRR de upgrade" reason="o banco guarda só o plano atual, sem histórico de troca" />
         </div>
         <div className={CARD_GRID}>
-          <ChartCard chartKey="mrr" filters={filters} formula="Por loja, a fatura paga mais recente cujo período cobre o último instante do mês (anual ÷ 12). Uma fatura por loja por mês." id="mrr" source="billing_invoices (status, period_start, period_end, amount, billing_cycle)" table={table("mrr")} title="MRR por mês">
+          <ChartCard chartKey="mrr" filters={filters} formula="Por loja, a fatura paga mais recente cujo período cobre o último instante do mês (anual ÷ 12). Uma fatura por loja por mês." id="mrr" source="billing_invoices (status, period_start, period_end, amount, billing_cycle)" table={table("mrr")} title="MRR por mês" wide>
             <LineChart ariaLabel="MRR por mês" format={formatMoneyCompact} labels={labels} series={[{ key: "mrr", name: "MRR", values: revenue.mrrSeries }]} />
           </ChartCard>
-          <ChartCard chartKey="receita_plano" filters={filters} formula="Faturas pagas somadas pelo mês do pagamento e pelo plano gravado na fatura (quem trocou de plano aparece nos dois)." id="receita-plano" note="Clique numa barra para filtrar pelo plano." source="billing_invoices (status PAID, paid_at, plan_name_snapshot, amount)" table={table("receita_plano")} title="Receita por plano">
+          <ChartCard chartKey="receita_plano" filters={filters} formula="Faturas pagas somadas pelo mês do pagamento e pelo plano gravado na fatura (quem trocou de plano aparece nos dois)." id="receita-plano" note="Clique numa barra para filtrar pelo plano." source="billing_invoices (status PAID, paid_at, plan_name_snapshot, amount)" table={table("receita_plano")} title="Receita por plano" wide>
             <BarChart ariaLabel="Receita por plano, por mês" axisFormat={formatMoneyCompact} format={formatMoney} labels={labels} mode="stacked" series={planSeries} />
             <Legend items={planSeries} />
           </ChartCard>
@@ -182,7 +182,7 @@ export function MetricsDashboard({ report }: { report: MetricsReport }) {
           <Pending label="Lojas sem acesso há 14 dias ou mais" reason="o último acesso fica em auth.users, que o painel não lê" />
         </div>
         <div className={CARD_GRID}>
-          <ChartCard chartKey="lojas_mes" filters={filters} formula="Ativa no fim do mês: criada até lá e sem cancelamento de assinatura até lá. Novas por created_at, canceladas por cancelled_at." id="lojas-mes" source="tenants.created_at, subscriptions.cancelled_at" table={table("lojas_mes")} title="Lojas ativas, novas e canceladas por mês">
+          <ChartCard chartKey="lojas_mes" filters={filters} formula="Ativa no fim do mês: criada até lá e sem cancelamento de assinatura até lá. Novas por created_at, canceladas por cancelled_at." id="lojas-mes" source="tenants.created_at, subscriptions.cancelled_at" table={table("lojas_mes")} title="Lojas ativas, novas e canceladas por mês" wide>
             <BarChart
               ariaLabel="Lojas ativas, novas e canceladas por mês"
               format={formatInt}
@@ -214,7 +214,7 @@ export function MetricsDashboard({ report }: { report: MetricsReport }) {
           <ChartCard chartKey="funil" filters={filters} formula="Lojas criadas no período; cada etapa só conta quem passou pela anterior: publicada (onboarding concluído), com produto, com venda, pagante." id="funil" note={activation.funnelTruncated ? "Leitura incompleta: precisa de view (janela)." : "Vendas do balcão não entram (precisa de RPC, janela)."} source="tenants, tenants.onboarding_completed_at, products, orders, sales_channel_orders, subscriptions.status" table={table("funil")} title="Funil de ativação">
             <Funnel ariaLabel="Funil de ativação" rows={activation.funnel} />
           </ChartCard>
-          <ChartCard chartKey="coorte_trial" filters={filters} formula="Coorte = lojas que começaram o trial no mês; convertida = hoje com assinatura ativa ou em atraso." id="coorte" source="trial_records.started_at + subscriptions.status" table={table("coorte_trial")} title="Conversão do trial por coorte">
+          <ChartCard chartKey="coorte_trial" filters={filters} formula="Coorte = lojas que começaram o trial no mês; convertida = hoje com assinatura ativa ou em atraso." id="coorte" source="trial_records.started_at + subscriptions.status" table={table("coorte_trial")} title="Conversão do trial por coorte" wide>
             <BarChart
               ariaLabel="Conversão do trial por coorte do mês"
               format={formatInt}
@@ -280,7 +280,7 @@ export function MetricsDashboard({ report }: { report: MetricsReport }) {
               Evolução da nota ao longo do tempo: precisa de view (janela). A nota é calculada na hora e não há histórico gravado.
             </p>
           </ChartCard>
-          <ChartCard chartKey="lojas_vendendo" filters={filters} formula="Lojas do recorte com pelo menos um pedido (site ou marketplace) em cada mês." id="lojas-vendendo" source="orders + sales_channel_orders (tenant_id distintos por mês)" table={table("lojas_vendendo")} title="Lojas vendendo por mês">
+          <ChartCard chartKey="lojas_vendendo" filters={filters} formula="Lojas do recorte com pelo menos um pedido (site ou marketplace) em cada mês." id="lojas-vendendo" source="orders + sales_channel_orders (tenant_id distintos por mês)" table={table("lojas_vendendo")} title="Lojas vendendo por mês" wide>
             <LineChart ariaLabel="Lojas com pelo menos um pedido, por mês" format={formatInt} labels={labels} series={[{ key: "selling", name: "Lojas vendendo", values: gmv.sellingByMonth }]} />
           </ChartCard>
           <ChartCard chartKey="saude_risco" filters={filters} formula="As 10 lojas com menor nota entre as que estão na faixa Em risco." id="lojas-risco" source="nota de saúde (features/master/health.ts)" table={table("saude_risco")} title="Lojas em risco" wide>

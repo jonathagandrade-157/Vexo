@@ -258,6 +258,7 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
         ).rows[0].cents,
       );
       expect(await textOf(page.getByRole("main").getByTestId("kpi-gmv-value"))).toBe(BRL(storeGmv));
+      await page.evaluate(() => window.scrollTo(0, 0));
       await visual(page, info, "master-metricas-filtro-cruzado");
 
       // "Limpar filtros" zera tudo e volta ao período padrão.

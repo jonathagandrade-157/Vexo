@@ -17,7 +17,7 @@ export const colorOf = (index: number) => SERIES_COLORS[index % SERIES_COLORS.le
 
 const W = 720;
 const H = 280;
-const M = { top: 14, right: 14, bottom: 34, left: 70 };
+const M = { top: 14, right: 30, bottom: 34, left: 70 };
 const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
 
@@ -100,8 +100,9 @@ function Marker({ shape, x, y, color, children }: { shape: number; x: number; y:
 
 export function Scroller({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div aria-label={label} className="overflow-x-auto rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" role="region" tabIndex={0}>
-      <div className="min-w-[560px]">{children}</div>
+    <div aria-label={label} className="flex flex-row-reverse overflow-x-auto rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" role="region" tabIndex={0}>
+      {/* row-reverse: no celular a rolagem começa pela ponta direita, onde está o mês mais recente. */}
+      <div className="min-w-[560px] flex-1 shrink-0">{children}</div>
     </div>
   );
 }
