@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
-import { CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE, isCustomDomainAllowed } from "@/features/settings/domain-plan";
+import { customDomainDeniedMessage, getCustomDomainAccess } from "@/features/settings/domain-plan";
 import {
   addVercelDomain,
   getVercelDomain,
@@ -190,7 +190,8 @@ export async function registerDomainOnVercel(domainId: string): Promise<Register
   if ("error" in resolved) return { success: false, error: resolved.error };
   const { tenantId } = resolved;
 
-  if (!(await isCustomDomainAllowed(tenantId))) return { success: false, error: CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE };
+  const access = await getCustomDomainAccess(tenantId);
+  if (!access.allowed) return { success: false, error: customDomainDeniedMessage(access.reason) };
 
   const supabase = domainsClient();
 

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
-import { CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE, isCustomDomainAllowed } from "@/features/settings/domain-plan";
+import { customDomainDeniedMessage, getCustomDomainAccess } from "@/features/settings/domain-plan";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { customDomainSchema, isReservedDomain, type CustomDomainInput, type DomainActionState } from "./domain-schema";
 
@@ -115,7 +115,8 @@ export async function addCustomDomainAction(_prevState: DomainActionState, formD
   const { tenantId } = resolved;
 
   // Domínio próprio é recurso do plano (chave `custom_domain`): a tela já esconde o formulário, aqui fica a trava de verdade.
-  if (!(await isCustomDomainAllowed(tenantId))) return { status: "error", message: CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE };
+  const access = await getCustomDomainAccess(tenantId);
+  if (!access.allowed) return { status: "error", message: customDomainDeniedMessage(access.reason) };
 
   const supabase = domainsClient();
 

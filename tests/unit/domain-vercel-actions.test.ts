@@ -24,12 +24,12 @@ vi.mock("@/lib/vercel/domains", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/settings/domain-plan", () => ({
-  isCustomDomainAllowed: vi.fn().mockResolvedValue(true),
-  CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE: "O seu plano não inclui domínio próprio. Veja os planos em Assinatura para liberar.",
+  getCustomDomainAccess: vi.fn().mockResolvedValue({ allowed: true }),
+  customDomainDeniedMessage: (reason: string) => (reason === "trial" ? "Domínio próprio fica disponível após a assinatura. Assine em Assinatura para liberar." : "O seu plano não inclui domínio próprio. Veja os planos em Assinatura para liberar."),
 }));
 
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
-import { isCustomDomainAllowed } from "@/features/settings/domain-plan";
+import { getCustomDomainAccess } from "@/features/settings/domain-plan";
 import { checkVercelDomainStatus, registerDomainOnVercel } from "@/features/settings/domain-vercel-actions";
 import { addVercelDomain, getVercelDomain, getVercelDomainConfig } from "@/lib/vercel/domains";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
@@ -104,7 +104,7 @@ describe("registerDomainOnVercel", () => {
 
   it("plano sem a chave custom_domain → bloqueado, nunca lê o domínio nem chama a Vercel", async () => {
     mockSession(true);
-    vi.mocked(isCustomDomainAllowed).mockResolvedValueOnce(false);
+    vi.mocked(getCustomDomainAccess).mockResolvedValueOnce({ allowed: false, reason: "not_in_plan" });
     const client = makeServiceRoleClient([{ data: activeCustomDomainRow(), error: null }]);
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(client as never);
 

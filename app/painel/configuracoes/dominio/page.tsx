@@ -7,7 +7,7 @@ import { ModuleTabs } from "@/components/painel/module-tabs";
 import { buttonClassName } from "@/components/ui/button";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listTenantDomains } from "@/features/settings/domain-actions";
-import { isCustomDomainAllowed } from "@/features/settings/domain-plan";
+import { getCustomDomainAccess, type CustomDomainDenial } from "@/features/settings/domain-plan";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Domínio" };
@@ -29,10 +29,10 @@ export default async function DominioSettingsPage() {
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
 
-  const [{ data: canEdit }, domains, allowed] = await Promise.all([
+  const [{ data: canEdit }, domains, access] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "settings.update" }),
     listTenantDomains(tenant.id),
-    isCustomDomainAllowed(tenant.id),
+    getCustomDomainAccess(tenant.id),
   ]);
 
   return (
@@ -46,22 +46,51 @@ export default async function DominioSettingsPage() {
       </div>
       <ModuleTabs active="dominio" set="lojaVirtual" />
 
-      {allowed ? (
+      {access.allowed ? (
         <DomainSettingsForm canEdit={Boolean(canEdit)} domains={domains} pollScale={pollScale()} />
       ) : (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-5" data-testid="domain-not-in-plan">
-          <h2 className="font-headline text-headline-sm text-fg">Domínio próprio não está no seu plano</h2>
-          <p className="font-body text-body-md text-fg-muted">
-            Com um domínio próprio a sua loja abre em minhaloja.com.br, em vez do endereço padrão que já vem com a sua loja. Você compra o domínio no lugar que preferir e aqui só copia alguns registros.
-          </p>
-          <p className="font-body text-body-md text-fg-muted">Para liberar, escolha um plano que inclua domínio próprio em Assinatura.</p>
-          <div>
-            <Link className={buttonClassName({ variant: "primary" })} data-testid="domain-see-plans" href="/painel/assinatura">
-              Ver planos
-            </Link>
-          </div>
-        </div>
+        <DomainLocked reason={access.reason} />
       )}
+    </div>
+  );
+}
+
+const LOCKED: Record<CustomDomainDenial, { testId: string; title: string; body: string; cta: string }> = {
+  not_in_plan: {
+    testId: "domain-not-in-plan",
+    title: "Domínio próprio não está no seu plano",
+    body: "Para liberar, escolha um plano que inclua domínio próprio em Assinatura.",
+    cta: "Ver planos",
+  },
+  trial: {
+    testId: "domain-after-subscription",
+    title: "Disponível após a assinatura",
+    body: "O domínio próprio é liberado quando a sua assinatura está ativa. Enquanto você testa a Only Seller, a loja abre no endereço padrão.",
+    cta: "Assinar",
+  },
+  inactive: {
+    testId: "domain-subscription-inactive",
+    title: "A assinatura da loja não está ativa",
+    body: "Regularize a assinatura em Assinatura para voltar a usar o domínio próprio.",
+    cta: "Ir para Assinatura",
+  },
+};
+
+/** Domínio bloqueado: diz o motivo e leva ao lugar certo, em vez de um formulário que não funciona. */
+function DomainLocked({ reason }: { reason: CustomDomainDenial }) {
+  const copy = LOCKED[reason];
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-5" data-reason={reason} data-testid={copy.testId}>
+      <h2 className="font-headline text-headline-sm text-fg">{copy.title}</h2>
+      <p className="font-body text-body-md text-fg-muted">
+        Com um domínio próprio a sua loja abre em minhaloja.com.br, em vez do endereço padrão que já vem com a sua loja. Você compra o domínio no lugar que preferir e aqui só copia alguns registros.
+      </p>
+      <p className="font-body text-body-md text-fg-muted">{copy.body}</p>
+      <div>
+        <Link className={buttonClassName({ variant: "primary" })} data-testid="domain-see-plans" href="/painel/assinatura">
+          {copy.cta}
+        </Link>
+      </div>
     </div>
   );
 }
