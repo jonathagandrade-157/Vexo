@@ -14,7 +14,7 @@ import { Logo } from "@/components/brand/logo";
 const ROOT = process.cwd();
 const BRAND_DIR = join(ROOT, "public", "marca");
 const svgFiles = [...readdirSync(BRAND_DIR).filter((f) => f.endsWith(".svg")).map((f) => join(BRAND_DIR, f)), join(ROOT, "app", "icon.svg")];
-const ALLOWED_COLORS = new Set(["#1B1213", "#FAF7F7", "#DF2E22", "#FFFFFF"]);
+const ALLOWED_COLORS = new Set(["#0A0A0A", "#FAFAFA", "#DF2E22", "#FFFFFF"]);
 
 function hue(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -81,8 +81,8 @@ describe("arquivos da marca", () => {
   it("o ícone da aba segue o tema da aba (preto no claro, branco no escuro)", () => {
     const icon = readFileSync(join(ROOT, "app", "icon.svg"), "utf8");
     expect(icon).toContain("prefers-color-scheme:dark");
-    expect(icon).toContain("#1B1213");
-    expect(icon).toContain("#FAF7F7");
+    expect(icon).toContain("#0A0A0A");
+    expect(icon).toContain("#FAFAFA");
   });
 });
 
@@ -133,7 +133,7 @@ describe("componente Logo", () => {
   it("segue o tema pela cor do texto e nunca usa filtro, degradê nem roxo", () => {
     const html = renderToStaticMarkup(<Logo variant="full" />);
     expect(html).toContain("var(--logo-ink, currentColor)");
-    expect(html).toContain("var(--logo-accent, var(--accent, #DF2E22))");
+    expect(html).toContain("var(--logo-accent, #DF2E22)");
     expect(html).not.toMatch(/filter|gradient|mask|invert|7c3aed/i);
   });
 

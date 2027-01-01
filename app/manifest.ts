@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Crie e gerencie sua loja online em um único painel.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0B090A",
-    theme_color: "#0B090A",
+    background_color: "#000000",
+    theme_color: "#000000",
     lang: "pt-BR",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },

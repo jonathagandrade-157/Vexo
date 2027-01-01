@@ -158,11 +158,14 @@ describe("tokens", () => {
     expect(css).not.toMatch(/#7c3aed|124,\s*58,\s*237|210 187 255|109 59 232/i);
   });
 
-  it("a cor da marca é o vermelho decidido pelo dono", () => {
-    expect(css).toMatch(/--accent:\s*#DF2E22/);
-    expect(css).toMatch(/--accent-hover:\s*#C22A1D/);
-    expect(css).toMatch(/--on-accent:\s*#FFFFFF/);
-    expect(css).toMatch(/--focus:\s*#FF9799/);
+  it("a cor padrão da marca é o vermelho decidido pelo dono (as outras paletas são escolha de cada pessoa, J-1)", () => {
+    expect(css).toMatch(/--color-accent:\s*223 46 34;/);
+    expect(css).toMatch(/--color-accent-hover:\s*194 42 29;/);
+    expect(css).toMatch(/--color-on-accent:\s*255 255 255;/);
+    expect(css).toMatch(/--color-focus:\s*255 151 153;/);
+    // Os semânticos em hexadecimal leem as trincas: trocar a paleta troca os dois formatos juntos.
+    expect(css).toMatch(/--accent:\s*rgb\(var\(--color-accent\)\);/);
+    expect(css).toMatch(/--focus:\s*rgb\(var\(--color-focus\)\);/);
   });
 
   it("vidro fosco parte de fundo sólido e respeita prefers-reduced-transparency", () => {

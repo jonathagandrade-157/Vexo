@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "design:accents": "node scripts/design/generate-accent-css.mjs",
     "test:http:supabase": "node tests/http/run-local-supabase-tests.mjs",
     "test:e2e": "playwright test",
     "test:e2e:supabase": "node tests/e2e/run-local-supabase-e2e.mjs",

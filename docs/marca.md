@@ -9,15 +9,15 @@ construída, onde ela vive e o que nunca fazer com ela.
 | Arquivo | Para quê |
 | --- | --- |
 | `public/marca/onlyseller-logo.svg` | Logo completo que **segue o tema** (claro ou escuro, pela mídia `prefers-color-scheme` dentro do próprio SVG). |
-| `public/marca/onlyseller-logo-fundo-claro.svg` | Logo completo com tinta `#1B1213`, para fundo claro. |
-| `public/marca/onlyseller-logo-fundo-escuro.svg` | Logo completo com tinta `#FAF7F7`, para fundo escuro. |
+| `public/marca/onlyseller-logo-fundo-claro.svg` | Logo completo com tinta `#0A0A0A`, para fundo claro. |
+| `public/marca/onlyseller-logo-fundo-escuro.svg` | Logo completo com tinta `#FAFAFA`, para fundo escuro. |
 | `public/marca/onlyseller-logo-sobre-vermelho.svg` | Tudo branco, para fundo `#DF2E22`. O furo da etiqueta é recorte, então mostra o vermelho. |
 | `public/marca/onlyseller-monograma.svg` | Só o monograma, segue o tema. |
 | `public/marca/onlyseller-monograma-pequeno.svg` | Monograma com respiro maior no recorte do "O", para até cerca de 24 px de altura. |
-| `public/marca/onlyseller-icone-192.png`, `-512.png` | Ícones de instalação (PWA, "maskable"): fundo `#0B090A`, monograma dentro dos 80% centrais. |
+| `public/marca/onlyseller-icone-192.png`, `-512.png` | Ícones de instalação (PWA, "maskable"): fundo `#000000`, monograma dentro dos 80% centrais. |
 | `app/icon.svg` | Ícone da aba: monograma pequeno, preto na aba clara e branco na escura. |
-| `app/apple-icon.png` | 180 px, fundo `#0B090A`, monograma branco e etiqueta vermelha. |
-| `app/favicon.ico` | 16, 32 e 48 px, versão pequena, em quadrado arredondado `#0B090A` (legível em qualquer aba). |
+| `app/apple-icon.png` | 180 px, fundo `#000000`, monograma branco e etiqueta vermelha. |
+| `app/favicon.ico` | 16, 32 e 48 px, versão pequena, em quadrado arredondado `#000000` (legível em qualquer aba). |
 | `components/brand/logo.tsx` | Componente `Logo`. Os caminhos vêm de `components/brand/logo-geometry.ts` (**gerado**). |
 | `components/ui/brand-mark.tsx` | `BrandMark`: o `Logo` nas telas de entrada, cabeçalhos e rodapés. |
 | `scripts/marca/gerar_marca.py` | Gerador de tudo acima (SVG, PNG, ICO e `logo-geometry.ts`). |
@@ -53,11 +53,11 @@ O monograma tem **100 unidades de altura** (171 de largura, contando a etiqueta)
 
 | Parte | Fundo claro | Fundo escuro | Sobre o vermelho |
 | --- | --- | --- | --- |
-| O, S e nome | `#1B1213` | `#FAF7F7` | `#FFFFFF` |
+| O, S e nome | `#0A0A0A` | `#FAFAFA` | `#FFFFFF` |
 | Etiqueta | `#DF2E22` | `#DF2E22` | branca (o furo mostra o vermelho) |
 
 No componente, a tinta é `var(--logo-ink, currentColor)` (segue a cor do texto, portanto o tema) e a etiqueta é
-`var(--logo-accent, var(--accent, #DF2E22))`.
+`var(--logo-accent, #DF2E22)`.
 
 ## Tamanhos e uso
 

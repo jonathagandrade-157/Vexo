@@ -180,3 +180,23 @@ describe("K0 — papéis", () => {
     expect(await attempt(deps, false)).toMatchObject({ locked: { level: 1, seconds: lockSecondsFor(role, 1) } });
   });
 });
+
+describe("papel do aviso (K0)", () => {
+  const ctx: SignInContext = { email: "a@example.test", ip: null };
+  const depsFor = (account: AccountInfo): LockoutDeps => ({ store: memoryStore().store, accountOf: async () => account, emailKey: (e) => e, log: () => undefined });
+
+  it("master de verdade: rigor e aviso de master", async () => {
+    const begun = await beginSignIn(ctx, depsFor({ role: "master", userId: "u-1" }));
+    expect(begun).toMatchObject({ kind: "go", role: "master", noticeRole: "master" });
+  });
+
+  it("consulta falhou (regra estrita por precaução): mantém o rigor, mas o aviso é do tipo lojista, ao dono", async () => {
+    const begun = await beginSignIn(ctx, depsFor({ role: "master", userId: "u-1", strictFallback: true }));
+    expect(begun).toMatchObject({ kind: "go", role: "master", noticeRole: "merchant", userId: "u-1" });
+  });
+
+  it("lojista: aviso de lojista", async () => {
+    const begun = await beginSignIn(ctx, depsFor({ role: "merchant", userId: "u-2" }));
+    expect(begun).toMatchObject({ kind: "go", role: "merchant", noticeRole: "merchant" });
+  });
+});

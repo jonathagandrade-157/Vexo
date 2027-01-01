@@ -49,7 +49,7 @@ describe("lookupAccount: falha fecha para a regra estrita", () => {
 
   it("exceção na consulta: regra estrita e log sem e-mail", async () => {
     profile = "throw";
-    await expect(lookupAccount("a@example.test")).resolves.toEqual({ role: "master", userId: null });
+    await expect(lookupAccount("a@example.test")).resolves.toEqual({ role: "master", userId: null, strictFallback: true });
     expect(captureMessage).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(captureMessage.mock.calls)).not.toContain("a@example.test");
   });
@@ -62,7 +62,7 @@ describe("lookupAccount: falha fecha para a regra estrita", () => {
 
   it("erro devolvido pela consulta de administradores: regra estrita, mantém o id", async () => {
     admin = { data: null, error: { message: "permission denied" } };
-    await expect(lookupAccount("a@example.test")).resolves.toEqual({ role: "master", userId: "u-1" });
+    await expect(lookupAccount("a@example.test")).resolves.toEqual({ role: "master", userId: "u-1", strictFallback: true });
     expect(captureMessage).toHaveBeenCalledTimes(1);
   });
 });

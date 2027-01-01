@@ -278,7 +278,7 @@ export async function signInAction(
     // Deliberately generic — never confirm/deny whether the email exists.
     const outcome = await finishLockoutCheck(begun, false);
     if (outcome.locked) {
-      after(() => notifyAccountLocked({ userId: begun.userId, role: begun.role, ...outcome.locked! }));
+      after(() => notifyAccountLocked({ userId: begun.userId, role: begun.noticeRole, ...outcome.locked! }));
       return { status: "error", message: LOCKED_MESSAGE, locked: true, challenge: true };
     }
     return { status: "error", message: outcome.lastAttempt ? LAST_ATTEMPT_MESSAGE : INVALID_CREDENTIALS_MESSAGE, challenge: true };

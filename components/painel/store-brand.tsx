@@ -16,7 +16,7 @@ export function StoreMark({ brand, size = 36 }: { brand: StoreBrand; size?: numb
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-field border border-line ${brand.logoUrl ? "" : "font-headline font-semibold leading-none after:content-[attr(data-initials)]"}`}
       data-initials={brand.logoUrl ? undefined : storeInitials(brand.name)}
       data-testid={brand.logoUrl ? "store-logo" : "store-monogram"}
-      style={{ width: size, height: size, ...(brand.logoUrl ? { background: "var(--raised)" } : { ...colors, fontSize: Math.round(size * 0.4) }) }}
+      style={{ width: size, height: size, ...(brand.logoUrl ? { background: "var(--surface-raised)" } : { ...colors, fontSize: Math.round(size * 0.4) }) }}
     >
       {brand.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- logo do lojista em bucket público, tamanho fixo pequeno

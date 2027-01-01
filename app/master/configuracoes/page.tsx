@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
+import { AccentSelector } from "@/components/theme/accent-selector";
 import { lockoutPolicyRows } from "@/features/auth/lockout/policy";
 import { recoveryPolicyRows } from "@/features/auth/recovery/policy";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { ACCENT_PRESET_COPY, DEFAULT_ACCENT } from "@/features/theme/accent";
+import { getAccentChoice } from "@/features/theme/accent-server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Configurações — Only Seller Master" };
 
@@ -14,9 +18,23 @@ export const metadata: Metadata = { title: "Configurações — Only Seller Mast
  */
 export default async function MasterConfiguracoesPage() {
   const admin = await getCurrentPlatformAdmin();
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const accent = user ? await getAccentChoice("master", user.id, null) : DEFAULT_ACCENT;
+  const defaultAccentName = ACCENT_PRESET_COPY[DEFAULT_ACCENT].name;
   const sections = [
     { title: "Segurança de acesso", description: "Bloqueio por senhas erradas no login (lojista e master).", rows: lockoutPolicyRows() },
     { title: "Recuperação de senha", description: "Código de 6 dígitos enviado por e-mail (esqueci a senha e troca de senha).", rows: recoveryPolicyRows() },
+    {
+      title: "Aparência da plataforma",
+      description: "Cor de destaque que cada painel usa quando a pessoa ainda não escolheu a própria.",
+      rows: [
+        { label: "Paleta padrão do painel do lojista", value: defaultAccentName },
+        { label: "Paleta padrão do master", value: defaultAccentName },
+      ],
+    },
   ];
 
   return (
@@ -28,6 +46,12 @@ export default async function MasterConfiguracoesPage() {
           {admin?.role === "MASTER" ? "; só o MASTER poderá alterar." : "; você tem acesso de leitura."}
         </p>
       </div>
+
+      {user ? (
+        <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="master-accent">
+          <AccentSelector area="master" current={accent} storeColor={null} userId={user.id} />
+        </div>
+      ) : null}
 
       {sections.map((section) => (
         <section aria-labelledby={`cfg-${section.title}`} className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" key={section.title}>

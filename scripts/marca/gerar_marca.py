@@ -60,11 +60,11 @@ FONT_WEIGHT = 650
 NAME = "OnlySeller"
 
 # ---- Cores ---------------------------------------------------------------------------------------
-INK_LIGHT = "#1B1213"  # O, S e nome sobre fundo claro
-INK_DARK = "#FAF7F7"  # O, S e nome sobre fundo escuro
+INK_LIGHT = "#0A0A0A"  # O, S e nome sobre fundo claro
+INK_DARK = "#FAFAFA"  # O, S e nome sobre fundo escuro
 ACCENT = "#DF2E22"  # etiqueta
 WHITE = "#FFFFFF"  # tudo sobre o vermelho
-APP_BG = "#0B090A"  # fundo dos ícones de aplicativo
+APP_BG = "#000000"  # fundo dos ícones de aplicativo
 
 
 # ---- Utilidades de caminho -----------------------------------------------------------------------
@@ -275,7 +275,7 @@ def draw_geom(draw: ImageDraw.ImageDraw, geom, fill: str, background: str, matri
 
 
 def render_icon(mark: Mark, size: int, fraction: float, rounded: bool, *, ink: str = INK_DARK, background: str = APP_BG) -> Image.Image:
-    """Ícone quadrado: monograma centralizado ocupando `fraction` da largura útil, em fundo #0B090A."""
+    """Ícone quadrado: monograma centralizado ocupando `fraction` da largura útil, em fundo #000000."""
     ss = 8
     big = size * ss
     img = Image.new("RGBA", (big, big), background if not rounded else (0, 0, 0, 0))

@@ -54,7 +54,7 @@ describe("rotas de descoberta pública", () => {
       expect.objectContaining({ src: "/marca/onlyseller-icone-192.png", sizes: "192x192", type: "image/png" }),
       expect.objectContaining({ src: "/marca/onlyseller-icone-512.png", sizes: "512x512", type: "image/png" }),
     ]);
-    expect(manifest().theme_color).toBe("#0B090A");
-    expect(manifest().background_color).toBe("#0B090A");
+    expect(manifest().theme_color).toBe("#000000");
+    expect(manifest().background_color).toBe("#000000");
   });
 });

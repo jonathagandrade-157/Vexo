@@ -1,16 +1,16 @@
 ---
 name: Only Seller
-version: 1 (JON-265, fase 1)
+version: 2 (JON-265 fase 1; JON-266 J-1: neutros puros e paletas de destaque)
 colors:
   dark:
-    bg: "#0B090A"
-    surface: "#151112"
-    surface-raised: "#20191A"
-    field: "#0F0C0D"
-    sidebar: "#120E0F"
-    border: "#392C2E"
-    fg: "#FAF7F7"
-    fg-muted: "#BFB2B3"
+    bg: "#000000"
+    surface: "#0A0A0A"
+    surface-raised: "#171717"
+    field: "#050505"
+    sidebar: "#0A0A0A"
+    border: "#262626"
+    fg: "#FAFAFA"
+    fg-muted: "#A3A3A3"
     accent: "#DF2E22"
     accent-hover: "#C22A1D"
     on-accent: "#FFFFFF"
@@ -20,27 +20,27 @@ colors:
     nav-active-fg: "#FFC1C2"
     success: { fg: "#8BE4AE", bg: "#15281E" }
     critical: { fg: "#FFAAA9", bg: "#381A1E" }
-    neutral: { fg: "#EED0D5", bg: "#2B1D20" }
+    neutral: { fg: "#E5E5E5", bg: "#1F1F1F" }
     warning: { fg: "#F5D06E", bg: "#2B220E" }
   light:
-    bg: "#F3F1EF"
+    bg: "#FFFFFF"
     surface: "#FFFFFF"
     surface-raised: "#FFFFFF"
     field: "#FFFFFF"
     sidebar: "#FFFFFF"
-    border: "#DED8D5"
-    fg: "#1B1213"
-    fg-muted: "#5D5557"
+    border: "#E5E5E5"
+    fg: "#0A0A0A"
+    fg-muted: "#525252"
     accent: "#DF2E22"
     accent-hover: "#C22A1D"
     on-accent: "#FFFFFF"
     accent-fg: "#C22A1D"
     focus: "#C22A1D"
-    nav-active-bg: "#FBE9E7"
-    nav-active-fg: "#8F1D14"
+    nav-active-bg: "#FDECEA"
+    nav-active-fg: "#B42318"
     success: { fg: "#14633A", bg: "#E3F5EA" }
     critical: { fg: "#9E1C14", bg: "#FBE5E4" }
-    neutral: { fg: "#4A4244", bg: "#ECE9E7" }
+    neutral: { fg: "#404040", bg: "#EEEEEE" }
     warning: { fg: "#6B4A00", bg: "#FBF0D2" }
 typography:
   family: Geist (interface inteira)
@@ -65,9 +65,10 @@ nem estratégia comercial). A fonte dos valores em código é `app/globals.css`
 
 ## Ideia
 
-Painel de trabalho, não vitrine de tecnologia. Preto e branco quentes (um tom de
-vinho na sombra, nunca cinza frio), **uma única cor de marca** (`accent`, o
-vermelho do Only Seller) e tipografia firme. O produto precisa parecer ferramenta
+Painel de trabalho, não vitrine de tecnologia. Branco e preto **puros** (cinza
+sem matiz: R = G = B; a separação vem da borda, não de um fundo "papel"),
+**uma única cor de destaque** (`accent`, o vermelho do Only Seller por padrão, que
+cada pessoa troca por outra paleta) e tipografia firme. O produto precisa parecer ferramenta
 de quem vende, não template.
 
 ## Tokens
@@ -90,18 +91,70 @@ serve de **fundo** de botão e de marca.
 
 ### Contraste (WCAG, calculado)
 
-| Par | Razão |
-|---|---|
-| branco sobre `#DF2E22` (botão) | 4,61:1 (tamanho 13 px/600 ou maior) |
-| branco sobre `#C22A1D` (botão pressionado) | 5,76:1 |
-| `#FFC1C2` sobre fundo `#0B090A` | 12,9:1 |
-| texto apagado `#BFB2B3` sobre painel `#151112` | 9,1:1 |
-| texto apagado `#5D5557` sobre `#F3F1EF` (claro) | 6,4:1 |
-| borda de campo `#8F8183` sobre painel escuro | 5,0:1 |
-| `#C22A1D` sobre branco (texto de ação, claro) | 5,8:1 |
+Texto precisa de 4,5:1; borda de controle e ícone, de 3:1. Valores medidos por
+`contrast()` (`features/theme/accent.ts`) e travados em `tests/unit/neutral-palette.test.ts`
+e `tests/unit/accent-palettes.test.ts`.
+
+| Par | Claro | Escuro |
+|---|---|---|
+| texto sobre fundo | 19,8:1 | 20,1:1 |
+| texto sobre o contêiner mais alto (`#EEEEEE` / `#1F1F1F`) | 17,1:1 | 15,8:1 |
+| texto apagado sobre fundo | 7,8:1 | 8,3:1 |
+| texto apagado sobre o contêiner mais alto | 6,7:1 | 6,5:1 |
+| borda de campo (`outline`) sobre fundo / painel | 4,7:1 / 4,7:1 | 6,1:1 / 5,7:1 |
+| linha divisória (`line`) sobre fundo (decorativa, sem exigência) | 1,3:1 | 1,4:1 |
+| branco sobre `#DF2E22` (botão vermelho) | 4,6:1 (tamanho 13 px/600 ou maior) | igual |
+| `#C22A1D` sobre branco (texto de ação, claro) | 5,0:1 | — |
+| `#FFC1C2` sobre `#000000` (texto de destaque, escuro) | 12,9:1 | — |
 
 Se um texto sobre o vermelho não passar no tamanho usado, sobe o peso ou o
 tamanho; **a cor não muda**.
+
+## Paletas de destaque (JON-266, parte J-1)
+
+Muda **só** a cor de destaque: botão principal (`bg-accent`), item ativo do menu
+(`nav-active-*`), foco, links (`text-primary`) e gráficos. Fundo e texto seguem
+branco e preto neutros, e o logo da Only Seller (etiqueta vermelha) não muda.
+
+- **Prontas:** Vermelho Only Seller (padrão, valores fixos acima), Azul, Verde,
+  Laranja, Grafite (preto no claro, branco no escuro) e Rosa. Geradas por
+  `features/theme/accent.ts` e gravadas em `app/globals.css` por
+  `npm run design:accents` (a trava `tests/unit/accent-palettes.test.ts` falha se o
+  arquivo divergir do gerador).
+- **Usar as cores da minha loja** (só no painel do lojista): deriva de
+  `tenants.primary_color`. A cor é ajustada em luminosidade, sem mudar o matiz,
+  até passar no contraste nos dois temas; quando precisa mudar, a tela avisa.
+  Sem cor principal válida a opção fica desligada.
+- **Contraste calculado, não suposto:** botão sobre fundo/painel 3:1, texto sobre o
+  botão (e no hover) 4,5:1, texto de destaque 4,5:1 e foco 3:1 sobre TODAS as
+  superfícies do tema (`#FFFFFF`, `#FAFAFA`, `#F5F5F5`, `#EEEEEE` no claro;
+  `#000000`, `#0A0A0A`, `#171717`, `#262626` no escuro), item ativo 4,5:1.
+  6.000 cores sorteadas mais amarelo, ciano, quase branco e quase preto passam.
+- **Como vale:** cookie `os_accent_p_<id>` (painel) ou `os_accent_m_<id>` (master),
+  com o id da pessoa no nome, lido no servidor: o primeiro quadro já sai na cor
+  certa (testado sem JavaScript). Cópia no `localStorage` repõe o cookie se ele for
+  apagado. O atributo `data-accent` fica no invólucro do painel/master e
+  `:root:has(...)` leva as variáveis ao `<html>`, então diálogos e menus em portal
+  também mudam. Trocar de paleta é só trocar variáveis CSS (sem folha nova nem JS
+  no caminho crítico). A escolha do master e a do lojista são independentes.
+- **Prévia ao vivo** em Configurações → Aparência do painel (lojista) e
+  Configurações (master): escolher já recolore a tela, e só "Salvar cor" grava.
+- **Ainda não é do banco (J-2, janela):** hoje a escolha vale por pessoa e por
+  navegador. Paleta por loja no banco e paleta padrão da plataforma definida pelo
+  master (tabela de configurações só MASTER, com auditoria) ficam para a janela de
+  migrations; no master, a paleta padrão aparece em leitura ("ajustável após a
+  janela").
+
+Contraste das paletas prontas (calculado):
+
+| Paleta | Botão/fundo (claro, escuro) | Texto no botão | Texto de destaque (mín.) | Foco (mín.) | Item ativo |
+|---|---|---|---|---|---|
+| Vermelho | 4,6 / 4,6 | 4,6 | 5,0 claro, 9,8 escuro | 5,0 / 7,3 | 5,7 / 10,7 |
+| Azul | 5,2 / 4,1 | 5,2 | 4,6 | 4,5 / 3,0 | 4,6 |
+| Verde | 5,0 / 4,2 | 5,0 | 4,6 | 4,3 / 3,0 | 4,6 |
+| Laranja | 5,2 / 4,1 | 5,2 | 4,5 | 4,5 / 3,1 | 4,6 |
+| Grafite | 17,9 / 20,1 | 17,9 / 19,0 | 15,5 / 14,5 | 15,5 / 14,5 | 16,0 / 15,8 |
+| Rosa | 4,6 / 4,6 | 4,6 | 4,5 | 4,0 / 3,3 | 4,5 / 4,6 |
 
 ## Tipografia
 

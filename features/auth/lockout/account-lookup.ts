@@ -34,5 +34,5 @@ export async function lookupAccount(email: string): Promise<AccountInfo> {
  */
 function failClosed(reason: string, userId: string | null = null): AccountInfo {
   Sentry.captureMessage("Bloqueio de login: consulta do tipo de conta falhou; aplicada a regra estrita.", { level: "error", extra: { reason } });
-  return { role: "master", userId };
+  return { role: "master", userId, strictFallback: true };
 }
