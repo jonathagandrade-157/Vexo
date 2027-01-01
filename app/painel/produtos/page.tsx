@@ -6,7 +6,7 @@ import { CatalogTabs } from "@/components/painel/catalog-tabs";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PlanLimitIndicator } from "@/components/painel/plan-limit-indicator";
 import { CatalogGridClient } from "@/components/painel/products/catalog-grid-client";
-import { getTenantCommercialContext } from "@/features/commercial/tenant-plan";
+import { getTenantCommercialContext, hasFeature } from "@/features/commercial/tenant-plan";
 import { listCatalogCards } from "@/features/products/catalog-cards";
 import { OUT_OF_STOCK_FILTER } from "@/features/products/out-of-stock";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
@@ -63,15 +63,27 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
             <LiveRefresh tenantId={tenant.id} topics={["stock"]} />
           </div>
         </div>
-        {canCreate ? (
-          <Link
-            className="flex items-center justify-center gap-2 os-press rounded-button bg-accent px-5 py-2.5 font-label text-label-md text-on-accent transition-colors hover:bg-accent-hover"
-            href="/painel/produtos/novo"
-          >
-            <Icon name="add" size={20} />
-            Adicionar produto
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {canUpdate && hasFeature(commercialContext, "bulk_import") ? (
+            <Link
+              className="flex items-center justify-center gap-2 os-press rounded-button border border-line px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:bg-raised"
+              data-testid="products-import-link"
+              href="/painel/produtos/importar"
+            >
+              <Icon name="upload" size={20} />
+              Importar planilha
+            </Link>
+          ) : null}
+          {canCreate ? (
+            <Link
+              className="flex items-center justify-center gap-2 os-press rounded-button bg-accent px-5 py-2.5 font-label text-label-md text-on-accent transition-colors hover:bg-accent-hover"
+              href="/painel/produtos/novo"
+            >
+              <Icon name="add" size={20} />
+              Adicionar produto
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <PlanLimitIndicator count={allProducts.length} limit={commercialContext.limits.productsLimit} resourceLabel="produtos" />
