@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ChangePasswordPanel } from "@/components/auth/change-password-panel";
+import { MfaSecuritySection } from "@/components/mfa/security-section";
 
 export const metadata: Metadata = { title: "Segurança da conta" };
 
@@ -19,6 +20,7 @@ export default function SegurancaPage() {
         </p>
       </div>
       <ChangePasswordPanel />
+      <MfaSecuritySection area="painel" />
     </div>
   );
 }

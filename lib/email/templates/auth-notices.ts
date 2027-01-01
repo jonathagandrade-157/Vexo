@@ -64,3 +64,30 @@ export function masterPasswordChangedEmail(): AuthNoticeEmail {
     ]),
   };
 }
+
+export type MfaNoticeKind = "enabled" | "disabled" | "recovery_used" | "recovery_regenerated" | "others_signed_out";
+
+const MFA_NOTICE: Record<MfaNoticeKind, { subject: string; title: string; text: string }> = {
+  enabled: { subject: "A verificação em duas etapas foi ativada", title: "Verificação em duas etapas ativada", text: "A verificação em duas etapas (aplicativo autenticador) foi ativada na sua conta." },
+  disabled: { subject: "A verificação em duas etapas foi desativada", title: "Verificação em duas etapas desativada", text: "A verificação em duas etapas foi desativada na sua conta." },
+  recovery_used: { subject: "Um código de recuperação do 2FA foi usado", title: "Código de recuperação usado", text: "Um código de recuperação foi usado para entrar na sua conta. Por segurança, a verificação em duas etapas foi removida e as outras sessões foram encerradas: ative-a de novo no próximo acesso." },
+  recovery_regenerated: { subject: "Novos códigos de recuperação do 2FA", title: "Códigos de recuperação renovados", text: "Novos códigos de recuperação foram gerados para a sua conta. Os anteriores deixaram de valer." },
+  others_signed_out: { subject: "Suas outras sessões foram encerradas", title: "Outras sessões encerradas", text: "As outras sessões abertas na sua conta foram encerradas a seu pedido." },
+};
+
+/** K2 — aviso de mudança no 2FA da própria conta. Nunca leva código, segredo ou link de acesso. */
+export function mfaNoticeEmail(kind: MfaNoticeKind): AuthNoticeEmail {
+  const notice = MFA_NOTICE[kind];
+  return { subject: notice.subject, html: page(notice.title, [notice.text, "Se não foi você, troque sua senha agora e fale com o suporte da Only Seller."]) };
+}
+
+/** Outro administrador desativou ou recuperou o 2FA: os demais MASTER/suporte são avisados (sem dados da pessoa além do fato). */
+export function masterMfaChangedEmail(): AuthNoticeEmail {
+  return {
+    subject: "Um administrador mudou o 2FA da própria conta",
+    html: page("Mudança de 2FA de administrador", [
+      "Uma conta de administrador da Only Seller desativou a verificação em duas etapas ou usou um código de recuperação. O registro está na auditoria da plataforma.",
+      "Nenhuma ação é necessária se a pessoa reconhece a mudança. Caso contrário, investigue pelo painel master.",
+    ]),
+  };
+}

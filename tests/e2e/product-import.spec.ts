@@ -162,9 +162,9 @@ test.describe("importação por planilha (K1)", () => {
       await query("update public.plan_limits set limit_value = $2 where plan_id = $1 and limit_key = 'import_rows_limit'", [planId, original]);
     }
 
-    await choose(page, "products", { name: "grande.csv", mimeType: "text/csv", buffer: Buffer.alloc(5 * 1024 * 1024 + 200_000, "a") });
+    await choose(page, "products", { name: "grande.csv", mimeType: "text/csv", buffer: Buffer.alloc(4 * 1024 * 1024 + 200_000, "a") });
     await byId(page, "import-preview").click();
-    await expect(byId(page, "import-error")).toContainText("passa de 5 MB");
+    await expect(byId(page, "import-error")).toContainText("passa de 4 MB");
 
     await choose(page, "products", { name: "velha.xls", mimeType: "application/vnd.ms-excel", buffer: Buffer.from("conteúdo qualquer") });
     await byId(page, "import-preview").click();

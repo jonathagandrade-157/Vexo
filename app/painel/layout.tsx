@@ -20,6 +20,7 @@ import { getStoreBrand } from "@/features/painel/store-brand";
 import { getAccentChoice } from "@/features/theme/accent-server";
 import { getPanelTasks } from "@/features/painel/panel-tasks";
 import { billingGraceDaysElapsed, computeBillingGraceStatus } from "@/features/billing/grace-status";
+import { getMfaGate } from "@/features/mfa/state";
 import { getBlockedTenantStatus } from "@/features/onboarding/resolve-tenant";
 import { getUnreadNotificationCount, listRecentNotifications } from "@/features/notifications/data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
@@ -72,6 +73,9 @@ export default async function PainelLayout({ children }: { children: ReactNode }
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+
+  // K2 — 2FA opcional do lojista: quem ativou digita o código nesta sessão antes de ver qualquer tela do painel.
+  if ((await getMfaGate("merchant")) === "verify") redirect("/2fa/verificar");
 
   const membership = await getCurrentMembership();
   if (!membership) {

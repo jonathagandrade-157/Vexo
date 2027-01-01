@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ChangePasswordPanel } from "@/components/auth/change-password-panel";
+import { MfaSecuritySection } from "@/components/mfa/security-section";
 
 export const metadata: Metadata = { title: "Segurança da conta — Only Seller Master" };
 
@@ -15,6 +16,7 @@ export default function MasterSegurancaPage() {
         </p>
       </div>
       <ChangePasswordPanel />
+      <MfaSecuritySection area="master" />
     </div>
   );
 }

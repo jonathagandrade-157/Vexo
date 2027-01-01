@@ -24,7 +24,7 @@ export function ImportPanel() {
   const [state, setState] = useState<ImportPreviewState>({ status: "idle" });
   const [pending, setPending] = useState(false);
 
-  /** O arquivo vai para uma rota própria (até 5 MB; o limite das Server Actions é 1 MB). Prévia e gravação enviam o mesmo arquivo: o servidor valida de novo. */
+  /** O arquivo vai para uma rota própria (até 4 MB; o limite das Server Actions é 1 MB). Prévia e gravação enviam o mesmo arquivo: o servidor valida de novo. */
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const intent = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "apply" ? "gravar" : "previa";
@@ -72,7 +72,7 @@ export function ImportPanel() {
         </fieldset>
 
         <div className="flex flex-col gap-2">
-          <label className="font-label text-label-md text-on-surface" htmlFor="import-file">Arquivo (.csv ou .xlsx, até 5 MB)</label>
+          <label className="font-label text-label-md text-on-surface" htmlFor="import-file">Arquivo (.csv ou .xlsx, até 4 MB)</label>
           <input
             accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="block w-full rounded-lg border border-line bg-surface p-2 font-body text-body-sm text-on-surface file:mr-3 file:rounded-button file:border-0 file:bg-raised file:px-3 file:py-1.5 file:font-label file:text-label-md"

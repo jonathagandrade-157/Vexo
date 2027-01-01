@@ -313,8 +313,10 @@ max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+# K2/K11 — 2FA por aplicativo autenticador (obrigatório para o master, opcional para o lojista). Só o laboratório local e o CI:
+# o projeto de produção é configurado no painel do Supabase pelo dono (JON-235).
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]
