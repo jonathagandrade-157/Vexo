@@ -172,6 +172,9 @@ test.describe("Para fazer agora", () => {
       // Menu em grupos (JON-266 F): abre todos os grupos para conferir que cada item continua alcançável pelo teclado e à vista.
       const closed = sidebar.locator('button[aria-expanded="false"]');
       while ((await closed.count()) > 0) await closed.first().click();
+      // Espera as transições de abrir os grupos acabarem: o foco rola a lista até o item com o layout da hora, e um
+      // grupo ainda abrindo (máquina lenta) muda a altura depois (flake de "Suporte visível com o foco", 1 em 252).
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       const names = (await sidebar.getByRole("link").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
       expect(names.some((n) => n.includes("Equipe"))).toBe(true);
       const reached = new Set<string>();
@@ -182,10 +185,11 @@ test.describe("Para fazer agora", () => {
           const el = document.activeElement as HTMLElement | null;
           if (!el?.closest('[data-testid="panel-sidebar"]') || el.tagName !== "A") return null;
           const r = el.getBoundingClientRect();
-          return { text: el.innerText.replace(/\s+/g, " ").trim(), inView: r.top >= 0 && r.bottom <= innerHeight };
+          const list = el.closest('[data-testid="panel-sidebar"]')!.querySelector("div.overflow-y-auto");
+          return { text: el.innerText.replace(/\s+/g, " ").trim(), inView: r.top >= 0 && r.bottom <= innerHeight, geometry: `top=${Math.round(r.top)} bottom=${Math.round(r.bottom)} innerHeight=${innerHeight} scrollTop=${Math.round(list?.scrollTop ?? -1)} scrollHeight=${list?.scrollHeight ?? -1}` };
         });
         if (focused) {
-          expect(focused.inView, `${focused.text} visível com o foco`).toBe(true);
+          expect(focused.inView, `${focused.text} visível com o foco (${focused.geometry})`).toBe(true);
           reached.add(focused.text);
         }
       }
