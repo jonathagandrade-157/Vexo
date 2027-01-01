@@ -116,7 +116,10 @@ export async function seedBuyerProduct(stock: number, variant = false) {
 export async function addBuyerProduct(page: Page, productSlug: string, variant = false) {
   await page.goto("/loja/" + slug + "/produto/" + productSlug);
   if (variant) await page.getByRole("button", { name: "Preto", exact: true }).click();
-  await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+  // Antes da hidratação o botão envia o formulário pelo navegador (vai direto ao carrinho, sem o aviso): espera o React assumir.
+  const add = page.getByRole("button", { name: /adicionar ao carrinho/i });
+  await hydrated(add);
+  await add.click();
   await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
 }
 export async function fillCheckout(page: Page, email = "buyer-" + unique() + "@example.test") {
