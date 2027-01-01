@@ -5,7 +5,7 @@ import { LOGO_GEOMETRY as G } from "./logo-geometry";
  * `scripts/marca/gerar_marca.py`; a construção e os cuidados estão em `docs/marca.md`.
  *
  * - O, S e nome usam `var(--logo-ink, currentColor)`: seguem o tema claro ou escuro sem recarregar.
- * - A etiqueta usa `var(--logo-accent, var(--accent, #DF2E22))`.
+ * - A etiqueta usa `var(--logo-accent, #DF2E22)`: sempre o vermelho da marca, não segue a paleta de destaque do painel (JON-266 J).
  * - `variant="auto"` mostra o logo completo a partir de 400 px de largura de tela e só o monograma
  *   abaixo disso. Os dois SVGs são decorativos; o nome acessível fica no invólucro.
  * - Nunca: `filter: invert()`, O ou S em vermelho, degradê, sombra, brilho, esticar ou inclinar.
@@ -13,7 +13,7 @@ import { LOGO_GEOMETRY as G } from "./logo-geometry";
 export type LogoVariant = "auto" | "full" | "mark";
 
 const INK = { fill: "var(--logo-ink, currentColor)" } as const;
-const ACCENT = { fill: "var(--logo-accent, var(--accent, #DF2E22))" } as const;
+const ACCENT = { fill: "var(--logo-accent, #DF2E22)" } as const;
 
 /** Até cerca de 24 px de altura o respiro do recorte do O é maior (versão pequena). */
 const SMALL_MARK_MAX_HEIGHT = 24;

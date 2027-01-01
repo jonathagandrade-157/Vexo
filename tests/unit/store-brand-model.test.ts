@@ -16,8 +16,8 @@ describe("marca da loja no topo do menu (F-marca)", () => {
     const amarelo = monogramColors("#FFD400");
     expect(amarelo.background).toBe("#FFD400");
     expect(amarelo.color).not.toBe(monogramColors("#0B1F3A").color);
-    expect(monogramColors(null)).toEqual({ background: "var(--raised)", color: "var(--fg)" });
-    expect(monogramColors("vermelho")).toEqual({ background: "var(--raised)", color: "var(--fg)" });
+    expect(monogramColors(null)).toEqual({ background: "var(--surface-raised)", color: "var(--fg)" });
+    expect(monogramColors("vermelho")).toEqual({ background: "var(--surface-raised)", color: "var(--fg)" });
   });
 
   it("nome acessível do atalho e destino de 'Ver minha loja'", () => {

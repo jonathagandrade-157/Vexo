@@ -6,10 +6,10 @@ export const alt = "Only Seller — Venda no site e no balcão com um estoque s�
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Cores da marca (JON-268): tinta clara sobre preto quente, etiqueta vermelha. Sem brilho nem degradê.
-const BACKGROUND = "#0B090A";
-const INK = "#FAF7F7";
-const MUTED = "#BFB2B3";
+// Cores da marca (JON-268): tinta clara sobre preto puro, etiqueta vermelha. Sem brilho nem degradê.
+const BACKGROUND = "#000000";
+const INK = "#FAFAFA";
+const MUTED = "#A3A3A3";
 const ACCENT = "#DF2E22";
 
 export default function OpenGraphImage() {

@@ -22,7 +22,7 @@ export function storeInitials(name: string): string {
   return letters.join("").toLocaleUpperCase("pt-BR");
 }
 
-const NEUTRAL = { background: "var(--raised)", color: "var(--fg)" } as const;
+const NEUTRAL = { background: "var(--surface-raised)", color: "var(--fg)" } as const;
 
 /** Fundo e texto do monograma: a cor primária da loja com o texto de maior contraste, ou o neutro do tema. */
 export function monogramColors(primaryColor: string | null): { background: string; color: string } {
