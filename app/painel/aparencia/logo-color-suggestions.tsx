@@ -48,23 +48,25 @@ export function LogoColorSuggestions({
       ) : (
         <>
           <p className="font-body text-body-sm text-fg-muted">Escolha qual delas vira a cor da sua loja. Nada muda até você confirmar.</p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ul className="flex flex-col gap-3">
             {result.colors.map((color) => {
               const palette = deriveAccentPalette(color);
               const isCurrent = color.toUpperCase() === currentColor.toUpperCase();
               return (
-                <li className="flex flex-col gap-2 rounded-panel border border-line p-3" data-testid="logo-color-option" key={color}>
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden="true" className="size-8 rounded-full border border-line" style={{ background: color }} />
-                    <span aria-hidden="true" className="size-8 rounded-full border border-line" style={{ background: palette.light.accent }} />
-                    <span aria-hidden="true" className="size-8 rounded-full border border-line" style={{ background: palette.dark.accent }} />
-                  </span>
-                  <span className="font-body text-body-sm text-fg-muted">
-                    {color}
-                    {palette.adjusted ? " — no painel ajustamos o tom para ficar legível" : ""}
+                <li className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line p-3" data-testid="logo-color-option" key={color}>
+                  <span className="flex min-w-0 flex-col gap-2">
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden="true" className="size-8 rounded-full border border-line" style={{ background: color }} />
+                      <span aria-hidden="true" className="size-8 rounded-full border border-line" style={{ background: palette.light.accent }} />
+                      <span aria-hidden="true" className="size-8 rounded-full border border-line" style={{ background: palette.dark.accent }} />
+                    </span>
+                    <span className="font-body text-body-sm text-fg-muted">
+                      {color} · as outras duas bolinhas são o tom no painel claro e no escuro
+                      {palette.adjusted ? " (ajustamos o tom para ficar legível)" : ""}
+                    </span>
                   </span>
                   <button
-                    className="os-press min-h-11 rounded-button bg-accent px-4 py-2 font-label text-label-md font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    className="os-press min-h-11 shrink-0 rounded-button bg-accent px-4 py-2 font-label text-label-md font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                     data-testid="logo-color-use"
                     disabled={!canEdit || isPending || isCurrent}
                     onClick={() => apply(color)}
