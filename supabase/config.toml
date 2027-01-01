@@ -231,7 +231,8 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# K0: 10 minutos. Vale para TODO código de e-mail (cadastro, recuperação); em produção quem ajusta é o dono, no painel do Supabase.
+otp_expiry = 600
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -249,6 +250,11 @@ otp_expiry = 3600
 [auth.email.template.confirmation]
 subject = "Confirme seu e-mail na Only Seller"
 content_path = "./supabase/templates/confirmation.html"
+
+# K0 — recuperação de senha com código de 6 dígitos ({{ .Token }}) e link por token_hash como alternativa.
+[auth.email.template.recovery]
+subject = "Seu código para redefinir a senha da Only Seller"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
