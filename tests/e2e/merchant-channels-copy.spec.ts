@@ -44,7 +44,7 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
     // Canal não conectado: diz o que a conexão lê e o que fazer.
     const shopee = main.locator('[data-channel="shopee"]');
     // Neste ambiente o aplicativo da Shopee pode não estar configurado: então o cartão diz isso, sem prometer conexão.
-    if (await shopee.getByText("ainda não configurou o aplicativo da Shopee").count()) {
+    if (await shopee.getByText("O aplicativo da Shopee ainda não foi configurado").count()) {
       await expect(shopee).toContainText("Indisponível neste ambiente");
     } else {
       await expect(shopee).toContainText("A conexão lê pedidos e anúncios");
