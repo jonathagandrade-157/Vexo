@@ -11,6 +11,8 @@ interface TurnstileRenderOptions {
   size: "normal" | "flexible" | "compact";
   language: string;
   "response-field-name": string;
+  /** "always" mostra o desafio; o padrão do painel do Turnstile segue valendo sem isto. */
+  appearance?: "always" | "execute" | "interaction-only";
   callback: () => void;
   "error-callback": () => void;
 }
@@ -54,7 +56,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
  * pela action) pede um token novo a cada resposta. Sem site key
  * configurada, não renderiza nada.
  */
-export function TurnstileWidget({ action, resetSignal }: { action: string; resetSignal?: unknown }) {
+export function TurnstileWidget({ action, resetSignal, challenge = false }: { action: string; resetSignal?: unknown; challenge?: boolean }) {
   const siteKey = turnstileSiteKey();
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -74,6 +76,7 @@ export function TurnstileWidget({ action, resetSignal }: { action: string; reset
             size: "flexible",
             language: "pt-br",
             "response-field-name": TURNSTILE_RESPONSE_FIELD,
+            ...(challenge ? { appearance: "always" as const } : {}),
             callback: () => setFailed(false),
             "error-callback": () => setFailed(true),
           }) ?? null;
@@ -87,7 +90,7 @@ export function TurnstileWidget({ action, resetSignal }: { action: string; reset
       widgetIdRef.current = null;
       if (id) window.turnstile?.remove(id);
     };
-  }, [siteKey, action]);
+  }, [siteKey, action, challenge]);
 
   useEffect(() => {
     const id = widgetIdRef.current;

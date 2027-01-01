@@ -40,6 +40,8 @@ export interface MasterTenantRow {
   subscriptionStatus: string | null;
   /** MRR da loja em centavos; `null` sem assinatura ativa com preço — e sempre `null` para quem não é MASTER. */
   mrrCents: number | null;
+  /** K0 — até quando o proprietário está bloqueado por senhas erradas (ISO), preenchido pela página da lista; `null` = livre. */
+  accessLockedUntil?: string | null;
 }
 
 function first<T>(value: T | T[] | null | undefined): T | null {

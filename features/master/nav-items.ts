@@ -27,5 +27,6 @@ export const MASTER_NAV_ITEMS: MasterNavItem[] = [
   { href: "/master/trials", label: "Trials", icon: "hourglass_top", implemented: true },
   { href: "/master/auditoria", label: "Auditoria", icon: "history", implemented: true },
   { href: "/master/administradores", label: "Administradores", icon: "admin_panel_settings", implemented: true },
-  { href: "/master/configuracoes", label: "Configurações", icon: "settings", implemented: false },
+  { href: "/master/configuracoes", label: "Configurações", icon: "settings", implemented: true },
+  { href: "/master/seguranca", label: "Minha segurança", icon: "lock", implemented: true },
 ];

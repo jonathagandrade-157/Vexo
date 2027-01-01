@@ -8,14 +8,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * quando a site key está configurada e (2) repassa o token em
  * `options.captchaToken`. Sem site key, o comportamento é o de antes.
  */
-vi.mock("@/features/auth/rate-limit", () => ({ isAuthAttemptLimited: vi.fn(async () => false), AUTH_RATE_LIMIT_MESSAGE: "limited" }));
+vi.mock("@/features/auth/rate-limit", () => ({ isAuthAttemptLimited: vi.fn(async () => false), AUTH_RATE_LIMIT_MESSAGE: "limited", authEmailKey: (email: string) => email }));
 vi.mock("@/lib/env", () => ({
   getPublicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3100" }),
   getServerEnv: () => ({ TRIAL_HASH_SECRET: "synthetic-captcha-secret-not-production" }),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn(), createSupabaseServiceRoleClient: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); } }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ set: vi.fn(), get: vi.fn(), delete: vi.fn() }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: vi.fn(), get: vi.fn(), delete: vi.fn() }), headers: async () => new Headers() }));
+vi.mock("next/server", () => ({ after: (task: () => unknown) => void task() }));
+vi.mock("@/features/auth/lockout", async () => ({
+  ...(await import("@/features/auth/lockout/policy")),
+  beginLockoutCheck: vi.fn(async () => ({ kind: "go", attempt: 1, role: "merchant", userId: null, emailKey: "k", ip: null })),
+  finishLockoutCheck: vi.fn(async () => ({ locked: null, lastAttempt: false })),
+}));
+vi.mock("@/features/auth/lockout/notify", () => ({ notifyAccountLocked: vi.fn(async () => undefined) }));
+vi.mock("@/features/auth/recovery/guard", () => ({
+  resendWaitRemaining: vi.fn(async () => 0),
+  markCodeIssued: vi.fn(async () => undefined),
+  countCodeAttempt: vi.fn(async () => ({ count: 1, burned: false })),
+  clearCodeAttempts: vi.fn(async () => undefined),
+}));
+vi.mock("@/features/auth/recovery/after-change", () => ({ unlockAfterPasswordChange: vi.fn(async () => undefined), announcePasswordChanged: vi.fn(async () => undefined) }));
 vi.mock("@/features/auth/post-login-destination", () => ({ resolvePostLoginDestination: vi.fn(async () => "/painel") }));
 
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
@@ -150,13 +164,13 @@ describe("Server Actions com site key", () => {
   it("login recusado pelo CAPTCHA não vira 'senha inválida'", async () => {
     mockAuth({ signIn: CAPTCHA_FAILED });
     const result = await signInAction(initialSignInState, form({ email: "a@example.test", password: "x", [TURNSTILE_RESPONSE_FIELD]: TOKEN }));
-    expect(result).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE });
+    expect(result).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE, challenge: true });
   });
 
   it("credenciais erradas continuam com a mensagem genérica", async () => {
     mockAuth({ signIn: { code: "invalid_credentials", message: "Invalid login credentials" } });
     const result = await signInAction(initialSignInState, form({ email: "a@example.test", password: "x", [TURNSTILE_RESPONSE_FIELD]: TOKEN }));
-    expect(result).toEqual({ status: "error", message: "E-mail ou senha inválidos." });
+    expect(result).toEqual({ status: "error", message: "E-mail ou senha inválidos.", challenge: true });
   });
 
   it("cadastro repassa o token e trata a recusa do CAPTCHA", async () => {
@@ -179,7 +193,7 @@ describe("Server Actions com site key", () => {
 
     mockAuth({ reset: CAPTCHA_FAILED });
     const refused = await resetPasswordRequestAction(initialResetPasswordRequestState, form({ email: "a@example.test", [TURNSTILE_RESPONSE_FIELD]: TOKEN }));
-    expect(refused).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE });
+    expect(refused).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE, email: "a@example.test" });
 
     // Outros erros seguem sem revelar se o e-mail existe.
     mockAuth({ reset: { code: "user_not_found", message: "not found" } });

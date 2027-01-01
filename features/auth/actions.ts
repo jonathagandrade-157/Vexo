@@ -1,6 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { getPublicEnv, getServerEnv } from "@/lib/env";
 import { LEGAL_VERSIONS } from "@/features/legal/versions";
@@ -10,15 +12,38 @@ import { resolvePostLoginDestination } from "./post-login-destination";
 import { completeEnrollment } from "./enrollment";
 import type { EnrollmentInput } from "./pending-signup";
 import { clearSignupAccount, pendingSignupForUser, readSignupAccount, rememberPendingSignup, rememberSignupAccount } from "./pending-signup-cookie";
+import {
+  beginLockoutCheck,
+  finishLockoutCheck,
+  INVALID_CREDENTIALS_MESSAGE,
+  LAST_ATTEMPT_MESSAGE,
+  LOCKED_MESSAGE,
+  LOCKOUT_UNAVAILABLE_MESSAGE,
+} from "./lockout";
+import { notifyAccountLocked } from "./lockout/notify";
+import { announcePasswordChanged, unlockAfterPasswordChange } from "./recovery/after-change";
+import {
+  RECOVERY_BURNED_MESSAGE,
+  RECOVERY_POLICY,
+  RECOVERY_REQUESTED_MESSAGE,
+  RECOVERY_UNAVAILABLE_MESSAGE,
+  RECOVERY_WRONG_CODE_MESSAGE,
+  recoveryWaitMessage,
+} from "./recovery/policy";
+import { consumeRecoveryCode, issueRecoveryCode } from "./recovery/service";
 import { AUTH_RATE_LIMIT_MESSAGE, isAuthAttemptLimited } from "./rate-limit";
+import { getClientIp } from "@/lib/security/rate-limit";
 import { CAPTCHA_REQUIRED_MESSAGE, isCaptchaFailure, readCaptchaToken } from "@/lib/security/turnstile";
 import {
   resetPasswordRequestSchema,
+  resetWithCodeSchema,
   signInSchema,
   signUpAccountSchema,
   storeDetailsSchema,
   updatePasswordSchema,
   type ResetPasswordRequestState,
+  type ResetWithCodeInput,
+  type ResetWithCodeState,
   type SignInActionState,
   type SignInInput,
   type SignUpActionState,
@@ -235,7 +260,12 @@ export async function signInAction(
 
   const captcha = readCaptchaToken(formData);
   if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
-  if (await isAuthAttemptLimited("sign_in", parsed.data.email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
+
+  // K0 — bloqueio por senhas erradas. Conta a tentativa antes de conferir a
+  // senha; o acerto zera. A mensagem é a mesma exista a conta ou não.
+  const begun = await beginLockoutCheck({ email: parsed.data.email, ip: getClientIp(await headers()) });
+  if (begun.kind === "blocked") return { status: "error", message: LOCKED_MESSAGE, locked: true, challenge: true };
+  if (begun.kind === "unavailable") return { status: "error", message: LOCKOUT_UNAVAILABLE_MESSAGE };
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -244,10 +274,16 @@ export async function signInAction(
   });
 
   if (error) {
-    if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
+    if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE, challenge: true };
     // Deliberately generic — never confirm/deny whether the email exists.
-    return { status: "error", message: "E-mail ou senha inválidos." };
+    const outcome = await finishLockoutCheck(begun, false);
+    if (outcome.locked) {
+      after(() => notifyAccountLocked({ userId: begun.userId, role: begun.role, ...outcome.locked! }));
+      return { status: "error", message: LOCKED_MESSAGE, locked: true, challenge: true };
+    }
+    return { status: "error", message: outcome.lastAttempt ? LAST_ATTEMPT_MESSAGE : INVALID_CREDENTIALS_MESSAGE, challenge: true };
   }
+  await finishLockoutCheck(begun, true);
 
   // Etapa 19 — destino automático pós-login (MASTER/SUPPORT_AGENT →
   // /master, sem tenant → /cadastro, onboarding pendente do OWNER →
@@ -262,8 +298,12 @@ export async function signInAction(
   redirect(await resolvePostLoginDestination());
 }
 
-/** Requests a recovery email without disclosing account existence.
- * The callback exchanges PKCE/OTP before opening the password form. */
+/**
+ * K0 — pede o código de 6 dígitos de recuperação por e-mail, sem revelar se a
+ * conta existe: a resposta, a espera de 60 s e o limite valem igual para
+ * qualquer e-mail. O link do mesmo e-mail continua valendo como alternativa
+ * (callback /auth/confirm antes de abrir o formulário).
+ */
 export async function resetPasswordRequestAction(
   _prevState: ResetPasswordRequestState,
   formData: FormData,
@@ -274,23 +314,73 @@ export async function resetPasswordRequestAction(
   }
 
   const captcha = readCaptchaToken(formData);
-  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
-  if (await isAuthAttemptLimited("password_reset", parsed.data.email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
+  if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE, email: parsed.data.email };
+
+  const result = await issueRecoveryCode({ email: parsed.data.email, ...(captcha.captchaToken ? { captchaToken: captcha.captchaToken } : {}) });
+  const email = parsed.data.email;
+  switch (result.status) {
+    case "captcha":
+      return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE, email };
+    case "limited":
+      return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE, email };
+    case "wait":
+      // A espera vale para qualquer e-mail que já pediu (exista conta ou não), então dizer quanto falta não revela nada.
+      return { status: "error", message: recoveryWaitMessage(result.seconds), email, waitSeconds: result.seconds };
+    case "unavailable":
+      return { status: "error", message: RECOVERY_UNAVAILABLE_MESSAGE, email };
+    default:
+      return { status: "success", message: RECOVERY_REQUESTED_MESSAGE, email, waitSeconds: RECOVERY_POLICY.resendWaitSeconds };
+  }
+}
+
+/**
+ * K0 — segunda tela: código de 6 dígitos + nova senha. Confere o código
+ * (3 erros invalidam), troca a senha, desbloqueia a conta, encerra todas as
+ * sessões e avisa por e-mail. A mensagem de erro é a mesma exista a conta ou
+ * não; o código só vale uma vez.
+ */
+export async function resetPasswordWithCodeAction(
+  _prevState: ResetWithCodeState,
+  formData: FormData,
+): Promise<ResetWithCodeState> {
+  const parsed = resetWithCodeSchema.safeParse({
+    email: formData.get("email"),
+    code: formData.get("code"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) {
+    const fieldErrors: ResetWithCodeState["fieldErrors"] = {};
+    for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as keyof ResetWithCodeInput] ??= issue.message;
+    return { status: "error", fieldErrors, message: "Verifique os campos destacados." };
+  }
+
+  const { email, code, password } = parsed.data;
+  const consumed = await consumeRecoveryCode({ email, token: code });
+  if (consumed.status === "unavailable") return { status: "error", message: RECOVERY_UNAVAILABLE_MESSAGE };
+  if (consumed.status === "burned") return { status: "error", message: RECOVERY_BURNED_MESSAGE, burned: true };
+  if (consumed.status === "wrong") return { status: "error", message: RECOVERY_WRONG_CODE_MESSAGE };
 
   const supabase = await createSupabaseServerClient();
-  const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
-  // Exchange the email code server-side before rendering the form.
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${NEXT_PUBLIC_SITE_URL}/auth/confirm?purpose=recovery`,
-    ...(captcha.captchaToken ? { captchaToken: captcha.captchaToken } : {}),
-  });
-  // A recusa do CAPTCHA não depende da conta, então avisar não revela se o e-mail existe.
-  if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    // O código já foi usado: encerra a sessão de recuperação e pede outro, em vez de deixá-la aberta.
+    await supabase.auth.signOut({ scope: "global" });
+    return {
+      status: "error",
+      burned: true,
+      message:
+        error.code === "same_password"
+          ? "A nova senha precisa ser diferente da atual. Peça um novo código e escolha outra senha."
+          : "Não foi possível atualizar sua senha. Peça um novo código e tente novamente.",
+    };
+  }
 
-  return {
-    status: "success",
-    message: "Se este e-mail estiver cadastrado, você receberá um link para redefinir sua senha.",
-  };
+  await supabase.rpc("accept_tenant_invite");
+  await unlockAfterPasswordChange(email);
+  await supabase.auth.signOut({ scope: "global" });
+  after(() => announcePasswordChanged({ userId: consumed.userId, email, via: "code" }));
+  return { status: "success", message: "Senha atualizada. Entre novamente com a nova senha." };
 }
 
 /** Changes only the verified session user's password, then signs out.
@@ -348,7 +438,10 @@ export async function updatePasswordAction(
   // de "esqueci minha senha", que nunca tem nenhuma linha 'invited'.
   await supabase.rpc("accept_tenant_invite");
 
-  await supabase.auth.signOut();
+  // K0: a nova senha desbloqueia a conta, e todas as sessões abertas (as outras também) terminam.
+  await unlockAfterPasswordChange(user.email);
+  await supabase.auth.signOut({ scope: "global" });
+  after(() => announcePasswordChanged({ userId: user.id, email: user.email, via: "link" }));
 
   return {
     status: "success",

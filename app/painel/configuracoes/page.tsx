@@ -55,6 +55,13 @@ export default async function ConfiguracoesPage() {
       <div className="flex flex-wrap gap-3">
         <Link
           className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+          href="/painel/configuracoes/seguranca"
+        >
+          <Icon name="lock" size={20} className="text-primary" />
+          Segurança da conta
+        </Link>
+        <Link
+          className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
           href="/painel/configuracoes/pedidos"
         >
           <Icon name="receipt_long" size={20} className="text-primary" />

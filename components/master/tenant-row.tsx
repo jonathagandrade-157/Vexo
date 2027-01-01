@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
+import { unlockTenantOwnerAction } from "@/features/master/lockout-actions";
 import { updateTenantStatusAction, type TenantNextStatus } from "@/features/master/tenants-actions";
 import { segmentLabel } from "@/features/settings/segments";
 import { tenantRowAnchor } from "@/features/master/list-nav";
@@ -57,6 +59,9 @@ export function TenantRow({ tenant, canManage, detailHref, showMrr = false }: { 
   const action = nextStatusFor(tenant.status);
   const href = detailHref ?? `/master/lojas/${tenant.id}`;
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const router = useRouter();
+  const locked = Boolean(tenant.accessLockedUntil);
   const menuButton = useRef<HTMLButtonElement>(null);
   const trialLabel =
     tenant.trialStatus === "active"
@@ -85,6 +90,11 @@ export function TenantRow({ tenant, canManage, detailHref, showMrr = false }: { 
       <div className={`col-span-12 ${showMrr ? "sm:col-span-2" : "sm:col-span-3"}`}>
         <div className="font-body text-body-sm text-on-surface">{tenant.ownerName ?? "—"}</div>
         <div className="break-all font-body text-body-sm text-on-surface-variant">{tenant.ownerEmail ?? "—"}</div>
+        {locked ? (
+          <span className="mt-1 inline-block rounded-full bg-warning-bg px-2 py-1 font-label text-label-sm text-warning" data-testid="master-row-locked">
+            Acesso bloqueado até {formatBrasilia(tenant.accessLockedUntil!, "dateTime")}
+          </span>
+        ) : null}
       </div>
 
       <div className="col-span-6 sm:col-span-2">
@@ -133,6 +143,7 @@ export function TenantRow({ tenant, canManage, detailHref, showMrr = false }: { 
               className="outline-none"
               onAction={(key) => {
                 if (key === "status") setConfirmOpen(true);
+                if (key === "unlock") setUnlockOpen(true);
               }}
             >
               <MenuItem className={MENU_ITEM} href={`/loja/${tenant.slug}`} id="storefront" rel="noopener noreferrer" target="_blank">
@@ -144,9 +155,27 @@ export function TenantRow({ tenant, canManage, detailHref, showMrr = false }: { 
                   {action.label} loja
                 </MenuItem>
               ) : null}
+              {canManage && locked ? (
+                <MenuItem className={MENU_ITEM} data-testid="master-row-unlock" id="unlock">
+                  Desbloquear acesso
+                </MenuItem>
+              ) : null}
             </Menu>
           </Popover>
         </MenuTrigger>
+        {canManage && locked ? (
+          <ConfirmDialog
+            confirmLabel="Desbloquear"
+            description={`O acesso do proprietário de "${tenant.name}" volta agora e a contagem de tentativas erradas zera. Isso fica registrado.`}
+            onClose={() => setUnlockOpen(false)}
+            onConfirm={() => unlockTenantOwnerAction(tenant.id)}
+            onConfirmed={() => router.refresh()}
+            open={unlockOpen}
+            returnFocus={() => menuButton.current}
+            successMessage="Acesso desbloqueado."
+            title="Desbloquear acesso"
+          />
+        ) : null}
         {canManage && action ? (
           <ConfirmDialog
             confirmLabel={action.label}

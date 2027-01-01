@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * (client Supabase e `getPublicEnv` mockados via `vi.mock`).
  */
 // Limites de Auth têm testes próprios (auth-rate-limit.test.ts); aqui o foco é o fluxo.
-vi.mock("@/features/auth/rate-limit", () => ({ isAuthAttemptLimited: vi.fn(async () => false), AUTH_RATE_LIMIT_MESSAGE: "limited" }));
+vi.mock("@/features/auth/rate-limit", () => ({ isAuthAttemptLimited: vi.fn(async () => false), AUTH_RATE_LIMIT_MESSAGE: "limited", authEmailKey: (email: string) => email }));
 vi.mock("@/lib/env", () => ({
   getPublicEnv: vi.fn(() => ({ NEXT_PUBLIC_SITE_URL: "https://vexoecommerce.vercel.app" })),
   getServerEnv: vi.fn(),
@@ -24,6 +24,16 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(),
   createSupabaseServiceRoleClient: vi.fn(),
 }));
+
+vi.mock("@/features/auth/recovery/guard", () => ({
+  resendWaitRemaining: vi.fn(async () => 0),
+  markCodeIssued: vi.fn(async () => undefined),
+  countCodeAttempt: vi.fn(async () => ({ count: 1, burned: false })),
+  clearCodeAttempts: vi.fn(async () => undefined),
+}));
+vi.mock("@/features/auth/recovery/after-change", () => ({ unlockAfterPasswordChange: vi.fn(async () => undefined), announcePasswordChanged: vi.fn(async () => undefined) }));
+vi.mock("next/server", () => ({ after: (task: () => unknown) => void task() }));
+vi.mock("@/features/auth/lockout", () => ({ unlockAccountByEmail: vi.fn(async () => undefined), beginLockoutCheck: vi.fn(), finishLockoutCheck: vi.fn() }));
 
 import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -86,7 +96,7 @@ describe("resetPasswordRequestAction (D7)", () => {
     const result = await resetPasswordRequestAction(initialResetPasswordRequestState, formDataOf({ email: "naoexiste@example.com" }));
 
     expect(result.status).toBe("success");
-    expect(result.message).toMatch(/se este e-mail estiver cadastrado/i);
+    expect(result.message).toMatch(/se o e-mail estiver cadastrado/i);
     expect(JSON.stringify(result)).not.toContain("User not found");
   });
 

@@ -22,6 +22,16 @@ export interface RateLimitResult {
  * esta função nunca decide isso sozinha.
  */
 export async function checkRateLimit(key: string, windowSeconds: number, maxRequests: number): Promise<RateLimitResult | null> {
+  const counted = await countRateLimit(key, windowSeconds, maxRequests);
+  return counted ? { allowed: counted.allowed, retryAfterSeconds: counted.retryAfterSeconds } : null;
+}
+
+/** Como `checkRateLimit`, mas devolve também quanto a janela já contou (esta chamada inclusive). */
+export async function countRateLimit(
+  key: string,
+  windowSeconds: number,
+  maxRequests: number,
+): Promise<(RateLimitResult & { count: number }) | null> {
   const supabase = createSupabaseServiceRoleClient();
   const { data, error } = await supabase.rpc("check_rate_limit", {
     p_key: key,
@@ -34,7 +44,7 @@ export async function checkRateLimit(key: string, windowSeconds: number, maxRequ
   }
 
   const row = data[0] as { allowed: boolean; current_count: number; retry_after_seconds: number };
-  return { allowed: row.allowed, retryAfterSeconds: row.retry_after_seconds };
+  return { allowed: row.allowed, retryAfterSeconds: row.retry_after_seconds, count: row.current_count };
 }
 
 /**

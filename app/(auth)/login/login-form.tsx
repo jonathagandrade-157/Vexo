@@ -91,10 +91,18 @@ export function LoginForm() {
       {state.status === "error" && state.message ? (
         <p className="relative rounded-lg border border-error/30 bg-error-container/10 px-4 py-2 text-body-sm text-error" role="alert">
           {state.message}
+          {state.locked ? (
+            <>
+              {" "}
+              <Link className="font-medium underline underline-offset-4" href="/recuperar-senha">
+                Redefinir senha
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
 
-      <TurnstileWidget action="sign_in" resetSignal={state} />
+      <TurnstileWidget action="sign_in" challenge={state.challenge === true} resetSignal={state} />
 
       <div className="relative">
         <SubmitButton fullWidth pendingLabel="Entrando…" result={state}>Entrar na Only Seller</SubmitButton>

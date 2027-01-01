@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { TenantListView, type MasterListFilter } from "@/components/master/tenant-list-view";
 import { listPlans } from "@/features/commercial/data";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { lockedUntilByEmail, lockedUntilFor } from "@/features/master/lockout-data";
 import { listTenantsForMaster, SUBSCRIPTION_FILTERS, TENANT_STATUS_FILTERS, type SubscriptionFilter, type TenantStatusFilter } from "@/features/master/tenants-data";
 
 export const metadata: Metadata = { title: "Lojas — Only Seller Master" };
@@ -83,7 +84,10 @@ export default async function MasterLojasPage({ searchParams }: PageProps) {
   const sort = isMaster && firstParam(raw.ordem) === "mrr" ? "mrr" : undefined;
 
   const result = await listTenantsForMaster({ status: filter, plan, subscription, sort, withMoney: isMaster, q, page });
-  const { tenants, total, pageCount } = result;
+  const { total, pageCount } = result;
+  // K0 — quem está bloqueado por senhas erradas aparece marcado na lista (o suporte vê, só o MASTER desbloqueia).
+  const lockedUntil = await lockedUntilByEmail(result.tenants.map((tenant) => tenant.ownerEmail));
+  const tenants = result.tenants.map((tenant) => ({ ...tenant, accessLockedUntil: lockedUntilFor(lockedUntil, tenant.ownerEmail) }));
 
   const filters: MasterListFilter[] = [
     {

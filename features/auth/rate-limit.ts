@@ -21,18 +21,17 @@ import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
  * contador apenas como HMAC com chave de finalidade própria — nenhum
  * endereço em claro em rate_limit_counters.
  *
- * Falha do contador (banco indisponível/erro): login segue (fail-open) —
- * bloquear todo acesso por indisponibilidade do contador derrubaria a
- * operação de todas as lojas, e a senha continua sendo verificada pelo
- * Supabase. Cadastro, reenvio e recuperação falham fechados: geram e-mail
- * e contas, que são justamente o abuso a conter.
+ * O login não passa por aqui: o bloqueio por senha errada (K0) tem regra
+ * própria em features/auth/lockout. Falha do contador (banco
+ * indisponível/erro) aqui: cadastro, reenvio e recuperação falham fechados —
+ * geram e-mail e contas, que são justamente o abuso a conter.
  *
  * O acesso direto à API do Supabase Auth com a chave pública não passa por
  * aqui; ali valem os limites por IP do próprio Supabase (IP real do
  * chamador) e, se habilitado, o CAPTCHA Turnstile verificado pelo próprio
  * Supabase (docs/runbooks/auth-captcha.md).
  */
-export type AuthRateLimitedOperation = "sign_in" | "sign_up" | "resend_confirmation" | "password_reset";
+export type AuthRateLimitedOperation = "sign_up" | "resend_confirmation" | "password_reset";
 
 interface Rule {
   windowSeconds: number;
@@ -42,7 +41,6 @@ interface Rule {
 }
 
 export const AUTH_RATE_LIMITS: Record<AuthRateLimitedOperation, Rule> = {
-  sign_in: { windowSeconds: 600, perIp: 20, perEmail: 10, failOpen: true },
   sign_up: { windowSeconds: 3600, perIp: 5, perEmail: 3, failOpen: false },
   resend_confirmation: { windowSeconds: 900, perIp: 5, perEmail: 3, failOpen: false },
   password_reset: { windowSeconds: 900, perIp: 5, perEmail: 3, failOpen: false },
@@ -50,7 +48,8 @@ export const AUTH_RATE_LIMITS: Record<AuthRateLimitedOperation, Rule> = {
 
 export const AUTH_RATE_LIMIT_MESSAGE = "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.";
 
-function emailKey(email: string): string {
+/** HMAC do e-mail normalizado: a única forma de o e-mail entrar em contador, chave ou log. */
+export function authEmailKey(email: string): string {
   const key = createHmac("sha256", getServerEnv().TRIAL_HASH_SECRET).update("vexo:auth-rate-limit:v1").digest();
   return createHmac("sha256", key).update(email.trim().toLowerCase()).digest("base64url");
 }
@@ -79,7 +78,7 @@ export async function isAuthAttemptLimited(operation: AuthRateLimitedOperation, 
     const ip = getClientIp(await headers()) ?? "unknown";
     const [byIp, byEmail] = await Promise.all([
       checkRateLimit(`auth:${operation}:ip:${ip}`, rule.windowSeconds, rule.perIp),
-      checkRateLimit(`auth:${operation}:email:${emailKey(email)}`, rule.windowSeconds, rule.perEmail),
+      checkRateLimit(`auth:${operation}:email:${authEmailKey(email)}`, rule.windowSeconds, rule.perEmail),
     ]);
     if (!byIp || !byEmail) {
       console.error("[auth-rate-limit] limiter unavailable", { operation, failOpen: rule.failOpen });
