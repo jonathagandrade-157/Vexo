@@ -10,7 +10,7 @@ import { PICKUP_STATUS_LABELS } from "@/features/sales-team/sales-team-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Retiradas em outra filial — Only Seller" };
+export const metadata: Metadata = { title: "Retiradas em outra filial" };
 
 /**
  * Venda numa filial com retirada em outra (JON-194): a peça fica reservada,

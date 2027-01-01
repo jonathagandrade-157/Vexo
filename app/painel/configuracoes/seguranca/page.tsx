@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { ChangePasswordPanel } from "@/components/auth/change-password-panel";
 
-export const metadata: Metadata = { title: "Segurança da conta — Only Seller" };
+export const metadata: Metadata = { title: "Segurança da conta" };
 
 /** K0 — troca de senha com a sessão aberta. Vale para qualquer membro logado: a conta é sempre a da sessão. */
 export default function SegurancaPage() {

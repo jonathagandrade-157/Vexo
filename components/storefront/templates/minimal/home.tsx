@@ -85,7 +85,7 @@ export function MinimalHome({ tenant, categories, products, listing, promotions,
         <section className="mx-auto max-w-lg text-center" id="sobre">
           <h2 className="mb-2 font-display text-base font-medium text-neutral-900">Sobre a loja</h2>
           <p className="font-body text-body-sm text-neutral-500">
-            {tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}
+            {tenant.description ?? `${tenant.name} é uma loja online.`}
           </p>
         </section>
       </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { MasterNavList } from "@/components/master/nav-list";
+import { Logo } from "@/components/brand/logo";
 import { LogoutButton } from "@/components/painel/logout-button";
 import { Icon } from "@/components/ui/icon";
 
@@ -16,14 +17,12 @@ import { Icon } from "@/components/ui/icon";
 export function MasterSidebar({ adminRole }: { adminRole: string }) {
   return (
     <nav aria-label="Menu MASTER" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
-      <div className="mb-8 mt-4 flex items-center gap-3 px-gutter">
-        <div className="flex h-8 w-8 items-center justify-center rounded bg-tertiary-container text-white">
-          <Icon name="shield_person" size={20} />
+      <div className="mb-8 mt-4 px-gutter" data-testid="master-brand">
+        <div className="flex items-center gap-2">
+          <Logo height={24} variant="full" />
+          <span className="rounded-full border border-line px-2 py-0.5 font-label text-label-sm font-semibold text-fg-muted">MASTER</span>
         </div>
-        <div className="min-w-0">
-          <h1 className="font-headline text-headline-md font-bold tracking-tight text-tertiary">Only Seller MASTER</h1>
-          <p className="truncate font-label text-label-sm text-on-surface-variant">{adminRole}</p>
-        </div>
+        <p className="mt-2 truncate font-label text-label-sm text-on-surface-variant">{adminRole}</p>
       </div>
 
       <div className="flex-1 overflow-y-auto px-unit">

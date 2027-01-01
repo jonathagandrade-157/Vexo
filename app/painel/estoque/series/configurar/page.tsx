@@ -8,7 +8,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { listSerialProducts } from "@/features/serials/serials-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Configurar números de série — Only Seller" };
+export const metadata: Metadata = { title: "Configurar números de série" };
 
 /**
  * JON-196: marcar quais produtos têm unidade rastreada, o prazo de
@@ -33,7 +33,7 @@ export default async function ConfigurarSeriesPage({ searchParams }: { searchPar
         </Link>
         <h1 className="font-headline text-headline-md text-on-surface">Configurar números de série</h1>
         <p className="max-w-2xl font-body text-body-md text-on-surface-variant">
-          Marque só os produtos em que cada unidade precisa ser identificada (eletrônicos, ferramentas). Registre as séries depois de dar entrada na compra: a Only Seller não aceita mais séries do que
+          Marque só os produtos em que cada unidade precisa ser identificada (eletrônicos, ferramentas). Registre as séries depois de dar entrada na compra: o painel não aceita mais séries do que
           unidades físicas no estoque.
         </p>
       </div>

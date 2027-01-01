@@ -132,7 +132,7 @@ export function describeFiscalError(message: string | undefined): string {
   if (m.includes("11 or 14 digits")) return "CPF/CNPJ precisa ter 11 ou 14 dígitos.";
   if (m.includes("cancel reason")) return "A justificativa precisa ter de 15 a 255 caracteres.";
   if (m.includes("only authorized documents can be cancelled")) return "Só documentos autorizados podem ser cancelados.";
-  if (m.includes("accountant must create")) return "Essa pessoa ainda não tem conta na Only Seller. Peça para criar a conta e tente de novo.";
+  if (m.includes("accountant must create")) return "Essa pessoa ainda não tem conta neste painel. Peça para criar a conta e tente de novo.";
   if (m.includes("insufficient permission")) return "Você não tem permissão para esta ação.";
   if (m.includes("homologation_gate")) return "Homologação exige decisão fiscal confirmada, emissor real e credencial.";
   if (m.includes("invalid")) return "Dados inválidos. Revise e tente de novo.";

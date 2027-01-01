@@ -82,7 +82,7 @@ export function HomeStockQueue({ queue, channel }: { queue: Extract<StockQueue, 
                   <p className="mt-1 font-body text-body-md text-on-surface">{describeStockLine(lineChannel, item)}</p>
                   <dl className="mt-2 grid grid-cols-[auto_auto_1fr] items-baseline gap-x-4 gap-y-1 font-body text-body-sm text-on-surface-variant">
                     <div>
-                      <dt>Only Seller</dt>
+                      <dt>Sua loja</dt>
                       <dd className="font-headline text-title-lg font-semibold text-on-surface tabular-nums" data-testid="home-stock-vexo">
                         {Math.max(item.vexoQuantity, 0)}
                       </dd>

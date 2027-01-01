@@ -98,7 +98,7 @@ export function channelStatusFor(productId: string, conn: ChannelConnectionInfo)
   }
   const state = worst(rows.map((r) => stateOfRow(r, conn.publishEnabled)));
   const pick = rows.find((r) => stateOfRow(r, conn.publishEnabled) === state)!;
-  const quantities = (r: ChannelLinkRow) => `Only Seller ${r.vexoQuantity ?? "—"} · canal ${r.channelQuantity ?? "—"}`;
+  const quantities = (r: ChannelLinkRow) => `Sua loja ${r.vexoQuantity ?? "—"} · canal ${r.channelQuantity ?? "—"}`;
   const text: Record<Exclude<ChannelCardState, "not_linked" | "not_verified" | "reconnect" | "no_access">, { label: string; detail: string | null }> = {
     blocked: { label: "Envio recusado", detail: describePublishError(pick.lastErrorCode) },
     failed: { label: "Envio falhou", detail: describePublishError(pick.lastErrorCode) },

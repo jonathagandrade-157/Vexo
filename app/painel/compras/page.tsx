@@ -9,7 +9,7 @@ import { formatCents, PURCHASE_STATUS_LABELS } from "@/features/purchases/purcha
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Compras — Only Seller" };
+export const metadata: Metadata = { title: "Compras" };
 
 /** Compras e fornecedores (JON-186). Ver: `purchases.view`; operar: `purchases.manage`. */
 export default async function ComprasPage() {

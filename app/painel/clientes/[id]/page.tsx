@@ -11,7 +11,7 @@ import { formatDocument, formatPhone, HISTORY_KIND_LABELS, isUuid, QUOTE_STATUS_
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Cliente — Only Seller" };
+export const metadata: Metadata = { title: "Cliente" };
 
 const money = (v: number) => formatCents(Math.round(v * 100));
 const date = (v: string) => formatBrasilia(v, "dateTime");

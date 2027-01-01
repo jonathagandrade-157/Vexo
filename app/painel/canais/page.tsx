@@ -16,7 +16,7 @@ import { isStockPublishEnabled } from "@/lib/sales-channels/stock-publish";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Canais de venda — Only Seller" };
+export const metadata: Metadata = { title: "Canais de venda" };
 // A sincronização manual roda dentro da Server Action desta página.
 export const maxDuration = 60;
 

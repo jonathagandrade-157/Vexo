@@ -113,7 +113,7 @@ export async function readErpBalancesAction(): Promise<Result<string>> {
     const counts = await readErpBalances(c.id, erpStore, providerFor(c));
     const applied = counts.applied ?? 0;
     const same = counts.stale ?? 0;
-    return counts.not_authority ? "O estoque é controlado pela Only Seller: o saldo do ERP não é aplicado." : `${applied} saldo(s) atualizado(s), ${same} já em dia.`;
+    return counts.not_authority ? "O estoque é controlado por este painel: o saldo do ERP não é aplicado." : `${applied} saldo(s) atualizado(s), ${same} já em dia.`;
   });
 }
 

@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-import { Logo } from "@/components/brand/logo";
+import { StoreMark } from "@/components/painel/store-brand";
 import { NotificationBell } from "@/components/painel/notification-bell";
 import { SearchIconButton } from "@/components/painel/search-icon-button";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import type { NotificationRow } from "@/features/notifications/schema";
 import type { MenuFormat } from "@/features/painel/menu-format";
+import { storeHomeLabel, type StoreBrand } from "@/features/painel/store-brand-model";
 
 /**
  * Header do painel — adaptado de `vexo_dashboard_principal_desktop`/
@@ -47,11 +48,12 @@ const DESKTOP_INSET: Record<MenuFormat, string> = {
   c: "md:hidden",
 };
 
-export function Header({ format = "a", ...data }: HeaderData & { format?: MenuFormat }) {
+export function Header({ format = "a", brand, ...data }: HeaderData & { format?: MenuFormat; brand: StoreBrand }) {
   return (
     <header className={`fixed left-0 top-0 z-40 flex h-16 w-full items-center justify-between surface-glass border-b border-line px-margin-mobile md:px-margin-desktop ${DESKTOP_INSET[format]}`}>
-      <Link aria-label="Only Seller, página inicial" className="md:hidden" href="/painel">
-        <Logo height={22} />
+      <Link aria-label={storeHomeLabel(brand.name)} className="flex min-w-0 items-center gap-2 md:hidden" href="/painel">
+        <StoreMark brand={brand} size={32} />
+        <span className="max-w-[9.5rem] truncate font-headline text-body-sm font-semibold text-fg">{brand.name}</span>
       </Link>
       <div className="hidden flex-1 md:block" />
       <HeaderActions {...data} />

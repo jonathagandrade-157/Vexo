@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { Logo } from "@/components/brand/logo";
+import { StoreMark } from "../store-brand";
 import { Icon } from "@/components/ui/icon";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { findActiveItem } from "@/features/painel/nav-model";
+import { storeHomeLabel, type StoreBrand } from "@/features/painel/store-brand-model";
 import { topBarModel, type RailEntry } from "@/features/painel/menu-format-models";
 import { NotificationBell } from "../notification-bell";
 import type { NotificationRow } from "@/features/notifications/schema";
@@ -36,12 +37,14 @@ const GROUP_BASE = "flex min-h-10 shrink-0 items-center gap-2 rounded-field px-2
  * são os mesmos dos outros formatos. Este arquivo só é baixado quando a pessoa escolhe o formato C.
  */
 export function MenuTop({
+  brand,
   grantedPermissions,
   userInitial,
   userName,
   notifications,
   unreadNotificationCount,
 }: {
+  brand: StoreBrand;
   grantedPermissions: string[];
   userInitial: string;
   userName: string;
@@ -72,8 +75,11 @@ export function MenuTop({
   return (
     <header className="fixed left-0 top-0 z-40 hidden w-full surface-glass border-b border-line md:block" data-testid="panel-menu-c">
       <nav aria-label="Menu do painel" className="flex h-16 items-center gap-3 px-margin-desktop">
-        <Link aria-label="Only Seller, página inicial" className="mr-2 inline-flex shrink-0" href="/painel">
-          <Logo height={22} />
+        <Link aria-label={storeHomeLabel(brand.name)} className="mr-2 flex max-w-[13rem] shrink-0 items-center gap-2" data-testid="store-brand" href="/painel">
+          <StoreMark brand={brand} size={32} />
+          <span className="truncate font-headline text-body-sm font-semibold text-fg" data-testid="store-brand-name" title={brand.name}>
+            {brand.name}
+          </span>
         </Link>
         <ul className="flex min-w-0 flex-1 items-center gap-1">
           {model.bar.map((entry) => (

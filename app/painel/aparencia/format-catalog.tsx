@@ -7,7 +7,7 @@ import { STORE_FORMAT_SEGMENTS, storeFormatsBySegment, type StoreFormat, type St
 
 /** "Only Seller Editorial" → "Editorial": no card cabe numa linha; a confirmação usa o nome completo. */
 function templateName(template: StorefrontTemplate) {
-  return STOREFRONT_TEMPLATE_LABELS[template].replace(/^Only Seller /, "");
+  return STOREFRONT_TEMPLATE_LABELS[template];
 }
 
 /**

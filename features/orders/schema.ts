@@ -14,7 +14,7 @@ export { REQUESTED_PAYMENT_METHOD_LABELS, REQUESTED_PAYMENT_METHODS, type Reques
 export const ORDER_SOURCES = ["vexo_checkout", "whatsapp"] as const;
 export type OrderSource = (typeof ORDER_SOURCES)[number];
 export const ORDER_SOURCE_LABELS: Record<OrderSource, string> = {
-  vexo_checkout: "Checkout Only Seller",
+  vexo_checkout: "Checkout da loja",
   whatsapp: "WhatsApp",
 };
 

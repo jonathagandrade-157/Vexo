@@ -224,7 +224,7 @@ export function AccountantAccess({ grants }: { grants: Array<{ id: string; email
   return (
     <div className="flex flex-col gap-3" data-testid="accountant-access">
       <div className="grid gap-2 sm:grid-cols-[1fr_8rem_auto] sm:items-end">
-        <Field label="E-mail do contador (já cadastrado na Only Seller)">
+        <Field label="E-mail do contador (já cadastrado neste painel)">
           <input autoComplete="off" className={input} data-testid="accountant-email" onChange={(e) => setEmail(e.target.value)} type="email" value={email} />
         </Field>
         <Field label="Dias de acesso">

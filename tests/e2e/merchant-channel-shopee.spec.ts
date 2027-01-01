@@ -126,7 +126,7 @@ test.describe("Shopee: catálogo e estoque local", () => {
     const rows = page.getByTestId("channel-listing");
     await expect(rows).toHaveCount(2);
     const blackRow = rows.filter({ hasText: "Cor: Preta" });
-    await expect(blackRow).toContainText("Sem vínculo com o catálogo da Only Seller.");
+    await expect(blackRow).toContainText("Sem vínculo com o catálogo da sua loja.");
     await expect(blackRow).toContainText("Estoque no Shopee: 2");
     await blackRow.getByLabel(/Procurar variação para/).fill("Bolsa canal " + tag);
     const option = blackRow.getByRole("button", { name: new RegExp(`Selecionar Bolsa canal ${tag} — Preta`) });

@@ -160,7 +160,7 @@ export async function ChannelOrdersView({ tenantId, params }: { tenantId: string
       <div>
         <LiveRefreshLazy tenantId={tenantId} topics={["sales", "stock"]} />
         <p className="mt-1 font-body text-body-md text-on-surface-variant">
-          {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança nem e-mail na Only Seller. O estoque local só muda quando a atualização de estoque está ativa no canal.
+          {total === 0 ? "Nenhum pedido encontrado." : `${total} pedido(s) encontrado(s).`} Pedidos de marketplace não geram cobrança nem e-mail para o cliente. O estoque local só muda quando a atualização de estoque está ativa no canal.
         </p>
       </div>
 

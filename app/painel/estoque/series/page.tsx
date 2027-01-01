@@ -11,7 +11,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Números de série e garantia — Only Seller" };
+export const metadata: Metadata = { title: "Números de série e garantia" };
 
 const card = "flex flex-col gap-3 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4";
 const when = (iso: string) => formatBrasilia(iso, "dateTime");

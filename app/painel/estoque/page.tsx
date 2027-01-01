@@ -10,7 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Estoque — Only Seller" };
+export const metadata: Metadata = { title: "Estoque" };
 
 function itemHref(productId: string, variantId: string | null) {
   return `/painel/estoque/item?produto=${productId}${variantId ? `&variacao=${variantId}` : ""}`;

@@ -9,7 +9,7 @@ import { describeCashDifference, formatCents, POS_PAYMENT_LABELS } from "@/featu
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Histórico do PDV — Only Seller" };
+export const metadata: Metadata = { title: "Histórico do PDV" };
 
 const PAGE_SIZE = 20;
 

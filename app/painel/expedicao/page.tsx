@@ -9,7 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Expedição — Only Seller" };
+export const metadata: Metadata = { title: "Expedição" };
 
 const STAGE_NOTICE: Record<FulfillmentStage, string> = {
   despachar: "Mostrando só pedidos com volume conferido esperando o despacho.",

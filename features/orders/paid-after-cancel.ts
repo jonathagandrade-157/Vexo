@@ -129,9 +129,9 @@ export function paidAfterCancelCopy(timing: PaidAfterCancelTiming, viaGateway: b
       : "Confira o pagamento recebido e devolva o valor ao cliente, ou combine com ele como seguir (por exemplo, um novo pedido).",
     clears: viaGateway
       ? finance === "received"
-        ? "Quando o provedor confirmar o reembolso, a Only Seller registra o estorno no financeiro e este aviso some."
+        ? "Quando o provedor confirmar o reembolso, o painel registra o estorno no financeiro e este aviso some."
         : "Este aviso some quando o provedor confirmar o reembolso."
-      : "Pagamento confirmado pela loja: a Only Seller ainda não registra a devolução, então este aviso continua aqui como lembrete.",
+      : "Pagamento confirmado pela loja: o painel ainda não registra a devolução, então este aviso continua aqui como lembrete.",
   };
 }
 

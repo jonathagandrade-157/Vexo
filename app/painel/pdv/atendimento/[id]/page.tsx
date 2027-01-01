@@ -11,7 +11,7 @@ import { formatCents } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Atendimento — Only Seller" };
+export const metadata: Metadata = { title: "Atendimento" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -8,7 +8,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Sistema de gestão — Only Seller" };
+export const metadata: Metadata = { title: "Sistema de gestão" };
 
 /**
  * Modos ERP (JON-185): quem controla catálogo, preço, estoque, fiscal e
@@ -35,7 +35,7 @@ export default async function ErpSettingsPage() {
         </Link>
         <h1 className="font-headline text-headline-md text-on-surface">Sistema de gestão (ERP)</h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Escolha se a Only Seller é o seu ERP principal ou se um ERP externo controla parte dos dados.
+          Escolha se este painel é o seu ERP principal ou se um ERP externo controla parte dos dados.
         </p>
       </div>
 

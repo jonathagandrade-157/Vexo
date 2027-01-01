@@ -101,7 +101,7 @@ export function TecnologiaHome({ tenant, categories, products, listing, promotio
 
         <section className="border-t border-neutral-200 pt-8" id="sobre">
           <h2 className="mb-2 font-headline text-headline-sm text-neutral-900">Sobre a {tenant.name}</h2>
-          <p className="max-w-2xl font-body text-body-md text-neutral-700">{tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}</p>
+          <p className="max-w-2xl font-body text-body-md text-neutral-700">{tenant.description ?? `${tenant.name} é uma loja online.`}</p>
         </section>
       </div>
     </div>

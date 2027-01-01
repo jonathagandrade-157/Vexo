@@ -204,14 +204,14 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     await expect(order.nth(4)).toContainText("NOW Mochila");
     expect(await order.evaluateAll((els) => els.map((e) => e.getAttribute("data-tier")))).toEqual(["0", "0", "0", "1", "2"]);
 
-    // Cada linha: produto, canal, saldo Only Seller, número do canal e última leitura.
+    // Cada linha: produto, canal, saldo da loja, número do canal e última leitura.
     const bone = order.nth(0);
     await expect(bone).toContainText("Shopee");
     await expect(bone.getByTestId("home-stock-vexo")).toHaveText("12");
     await expect(bone.getByTestId("home-stock-channel")).toHaveText("99");
     await expect(bone).toContainText("O Shopee mostra 99 e você tem 12: pode vender o que não tem.");
     await expect(bone).toContainText("Última leitura");
-    await expect(bone.getByRole("button", { name: "Reenviar saldo da Only Seller" })).toBeVisible();
+    await expect(bone.getByRole("button", { name: "Reenviar o saldo da sua loja" })).toBeVisible();
     await expect(bone.getByRole("button", { name: "Usar 99" })).toBeVisible();
     // Envio falho mostra o motivo, em texto que o lojista entende.
     const garrafa = order.nth(3);
@@ -226,9 +226,9 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     await login(page, email);
     const queue = page.getByRole("main").getByTestId("home-stock-queue");
 
-    // Reenviar o saldo da Only Seller (Mochila: o canal mostra 0, a loja tem 7).
+    // Reenviar o saldo da sua loja (Mochila: o canal mostra 0, a loja tem 7).
     const mochila = queue.getByTestId("home-stock-line").filter({ hasText: "NOW Mochila" });
-    await mochila.getByRole("button", { name: "Reenviar saldo da Only Seller" }).click();
+    await mochila.getByRole("button", { name: "Reenviar o saldo da sua loja" }).click();
     const dialog = page.getByRole("dialog");
     await hydrated(dialog.getByRole("button", { name: "Reenviar", exact: true }));
     await dialog.getByRole("button", { name: "Reenviar", exact: true }).click();
@@ -239,7 +239,7 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     // Usar o número do canal (Boné: a loja tinha 12, o Shopee mostra 99).
     const bone = queue.getByTestId("home-stock-line").filter({ hasText: "NOW Boné" });
     await bone.getByRole("button", { name: "Usar 99" }).click();
-    const confirm = page.getByRole("dialog").filter({ hasText: "O saldo da Only Seller passa de 12 para 99" });
+    const confirm = page.getByRole("dialog").filter({ hasText: "O saldo da sua loja passa de 12 para 99" });
     await confirm.getByRole("button", { name: "Usar número do canal" }).click();
     await expect(confirm).toBeHidden();
     await expect.poll(async () => (await query("select stock_quantity from public.product_inventory where product_id = $1", [sp.lines["NOW Boné"]!.productId])).rows[0].stock_quantity).toBe(99);
@@ -257,7 +257,7 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     await bone.getByRole("button", { name: "Usar 99" }).click();
     // Enquanto a tela está aberta, o saldo da loja muda (uma venda, por exemplo).
     await query("update public.product_inventory set stock_quantity = 11 where product_id = $1", [sp.lines["NOW Boné"]!.productId]);
-    const dialog = page.getByRole("dialog").filter({ hasText: "O saldo da Only Seller passa de 12 para 99" });
+    const dialog = page.getByRole("dialog").filter({ hasText: "O saldo da sua loja passa de 12 para 99" });
     await dialog.getByRole("button", { name: "Usar número do canal" }).click();
     await expect(dialog.getByRole("alert")).toContainText("Os números mudaram desde que a tela foi aberta. Recarregue e confira de novo.");
     expect((await query("select stock_quantity from public.product_inventory where product_id = $1", [sp.lines["NOW Boné"]!.productId])).rows[0].stock_quantity, "decisão recusada não muda o saldo").toBe(11);
@@ -268,7 +268,7 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     const again = page.getByRole("main").getByTestId("home-stock-line").filter({ hasText: "NOW Boné" });
     await expect(again.getByTestId("home-stock-vexo")).toHaveText("11");
     await again.getByRole("button", { name: "Usar 99" }).click();
-    const retry = page.getByRole("dialog").filter({ hasText: "O saldo da Only Seller passa de 11 para 99" });
+    const retry = page.getByRole("dialog").filter({ hasText: "O saldo da sua loja passa de 11 para 99" });
     await retry.getByRole("button", { name: "Usar número do canal" }).click();
     await expect.poll(async () => (await query("select stock_quantity from public.product_inventory where product_id = $1", [sp.lines["NOW Boné"]!.productId])).rows[0].stock_quantity).toBe(99);
   });

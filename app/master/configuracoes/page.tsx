@@ -31,7 +31,7 @@ export default async function MasterConfiguracoesPage() {
 
       {sections.map((section) => (
         <section aria-labelledby={`cfg-${section.title}`} className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" key={section.title}>
-          <h2 className="font-headline text-title-md text-on-surface" id={`cfg-${section.title}`}>
+          <h2 className="font-headline text-body-lg font-semibold text-on-surface" id={`cfg-${section.title}`}>
             {section.title}
           </h2>
           <p className="mt-1 font-body text-body-sm text-on-surface-variant">{section.description}</p>

@@ -8,7 +8,7 @@ import { searchPurchaseCatalogAction } from "@/features/purchases/purchase-actio
 import { listSuppliers } from "@/features/purchases/purchase-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Novo pedido de compra — Only Seller" };
+export const metadata: Metadata = { title: "Novo pedido de compra" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

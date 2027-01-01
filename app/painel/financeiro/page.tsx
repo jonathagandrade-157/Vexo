@@ -10,7 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Financeiro — Only Seller" };
+export const metadata: Metadata = { title: "Financeiro" };
 
 function isoDay(offset: number) {
   const d = new Date(Date.now() + offset * 86_400_000);
@@ -54,7 +54,7 @@ export default async function FinanceiroPage({ searchParams }: { searchParams: P
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Financeiro</h1>
           <p className="mt-1 max-w-2xl font-body text-body-sm text-on-surface-variant">
-            Contas a pagar e a receber da loja, nascidas das compras, vendas no balcão, site, marketplaces e trocas. A assinatura da Only Seller não entra aqui.
+            Contas a pagar e a receber da loja, nascidas das compras, vendas no balcão, site, marketplaces e trocas. A assinatura do plano não entra aqui.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

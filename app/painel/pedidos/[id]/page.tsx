@@ -31,7 +31,7 @@ import { upToBusinessDays } from "@/lib/br/business-days";
 import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Detalhe do pedido — Only Seller" };
+export const metadata: Metadata = { title: "Detalhe do pedido" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -425,7 +425,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
 
               {order.requested_payment_method === "card" && order.payment_channel === "external" ? (
                 <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-                  Preferência informada: {REQUESTED_PAYMENT_METHOD_LABELS.card}. A Only Seller não processa cartão neste fluxo.
+                  Preferência informada: {REQUESTED_PAYMENT_METHOD_LABELS.card}. Este painel não processa cartão neste fluxo.
                 </p>
               ) : null}
 

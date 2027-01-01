@@ -11,7 +11,7 @@ import { describeCashDifference, formatCents } from "@/features/pos/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Fechamento de caixa — Only Seller" };
+export const metadata: Metadata = { title: "Fechamento de caixa" };
 
 interface PageProps {
   params: Promise<{ id: string }>;

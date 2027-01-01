@@ -20,9 +20,12 @@ import { parseQueueChannel } from "@/features/painel/stock-queue-logic";
 import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Painel — Only Seller",
-};
+/** O modelo de título do layout não vale para a página do mesmo segmento: o nome da loja entra aqui. */
+export async function generateMetadata(): Promise<Metadata> {
+  const membership = await getCurrentMembership();
+  const name = membership?.tenant.name.trim();
+  return { title: name ? `Início · ${name}` : "Painel" };
+}
 
 /** Situação da loja só aparece quando pede uma ação de quem administra. */
 const STORE_STATUS_NOTICE: Record<string, { text: string; href?: string; cta?: string }> = {

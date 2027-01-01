@@ -11,7 +11,7 @@ import { StoreProfileForm } from "./store-profile-form";
 import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
-  title: "Configurações — Only Seller",
+  title: "Configurações",
 };
 
 /**

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
@@ -13,17 +12,11 @@ export function StorefrontNotFound() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-margin-mobile text-center md:p-margin-desktop">
       <Icon name="storefront" size={40} className="text-on-surface-variant" />
       <div className="flex max-w-[440px] flex-col gap-2">
-        <h1 className="font-headline text-headline-md text-on-surface">Loja não encontrada</h1>
+        <h1 className="font-headline text-headline-md text-on-surface">Esta loja não está disponível</h1>
         <p className="font-body text-body-md text-on-surface-variant">
-          O endereço que você acessou não corresponde a nenhuma loja ativa na Only Seller.
+          Confira o endereço e tente de novo. Se você recebeu este link de uma loja, peça a ela o endereço atualizado.
         </p>
       </div>
-      <Link
-        className="rounded-lg border border-outline-variant px-6 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50 hover:text-primary"
-        href="/"
-      >
-        Voltar para a Only Seller
-      </Link>
     </div>
   );
 }

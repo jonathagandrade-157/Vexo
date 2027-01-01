@@ -253,7 +253,7 @@ content_path = "./supabase/templates/confirmation.html"
 
 # K0 — recuperação de senha com código de 6 dígitos ({{ .Token }}) e link por token_hash como alternativa.
 [auth.email.template.recovery]
-subject = "Seu código para redefinir a senha da Only Seller"
+subject = "Seu código para redefinir a senha"
 content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize email template

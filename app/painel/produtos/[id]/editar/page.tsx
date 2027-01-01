@@ -8,7 +8,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getProductOptionsWithValues, getProductVariants } from "@/features/products/variants-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Editar produto — Only Seller" };
+export const metadata: Metadata = { title: "Editar produto" };
 
 interface PageProps {
   params: Promise<{ id: string }>;

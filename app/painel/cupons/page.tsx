@@ -17,7 +17,7 @@ import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Cupons — Only Seller" };
+export const metadata: Metadata = { title: "Cupons" };
 
 const STATE_STYLE: Record<CouponDisplayState, string> = {
   active: "bg-primary/10 text-primary",

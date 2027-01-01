@@ -47,16 +47,16 @@ export function DivergenceActions({
     <div className="flex flex-wrap gap-2" data-testid="stock-divergence-actions">
       <ConfirmDialog
         confirmLabel="Reenviar"
-        description={`O ${label} recebe o saldo da Only Seller (${item.vexoQuantity}) assim que o envio de estoque estiver ligado.`}
+        description={`O ${label} recebe o saldo da sua loja (${item.vexoQuantity}) assim que o envio de estoque estiver ligado.`}
         onConfirm={resolve("use_vexo")}
         onConfirmed={() => router.refresh()}
-        title="Reenviar saldo da Only Seller"
-        trigger={<span className={buttonClass}>Reenviar saldo da Only Seller</span>}
+        title="Reenviar o saldo da sua loja"
+        trigger={<span className={buttonClass}>Reenviar o saldo da sua loja</span>}
       />
       {item.channelQuantity !== null ? (
         <ConfirmDialog
           confirmLabel="Usar número do canal"
-          description={`O saldo da Only Seller passa de ${item.vexoQuantity} para ${Math.max(item.channelQuantity, 0)} e é enviado a todos os canais ligados. Use só se o número do ${label} estiver certo (ex.: contagem feita lá). Fica registrado.`}
+          description={`O saldo da sua loja passa de ${item.vexoQuantity} para ${Math.max(item.channelQuantity, 0)} e é enviado a todos os canais ligados. Use só se o número do ${label} estiver certo (ex.: contagem feita lá). Fica registrado.`}
           onConfirm={resolve("use_channel")}
           onConfirmed={() => router.refresh()}
           title={`Usar o número do ${label}`}

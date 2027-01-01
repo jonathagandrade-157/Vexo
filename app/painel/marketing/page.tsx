@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ComingSoon } from "@/components/painel/coming-soon";
 
-export const metadata: Metadata = { title: "Marketing — Only Seller" };
+export const metadata: Metadata = { title: "Marketing" };
 
 export default function MarketingPage() {
   return (

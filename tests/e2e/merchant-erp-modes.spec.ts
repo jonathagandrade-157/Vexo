@@ -23,7 +23,7 @@ test.describe("Sistema de gestão (ERP)", () => {
       await page.goto("/painel/configuracoes");
       await page.getByRole("link", { name: /Sistema de gestão/ }).click();
       await expect(page.getByRole("heading", { name: "Sistema de gestão (ERP)" })).toBeVisible();
-      await expect(page.getByTestId("erp-authority-stock")).toContainText("Controlado pela Only Seller");
+      await expect(page.getByTestId("erp-authority-stock")).toContainText("Controlado por este painel");
 
       await page.getByLabel("ERP conectado").check();
       await page.getByTestId("erp-name").fill("ERP E2E");
@@ -40,17 +40,17 @@ test.describe("Sistema de gestão (ERP)", () => {
       await page.getByTestId("erp-resolution-keep").check();
       await page.getByTestId("erp-submit").click();
       await expect(page.getByTestId("erp-authority-stock")).toContainText("Controlado por ERP E2E");
-      await expect(page.getByTestId("erp-authority-price")).toContainText("Controlado pela Only Seller");
+      await expect(page.getByTestId("erp-authority-price")).toContainText("Controlado por este painel");
       await expect(page.getByTestId("erp-pending-events")).toContainText("já foram confirmados");
-      await expect(page.getByTestId("erp-history")).toContainText("mantido o saldo da Only Seller");
+      await expect(page.getByTestId("erp-history")).toContainText("mantido o saldo da sua loja");
       await visual(page, info, "erp-conectado");
 
       // Volta ao nativo: nada pendente, sem divergência.
-      await page.getByLabel("Only Seller como ERP principal").check();
+      await page.getByLabel("Este painel como ERP principal").check();
       await page.getByTestId("erp-submit").click();
       await expect(page.getByTestId("erp-preview")).toContainText("Saldos conferidos");
       await page.getByTestId("erp-submit").click();
-      await expect(page.getByTestId("erp-authority-stock")).toContainText("Controlado pela Only Seller");
+      await expect(page.getByTestId("erp-authority-stock")).toContainText("Controlado por este painel");
       await expect(page.getByTestId("erp-history").locator("li")).toHaveCount(Math.min(before + 2, 20));
       expect(errors).toEqual([]);
     } finally {

@@ -11,7 +11,7 @@ import { ROLE_LABELS, validPeriod } from "@/features/sales-team/sales-team-schem
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Filiais e caixas — Only Seller" };
+export const metadata: Metadata = { title: "Filiais e caixas" };
 
 const money = (v: number) => formatCents(Math.round(v * 100));
 

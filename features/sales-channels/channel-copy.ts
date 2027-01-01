@@ -13,7 +13,7 @@ import type { SalesChannel } from "@/lib/sales-channels/types";
 
 /** Cabeçalho da tela de canais. */
 export const CHANNELS_INTRO =
-  "Conecte suas contas de marketplace e acompanhe os pedidos em um só lugar. Ao conectar, o Only Seller lê pedidos e anúncios. O envio do saldo do Only Seller para os anúncios vinculados fica desligado até você ligar, canal por canal.";
+  "Conecte suas contas de marketplace e acompanhe os pedidos em um só lugar. Ao conectar, o painel lê pedidos e anúncios. O envio do saldo da sua loja para os anúncios vinculados fica desligado até você ligar, canal por canal.";
 
 const NAMES: Record<SalesChannel, string> = {
   mercadolivre: "do Mercado Livre",
@@ -34,7 +34,7 @@ export function connectHint(channel: SalesChannel): string {
     channel === "mercadolivre"
       ? "Depois de conectar, sincronize para importar os pedidos."
       : "Depois de conectar, sincronize os pedidos, leia os anúncios e vincule cada anúncio a um produto.";
-  return `${authorization} A conexão lê ${reads}. ${steps} O saldo do Only Seller só é enviado ${NAMES[channel]} se você ligar o envio de saldo depois (começa desligado).`;
+  return `${authorization} A conexão lê ${reads}. ${steps} O saldo da sua loja só é enviado ${NAMES[channel]} se você ligar o envio de saldo depois (começa desligado).`;
 }
 
 export type StockSendStateKey = "off" | "on" | "on_unavailable" | "unavailable";
@@ -52,16 +52,16 @@ export interface StockSendState {
  */
 export function stockSendState({ optionEnabled, available }: { optionEnabled: boolean; available: boolean }): StockSendState {
   if (optionEnabled && available) {
-    return { key: "on", text: "Envio de saldo ligado: o Only Seller atualiza a quantidade dos anúncios vinculados." };
+    return { key: "on", text: "Envio de saldo ligado: o painel atualiza a quantidade dos anúncios vinculados." };
   }
   if (optionEnabled) {
     return {
       key: "on_unavailable",
-      text: "Envio de saldo ligado na conexão, mas ainda não liberado neste ambiente: por enquanto o saldo do Only Seller não é enviado.",
+      text: "Envio de saldo ligado na conexão, mas ainda não liberado neste ambiente: por enquanto o saldo da sua loja não é enviado.",
     };
   }
   if (!available) {
-    return { key: "unavailable", text: "Envio de saldo indisponível neste ambiente: o saldo do Only Seller não é enviado." };
+    return { key: "unavailable", text: "Envio de saldo indisponível neste ambiente: o saldo da sua loja não é enviado." };
   }
-  return { key: "off", text: "Envio de saldo desligado: o saldo do Only Seller não é enviado. Para ligar, use a opção de envio mais abaixo nesta página." };
+  return { key: "off", text: "Envio de saldo desligado: o saldo da sua loja não é enviado. Para ligar, use a opção de envio mais abaixo nesta página." };
 }
