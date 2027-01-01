@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PlanFormDialog } from "@/components/master/plan-form-dialog";
 import { PlanRow } from "@/components/master/plan-row";
@@ -17,8 +18,11 @@ export default async function MasterPlanosPage() {
         <div>
           <h1 className="font-headline text-headline-md text-on-surface">Planos</h1>
           <p className="mt-1 font-body text-body-md text-on-surface-variant">
-            Planos comerciais da Only Seller — preços podem ficar em aberto até serem definidos.
+            Planos comerciais da Only Seller. O preço é definido na cobrança; aqui você liga os recursos e os limites de cada plano.
           </p>
+          <Link className="mt-2 inline-block font-label text-label-md text-tertiary underline" data-testid="plans-matrix-link" href="/master/planos/matriz">
+            Ver recursos de todos os planos
+          </Link>
         </div>
         <PlanFormDialog
           trigger={

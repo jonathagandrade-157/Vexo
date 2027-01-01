@@ -27,7 +27,7 @@ function SaveButton() {
   );
 }
 
-function LimitRow({ planId, limit }: { planId: string; limit: PlanLimitRow }) {
+function LimitRow({ planId, limit, canEdit }: { planId: string; limit: PlanLimitRow; canEdit: boolean }) {
   const [isDeleting, startDelete] = useTransition();
 
   return (
@@ -38,7 +38,8 @@ function LimitRow({ planId, limit }: { planId: string; limit: PlanLimitRow }) {
           {limit.limit_value === -1 ? "Ilimitado" : limit.limit_value}
         </p>
       </div>
-      <button
+      {canEdit ? <button
+        aria-label={`Remover o limite ${LIMIT_LABELS[limit.limit_key] ?? limit.limit_key}`}
         className="rounded p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-error disabled:opacity-50"
         disabled={isDeleting}
         onClick={() =>
@@ -50,7 +51,7 @@ function LimitRow({ planId, limit }: { planId: string; limit: PlanLimitRow }) {
         type="button"
       >
         <Icon name="delete" size={20} />
-      </button>
+      </button> : null}
     </div>
   );
 }
@@ -65,7 +66,7 @@ function LimitRow({ planId, limit }: { planId: string; limit: PlanLimitRow }) {
  * reduzir um limite aqui nunca apaga dados existentes, só bloqueia
  * criações futuras além do novo teto (mesmo comportamento dos triggers).
  */
-export function PlanLimitsEditor({ planId, limits }: { planId: string; limits: PlanLimitRow[] }) {
+export function PlanLimitsEditor({ planId, limits, canEdit }: { planId: string; limits: PlanLimitRow[]; canEdit: boolean }) {
   const action = upsertPlanLimitAction.bind(null, planId);
   const [state, formAction] = useActionState(action, initialPlanLimitState);
   const [unlimited, setUnlimited] = useState(false);
@@ -77,12 +78,17 @@ export function PlanLimitsEditor({ planId, limits }: { planId: string; limits: P
       ) : (
         <div className="flex flex-col gap-2">
           {limits.map((limit) => (
-            <LimitRow key={limit.id} limit={limit} planId={planId} />
+            <LimitRow canEdit={canEdit} key={limit.id} limit={limit} planId={planId} />
           ))}
         </div>
       )}
 
-      <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      {!canEdit ? (
+        <p className="font-body text-body-sm text-on-surface-variant" data-testid="limits-readonly">
+          Somente leitura: só administradores MASTER alteram os limites.
+        </p>
+      ) : null}
+      {canEdit ? <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="limitKey">
             Chave do limite
@@ -132,7 +138,7 @@ export function PlanLimitsEditor({ planId, limits }: { planId: string; limits: P
           Ilimitado
         </label>
         <SaveButton />
-      </form>
+      </form> : null}
 
       {state.status === "error" && state.message ? (
         <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">
