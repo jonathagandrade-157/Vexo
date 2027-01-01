@@ -22,3 +22,10 @@ Duas chaves em `features` (`logo_color_suggestion`, `soft_background`) ligadas e
 plano em Master → Planos → Recursos liberados. **Sem ele**: as duas funções ficam desligadas (fail-closed) — a Aparência e
 o começo da loja não mostram "cor sugerida", e o painel desenha sempre o fundo neutro; nada quebra. Sem tabela nova, sem
 GRANT, sem mudança de função: só linhas de dados, idempotentes. O fundo do master não depende do plano (é do administrador).
+
+## `master-domains.sql` — domínios de todas as lojas no master (parte H)
+
+Uma policy de leitura de `tenant_domains` para administradores da plataforma e a função que registra o "Verificar de novo" em
+`audit_logs`. **Sem ele**: `/master/dominios` funciona, lendo e gravando com a chave de serviço depois de conferir quem pede
+(MASTER age, suporte só lê; o hash do desafio nunca é lido), e o registro de quem verificou fica no log e no Sentry, não na
+auditoria. Só leitura de linhas e uma função nova: nada que mude o que o lojista já usa.

@@ -21,6 +21,7 @@ export const MASTER_NAV_ITEMS: MasterNavItem[] = [
   { href: "/master", label: "Dashboard", icon: "space_dashboard", implemented: true },
   { href: "/master/clientes", label: "Clientes", icon: "group", implemented: false },
   { href: "/master/lojas", label: "Lojas", icon: "storefront", implemented: true },
+  { href: "/master/dominios", label: "Domínios", icon: "language", implemented: true },
   { href: "/master/planos", label: "Planos", icon: "workspace_premium", implemented: true },
   { href: "/master/recursos", label: "Recursos", icon: "toggle_on", implemented: true },
   { href: "/master/assinaturas", label: "Assinaturas", icon: "receipt_long", implemented: false },

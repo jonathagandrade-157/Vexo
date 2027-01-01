@@ -50,11 +50,13 @@ export function MasterSearchForm({
   defaultValue,
   hidden,
   clearHref,
+  placeholder = "Buscar loja, slug ou e-mail…",
 }: {
   action: string;
   defaultValue: string;
   hidden: Record<string, string | undefined>;
   clearHref: string | null;
+  placeholder?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -88,7 +90,7 @@ export function MasterSearchForm({
           maxLength={100}
           name="q"
           onChange={(event) => setValue(event.target.value)}
-          placeholder="Buscar loja, slug ou e-mail…"
+          placeholder={placeholder}
           type="search"
           value={value}
         />
