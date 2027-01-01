@@ -1,7 +1,7 @@
 import "server-only";
 
 import { toCents } from "@/features/master/attention";
-import { computeHealth, HEALTH_RULES, type HealthBand, type HealthSignal } from "@/features/master/health";
+import { computeHealth, HEALTH_RULES, type HealthBand, type HealthSignal, type HealthSignalResult } from "@/features/master/health";
 import { chunk, fetchAll, IN_CHUNK, SOLD_STATUSES, UNSHIPPED_STATUSES, type PageResult } from "@/features/master/metrics/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -31,6 +31,8 @@ export interface TenantHealthView {
   band: HealthBand;
   mainReason: string | null;
   missing: HealthSignal[];
+  /** Cada sinal com o peso, o que tirou da nota e a frase do motivo (card "Saúde" no detalhe da loja). */
+  signals: HealthSignalResult[];
 }
 
 interface SaleRow {
@@ -143,7 +145,7 @@ export async function loadTenantHealth(tenants: readonly HealthTenantInput[], no
         failedBilling: failedBilling.has(tenant.id) || tenant.subscriptionStatus === "past_due",
         onboardingComplete: tenant.onboardingCompletedAt !== null,
       });
-      out.set(tenant.id, { tenantId: tenant.id, score: result.score, band: result.band, mainReason: result.mainReason, missing: result.missing });
+      out.set(tenant.id, { tenantId: tenant.id, score: result.score, band: result.band, mainReason: result.mainReason, missing: result.missing, signals: result.signals });
     }
   });
   return out;

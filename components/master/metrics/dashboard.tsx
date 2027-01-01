@@ -102,6 +102,8 @@ export function MetricsDashboard({ report }: { report: MetricsReport }) {
   const table = (key: ChartKey) => chartTable(key, report);
   const planIdByName = new Map(report.options.plans.map((p) => [p.name, p.id]));
   const { revenue, stores, activation, gmv, operations, health } = report;
+  const trialStarted = activation.cohorts.reduce((sum, c) => sum + c.started, 0);
+  const trialConverted = activation.cohorts.reduce((sum, c) => sum + c.converted, 0);
 
   const planSeries: ChartSeries[] = revenue.byPlan.plans.map((plan) => {
     const id = planIdByName.get(plan);
@@ -138,6 +140,7 @@ export function MetricsDashboard({ report }: { report: MetricsReport }) {
       <Section id="receita" intro="O que a plataforma cobra das lojas." title="Receita da plataforma">
         <div className={KPI_GRID}>
           <Kpi days={days} hint={revenue.mrr.withoutPrice > 0 ? `${revenue.mrr.withoutPrice} assinatura(s) ativa(s) sem preço no plano ficam fora` : "Hoje, assinaturas ativas"} id="mrr" label="MRR" source="subscriptions.status + plans.monthly_price / yearly_price" value={formatMoney(revenue.mrr.cents)} />
+          <Kpi days={days} hint="MRR × 12, projeção com as assinaturas de hoje" id="arr" label="ARR" source="MRR × 12" value={formatMoney(revenue.mrr.cents * 12)} />
           <Kpi days={days} hint={revenue.arpuCents === null ? "Nenhuma assinatura paga no recorte" : `${revenue.mrr.counted} assinatura(s) paga(s)`} id="arpu" label="ARPU" source="MRR ÷ assinaturas que entraram no MRR" value={revenue.arpuCents === null ? "Sem dado" : formatMoney(revenue.arpuCents)} />
           <Kpi days={days} id="received" label="Recebido no período" source="billing_invoices.amount (PAID, paid_at)" value={formatMoney(revenue.received.current)} variation={revenue.received.variation} />
           <Kpi days={days} id="new-mrr" label="MRR novo" source="subscriptions.created_at + preço do plano" value={formatMoney(revenue.newMrr.current)} variation={revenue.newMrr.variation} />
@@ -208,6 +211,14 @@ export function MetricsDashboard({ report }: { report: MetricsReport }) {
       {/* ─── 3. Trial e ativação ──────────────────────────────────────────────── */}
       <Section id="ativacao" intro="Do cadastro à primeira venda e ao pagamento." title="Trial e ativação">
         <div className={KPI_GRID}>
+          <Kpi
+            days={days}
+            hint={trialStarted === 0 ? "Nenhum trial começou nos meses mostrados" : `${formatInt(trialConverted)} de ${formatInt(trialStarted)} trials dos últimos ${months.length} meses`}
+            id="trial-conversion"
+            label="Conversão trial → pago"
+            source="trial_records.started_at + subscriptions.status (ativa ou em atraso)"
+            value={trialStarted === 0 ? "Sem dado" : formatPercentDecimal((trialConverted / trialStarted) * 100)}
+          />
           <Kpi days={days} hint={activation.medianDaysToFirstSale === null ? "Nenhuma das lojas novas vendeu ainda" : "Só das lojas novas que já venderam"} id="first-sale" label="Tempo até a primeira venda (mediana)" source="tenants.created_at até o primeiro pedido do site ou marketplace" value={formatDays(activation.medianDaysToFirstSale)} />
         </div>
         <div className={CARD_GRID}>

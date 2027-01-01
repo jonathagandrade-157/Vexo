@@ -175,6 +175,9 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
       await expect(main.getByTestId("metrics-dashboard")).toBeVisible();
 
       expect(await textOf(main.getByTestId("kpi-mrr-value"))).toBe(BRL(await sqlMrr()));
+      expect(await textOf(main.getByTestId("kpi-arr-value"))).toBe(BRL((await sqlMrr()) * 12));
+      // Conversão do trial: um número em % ou "Sem dado", nunca vazio.
+      expect(await textOf(main.getByTestId("kpi-trial-conversion-value"))).toMatch(/^(\d+(,\d+)?%|Sem dado)$/);
       // A fatura paga de R$ 100 caiu hoje: entra no recebido do período (pode haver mais faturas de outros cenários, nunca menos).
       const received = Number(
         (await query("select coalesce(sum(round(amount * 100)), 0)::bigint as cents from public.billing_invoices where status = 'PAID' and paid_at >= now() - interval '30 days'")).rows[0].cents,
@@ -388,6 +391,13 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
       }
       await visual(page, info, "master-lojas-em-risco");
 
+      // Detalhe da loja: card "Saúde" com a nota e o porquê, sinal por sinal (os 7 sinais, cada um com o que tirou).
+      await page.goto(`/master/lojas/${s.tid}`);
+      const card = page.getByRole("main").getByTestId("master-tenant-health");
+      await expect(card).toBeVisible();
+      await expect(card.getByTestId("master-tenant-health-band")).toHaveAttribute("data-band", /^(healthy|attention|risk)$/);
+      await expect(card.getByTestId("master-tenant-health-signals").locator("li")).toHaveCount(7);
+
       // Suporte vê nota, faixa e motivo, mas nenhum valor em dinheiro.
       await query("update public.platform_admins set role = 'SUPPORT_AGENT' where user_id = $1", [s.managerId]);
       await page.goto("/master");
@@ -395,10 +405,15 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
       await page.goto("/master/lojas");
       await expect(page.getByRole("main").getByTestId("master-row-health-band").first()).toBeVisible();
       await expect(page.getByRole("main").getByTestId("master-row-mrr")).toHaveCount(0);
+      await page.goto(`/master/lojas/${s.tid}`);
+      await expect(page.getByRole("main").getByTestId("master-tenant-health")).toBeVisible();
       for (const path of ["/master", "/master/lojas", "/master/lojas?saude=risco"]) {
         const html = await (await page.request.get(path)).text();
         for (const amount of ["250,00", "90,00", "R$ 100,00", "R$ 150,00"]) expect(html, `${path} não deve conter ${amount} para o suporte`).not.toContain(amount);
       }
+      // No detalhe o preço de tabela do plano já era visível ao suporte; o que nunca sai para ele são os valores de venda e cobrança.
+      const detail = await (await page.request.get(`/master/lojas/${s.tid}`)).text();
+      for (const amount of ["250,00", "90,00", "Cobranças da assinatura"]) expect(detail, `detalhe não deve conter ${amount} para o suporte`).not.toContain(amount);
       expect(errors.filter((message) => !message.startsWith("HTTP 3"))).toEqual([]);
     } finally {
       await s.restore();
