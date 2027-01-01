@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { hydrated } from "./local-commerce";
+
 const storefrontSlug = process.env.E2E_STOREFRONT_SLUG;
 
 function collectUnexpectedErrors(page: Page) {
@@ -75,6 +77,7 @@ test.describe("vitrine pública", () => {
         await page.goto(href);
         const addButton = page.getByRole("button", { name: /adicionar ao carrinho/i });
         if ((await addButton.count()) > 0 && (await addButton.isEnabled())) {
+          await hydrated(addButton); // antes da hidratação o botão envia o formulário pelo navegador e pula o aviso
           await addButton.click();
           const success = page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i });
           await expect(success).toBeVisible({ timeout: 15_000 });

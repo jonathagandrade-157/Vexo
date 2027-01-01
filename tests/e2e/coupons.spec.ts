@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { chromium, expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { addBuyerProduct, fillCheckout, login, query, resetCheckoutRateLimit, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
+import { addBuyerProduct, fillCheckout, hydrated, login, query, resetCheckoutRateLimit, seedBuyerProduct, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
 // Sem o Supabase local descartável, estes casos não têm banco: o job `e2e` os pula e o `supabase-http` os roda.
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
@@ -273,7 +273,9 @@ test.describe("cupom: checkout", () => {
       const code = await seedCoupon({ kind: "fixed", amountOff: 15 });
       const item = await seedBuyerProduct(10);
       await page.goto("/loja/" + slug + "/produto/" + item.productSlug);
-      await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+      const addToCart = page.getByRole("button", { name: /adicionar ao carrinho/i });
+      await hydrated(addToCart);
+      await addToCart.click();
       await expect(page).toHaveURL(new RegExp(`/loja/${slug}/carrinho$`));
 
       // Código errado: volta ao carrinho com a mensagem e o código no campo.
@@ -338,7 +340,9 @@ test.describe("cupom: link", () => {
       const cookies = await context.cookies();
       expect(cookies.find((cookie) => cookie.name === `vexo_cupom_${slug}`)).toMatchObject({ domain, httpOnly: true, value: code });
 
-      await shop.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+      const shopAdd = shop.getByRole("button", { name: /adicionar ao carrinho/i });
+      await hydrated(shopAdd);
+      await shopAdd.click();
       await expect(shop.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
       await expect(shop.getByTestId("pending-coupon-banner")).toHaveCount(0);
       await shop.goto(`${origin}/carrinho`);
@@ -370,7 +374,9 @@ test.describe("cupom: link", () => {
     // Abrir o link não gasta tentativa nem grava no banco.
     expect((await query("select count(*)::int as n from public.rate_limit_counters where key like 'coupon:%'")).rows[0].n).toBe(0);
 
-    await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+    const linkAdd = page.getByRole("button", { name: /adicionar ao carrinho/i });
+    await hydrated(linkAdd);
+    await linkAdd.click();
     await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
 
     await page.goto("/loja/" + slug + "/carrinho");
@@ -697,7 +703,9 @@ test.describe("cupom: capturas extras", () => {
     await noHorizontalScroll(page);
     await capture(page, info, "cupom-link-faixa-360");
 
-    await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+    const stripAdd = page.getByRole("button", { name: /adicionar ao carrinho/i });
+    await hydrated(stripAdd);
+    await stripAdd.click();
     await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
     await page.goto("/loja/" + slug + "/carrinho");
     // 120,00 abaixo do mínimo: o código ficou gravado e o carrinho diz por quê.

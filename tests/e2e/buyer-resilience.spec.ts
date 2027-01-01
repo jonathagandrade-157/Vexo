@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { actionRequest, addBuyerProduct, fillCheckout, lockCheckoutCarts, login, otherSlug, query, replayAction, resetCheckoutRateLimit, seedBuyerProduct, slug, unique, visual, watchErrors } from "./local-commerce";
+import { actionRequest, addBuyerProduct, fillCheckout, hydrated, lockCheckoutCarts, login, otherSlug, query, replayAction, resetCheckoutRateLimit, seedBuyerProduct, slug, unique, visual, watchErrors } from "./local-commerce";
 
 test.describe("carrinho após adicionar produto", () => {
   test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
@@ -8,7 +8,9 @@ test.describe("carrinho após adicionar produto", () => {
       const errors = watchErrors(page);
       if (audience === "lojista autenticado") await login(page);
       await page.goto("/loja/" + slug + "/produto/principal");
-      await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+      const add = page.getByRole("button", { name: /adicionar ao carrinho/i });
+      await hydrated(add); // antes da hidratação o botão envia o formulário pelo navegador e pula o aviso
+      await add.click();
       await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
       const cookie = (await page.context().cookies()).find(value => value.name === "vexo_cart_" + slug);
       expect(cookie?.httpOnly).toBe(true); expect(cookie?.sameSite).toBe("Lax");
