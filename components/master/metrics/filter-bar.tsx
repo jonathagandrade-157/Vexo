@@ -150,12 +150,12 @@ export function FilterBar({
           {pills.map((pill) => (
             <li key={pill.dimension}>
               <Link
-                aria-label={`Tirar o filtro: ${pill.label}`}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface-container-low px-3 font-label text-label-md text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 data-testid="filter-pill"
                 href={crossFilterHref(filters, pill.dimension, pill.value)}
               >
                 Filtro: {pill.label.split(": ").slice(1).join(": ")}
+                <span className="sr-only">. Clique para tirar o filtro.</span>
                 <Icon name="close" size={14} />
               </Link>
             </li>

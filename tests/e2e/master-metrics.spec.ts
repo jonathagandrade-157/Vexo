@@ -97,12 +97,12 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
           | undefined;
         if (existing) {
           connectionsBefore.push(existing);
-          await query("update public.sales_channel_connections set status = 'connected', sync_status = 'ok', last_sync_error_code = null where id = $1", [existing.id]);
+          await query("update public.sales_channel_connections set status = 'connected', sync_status = 'succeeded', last_sync_error_code = null where id = $1", [existing.id]);
           return { id: existing.id, account: (await query("select external_account_id from public.sales_channel_connections where id = $1", [existing.id])).rows[0].external_account_id as string };
         }
         const account = `e2e-${channel}-${tenant.slice(0, 8)}-${Date.now()}`;
         const row = await query(
-          `insert into public.sales_channel_connections (tenant_id, channel, status, external_account_id, sync_status) values ($1, $2, 'connected', $3, 'ok') returning id`,
+          `insert into public.sales_channel_connections (tenant_id, channel, status, external_account_id, sync_status) values ($1, $2, 'connected', $3, 'succeeded') returning id`,
           [tenant, channel, account],
         );
         connectionIds.push(row.rows[0].id as string);
@@ -283,7 +283,8 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
     try {
       await page.goto("/master/metricas?periodo=30d&canal=shopee");
       const href = await page.getByRole("main").getByTestId("chart-export").first().getAttribute("href");
-      expect(href).toContain("/master/metricas/exportar?grafico=");
+      expect(href).toContain("/master/metricas/exportar?");
+      expect(href).toContain("grafico=");
       expect(href).toContain("canal=shopee");
 
       const response = await page.request.get("/master/metricas/exportar?grafico=gmv_canal&periodo=30d&canal=shopee");
@@ -355,6 +356,8 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
       const present = [...new Set(bands)] as string[];
       for (const band of present) {
         await page.goto(`/master/lojas?saude=${slugOf[band]}`);
+        // A lista filtrada pontua todas as lojas do filtro e chega por streaming: espera a primeira linha antes de ler.
+        await expect(page.getByRole("main").getByTestId("master-tenant-row").first()).toBeVisible();
         const filtered = await page.getByRole("main").getByTestId("master-row-health-band").evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-band")));
         expect(filtered.length).toBeGreaterThan(0);
         expect(new Set(filtered)).toEqual(new Set([band]));
@@ -369,6 +372,7 @@ test.describe("MASTER: painel de métricas e saúde das lojas (JON-266 G + K4)",
       await expect(block).toBeVisible();
       const count = Number((await textOf(block.getByTestId("master-at-risk-count"))).trim());
       await page.goto("/master/lojas?saude=risco");
+      await expect(page.getByRole("main").getByText(/\d+ loja\(s\)/)).toBeVisible();
       const riskRows = await page.getByRole("main").getByTestId("master-row-health-band").count();
       expect(count).toBe(riskRows);
       await page.goto("/master");

@@ -240,6 +240,7 @@ export function HBarList({ rows, ariaLabel, colorIndex = 0, testId = "chart-hbar
               </span>
             </span>
             <span className="shrink-0 font-label text-label-md tabular-nums text-on-surface">{row.valueLabel}</span>
+            {row.href ? <span className="sr-only">{row.active ? ". Clique para tirar o filtro." : ". Clique para filtrar."}</span> : null}
           </>
         );
         const base = "flex min-h-11 items-center gap-3 rounded-lg px-2 py-1";
@@ -247,8 +248,7 @@ export function HBarList({ rows, ariaLabel, colorIndex = 0, testId = "chart-hbar
           <li key={row.key}>
             {row.href ? (
               <Link
-                aria-label={`${row.active ? "Tirar o filtro" : "Filtrar"} ${row.label}: ${row.valueLabel}`}
-                className={`${base} hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${row.active ? "bg-surface-container-low" : ""}`}
+                                className={`${base} hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${row.active ? "bg-surface-container-low" : ""}`}
                 data-testid="chart-hbar-link"
                 href={row.href}
                 scroll={false}
