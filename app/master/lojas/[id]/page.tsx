@@ -16,6 +16,8 @@ import { updateTenantStatusAction, type TenantNextStatus } from "@/features/mast
 import { listAuditLogsForMaster } from "@/features/master/audit-data";
 import { ACTION_LABELS, AUDIT_ACTOR_TYPE_LABELS } from "@/features/master/audit-labels";
 import { subscriptionMrrCents } from "@/features/master/attention";
+import { StoreHealthCard } from "@/components/master/store-health-card";
+import { loadTenantHealth } from "@/features/master/health-data";
 import { getTenantDetailForMaster, listTenantChannelsForMaster, listTenantInvoicesForMaster } from "@/features/master/tenants-data";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { segmentLabel } from "@/features/settings/segments";
@@ -70,18 +72,20 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
   const { id } = await params;
   // JON-197: volta para a mesma lista (filtro, busca e página) e para a linha desta loja.
   const returnPath = safeMasterReturnPath((await searchParams).voltar);
-  const backLabel = returnPath.startsWith("/master/trials") ? "← Trials" : "← Lojas";
+  const backLabel = returnPath.startsWith("/master/trials") ? "← Trials" : returnPath.startsWith("/master/metricas") ? "← Métricas" : returnPath === "/master" || returnPath.startsWith("/master?") ? "← Visão geral" : "← Lojas";
   const [admin, tenant, plans] = await Promise.all([getCurrentPlatformAdmin(), getTenantDetailForMaster(id), listPlans()]);
   if (!tenant) notFound();
 
   const canManage = admin?.role === "MASTER";
   const ownerLockedUntil = lockedUntilFor(await lockedUntilByEmail([tenant.ownerEmail]), tenant.ownerEmail);
   // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
-  const [history, channels, invoices] = await Promise.all([
+  const [history, channels, invoices, healthMap] = await Promise.all([
     listAuditLogsForMaster({ tenantId: tenant.id, page: 1 }),
     listTenantChannelsForMaster(tenant.id),
     canManage ? listTenantInvoicesForMaster(tenant.id) : Promise.resolve([]),
+    loadTenantHealth([{ id: tenant.id, createdAt: tenant.createdAt, onboardingCompletedAt: tenant.onboardingCompletedAt, subscriptionStatus: tenant.subscription?.status ?? null }]),
   ]);
+  const health = healthMap.get(tenant.id) ?? null;
   const mrrCents = canManage && tenant.subscription
     ? subscriptionMrrCents(tenant.subscription.status, tenant.subscription.billingCycle, { monthlyPrice: tenant.subscription.monthlyPrice, yearlyPrice: tenant.subscription.yearlyPrice })
     : null;
@@ -194,6 +198,8 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
           <p className="font-body text-body-sm text-on-surface-variant">Esta loja ainda não possui uma assinatura configurada.</p>
         )}
       </div>
+
+      <StoreHealthCard health={health} />
 
       {canManage ? (
         <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="master-tenant-billing">

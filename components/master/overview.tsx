@@ -5,6 +5,7 @@ import { AnimatedCount, AnimatedMoney } from "@/components/ui/animated-number";
 import { Icon } from "@/components/ui/icon";
 import { variationText, INDICATOR_WINDOW_DAYS, TRIALS_ENDING_WINDOW_DAYS, type Variation } from "@/features/master/attention";
 import { tenantDetailHref } from "@/features/master/list-nav";
+import type { AtRiskSummary } from "@/features/master/health-data";
 import type { AttentionGroup, MasterAttention, MasterIndicators } from "@/features/master/overview-data";
 import { CHANNEL_LABELS } from "@/features/sales-channels/schema";
 import { formatBrasilia } from "@/lib/date/brasilia";
@@ -281,6 +282,57 @@ export function IndicatorsSection({ indicators }: { indicators: MasterIndicators
           <dd>Cobranças de assinatura pagas no período (não é o MRR).</dd>
         </dl>
       </details>
+    </section>
+  );
+}
+
+/**
+ * JON-266 K4 — "Lojas em risco": as de menor nota de saúde, cada uma com o motivo principal e link direto para a loja.
+ * Só nota e motivo (sem dinheiro), então aparece igual para MASTER e suporte.
+ */
+export function AtRiskSection({ risk }: { risk: AtRiskSummary }) {
+  return (
+    <section aria-labelledby="master-at-risk-title" className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-5" data-testid="master-at-risk">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-headline text-headline-sm text-on-surface" id="master-at-risk-title">
+          <Icon name="monitor_heart" size={20} className="text-error" />
+          Lojas em risco
+        </h2>
+        <span className="rounded-full bg-surface-container-low px-2.5 py-1 font-label text-label-sm text-on-surface" data-testid="master-at-risk-count">
+          {risk.total}
+        </span>
+      </div>
+      {risk.items.length === 0 ? (
+        <p className="font-body text-body-md text-on-surface-variant" data-testid="master-at-risk-empty">
+          Nenhuma loja em risco agora.
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line">
+          {risk.items.map((store) => (
+            <li key={store.id}>
+              <Link
+                className="flex min-h-11 flex-col justify-center gap-0.5 py-2 text-on-surface hover:text-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                data-testid="master-at-risk-item"
+                href={tenantDetailHref(store.id, "/master")}
+              >
+                <span className="font-body text-body-md font-medium">{store.name}</span>
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  Nota {store.score}
+                  {store.reason ? ` · ${store.reason}` : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="font-body text-body-sm text-on-surface-variant">
+        {risk.total > risk.items.length ? `e mais ${risk.total - risk.items.length}. ` : null}
+        {risk.capped ? `Avaliadas as ${risk.evaluated} lojas ativas mais recentes. ` : null}
+        Vendas do balcão e último acesso não entram na nota (precisam de RPC, janela).{" "}
+        <Link className="font-medium text-tertiary underline underline-offset-2" href="/master/lojas?saude=risco">
+          Ver todas as lojas em risco
+        </Link>
+      </p>
     </section>
   );
 }

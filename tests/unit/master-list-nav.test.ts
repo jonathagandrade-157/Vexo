@@ -48,4 +48,12 @@ describe("navegação das listas do MASTER (JON-197)", () => {
     expect(safeMasterReturnPath(voltar)).toBe(list);
     expect(buildMasterListHref("/master/lojas", {})).toBe("/master/lojas");
   });
+
+  it("K4: a faixa de saúde vai para a URL, e o painel de métricas e a visão geral são caminhos de volta válidos", () => {
+    expect(buildMasterListHref("/master/lojas", { saude: "risco", page: 2 })).toBe("/master/lojas?saude=risco&page=2");
+    expect(safeMasterReturnPath("/master/metricas?periodo=30d&plano=abc")).toBe("/master/metricas?periodo=30d&plano=abc");
+    expect(safeMasterReturnPath("/master")).toBe("/master");
+    expect(safeMasterReturnPath("/master/metricas/exportar?grafico=mrr")).toBe("/master/lojas");
+    expect(safeMasterReturnPath("/masterx")).toBe("/master/lojas");
+  });
 });

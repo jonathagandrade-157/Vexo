@@ -1,5 +1,7 @@
 import "server-only";
 
+import { loadTenantHealth, type TenantHealthView } from "@/features/master/health-data";
+import type { HealthBand } from "@/features/master/health";
 import { subscriptionMrrCents, TRIALS_ENDING_WINDOW_DAYS, type BillingCycle } from "@/features/master/attention";
 import { effectiveTrialStatus, PAYING_SUBSCRIPTION_EMBED, withEndingTrialFilter, withExpiredTrialFilter } from "@/features/master/trial-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -42,6 +44,8 @@ export interface MasterTenantRow {
   mrrCents: number | null;
   /** K0 — até quando o proprietário está bloqueado por senhas erradas (ISO), preenchido pela página da lista; `null` = livre. */
   accessLockedUntil?: string | null;
+  /** JON-266 K4 — nota de saúde (0 a 100), faixa e motivo principal; só números, nenhum valor em dinheiro (o suporte também vê). */
+  health?: { score: number; band: HealthBand; mainReason: string | null } | null;
 }
 
 function first<T>(value: T | T[] | null | undefined): T | null {
@@ -67,6 +71,7 @@ interface TenantJoinRow {
   segment: string | null;
   status: string;
   created_at: string;
+  onboarding_completed_at: string | null;
   trial_records: { status: string; ends_at: string }[] | { status: string; ends_at: string } | null;
   subscriptions: TenantListSubscription | TenantListSubscription[] | null;
 }
@@ -95,6 +100,8 @@ export interface ListTenantsForMasterOptions {
   /** `mrr` só vale com `withMoney` (receita é restrita a MASTER). */
   sort?: TenantSort;
   withMoney?: boolean;
+  /** K4 — só lojas de uma faixa de saúde; lê as lojas do filtro (até `HEALTH_LIST_CAP`, das mais novas) e ordena pela menor nota. */
+  health?: HealthBand;
   /** Busca livre — combinada com OR entre nome, slug e e-mail do proprietário (D11.4 §8). */
   q?: string;
   /** 1-based, mesma convenção de `features/orders/data.ts`/`features/master/audit-data.ts`. */
@@ -109,6 +116,9 @@ export interface TenantListResult {
   /** `true` quando a ordenação por MRR olhou só as lojas mais recentes (passou do limite de leitura). */
   truncated?: boolean;
 }
+
+/** Ao filtrar por faixa de saúde a nota é calculada para as lojas mais novas do filtro, até este limite (cada loja lê vários dados). */
+export const HEALTH_LIST_CAP = 500;
 
 /**
  * Mesmo raciocínio de sanitização já duplicado localmente em
@@ -197,7 +207,8 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   const from = (page - 1) * TENANT_PAGE_SIZE;
   const to = from + TENANT_PAGE_SIZE - 1;
   const withMoney = Boolean(opts.withMoney);
-  const sortByMrr = opts.sort === "mrr" && withMoney;
+  const byHealth = Boolean(opts.health);
+  const sortByMrr = opts.sort === "mrr" && withMoney && !byHealth;
   const subscriptionInner = Boolean(opts.plan || opts.subscription);
   const nowDate = new Date();
   const nowIso = nowDate.toISOString();
@@ -206,7 +217,7 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   const planColumns = withMoney ? "name, monthly_price, yearly_price" : "name";
   const subscriptionColumns = `status${withMoney ? ", billing_cycle" : ""}, plans!subscriptions_plan_id_fkey(${planColumns})`;
   const needsPaying = opts.trial === "expired" || opts.trial === "ending";
-  const select = `id, name, slug, segment, status, created_at, trial_records${opts.trial ? "!inner" : ""}(status, ends_at), subscriptions${subscriptionInner ? "!inner" : ""}(${subscriptionColumns})${needsPaying ? `, ${PAYING_SUBSCRIPTION_EMBED}` : ""}`;
+  const select = `id, name, slug, segment, status, created_at, onboarding_completed_at, trial_records${opts.trial ? "!inner" : ""}(status, ends_at), subscriptions${subscriptionInner ? "!inner" : ""}(${subscriptionColumns})${needsPaying ? `, ${PAYING_SUBSCRIPTION_EMBED}` : ""}`;
 
   let search: string[] | null = null;
   const searchTerm = opts.q?.trim();
@@ -243,7 +254,9 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   let total: number;
   let truncated = false;
 
-  if (sortByMrr) {
+  let healthMap: Map<string, TenantHealthView> | null = null;
+
+  if (sortByMrr || byHealth) {
     // O PostgREST não ordena a loja pelo preço do plano da assinatura: lê as lojas do filtro (até MRR_SORT_CAP, das mais
     // novas), ordena aqui por MRR (maior primeiro; sem MRR por último; empate pela criação) e fatia a página.
     const rows: TenantJoinRow[] = [];
@@ -260,10 +273,23 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
       if (chunk.length < 1000) break;
     }
     truncated = count > rows.length;
-    const mrrOf = (row: TenantJoinRow) => rowMrrCents(row);
-    rows.sort((x, y) => (mrrOf(y) ?? -1) - (mrrOf(x) ?? -1) || y.created_at.localeCompare(x.created_at));
-    total = count || rows.length;
-    tenants = rows.slice(from, to + 1);
+    if (byHealth) {
+      const scored = rows.slice(0, HEALTH_LIST_CAP);
+      truncated = truncated || rows.length > HEALTH_LIST_CAP;
+      healthMap = await loadTenantHealth(
+        scored.map((t) => ({ id: t.id, createdAt: t.created_at, onboardingCompletedAt: t.onboarding_completed_at, subscriptionStatus: first(t.subscriptions)?.status ?? null })),
+        nowDate,
+      );
+      const inBand = scored.filter((t) => healthMap!.get(t.id)?.band === opts.health);
+      inBand.sort((x, y) => healthMap!.get(x.id)!.score - healthMap!.get(y.id)!.score || x.name.localeCompare(y.name, "pt-BR"));
+      total = inBand.length;
+      tenants = inBand.slice(from, to + 1);
+    } else {
+      const mrrOf = (row: TenantJoinRow) => rowMrrCents(row);
+      rows.sort((x, y) => (mrrOf(y) ?? -1) - (mrrOf(x) ?? -1) || y.created_at.localeCompare(x.created_at));
+      total = count || rows.length;
+      tenants = rows.slice(from, to + 1);
+    }
   } else {
     const { data, error, count } = await build().range(from, to);
     if (error) {
@@ -278,6 +304,10 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   if (tenants.length === 0) return { tenants: [], total, page, pageCount, truncated };
 
   const tenantIds = tenants.map((t) => t.id);
+  healthMap ??= await loadTenantHealth(
+    tenants.map((t) => ({ id: t.id, createdAt: t.created_at, onboardingCompletedAt: t.onboarding_completed_at, subscriptionStatus: first(t.subscriptions)?.status ?? null })),
+    nowDate,
+  );
 
   const { data: memberRows } = await supabase
     .from("tenant_members")
@@ -323,6 +353,10 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
       trialEndsAt: trial?.ends_at ?? null,
       subscriptionStatus: subscription?.status ?? null,
       mrrCents: withMoney ? rowMrrCents(t) : null,
+      health: (() => {
+        const view = healthMap?.get(t.id);
+        return view ? { score: view.score, band: view.band, mainReason: view.mainReason } : null;
+      })(),
     };
   });
 

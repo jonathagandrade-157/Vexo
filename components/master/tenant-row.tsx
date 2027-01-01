@@ -11,6 +11,7 @@ import { updateTenantStatusAction, type TenantNextStatus } from "@/features/mast
 import { segmentLabel } from "@/features/settings/segments";
 import { tenantRowAnchor } from "@/features/master/list-nav";
 import type { MasterTenantRow } from "@/features/master/tenants-data";
+import { HEALTH_BAND_LABELS, type HealthBand } from "@/features/master/health";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { Icon } from "@/components/ui/icon";
 
@@ -28,6 +29,12 @@ const STATUS_STYLES: Record<string, string> = {
   pending: "bg-warning-bg text-warning",
   suspended: "bg-error/10 text-error",
   deleted: "bg-surface-container-highest text-on-surface-variant",
+};
+
+const HEALTH_STYLES: Record<HealthBand, string> = {
+  healthy: "bg-success-bg text-success",
+  attention: "bg-warning-bg text-warning",
+  risk: "bg-error/10 text-error",
 };
 
 function formatDate(iso: string): string {
@@ -82,12 +89,20 @@ export function TenantRow({ tenant, canManage, detailHref, showMrr = false }: { 
         <Link className="font-body text-body-md font-medium text-on-surface hover:text-tertiary" data-row-link href={href}>
           {tenant.name}
         </Link>
-        <div className="font-body text-body-sm text-on-surface-variant">
-          {segmentLabel(tenant.segment)} · criada em {formatDate(tenant.createdAt)}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-body-sm text-on-surface-variant">
+          <span
+            className={`rounded-full px-2 py-0.5 font-label text-label-sm ${STATUS_STYLES[tenant.status] ?? "bg-surface-container-highest text-on-surface-variant"}`}
+            data-testid="master-row-status-badge"
+          >
+            {STATUS_LABELS[tenant.status] ?? tenant.status}
+          </span>
+          <span>
+            {segmentLabel(tenant.segment)} · criada em {formatDate(tenant.createdAt)}
+          </span>
         </div>
       </div>
 
-      <div className={`col-span-12 ${showMrr ? "sm:col-span-2" : "sm:col-span-3"}`}>
+      <div className="col-span-12 sm:col-span-2">
         <div className="font-body text-body-sm text-on-surface">{tenant.ownerName ?? "—"}</div>
         <div className="break-all font-body text-body-sm text-on-surface-variant">{tenant.ownerEmail ?? "—"}</div>
         {locked ? (
@@ -111,15 +126,22 @@ export function TenantRow({ tenant, canManage, detailHref, showMrr = false }: { 
         </div>
       ) : null}
 
-      <div className="col-span-6 flex justify-center sm:col-span-1">
-        <span
-          className={`rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[tenant.status] ?? "bg-surface-container-highest text-on-surface-variant"}`}
-        >
-          {STATUS_LABELS[tenant.status] ?? tenant.status}
-        </span>
+      <div className="col-span-12 sm:col-span-2" data-testid="master-row-health">
+        {tenant.health ? (
+          <>
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-label text-label-sm ${HEALTH_STYLES[tenant.health.band]}`} data-band={tenant.health.band} data-testid="master-row-health-band">
+              {HEALTH_BAND_LABELS[tenant.health.band]} · {tenant.health.score}
+            </span>
+            <div className="mt-1 font-body text-body-sm text-on-surface-variant" data-testid="master-row-health-reason">
+              {tenant.health.mainReason ?? "Sem sinal de alerta"}
+            </div>
+          </>
+        ) : (
+          <span className="font-body text-body-sm text-on-surface-variant">Sem dado</span>
+        )}
       </div>
 
-      <div className="col-span-12 flex flex-wrap items-center justify-end gap-2 sm:col-span-3">
+      <div className="col-span-12 flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
         <Link
           aria-label={`Abrir loja ${tenant.name}`}
           className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 font-label text-label-md text-on-tertiary transition-colors hover:bg-tertiary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary"

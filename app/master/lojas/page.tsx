@@ -4,7 +4,8 @@ import { TenantListView, type MasterListFilter } from "@/components/master/tenan
 import { listPlans } from "@/features/commercial/data";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { lockedUntilByEmail, lockedUntilFor } from "@/features/master/lockout-data";
-import { listTenantsForMaster, SUBSCRIPTION_FILTERS, TENANT_STATUS_FILTERS, type SubscriptionFilter, type TenantStatusFilter } from "@/features/master/tenants-data";
+import { HEALTH_BAND_LABELS, HEALTH_BAND_SLUGS, HEALTH_BANDS, healthBandFromSlug } from "@/features/master/health";
+import { HEALTH_LIST_CAP, listTenantsForMaster, SUBSCRIPTION_FILTERS, TENANT_STATUS_FILTERS, type SubscriptionFilter, type TenantStatusFilter } from "@/features/master/tenants-data";
 
 export const metadata: Metadata = { title: "Lojas — Only Seller Master" };
 
@@ -29,6 +30,7 @@ interface PageProps {
     plano?: string | string[];
     assinatura?: string | string[];
     ordem?: string | string[];
+    saude?: string | string[];
     q?: string | string[];
     page?: string | string[];
   }>;
@@ -82,8 +84,9 @@ export default async function MasterLojasPage({ searchParams }: PageProps) {
   const subParam = firstParam(raw.assinatura);
   const subscription = (SUBSCRIPTION_FILTERS as readonly string[]).includes(subParam ?? "") ? (subParam as SubscriptionFilter) : undefined;
   const sort = isMaster && firstParam(raw.ordem) === "mrr" ? "mrr" : undefined;
+  const health = healthBandFromSlug(firstParam(raw.saude));
 
-  const result = await listTenantsForMaster({ status: filter, plan, subscription, sort, withMoney: isMaster, q, page });
+  const result = await listTenantsForMaster({ status: filter, plan, subscription, sort, health: health ?? undefined, withMoney: isMaster, q, page });
   const { total, pageCount } = result;
   // K0 — quem está bloqueado por senhas erradas aparece marcado na lista (o suporte vê, só o MASTER desbloqueia).
   const lockedUntil = await lockedUntilByEmail(result.tenants.map((tenant) => tenant.ownerEmail));
@@ -109,6 +112,12 @@ export default async function MasterLojasPage({ searchParams }: PageProps) {
       options: (["all", ...SUBSCRIPTION_FILTERS] as const).map((key) => ({ key: key === "all" ? undefined : key, label: SUBSCRIPTION_LABELS[key] })),
     },
   ];
+  filters.push({
+    param: "saude",
+    label: "Saúde",
+    active: health ? HEALTH_BAND_SLUGS[health] : undefined,
+    options: [{ key: undefined, label: "Todas" }, ...HEALTH_BANDS.map((band) => ({ key: HEALTH_BAND_SLUGS[band], label: HEALTH_BAND_LABELS[band] }))],
+  });
   if (isMaster) {
     filters.push({
       param: "ordem",
@@ -127,10 +136,16 @@ export default async function MasterLojasPage({ searchParams }: PageProps) {
       canManage={isMaster}
       emptyText="Nenhuma loja cadastrada."
       filters={filters}
-      notice={result.truncated ? "A ordenação por MRR considerou só as lojas mais recentes (limite de leitura)." : undefined}
+      notice={
+        result.truncated
+          ? health
+            ? `A nota foi calculada só para as ${HEALTH_LIST_CAP} lojas mais recentes do filtro (limite de leitura).`
+            : "A ordenação por MRR considerou só as lojas mais recentes (limite de leitura)."
+          : undefined
+      }
       page={page}
       pageCount={pageCount}
-      params={{ status: filter, plano: plan, assinatura: subscription, ordem: sort, q }}
+      params={{ status: filter, plano: plan, assinatura: subscription, ordem: sort, saude: health ? HEALTH_BAND_SLUGS[health] : undefined, q }}
       showMrr={isMaster}
       summary={`${total} loja(s) ${filter ? FILTER_LABELS[filter].toLowerCase() : "no total"}${q ? ` correspondendo a "${q}"` : ""}.`}
       tenants={tenants}

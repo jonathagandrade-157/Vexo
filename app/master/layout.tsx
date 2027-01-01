@@ -56,8 +56,8 @@ export default async function MasterLayout({ children }: { children: ReactNode }
   return (
     <div className="min-h-dvh bg-background" data-accent={accent} data-accent-root data-bg-tint={bgTint} data-master>
       <AccentSync area="master" current={accent} storeColor={null} tint={bgTint} tintAllowed userId={user.id} />
-      <MasterSidebar adminRole={ROLE_LABELS[admin.role] ?? admin.role} />
-      <MasterHeader adminRole={ROLE_LABELS[admin.role] ?? admin.role} userInitial={userInitial} userName={userName} />
+      <MasterSidebar adminRole={ROLE_LABELS[admin.role] ?? admin.role} isMaster={admin.role === "MASTER"} />
+      <MasterHeader adminRole={ROLE_LABELS[admin.role] ?? admin.role} isMaster={admin.role === "MASTER"} userInitial={userInitial} userName={userName} />
       <main className="px-margin-mobile pb-24 pt-24 md:ml-[260px] md:px-margin-desktop md:pb-12">
         <div className="mx-auto max-w-[1440px]">
           {mfa && !mfa.hasVerifiedFactor ? (

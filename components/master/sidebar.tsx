@@ -14,7 +14,7 @@ import { Icon } from "@/components/ui/icon";
  * já existentes), acento `tertiary` (âmbar) em vez de `primary` (roxo, já
  * é a identidade do painel do lojista), única diferença estrutural real.
  */
-export function MasterSidebar({ adminRole }: { adminRole: string }) {
+export function MasterSidebar({ adminRole, isMaster = false }: { adminRole: string; isMaster?: boolean }) {
   return (
     <nav aria-label="Menu MASTER" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
       <div className="mb-8 mt-4 px-gutter" data-testid="master-brand">
@@ -26,7 +26,7 @@ export function MasterSidebar({ adminRole }: { adminRole: string }) {
       </div>
 
       <div className="flex-1 overflow-y-auto px-unit">
-        <MasterNavList />
+        <MasterNavList isMaster={isMaster} />
       </div>
 
       <div className="mt-auto space-y-4 px-unit">
