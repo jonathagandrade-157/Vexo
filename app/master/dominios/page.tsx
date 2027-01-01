@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { MasterFilterChip, MasterSearchForm } from "@/components/master/list-controls";
-import { DomainRecheckButton } from "@/components/master/domain-recheck-button";
+import { DomainMasterActions } from "@/components/master/domain-master-actions";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
-import { recheckDomainAction } from "@/features/master/domains-actions";
 import { listMasterDomains, vercelCredentialConfigured } from "@/features/master/domains-data";
-import { MASTER_DOMAIN_FILTERS, masterDomainState, type MasterDomainStateKey } from "@/features/master/domains-view";
+import { canConnectToVercel, MASTER_DOMAIN_FILTERS, masterDomainState, type MasterDomainStateKey } from "@/features/master/domains-view";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
 export const metadata: Metadata = { title: "Domínios — Only Seller Master" };
@@ -118,7 +117,7 @@ export default async function MasterDomainsPage({ searchParams }: PageProps) {
                   {row.vercelLastCheckedAt ? `Conferido em ${formatBrasilia(row.vercelLastCheckedAt)}` : "Ainda não conferido na Vercel"}
                 </p>
                 <div className="md:col-span-2 md:justify-self-end">
-                  {canAct ? <DomainRecheckButton action={recheckDomainAction.bind(null, row.id)} domain={row.domain} /> : null}
+                  {canAct ? <DomainMasterActions canConnect={canConnectToVercel(row) && configured} domain={row.domain} domainId={row.id} verifyLabel="Verificar de novo" /> : null}
                 </div>
               </li>
             );

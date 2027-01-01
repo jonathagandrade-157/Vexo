@@ -1,4 +1,4 @@
-import { CERTIFICATE_WINDOW_MS } from "@/features/settings/domain-setup";
+import { buildExpectedRecords, CERTIFICATE_WINDOW_MS } from "@/features/settings/domain-setup";
 
 /** Uma linha da lista de domínios do master: só o que a tela precisa, nunca o hash do desafio. */
 export interface MasterDomainRow {
@@ -52,3 +52,18 @@ export function masterDomainState(row: Pick<MasterDomainRow, "status" | "vercelS
 }
 
 export const MASTER_DOMAIN_FILTERS = ["awaiting_dns", "verifying_ownership", "not_connected", "awaiting_pointing", "issuing_certificate", "live", "error", "unknown"] as const;
+
+/** "Conectar à Vercel" só faz sentido com a posse confirmada e sem registro na Vercel ainda. */
+export function canConnectToVercel(row: Pick<MasterDomainRow, "status" | "vercelStatus" | "vercelRegisteredAt">): boolean {
+  return row.status === "active" && !row.vercelRegisteredAt && (row.vercelStatus === null || row.vercelStatus === "not_registered" || row.vercelStatus === "unknown" || row.vercelStatus === "configuration_error");
+}
+
+/** Registros que a loja precisa publicar, só com tipo e nome (o valor do TXT aparece uma vez para a loja; A/CNAME vêm da Vercel). */
+export function expectedRecordHints(domain: string): { type: "TXT" | "A" | "CNAME"; host: string; note: string }[] {
+  const records = buildExpectedRecords({ domain, txt: { fqdn: "", value: "" }, cname: "vercel", ipv4: "vercel" });
+  return records.map((record) => ({
+    type: record.type,
+    host: record.host,
+    note: record.key === "txt" ? "prova que o domínio é da loja" : record.required ? "leva o domínio para a loja" : "opcional: endereço alternativo",
+  }));
+}
