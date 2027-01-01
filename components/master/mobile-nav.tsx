@@ -31,7 +31,7 @@ import { Icon } from "@/components/ui/icon";
  * prenderia o fundo escurecido à altura do cabeçalho.
  */
 const noopSubscribe = () => () => {};
-export function MasterMobileNav({ adminRole }: { adminRole: string }) {
+export function MasterMobileNav({ adminRole, isMaster = false }: { adminRole: string; isMaster?: boolean }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -157,7 +157,7 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
                   aria-label="Menu MASTER"
                   className="flex-1 overflow-y-auto px-unit"
                 >
-                  <MasterNavList onNavigate={() => close(false)} />
+                  <MasterNavList isMaster={isMaster} onNavigate={() => close(false)} />
                 </nav>
                 <div className="mt-auto space-y-2 px-unit pt-4">
                   <Link

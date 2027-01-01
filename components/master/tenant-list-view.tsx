@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icon";
 
 export interface MasterListFilter {
   /** Parâmetro da URL que o filtro usa (`status`/`plano`/`assinatura`/`ordem` em Lojas, `trial` em Trials). */
-  param: "status" | "trial" | "plano" | "assinatura" | "ordem";
+  param: "status" | "trial" | "plano" | "assinatura" | "ordem" | "saude";
   /** Nome do grupo, lido pelo leitor de tela e mostrado antes das opções. */
   label: string;
   options: ReadonlyArray<{ key: string | undefined; label: string }>;
@@ -104,11 +104,11 @@ export function TenantListView({
             <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
               <div className="hidden grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4 sm:grid">
                 <div className="col-span-3 font-label text-label-sm text-on-surface-variant">Loja</div>
-                <div className={`${showMrr ? "col-span-2" : "col-span-3"} font-label text-label-sm text-on-surface-variant`}>Proprietário</div>
+                <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Proprietário</div>
                 <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Plano / Trial</div>
                 {showMrr ? <div className="col-span-1 text-right font-label text-label-sm text-on-surface-variant">MRR</div> : null}
-                <div className="col-span-1 text-center font-label text-label-sm text-on-surface-variant">Status</div>
-                <div className="col-span-3 text-right font-label text-label-sm text-on-surface-variant">Ações</div>
+                <div className="col-span-2 font-label text-label-sm text-on-surface-variant">Saúde</div>
+                <div className="col-span-2 text-right font-label text-label-sm text-on-surface-variant">Ações</div>
               </div>
               <div className="divide-y divide-surface-container-highest/50">
                 {tenants.map((tenant) => (

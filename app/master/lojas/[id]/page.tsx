@@ -70,7 +70,7 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
   const { id } = await params;
   // JON-197: volta para a mesma lista (filtro, busca e página) e para a linha desta loja.
   const returnPath = safeMasterReturnPath((await searchParams).voltar);
-  const backLabel = returnPath.startsWith("/master/trials") ? "← Trials" : "← Lojas";
+  const backLabel = returnPath.startsWith("/master/trials") ? "← Trials" : returnPath.startsWith("/master/metricas") ? "← Métricas" : returnPath === "/master" || returnPath.startsWith("/master?") ? "← Visão geral" : "← Lojas";
   const [admin, tenant, plans] = await Promise.all([getCurrentPlatformAdmin(), getTenantDetailForMaster(id), listPlans()]);
   if (!tenant) notFound();
 

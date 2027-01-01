@@ -78,6 +78,9 @@ import {
   type LucideIcon,
   Link as LinkIcon,
   Upload,
+  ChartColumn,
+  Download,
+  HeartPulse,
 } from "lucide-react";
 
 import { CORE_ICONS } from "@/components/ui/icon-core";
@@ -176,6 +179,9 @@ const ICONS: Record<string, LucideIcon> = {
   visibility_off: EyeOff,
   user_round: UserRound,
   upload: Upload,
+  bar_chart: ChartColumn,
+  download: Download,
+  monitor_heart: HeartPulse,
 };
 
 export type IconName = string;

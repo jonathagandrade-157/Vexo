@@ -15,10 +15,13 @@ export interface MasterNavItem {
   label: string;
   icon: string;
   implemented: boolean;
+  /** JON-266 G — só aparece para MASTER (o suporte não vê receita). */
+  masterOnly?: boolean;
 }
 
 export const MASTER_NAV_ITEMS: MasterNavItem[] = [
   { href: "/master", label: "Dashboard", icon: "space_dashboard", implemented: true },
+  { href: "/master/metricas", label: "Métricas", icon: "bar_chart", implemented: true, masterOnly: true },
   { href: "/master/clientes", label: "Clientes", icon: "group", implemented: false },
   { href: "/master/lojas", label: "Lojas", icon: "storefront", implemented: true },
   { href: "/master/planos", label: "Planos", icon: "workspace_premium", implemented: true },

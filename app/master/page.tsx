@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AttentionSection, IndicatorsSection } from "@/components/master/overview";
+import { AtRiskSection, AttentionSection, IndicatorsSection } from "@/components/master/overview";
+import { loadAtRiskStores } from "@/features/master/health-data";
 import { getMasterDashboardStats } from "@/features/master/dashboard-data";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { getMasterOverview } from "@/features/master/overview-data";
@@ -49,18 +50,32 @@ export default async function MasterDashboardPage() {
   // consultaria trial_records, subscriptions e canais com a sessão de um lojista (e registraria "permission denied" à toa).
   if (!admin) return null;
   const isMaster = admin.role === "MASTER";
-  const [stats, overview] = await Promise.all([getMasterDashboardStats(), getMasterOverview({ isMaster })]);
+  const [stats, overview, atRisk] = await Promise.all([getMasterDashboardStats(), getMasterOverview({ isMaster }), loadAtRiskStores()]);
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="font-headline text-headline-md text-on-surface">Visão geral</h1>
-        <p className="mt-1 font-body text-body-md text-on-surface-variant">
-          Plataforma Only Seller · atualizada em {formatBrasilia(overview.generatedAt, "dateTime")}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-headline text-headline-md text-on-surface">Visão geral</h1>
+          <p className="mt-1 font-body text-body-md text-on-surface-variant">
+            Plataforma Only Seller · atualizada em {formatBrasilia(overview.generatedAt, "dateTime")}
+          </p>
+        </div>
+        {isMaster ? (
+          <Link
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-tertiary px-4 font-label text-label-md text-on-tertiary transition-colors hover:bg-tertiary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            data-testid="open-metrics"
+            href="/master/metricas"
+          >
+            <Icon name="bar_chart" size={18} />
+            Abrir painel de métricas
+          </Link>
+        ) : null}
       </div>
 
       <AttentionSection attention={overview.attention} canSeeMoney={isMaster} />
+
+      <AtRiskSection risk={atRisk} />
 
       <IndicatorsSection indicators={overview.indicators} />
 

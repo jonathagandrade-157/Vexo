@@ -14,6 +14,8 @@ export interface MasterListParams {
   plano?: string;
   assinatura?: string;
   ordem?: string;
+  /** JON-266 K4 — faixa de saúde (`saudavel`, `atencao`, `risco`). */
+  saude?: string;
   q?: string;
   page?: number;
 }
@@ -25,6 +27,7 @@ export function buildMasterListHref(base: MasterListPath, params: MasterListPara
   if (params.plano) search.set("plano", params.plano);
   if (params.assinatura) search.set("assinatura", params.assinatura);
   if (params.ordem) search.set("ordem", params.ordem);
+  if (params.saude) search.set("saude", params.saude);
   if (params.q) search.set("q", params.q);
   if (params.page && params.page > 1) search.set("page", String(params.page));
   const qs = search.toString();
@@ -32,14 +35,14 @@ export function buildMasterListHref(base: MasterListPath, params: MasterListPara
 }
 
 /**
- * Caminho de volta vindo da URL (`?voltar=`). Só aceita as duas listas do
- * MASTER, com query, sem host, protocolo ou hash — qualquer outra coisa
+ * Caminho de volta vindo da URL (`?voltar=`). Só aceita as listas do MASTER
+ * (Lojas e Trials), o painel de métricas e a visão geral, com query, sem host, protocolo ou hash — qualquer outra coisa
  * volta para a lista de lojas (evita redirecionamento aberto).
  */
 export function safeMasterReturnPath(value: string | string[] | undefined): string {
   const raw = Array.isArray(value) ? value[0] : value;
   if (!raw || raw.length > 300) return "/master/lojas";
-  if (!/^\/master\/(lojas|trials)(\?[A-Za-z0-9%=&._~+-]*)?$/.test(raw)) return "/master/lojas";
+  if (!/^\/master(\/(lojas|trials|metricas))?(\?[A-Za-z0-9%=&._~+-]*)?$/.test(raw)) return "/master/lojas";
   return raw;
 }
 

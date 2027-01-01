@@ -7,11 +7,11 @@ import { MASTER_NAV_ITEMS } from "@/features/master/nav-items";
 import { Icon } from "@/components/ui/icon";
 
 /** Itens do menu MASTER, usados pela barra lateral (desktop) e pela gaveta (celular). */
-export function MasterNavList({ onNavigate }: { onNavigate?: () => void }) {
+export function MasterNavList({ onNavigate, isMaster = false }: { onNavigate?: () => void; isMaster?: boolean }) {
   const pathname = usePathname();
   return (
     <ul className="space-y-1">
-      {MASTER_NAV_ITEMS.map((item) => {
+      {MASTER_NAV_ITEMS.filter((item) => !item.masterOnly || isMaster).map((item) => {
         const active = item.href === "/master" ? pathname === "/master" : pathname.startsWith(item.href);
         return (
           <li key={item.href}>

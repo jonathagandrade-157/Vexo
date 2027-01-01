@@ -14,6 +14,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(),
 }));
+// A nota de saúde (K4) lê outras tabelas e tem teste próprio (master-health + e2e): aqui a lista só precisa de "sem nota".
+vi.mock("@/features/master/health-data", () => ({
+  loadTenantHealth: vi.fn(async () => new Map()),
+}));
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getTenantDetailForMaster, listTenantsForMaster } from "@/features/master/tenants-data";

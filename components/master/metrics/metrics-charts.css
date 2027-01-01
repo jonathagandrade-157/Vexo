@@ -1,0 +1,21 @@
+/*
+ * JON-266 G — paleta dos gráficos de /master/metricas (carregada só nessa rota).
+ * Seis cores que se distinguem por matiz E por claridade, todas com pelo menos 3:1 contra o fundo do tema
+ * (objeto gráfico, WCAG 1.4.11). Cada série ainda tem marcador próprio e aparece na legenda e na tabela.
+ */
+.metrics-scope {
+  --chart-1: #3b82f6;
+  --chart-2: #86efac;
+  --chart-3: #f59e0b;
+  --chart-4: #f87171;
+  --chart-5: #a3a3a3;
+  --chart-6: #22d3ee;
+}
+[data-theme="light"] .metrics-scope {
+  --chart-1: #1d4ed8;
+  --chart-2: #15803d;
+  --chart-3: #b45309;
+  --chart-4: #b91c1c;
+  --chart-5: #525252;
+  --chart-6: #0e7490;
+}
