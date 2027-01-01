@@ -10,7 +10,7 @@ import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import type { TenantDomainRow } from "@/features/settings/domain-actions";
 import {
   buildExpectedRecords,
-  isWaitingPhase,
+  shouldPoll,
   pollDelayMs,
   PROVIDER_GUIDES,
   RECORD_CHECK_LABELS,
@@ -83,7 +83,7 @@ export function DomainSetupCard({ domain, canEdit, pollScale = 1 }: { domain: Te
   }, [refresh]);
 
   // Conferência automática: só enquanto falta algo acontecer e só pelas tentativas do cronograma.
-  const waiting = view ? isWaitingPhase(view.phase.phase) : false;
+  const waiting = view ? shouldPoll(view.phase) : false;
   useEffect(() => {
     if (!waiting) return;
     const delay = pollDelayMs(attempt.current, pollScale);
@@ -143,54 +143,8 @@ export function DomainSetupCard({ domain, canEdit, pollScale = 1 }: { domain: Te
   const showRegenerate = canEdit && (txtMissing || view?.phase.action === "regenerate");
   const guide = PROVIDER_GUIDES.find((g) => g.id === providerId) ?? PROVIDER_GUIDES[0]!;
 
-  return (
-    <li className="flex flex-col gap-5 rounded-xl border border-line bg-panel p-4 md:p-5" data-domain={domain.domain} data-phase={phase ?? "loading"} data-testid="domain-card">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="break-all font-headline text-headline-sm text-fg">
-          {domain.domain}
-          {domain.isPrimary ? <span className="ml-2 font-body text-body-sm text-fg-muted">(principal)</span> : null}
-        </h3>
-        {view ? <StatusBadge badge={view.phase.phase} tone={PHASE_TONE[view.phase.phase]}>{view.phase.title}</StatusBadge> : <StatusBadge tone="neutral">Conferindo…</StatusBadge>}
-      </div>
-
-      <ol aria-label="Etapas" className="grid gap-2 sm:grid-cols-3" data-testid="domain-steps">
-        {STEPS.map((label, index) => {
-          const number = index + 1;
-          const state = phase === "live" || number < step ? "done" : number === step ? "current" : "todo";
-          return (
-            <li
-              aria-current={state === "current" ? "step" : undefined}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-label text-label-md ${state === "current" ? "border-accent bg-raised text-fg" : "border-line text-fg-muted"}`}
-              data-state={state}
-              data-step={number}
-              key={label}
-            >
-              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line font-label text-label-sm">{state === "done" ? <Icon name="check" size={14} /> : number}</span>
-              <span>{label}</span>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div aria-live="polite" className="flex flex-col gap-1 rounded-lg bg-raised p-3" data-testid="domain-phase" role="status">
-        <p className="font-label text-label-md text-fg" data-testid="domain-phase-title">{view ? view.phase.title : "Conferindo o domínio…"}</p>
-        <p className="font-body text-body-sm text-fg-muted" data-testid="domain-phase-detail">
-          {view ? view.phase.detail : "Estamos consultando o DNS e a conexão da sua loja."}
-        </p>
-        {view?.phase.phase === "live" ? (
-          <a className="w-fit font-label text-label-md text-accent-fg underline" data-testid="domain-live-link" href={`https://${domain.domain}`} rel="noopener noreferrer" target="_blank">
-            Abrir a loja em https://{domain.domain}
-          </a>
-        ) : null}
-      </div>
-
-      {error ? (
-        <p className="rounded-lg border border-critical/40 bg-critical-bg px-3 py-2 font-body text-body-sm text-critical" data-testid="domain-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      {records.length > 0 ? (
+  const isLive = phase === "live";
+  const recordsBlock = (records.length > 0 ? (
         <div className="flex flex-col gap-2">
           <h4 className="font-label text-label-md text-fg">Registros para copiar no seu provedor</h4>
           <table className="block w-full border-collapse md:table" data-testid="domain-records">
@@ -252,7 +206,99 @@ export function DomainSetupCard({ domain, canEdit, pollScale = 1 }: { domain: Te
             </tbody>
           </table>
         </div>
+      ) : null);
+  const providersBlock = (
+<div className="flex flex-col gap-3" data-testid="domain-providers">
+        <h4 className="font-label text-label-md text-fg">Como fazer no seu provedor</h4>
+        <div aria-label="Provedor de DNS" className="flex flex-wrap gap-2" role="tablist">
+          {PROVIDER_GUIDES.map((item, index) => (
+            <button
+              aria-controls={`provider-panel-${domain.id}`}
+              aria-selected={item.id === providerId}
+              className={`min-h-9 rounded-button border px-3 font-label text-label-md ${item.id === providerId ? "border-accent bg-raised text-fg" : "border-line text-fg-muted hover:bg-raised"}`}
+              data-testid={`domain-provider-tab-${item.id}`}
+              id={`provider-tab-${domain.id}-${item.id}`}
+              key={item.id}
+              onClick={() => setProviderId(item.id)}
+              onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                event.preventDefault();
+                const next = PROVIDER_GUIDES[(index + (event.key === "ArrowRight" ? 1 : PROVIDER_GUIDES.length - 1)) % PROVIDER_GUIDES.length]!;
+                setProviderId(next.id);
+                document.getElementById(`provider-tab-${domain.id}-${next.id}`)?.focus();
+              }}
+              role="tab"
+              tabIndex={item.id === providerId ? 0 : -1}
+              type="button"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div aria-labelledby={`provider-tab-${domain.id}-${guide.id}`} className="flex flex-col gap-2 rounded-lg border border-line p-3" data-testid="domain-provider-panel" id={`provider-panel-${domain.id}`} role="tabpanel">
+          <ol className="list-decimal space-y-1 pl-5 font-body text-body-sm text-fg">
+            {guide.steps.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+          {guide.note ? (
+            <p className="flex items-start gap-2 font-body text-body-sm text-fg-muted" data-testid="domain-provider-note">
+              <Icon className="mt-0.5" name="info" size={16} />
+              {guide.note}
+            </p>
+          ) : null}
+        </div>
+      </div>
+  );
+
+  return (
+    <li className="flex flex-col gap-5 rounded-xl border border-line bg-panel p-4 md:p-5" data-domain={domain.domain} data-phase={phase ?? "loading"} data-testid="domain-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="break-all font-headline text-headline-sm text-fg">
+          {domain.domain}
+          {domain.isPrimary ? <span className="ml-2 whitespace-nowrap font-body text-body-sm text-fg-muted">(principal)</span> : null}
+        </h3>
+        {view ? <StatusBadge badge={view.phase.phase} tone={PHASE_TONE[view.phase.phase]}>{view.phase.title}</StatusBadge> : <StatusBadge tone="neutral">Conferindo…</StatusBadge>}
+      </div>
+
+      <ol aria-label="Etapas" className="grid gap-2 sm:grid-cols-3" data-testid="domain-steps">
+        {STEPS.map((label, index) => {
+          const number = index + 1;
+          const state = phase === "live" || number < step ? "done" : number === step ? "current" : "todo";
+          return (
+            <li
+              aria-current={state === "current" ? "step" : undefined}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 font-label text-label-md ${state === "current" ? "border-accent bg-raised text-fg" : "border-line text-fg-muted"}`}
+              data-state={state}
+              data-step={number}
+              key={label}
+            >
+              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line font-label text-label-sm">{state === "done" ? <Icon name="check" size={14} /> : number}</span>
+              <span>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div aria-live="polite" className="flex flex-col gap-1 rounded-lg bg-raised p-3" data-testid="domain-phase" role="status">
+        <p className="font-label text-label-md text-fg" data-testid="domain-phase-title">{view ? view.phase.title : "Conferindo o domínio…"}</p>
+        <p className="font-body text-body-sm text-fg-muted" data-testid="domain-phase-detail">
+          {view ? view.phase.detail : "Estamos consultando o DNS e a conexão da sua loja."}
+        </p>
+        {view?.phase.phase === "live" ? (
+          <a className="w-fit font-label text-label-md text-accent-fg underline" data-testid="domain-live-link" href={`https://${domain.domain}`} rel="noopener noreferrer" target="_blank">
+            Abrir a loja em https://{domain.domain}
+          </a>
+        ) : null}
+      </div>
+
+      {error ? (
+        <p className="rounded-lg border border-critical/40 bg-critical-bg px-3 py-2 font-body text-body-sm text-critical" data-testid="domain-error" role="alert">
+          {error}
+        </p>
       ) : null}
+
+      {isLive ? <details className="rounded-lg border border-line p-3" data-testid="domain-details-records"><summary className="cursor-pointer font-label text-label-md text-fg">Ver os registros</summary><div className="mt-3">{recordsBlock}</div></details> : recordsBlock}
 
       {view && !view.vercelConfigured && view.status === "active" ? null : view && !view.vercelConfigured ? (
         <p className="font-body text-body-sm text-fg-muted" data-testid="domain-manual-note">
@@ -307,47 +353,7 @@ export function DomainSetupCard({ domain, canEdit, pollScale = 1 }: { domain: Te
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-3" data-testid="domain-providers">
-        <h4 className="font-label text-label-md text-fg">Como fazer no seu provedor</h4>
-        <div aria-label="Provedor de DNS" className="flex flex-wrap gap-2" role="tablist">
-          {PROVIDER_GUIDES.map((item, index) => (
-            <button
-              aria-controls={`provider-panel-${domain.id}`}
-              aria-selected={item.id === providerId}
-              className={`min-h-9 rounded-button border px-3 font-label text-label-md ${item.id === providerId ? "border-accent bg-raised text-fg" : "border-line text-fg-muted hover:bg-raised"}`}
-              data-testid={`domain-provider-tab-${item.id}`}
-              id={`provider-tab-${domain.id}-${item.id}`}
-              key={item.id}
-              onClick={() => setProviderId(item.id)}
-              onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-                event.preventDefault();
-                const next = PROVIDER_GUIDES[(index + (event.key === "ArrowRight" ? 1 : PROVIDER_GUIDES.length - 1)) % PROVIDER_GUIDES.length]!;
-                setProviderId(next.id);
-                document.getElementById(`provider-tab-${domain.id}-${next.id}`)?.focus();
-              }}
-              role="tab"
-              tabIndex={item.id === providerId ? 0 : -1}
-              type="button"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div aria-labelledby={`provider-tab-${domain.id}-${guide.id}`} className="flex flex-col gap-2 rounded-lg border border-line p-3" data-testid="domain-provider-panel" id={`provider-panel-${domain.id}`} role="tabpanel">
-          <ol className="list-decimal space-y-1 pl-5 font-body text-body-sm text-fg">
-            {guide.steps.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
-          {guide.note ? (
-            <p className="flex items-start gap-2 font-body text-body-sm text-fg-muted" data-testid="domain-provider-note">
-              <Icon className="mt-0.5" name="info" size={16} />
-              {guide.note}
-            </p>
-          ) : null}
-        </div>
-      </div>
+      {isLive ? <details className="rounded-lg border border-line p-3" data-testid="domain-details-providers"><summary className="cursor-pointer font-label text-label-md text-fg">Como fazer no seu provedor</summary><div className="mt-3">{providersBlock}</div></details> : providersBlock}
     </li>
   );
 }

@@ -8,7 +8,7 @@ import {
   isApexDomain,
   isLiveForRedirect,
   REDIRECT_STATUS_MAX_AGE_MS,
-  isWaitingPhase,
+  shouldPoll,
   normalizeDnsValue,
   pollDelayMs,
   POLL_DELAYS_SECONDS,
@@ -141,10 +141,11 @@ describe("resolveDomainPhase", () => {
     expect(resolveDomainPhase({ ...base, status: "active", vercelStatus: "registered", registeredAt: null }).phase).toBe("live");
   });
 
-  it("erro de configuração diferencia valor diferente de ausência; erro de certificado pede conferir", () => {
-    const active = { ...base, status: "active" as const };
-    expect(resolveDomainPhase({ ...active, vercelStatus: "configuration_error", main: "different" }).title).toMatch(/valor diferente/);
-    expect(resolveDomainPhase({ ...active, vercelStatus: "configuration_error", main: "waiting" }).title).toMatch(/precisa de ajuste/);
+  it("Vercel ainda não vê o apontamento é espera normal (verificando); só valor diferente vira erro", () => {
+    const active = { ...base, status: "active" as const, vercelStatus: "configuration_error" as const };
+    expect(resolveDomainPhase({ ...active, main: "waiting" }).phase).toBe("verifying");
+    expect(resolveDomainPhase({ ...active, main: "unknown" }).phase).toBe("verifying");
+    expect(resolveDomainPhase({ ...active, main: "different" })).toMatchObject({ phase: "error", action: "fix_records", title: "O apontamento está com valor diferente" });
     expect(resolveDomainPhase({ ...active, vercelStatus: "certificate_error" })).toMatchObject({ phase: "error", action: "fix_records" });
   });
 
@@ -155,9 +156,15 @@ describe("resolveDomainPhase", () => {
     expect(`${view.title} ${view.detail}`).not.toMatch(/vercel|token|erro/i);
   });
 
-  it("só acompanha sozinho enquanto falta algo", () => {
-    expect(["awaiting_dns", "verifying", "issuing_certificate"].every((p) => isWaitingPhase(p as never))).toBe(true);
-    expect(["live", "error", "manual"].some((p) => isWaitingPhase(p as never))).toBe(false);
+  it("acompanha sozinho enquanto falta algo (inclusive registro a corrigir) e para no ar, sem credencial ou com registros expirados", () => {
+    const view = (phase: string, action = "none") => ({ phase, action, title: "", detail: "" }) as never;
+    expect(shouldPoll(view("awaiting_dns"))).toBe(true);
+    expect(shouldPoll(view("verifying"))).toBe(true);
+    expect(shouldPoll(view("issuing_certificate"))).toBe(true);
+    expect(shouldPoll(view("error", "fix_records"))).toBe(true);
+    expect(shouldPoll(view("error", "regenerate"))).toBe(false);
+    expect(shouldPoll(view("live"))).toBe(false);
+    expect(shouldPoll(view("manual"))).toBe(false);
   });
 });
 

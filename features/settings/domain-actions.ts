@@ -169,5 +169,5 @@ export async function addCustomDomainAction(_prevState: DomainActionState, formD
   }
 
   revalidatePath(CONFIGURACOES_PATH);
-  return { status: "success", message: "Domínio cadastrado. Copie os registros abaixo no seu provedor de DNS.", domainId: (inserted?.id as string | undefined) ?? undefined };
+  return { status: "success", message: "Domínio cadastrado. Copie os registros no seu provedor de DNS.", domainId: (inserted?.id as string | undefined) ?? undefined };
 }

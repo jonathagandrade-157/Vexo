@@ -52,7 +52,7 @@ export default async function DominioSettingsPage() {
         <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-5" data-testid="domain-not-in-plan">
           <h2 className="font-headline text-headline-sm text-fg">Domínio próprio não está no seu plano</h2>
           <p className="font-body text-body-md text-fg-muted">
-            Com um domínio próprio a sua loja abre em minhaloja.com.br, em vez do endereço da Only Seller. Você compra o domínio no lugar que preferir e aqui só copia alguns registros.
+            Com um domínio próprio a sua loja abre em minhaloja.com.br, em vez do endereço padrão que já vem com a sua loja. Você compra o domínio no lugar que preferir e aqui só copia alguns registros.
           </p>
           <p className="font-body text-body-md text-fg-muted">Para liberar, escolha um plano que inclua domínio próprio em Assinatura.</p>
           <div>

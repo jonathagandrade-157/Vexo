@@ -173,14 +173,8 @@ export function resolveDomainPhase(input: PhaseInput): PhaseView {
   if (input.vercelStatus === "certificate_error") {
     return { phase: "error", title: "Problema no certificado de segurança", detail: "Não conseguimos emitir o certificado agora. Confira os registros e tente de novo em alguns minutos.", action: "fix_records" };
   }
-  if (input.vercelStatus === "configuration_error") {
-    const different = input.main === "different";
-    return {
-      phase: "error",
-      title: different ? "O apontamento está com valor diferente" : "O apontamento precisa de ajuste",
-      detail: different ? "O DNS aponta para outro lugar. Troque o registro pelo valor indicado abaixo." : "O DNS ainda não aponta para a sua loja. Confira o registro abaixo no seu provedor.",
-      action: "fix_records",
-    };
+  if (input.vercelStatus === "configuration_error" && input.main === "different") {
+    return { phase: "error", title: "O apontamento está com valor diferente", detail: "O DNS aponta para outro lugar. Troque o registro pelo valor indicado abaixo.", action: "fix_records" };
   }
   if (input.vercelStatus === "registered") {
     const since = input.registeredAt ? input.now.getTime() - new Date(input.registeredAt).getTime() : Number.POSITIVE_INFINITY;
@@ -212,9 +206,9 @@ export function isLiveForRedirect(row: LiveDomainRow, now: Date): boolean {
   return now.getTime() - new Date(row.vercel_last_checked_at).getTime() <= REDIRECT_STATUS_MAX_AGE_MS;
 }
 
-/** Só acompanha sozinho enquanto falta algo acontecer. */
-export function isWaitingPhase(phase: DomainPhase): boolean {
-  return phase === "awaiting_dns" || phase === "verifying" || phase === "issuing_certificate";
+/** Só acompanha sozinho enquanto falta algo acontecer: esperar o DNS ou o certificado, ou o lojista corrigir um registro. */
+export function shouldPoll(view: PhaseView): boolean {
+  return view.phase === "awaiting_dns" || view.phase === "verifying" || view.phase === "issuing_certificate" || (view.phase === "error" && view.action === "fix_records");
 }
 
 /** 30 s no começo, crescendo até 60 s; soma 10 minutos. Depois disso só com "Verificar agora". */

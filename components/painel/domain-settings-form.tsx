@@ -32,7 +32,7 @@ export function DomainSettingsForm({ canEdit, domains, pollScale = 1 }: { canEdi
     <div className="flex flex-col gap-6">
       {platformDomains.length > 0 ? (
         <div className="flex flex-col gap-1 rounded-xl border border-line bg-panel p-4 md:p-5" data-testid="domain-platform-address">
-          <p className="font-label text-label-md text-fg">Endereço da Only Seller</p>
+          <p className="font-label text-label-md text-fg">Endereço padrão da sua loja</p>
           {platformDomains.map((d) => (
             <p className="break-all font-body text-body-sm text-fg-muted" key={d.id}>{d.domain}</p>
           ))}
@@ -53,7 +53,7 @@ export function DomainSettingsForm({ canEdit, domains, pollScale = 1 }: { canEdi
           <div>
             <h2 className="font-headline text-headline-sm text-fg">{customDomains.length > 0 ? "Adicionar outro domínio" : "1. Seu domínio"}</h2>
             <p className="mt-1 font-body text-body-sm text-fg-muted">
-              Digite o endereço que você comprou, sem http:// (por exemplo, minhaloja.com.br). Em seguida mostramos os registros para copiar.
+              Digite o endereço que você comprou, sem http:// (por exemplo, minhaloja.com.br). Em seguida mostramos os registros para copiar, acima desta caixa.
             </p>
           </div>
           <TextField error={state.fieldErrors?.domain} icon="language" id="domain" label="Seu domínio" name="domain" placeholder="minhaloja.com.br" type="text" />
