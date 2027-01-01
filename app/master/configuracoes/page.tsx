@@ -4,7 +4,9 @@ import { AccentSelector } from "@/components/theme/accent-selector";
 import { PlatformAccentForm } from "@/components/theme/platform-accent-form";
 import { lockoutPolicyRows } from "@/features/auth/lockout/policy";
 import { recoveryPolicyRows } from "@/features/auth/recovery/policy";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { getPlatformIntegrations } from "@/features/master/integrations-data";
 import { ACCENT_PRESET_COPY, DEFAULT_ACCENT } from "@/features/theme/accent";
 import { getAccentChoice, getBgTint } from "@/features/theme/accent-server";
 import { getPlatformDefaultAccent } from "@/features/theme/platform-accent";
@@ -30,6 +32,7 @@ export default async function MasterConfiguracoesPage() {
   const bgTint = user ? await getBgTint("master", user.id, true) : "neutral";
   const [painelDefault, masterDefault] = await Promise.all([getPlatformDefaultAccent("painel"), getPlatformDefaultAccent("master")]);
   const isMaster = admin?.role === "MASTER";
+  const integrations = getPlatformIntegrations();
   const sections = [
     { title: "Segurança de acesso", description: "Bloqueio por senhas erradas no login (lojista e master).", rows: lockoutPolicyRows() },
     { title: "Recuperação de senha", description: "Código de 6 dígitos enviado por e-mail (esqueci a senha e troca de senha).", rows: recoveryPolicyRows() },
@@ -74,6 +77,43 @@ export default async function MasterConfiguracoesPage() {
             ))}
           </dl>
         )}
+      </section>
+
+      <section aria-labelledby="cfg-integracoes" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="platform-integrations">
+        <h2 className="font-headline text-body-lg font-semibold text-on-surface" id="cfg-integracoes">
+          Integrações da plataforma
+        </h2>
+        <p className="mt-1 font-body text-body-sm text-on-surface-variant">
+          Mostra só se a chave está configurada neste ambiente. O valor nunca aparece aqui e não há campo para digitar segredo: as chaves ficam no ambiente de produção.
+        </p>
+        <ul className="mt-2 divide-y divide-surface-container-highest/60">
+          {integrations.map((item) => (
+            <li className="flex flex-col gap-2 py-4" data-integration={item.id} data-state={item.state} data-testid="integration-row" key={item.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-label text-label-md text-on-surface">{item.name}</p>
+                <StatusBadge badge={item.state} tone={item.state === "configured" ? "success" : item.state === "missing" ? "warning" : "neutral"}>
+                  {item.state === "configured" ? "Configurada" : item.state === "missing" ? "Falta configurar" : "Ainda não existe"}
+                </StatusBadge>
+              </div>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                <span className="text-on-surface">O que libera: </span>
+                {item.unlocks}
+              </p>
+              {item.state !== "not_built" && item.state !== "configured" ? (
+                <>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    <span className="text-on-surface">Como configurar: </span>
+                    {item.howTo}
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant" data-testid="integration-missing">
+                    <span className="text-on-surface">Variáveis que faltam: </span>
+                    {item.missing.join(", ")}
+                  </p>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {sections.map((section) => (

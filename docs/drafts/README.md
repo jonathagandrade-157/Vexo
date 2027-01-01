@@ -29,3 +29,10 @@ Uma policy de leitura de `tenant_domains` para administradores da plataforma e a
 `audit_logs`. **Sem ele**: `/master/dominios` funciona, lendo e gravando com a chave de serviço depois de conferir quem pede
 (MASTER age, suporte só lê; o hash do desafio nunca é lido), e o registro de quem verificou fica no log e no Sentry, não na
 auditoria. Só leitura de linhas e uma função nova: nada que mude o que o lojista já usa.
+
+## `platform-vault.sql` — cofre das chaves da plataforma (I-2)
+
+Catálogo fechado de chaves, metadados sem valor, funções só-escrita para o MASTER (com senha confirmada) e leitura só pelo
+servidor, com a variável de ambiente como reserva. Desenho, modelo de ameaça e plano de volta em `platform-vault.md`.
+**Sem ele**: as chaves ficam nas variáveis de ambiente e `/master/configuracoes` só mostra "configurada / falta configurar";
+nada quebra. Exige o GO do dono para a janela.

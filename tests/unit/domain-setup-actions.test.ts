@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn(), createSupabaseServiceRoleClient: vi.fn() }));
 vi.mock("@/features/onboarding/resolve-tenant", () => ({ resolveActiveTenantForUser: vi.fn() }));
 vi.mock("@/features/settings/domain-plan", () => ({
-  isCustomDomainAllowed: vi.fn(),
-  CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE: "O seu plano não inclui domínio próprio. Veja os planos em Assinatura para liberar.",
+  getCustomDomainAccess: vi.fn(),
+  customDomainDeniedMessage: (reason: string) => (reason === "trial" ? "Domínio próprio fica disponível após a assinatura. Assine em Assinatura para liberar." : "O seu plano não inclui domínio próprio. Veja os planos em Assinatura para liberar."),
 }));
 vi.mock("@/features/settings/domain-verification-actions", () => ({ checkDomainVerification: vi.fn() }));
 vi.mock("@/features/settings/domain-vercel-actions", () => ({ registerDomainOnVercel: vi.fn(), checkVercelDomainStatus: vi.fn() }));
@@ -17,7 +17,7 @@ vi.mock("@/lib/security/dns-lookup", () => ({ lookupDnsRecords: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
-import { isCustomDomainAllowed } from "@/features/settings/domain-plan";
+import { getCustomDomainAccess } from "@/features/settings/domain-plan";
 import { enableAlternateRedirect, refreshDomainSetup } from "@/features/settings/domain-setup-actions";
 import { checkVercelDomainStatus, registerDomainOnVercel } from "@/features/settings/domain-vercel-actions";
 import { checkDomainVerification } from "@/features/settings/domain-verification-actions";
@@ -70,14 +70,14 @@ const configOk = { ok: true, config: { misconfigured: true, recommendedCname: "c
 beforeEach(() => {
   vi.resetAllMocks();
   session();
-  vi.mocked(isCustomDomainAllowed).mockResolvedValue(true);
+  vi.mocked(getCustomDomainAccess).mockResolvedValue({ allowed: true });
   vi.mocked(getVercelDomainConfig).mockResolvedValue(configOk as never);
   vi.mocked(lookupDnsRecords).mockResolvedValue({ outcome: "empty" });
 });
 
 describe("refreshDomainSetup", () => {
   it("plano sem domínio próprio → erro claro, nada é lido", async () => {
-    vi.mocked(isCustomDomainAllowed).mockResolvedValue(false);
+    vi.mocked(getCustomDomainAccess).mockResolvedValue({ allowed: false, reason: "not_in_plan" });
     const client = serviceClient([row()]);
     expect(await refreshDomainSetup(DOMAIN_ID)).toEqual({ success: false, error: "O seu plano não inclui domínio próprio. Veja os planos em Assinatura para liberar." });
     expect(client.eqCalls).toEqual([]);
@@ -222,7 +222,7 @@ describe("enableAlternateRedirect", () => {
     expect((await enableAlternateRedirect(DOMAIN_ID)).success).toBe(false);
     serviceClient([row({ domain: "loja.minhaloja.com.br", status: "active", vercel_domain_status: "registered" })]);
     expect((await enableAlternateRedirect(DOMAIN_ID)).success).toBe(false);
-    vi.mocked(isCustomDomainAllowed).mockResolvedValue(false);
+    vi.mocked(getCustomDomainAccess).mockResolvedValue({ allowed: false, reason: "not_in_plan" });
     serviceClient([row({ status: "active", vercel_domain_status: "registered" })]);
     expect((await enableAlternateRedirect(DOMAIN_ID)).success).toBe(false);
     expect(addVercelDomain).not.toHaveBeenCalled();

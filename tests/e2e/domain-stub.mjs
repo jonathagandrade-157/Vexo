@@ -3,6 +3,7 @@
 // - POST /__dns     { name, type, values }       → define a resposta do DNS
 // - POST /__vercel  { mode, misconfigured, verified } → "ok" | "noauth" (401), estado de apontamento
 // - POST /__reset                                → limpa tudo
+// - DELETE /vercel/v9/projects/p/domains/<nome>       → remove o domínio "da Vercel"
 // - GET  /__domains                              → domínios registrados "na Vercel" (com redirect)
 // - /vercel/v10|v9|v6/...                        → o pedaço da API de domínios que lib/vercel/domains.ts usa
 // Nada sai da máquina e nenhuma credencial real existe aqui.
@@ -79,6 +80,10 @@ createServer(async (request, response) => {
   if (one) {
     const info = domains.get(decodeURIComponent(one[1]));
     if (!info) return json(response, 404, { error: { code: "not_found" } });
+    if (request.method === "DELETE" && !one[2]) {
+      domains.delete(decodeURIComponent(one[1]));
+      return json(response, 200, {});
+    }
     if (one[2]) info.verified = settings.verified;
     return json(response, 200, { ...info, verified: settings.verified });
   }

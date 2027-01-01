@@ -148,3 +148,53 @@ export async function listPlanLimits(planId: string): Promise<PlanLimitRow[]> {
     .order("limit_key", { ascending: true });
   return (data ?? []) as PlanLimitRow[];
 }
+
+export interface MatrixPlan {
+  id: string;
+  slug: string;
+  name: string;
+  isActive: boolean;
+  /** Lojas com assinatura neste plano (mesma contagem de "Lojas" em /master/planos). */
+  storeCount: number;
+}
+
+export interface MatrixFeature {
+  id: string;
+  key: string;
+  name: string;
+  category: string | null;
+  isActive: boolean;
+  enabledPlanIds: string[];
+}
+
+/** Matriz plano × recurso: todos os planos, todos os recursos e quais pares estão ligados (RLS: só o master enxerga planos inativos). */
+export async function getPlanFeatureMatrix(): Promise<{ plans: MatrixPlan[]; features: MatrixFeature[] }> {
+  const supabase = await createSupabaseServerClient();
+  const [plans, features, { data: pairs }] = await Promise.all([
+    listPlans(),
+    listFeatures(),
+    supabase.from("plan_features").select("plan_id, feature_id"),
+  ]);
+  const byFeature = new Map<string, string[]>();
+  for (const pair of (pairs ?? []) as { plan_id: string; feature_id: string }[]) {
+    byFeature.set(pair.feature_id, [...(byFeature.get(pair.feature_id) ?? []), pair.plan_id]);
+  }
+  return {
+    plans: plans.map((plan) => ({ id: plan.id, slug: plan.slug, name: plan.name, isActive: plan.is_active, storeCount: plan.subscriber_count })),
+    features: features.map((feature) => ({
+      id: feature.id,
+      key: feature.key,
+      name: feature.name,
+      category: feature.category,
+      isActive: feature.is_active,
+      enabledPlanIds: byFeature.get(feature.id) ?? [],
+    })),
+  };
+}
+
+/** Lojas com assinatura neste plano, para o aviso "isto afeta N lojas". */
+export async function countPlanStores(planId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const { count } = await supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("plan_id", planId);
+  return count ?? 0;
+}

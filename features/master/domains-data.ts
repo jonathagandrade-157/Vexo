@@ -102,3 +102,19 @@ export async function listMasterDomains({ q, state, page, now = new Date() }: { 
   const current = Math.min(Math.max(1, page), pageCount);
   return { rows: filtered.slice((current - 1) * DOMAIN_PAGE_SIZE, current * DOMAIN_PAGE_SIZE), total: filtered.length, pageCount, counts };
 }
+
+/** Domínios próprios de UMA loja, para a ficha da loja no master (leitura pelo service role, só depois de confirmar que há um admin da plataforma). */
+export async function listTenantDomainsForMaster(tenantId: string): Promise<MasterDomainRow[]> {
+  const admin = await getCurrentPlatformAdmin();
+  if (!admin) return [];
+  const supabase = createSupabaseServiceRoleClient();
+  const { data } = await supabase
+    .from("tenant_domains")
+    .select(
+      "id, tenant_id, domain, is_primary, status, vercel_domain_status, vercel_error_code, vercel_registered_at, vercel_last_checked_at, verified_at, created_at, tenants(name, slug)",
+    )
+    .eq("domain_type", "custom")
+    .eq("tenant_id", tenantId)
+    .order("created_at", { ascending: false });
+  return ((data ?? []) as unknown as RawRow[]).map(toMasterDomainRow);
+}

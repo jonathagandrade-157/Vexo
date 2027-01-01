@@ -16,6 +16,10 @@ import { updateTenantStatusAction, type TenantNextStatus } from "@/features/mast
 import { listAuditLogsForMaster } from "@/features/master/audit-data";
 import { ACTION_LABELS, AUDIT_ACTOR_TYPE_LABELS } from "@/features/master/audit-labels";
 import { subscriptionMrrCents } from "@/features/master/attention";
+import { DomainMasterActions } from "@/components/master/domain-master-actions";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { listTenantDomainsForMaster, vercelCredentialConfigured } from "@/features/master/domains-data";
+import { canConnectToVercel, expectedRecordHints, masterDomainState } from "@/features/master/domains-view";
 import { StoreHealthCard } from "@/components/master/store-health-card";
 import { loadTenantHealth } from "@/features/master/health-data";
 import { getTenantDetailForMaster, listTenantChannelsForMaster, listTenantInvoicesForMaster } from "@/features/master/tenants-data";
@@ -77,6 +81,9 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
   if (!tenant) notFound();
 
   const canManage = admin?.role === "MASTER";
+  const domains = await listTenantDomainsForMaster(id);
+  const vercelReady = vercelCredentialConfigured();
+  const domainsNow = new Date();
   const ownerLockedUntil = lockedUntilFor(await lockedUntilByEmail([tenant.ownerEmail]), tenant.ownerEmail);
   // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
   const [history, channels, invoices, healthMap] = await Promise.all([
@@ -246,6 +253,46 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
           </ul>
         )}
       </div>
+
+      <section aria-labelledby="loja-dominios" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="store-domains">
+        <h2 className="mb-1 font-label text-label-sm text-on-surface-variant" id="loja-dominios">
+          Domínios
+        </h2>
+        {domains.length === 0 ? (
+          <p className="font-body text-body-sm text-on-surface-variant" data-testid="store-domains-empty">
+            Esta loja não tem domínio próprio. Abre no endereço padrão.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-surface-container-highest/50">
+            {domains.map((row) => {
+              const state = masterDomainState(row, domainsNow);
+              return (
+                <li className="grid gap-3 py-4 md:grid-cols-12 md:items-start" data-domain={row.domain} data-state={state.key} data-testid="store-domain-row" key={row.id}>
+                  <div className="flex flex-col gap-2 md:col-span-7">
+                    <p className="break-all font-label text-label-md text-on-surface">{row.domain}</p>
+                    <div className="flex flex-col items-start gap-1">
+                      <StatusBadge badge={state.key} tone={state.tone}>
+                        {state.label}
+                      </StatusBadge>
+                      <p className="font-body text-body-sm text-on-surface-variant">{state.reason}</p>
+                    </div>
+                    <ul aria-label={`Registros esperados de ${row.domain}`} className="flex flex-col gap-0.5 font-body text-body-sm text-on-surface-variant" data-testid="store-domain-records">
+                      {expectedRecordHints(row.domain).map((record) => (
+                        <li key={`${record.type}-${record.host}`}>
+                          <span className="font-label text-on-surface">{record.type}</span> em <span className="font-label text-on-surface">{record.host}</span> — {record.note}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="md:col-span-5 md:justify-self-end">
+                    {canManage ? <DomainMasterActions canConnect={canConnectToVercel(row) && vercelReady} domain={row.domain} domainId={row.id} /> : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
         <p className="mb-4 font-label text-label-sm text-on-surface-variant">Equipe</p>
