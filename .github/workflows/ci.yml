@@ -225,6 +225,9 @@ jobs:
           done
 
       - name: Browser to database commerce tests (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.of }})
+        # Banco novo (todas as migrations): aqui os rascunhos da janela entram, para o e2e exercitá-los. Nunca no homologation.yml.
+        env:
+          E2E_APPLY_SQL_DRAFTS: "1"
         run: npm run test:e2e:supabase -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }}
 
       # Only disposable loopback fixtures are used by this job. Do not

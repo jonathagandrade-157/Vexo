@@ -18,6 +18,10 @@ const roleEmail = (role: string) => (JSON.parse(process.env.E2E_ROLE_EMAILS!) as
 const shell = (page: Page) => page.locator("[data-panel]");
 const masterShell = (page: Page) => page.locator("[data-master]");
 
+/** O rascunho da tabela só existe quando o runner foi ligado com E2E_APPLY_SQL_DRAFTS=1 (partes do supabase-http). */
+const tableExists = async () => Boolean((await query("select to_regclass('public.platform_settings') is not null as ok")).rows[0].ok);
+const NEEDS_DRAFT = "Rascunho docs/drafts/platform-settings.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
+
 const clearSettings = () => query("delete from public.platform_settings");
 const userId = async (email: string) => (await query("select id from auth.users where email = $1", [email])).rows[0].id as string;
 const makeAdmin = (id: string, role: "MASTER" | "SUPPORT_AGENT") =>
@@ -54,7 +58,40 @@ async function pickAndSave(page: Page, choice: string) {
 }
 
 test.describe("paleta padrão da plataforma", () => {
+  test("sem a tabela (réplica da janela, produção + 39 migrations): o master vê o aviso, nada quebra e tudo fica no vermelho", async ({ page, browser }) => {
+    test.setTimeout(180_000);
+    test.skip(await tableExists(), "A tabela existe neste banco; o estado real da janela só se prova onde o rascunho não foi aplicado.");
+    const managerId = await userId(roleEmail("MANAGER"));
+    await login(page, roleEmail("MANAGER"));
+    await makeAdmin(managerId, "MASTER");
+    let operator: Page | null = null;
+    try {
+      await page.goto("/master/configuracoes");
+      await expect(masterShell(page)).toHaveAttribute("data-accent", "red");
+      // O master tenta salvar: o aviso diz que depende da janela, sem erro de servidor.
+      const form = page.getByRole("main").locator('[data-testid="platform-accent-painel"]');
+      await hydrated(form.locator("select"));
+      await form.locator("select").selectOption("blue");
+      await form.locator('[data-testid="platform-accent-painel-save"]').click();
+      await expect(form.locator('[data-testid="platform-accent-painel-status"]')).toContainText("janela de migration", { timeout: 15_000 });
+      await page.reload();
+      await expect(masterShell(page)).toHaveAttribute("data-accent", "red");
+      await expect(page.getByRole("main").locator('[data-testid="platform-accent-painel"] select')).toHaveValue("red");
+      // O painel do lojista, sem escolha própria, segue no vermelho Only Seller.
+      const context = await browser.newContext();
+      operator = await context.newPage();
+      await login(operator, roleEmail("OPERATOR"));
+      await operator.goto("/painel/configuracoes/painel");
+      await expect(shell(operator)).toHaveAttribute("data-accent", "red");
+      await expectAccentPalette(operator, "red");
+    } finally {
+      await operator?.context().close();
+      await dropAdmin(managerId);
+    }
+  });
+
   test("o MASTER define a padrão; quem não escolheu herda; a escolha da pessoa vence; outro navegador da mesma pessoa herda", async ({ page, browser }) => {
+    test.skip(!(await tableExists()), NEEDS_DRAFT);
     test.setTimeout(300_000);
     await clearSettings();
     const managerId = await userId(roleEmail("MANAGER"));
@@ -128,6 +165,7 @@ test.describe("paleta padrão da plataforma", () => {
   });
 
   test("permissões: suporte vê em leitura e não grava; lojista não grava; valor e chave fora da lista são recusados pelo banco", async ({ page }) => {
+    test.skip(!(await tableExists()), NEEDS_DRAFT);
     test.setTimeout(240_000);
     await clearSettings();
     const managerId = await userId(roleEmail("MANAGER"));
@@ -176,6 +214,7 @@ test.describe("paleta padrão da plataforma", () => {
   });
 
   test("axe AA nos dois temas na tela do master com os controles da paleta padrão", async ({ page }, info) => {
+    test.skip(!(await tableExists()), NEEDS_DRAFT);
     test.skip(info.project.name !== "chromium", "Uma rodada basta: os controles são os mesmos nos 3 perfis.");
     const managerId = await userId(roleEmail("MANAGER"));
     await login(page, roleEmail("MANAGER"));
