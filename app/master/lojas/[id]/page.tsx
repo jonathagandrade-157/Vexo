@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
+import { UnlockAccessButton } from "@/components/master/unlock-access-button";
 import { TenantPlanDialog } from "@/components/master/tenant-plan-dialog";
 import { listPlans } from "@/features/commercial/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { lockedUntilByEmail, lockedUntilFor } from "@/features/master/lockout-data";
+import { unlockTenantOwnerAction } from "@/features/master/lockout-actions";
 import { returnHref, safeMasterReturnPath } from "@/features/master/list-nav";
 import { updateTenantStatusAction, type TenantNextStatus } from "@/features/master/tenants-actions";
 import { listAuditLogsForMaster } from "@/features/master/audit-data";
@@ -71,6 +74,7 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
   if (!tenant) notFound();
 
   const canManage = admin?.role === "MASTER";
+  const ownerLockedUntil = lockedUntilFor(await lockedUntilByEmail([tenant.ownerEmail]), tenant.ownerEmail);
   // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
   const [history, channels, invoices] = await Promise.all([
     listAuditLogsForMaster({ tenantId: tenant.id, page: 1 }),
@@ -117,6 +121,14 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
           <p className="font-label text-label-sm text-on-surface-variant">Proprietário</p>
           <p className="mt-2 font-body text-body-md text-on-surface">{tenant.ownerName ?? "—"}</p>
           <p className="font-body text-body-sm text-on-surface-variant">{tenant.ownerEmail ?? "—"}</p>
+          {ownerLockedUntil ? (
+            <div className="mt-3 flex flex-col items-start gap-2" data-testid="owner-access-locked">
+              <p className="rounded-full bg-warning-bg px-3 py-1 font-label text-label-sm text-warning">
+                Acesso bloqueado até {formatBrasilia(ownerLockedUntil, "dateTime")} por senhas erradas
+              </p>
+              {canManage ? <UnlockAccessButton action={unlockTenantOwnerAction.bind(null, tenant.id)} label={tenant.ownerName ?? "este proprietário"} /> : null}
+            </div>
+          ) : null}
         </div>
         <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5">
           <p className="font-label text-label-sm text-on-surface-variant">Onboarding</p>

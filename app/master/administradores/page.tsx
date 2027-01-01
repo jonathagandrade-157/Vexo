@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
+import { UnlockAccessButton } from "@/components/master/unlock-access-button";
 import { countMasters, listPlatformAdmins } from "@/features/master/admins-data";
+import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { unlockPlatformAdminAction } from "@/features/master/lockout-actions";
+import { lockedUntilByEmail, lockedUntilFor } from "@/features/master/lockout-data";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { Icon } from "@/components/ui/icon";
 
@@ -27,7 +31,9 @@ function formatDate(iso: string): string {
  * nenhuma ação que precisasse ser restrita só a MASTER).
  */
 export default async function MasterAdministradoresPage() {
-  const admins = await listPlatformAdmins();
+  const [admins, viewer] = await Promise.all([listPlatformAdmins(), getCurrentPlatformAdmin()]);
+  const lockedUntil = await lockedUntilByEmail(admins.map((admin) => admin.email));
+  const canUnlock = viewer?.role === "MASTER";
   const masterCount = countMasters(admins);
 
   return (
@@ -70,6 +76,14 @@ export default async function MasterAdministradoresPage() {
                 </div>
                 <div className="col-span-6 sm:col-span-4 font-body text-body-sm text-on-surface-variant">
                   {admin.email ?? "—"}
+                  {lockedUntilFor(lockedUntil, admin.email) ? (
+                    <div className="mt-2 flex flex-col items-start gap-2" data-testid="admin-access-locked">
+                      <span className="rounded-full bg-warning-bg px-3 py-1 font-label text-label-sm text-warning">
+                        Bloqueada até {formatBrasilia(lockedUntilFor(lockedUntil, admin.email)!, "dateTime")} por senhas erradas
+                      </span>
+                      {canUnlock ? <UnlockAccessButton action={unlockPlatformAdminAction.bind(null, admin.userId)} label={admin.fullName ?? "este administrador"} testId="unlock-admin-access" /> : null}
+                    </div>
+                  ) : null}
                 </div>
                 <div className="col-span-3 sm:col-span-1 flex justify-center">
                   <span
