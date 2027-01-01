@@ -54,3 +54,13 @@ export function recoveryCodeEmail(code: string): AuthNoticeEmail {
     ]),
   };
 }
+
+export function masterPasswordChangedEmail(): AuthNoticeEmail {
+  return {
+    subject: "Senha de administrador alterada",
+    html: page("Senha de administrador alterada", [
+      "Outra conta de administrador da Only Seller acabou de trocar a própria senha e encerrou as demais sessões dela.",
+      "Nenhuma ação é necessária se a troca é esperada. Caso contrário, investigue pelo painel master.",
+    ]),
+  };
+}

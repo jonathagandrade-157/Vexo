@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { lockoutPolicyRows } from "@/features/auth/lockout/policy";
+import { recoveryPolicyRows } from "@/features/auth/recovery/policy";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 
 export const metadata: Metadata = { title: "Configurações — Only Seller Master" };
@@ -13,7 +14,10 @@ export const metadata: Metadata = { title: "Configurações — Only Seller Mast
  */
 export default async function MasterConfiguracoesPage() {
   const admin = await getCurrentPlatformAdmin();
-  const sections = [{ title: "Segurança de acesso", description: "Bloqueio por senhas erradas no login (lojista e master).", rows: lockoutPolicyRows() }];
+  const sections = [
+    { title: "Segurança de acesso", description: "Bloqueio por senhas erradas no login (lojista e master).", rows: lockoutPolicyRows() },
+    { title: "Recuperação de senha", description: "Código de 6 dígitos enviado por e-mail (esqueci a senha e troca de senha).", rows: recoveryPolicyRows() },
+  ];
 
   return (
     <div className="master-page-in mx-auto flex max-w-[900px] flex-col gap-8">

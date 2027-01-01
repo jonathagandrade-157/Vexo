@@ -144,3 +144,36 @@ export interface UpdatePasswordActionState {
 }
 
 export const initialUpdatePasswordState: UpdatePasswordActionState = { status: "idle" };
+
+/** Trocar a senha com a sessão aberta: pede a senha atual OU o código enviado ao e-mail da conta. */
+const newPasswordFields = {
+  password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres"),
+  confirmPassword: z.string().min(1, "Confirme a nova senha"),
+};
+
+export const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1, "Informe a senha atual"), ...newPasswordFields })
+  .refine((data) => data.password === data.confirmPassword, { message: "As senhas não coincidem", path: ["confirmPassword"] })
+  .refine((data) => data.password !== data.currentPassword, { message: "A nova senha precisa ser diferente da atual", path: ["password"] });
+
+export const changePasswordWithCodeSchema = z
+  .object({
+    code: z
+      .string()
+      .transform((value) => value.replace(/\s/g, ""))
+      .pipe(z.string().regex(/^\d{6}$/, "O código tem 6 dígitos")),
+    ...newPasswordFields,
+  })
+  .refine((data) => data.password === data.confirmPassword, { message: "As senhas não coincidem", path: ["confirmPassword"] });
+
+export interface ChangePasswordState {
+  status: "idle" | "error" | "success";
+  message?: string;
+  fieldErrors?: Partial<Record<"currentPassword" | "password" | "confirmPassword" | "code", string>>;
+  /** Só no pedido do código: segundos até poder pedir outro. */
+  waitSeconds?: number;
+  /** Só no pedido do código: o código foi enviado e a tela pede o código. */
+  codeSent?: boolean;
+}
+
+export const initialChangePasswordState: ChangePasswordState = { status: "idle" };

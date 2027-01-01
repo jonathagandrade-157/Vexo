@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
+import { SendResetCodeButton } from "@/components/master/send-reset-code-button";
 import { UnlockAccessButton } from "@/components/master/unlock-access-button";
 import { TenantPlanDialog } from "@/components/master/tenant-plan-dialog";
 import { listPlans } from "@/features/commercial/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
 import { lockedUntilByEmail, lockedUntilFor } from "@/features/master/lockout-data";
-import { unlockTenantOwnerAction } from "@/features/master/lockout-actions";
+import { sendOwnerResetCodeAction, unlockTenantOwnerAction } from "@/features/master/lockout-actions";
 import { returnHref, safeMasterReturnPath } from "@/features/master/list-nav";
 import { updateTenantStatusAction, type TenantNextStatus } from "@/features/master/tenants-actions";
 import { listAuditLogsForMaster } from "@/features/master/audit-data";
@@ -127,6 +128,11 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
                 Acesso bloqueado até {formatBrasilia(ownerLockedUntil, "dateTime")} por senhas erradas
               </p>
               {canManage ? <UnlockAccessButton action={unlockTenantOwnerAction.bind(null, tenant.id)} label={tenant.ownerName ?? "este proprietário"} /> : null}
+            </div>
+          ) : null}
+          {canManage && tenant.ownerEmail ? (
+            <div className="mt-3">
+              <SendResetCodeButton action={sendOwnerResetCodeAction.bind(null, tenant.id)} label={tenant.ownerName ?? "o proprietário"} />
             </div>
           ) : null}
         </div>

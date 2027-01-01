@@ -4,6 +4,8 @@ import * as Sentry from "@sentry/nextjs";
 import { revalidatePath } from "next/cache";
 
 import { unlockAccountByEmail } from "@/features/auth/lockout";
+import { recoveryWaitMessage } from "@/features/auth/recovery/policy";
+import { issueRecoveryCode } from "@/features/auth/recovery/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentPlatformAdmin } from "./current-admin";
 
@@ -64,4 +66,35 @@ export async function unlockPlatformAdminAction(adminUserId: string): Promise<Un
   if (!listed) return { status: "error", message: "Administrador não encontrado." };
   const { data: profile } = await supabase.from("profiles").select("email").eq("id", adminUserId).maybeSingle();
   return unlock({ userId: adminUserId, email: profile?.email ?? null, scope: "platform_admin" });
+}
+
+/**
+ * K0 — "Enviar código de redefinição": o MASTER dispara o e-mail com o código
+ * para o proprietário da loja. Nunca vê nem define senha e nada do código
+ * volta para a tela dele. Vale a mesma espera de 60 s e o mesmo limite do
+ * pedido feito pela própria pessoa. Sem cliente com cookies: o pedido não
+ * deixa nada no navegador do master.
+ */
+export async function sendOwnerResetCodeAction(tenantId: string): Promise<UnlockAccessState> {
+  const admin = await getCurrentPlatformAdmin();
+  if (!admin || admin.role !== "MASTER") return { status: "error", message: admin ? "Apenas administradores MASTER podem enviar o código de redefinição." : "Acesso restrito à equipe Only Seller." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: members } = await supabase.from("tenant_members").select("user_id, role:roles(key)").eq("tenant_id", tenantId);
+  const owner = (members ?? []).find((member) => {
+    const role = Array.isArray(member.role) ? member.role[0] : member.role;
+    return role?.key === "OWNER";
+  });
+  if (!owner) return { status: "error", message: "Loja sem proprietário cadastrado." };
+  const { data: profile } = await supabase.from("profiles").select("email").eq("id", owner.user_id).maybeSingle();
+  if (!profile?.email) return { status: "error", message: "O proprietário não tem e-mail cadastrado." };
+
+  const result = await issueRecoveryCode({ email: profile.email, stateless: true });
+  if (result.status === "wait") return { status: "error", message: recoveryWaitMessage(result.seconds) };
+  if (result.status === "limited") return { status: "error", message: "Muitos pedidos para esta conta. Tente novamente em alguns minutos." };
+  if (result.status !== "sent") return { status: "error", message: "Não foi possível enviar o código agora. Tente novamente." };
+
+  console.warn("[auth-recovery] código de redefinição enviado pelo master", { by: admin.userId, account: owner.user_id, scope: "tenant_owner" });
+  Sentry.captureMessage("K0: código de redefinição enviado pelo master", { level: "info", extra: { by: admin.userId, account: owner.user_id } });
+  return { status: "success" };
 }
