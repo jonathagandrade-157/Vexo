@@ -23,6 +23,13 @@ vi.mock("@/features/auth/lockout", async () => ({
   finishLockoutCheck: vi.fn(async () => ({ locked: null, lastAttempt: false })),
 }));
 vi.mock("@/features/auth/lockout/notify", () => ({ notifyAccountLocked: vi.fn(async () => undefined) }));
+vi.mock("@/features/auth/recovery/guard", () => ({
+  resendWaitRemaining: vi.fn(async () => 0),
+  markCodeIssued: vi.fn(async () => undefined),
+  countCodeAttempt: vi.fn(async () => ({ count: 1, burned: false })),
+  clearCodeAttempts: vi.fn(async () => undefined),
+}));
+vi.mock("@/features/auth/recovery/after-change", () => ({ unlockAfterPasswordChange: vi.fn(async () => undefined), announcePasswordChanged: vi.fn(async () => undefined) }));
 vi.mock("@/features/auth/post-login-destination", () => ({ resolvePostLoginDestination: vi.fn(async () => "/painel") }));
 
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
@@ -186,7 +193,7 @@ describe("Server Actions com site key", () => {
 
     mockAuth({ reset: CAPTCHA_FAILED });
     const refused = await resetPasswordRequestAction(initialResetPasswordRequestState, form({ email: "a@example.test", [TURNSTILE_RESPONSE_FIELD]: TOKEN }));
-    expect(refused).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE });
+    expect(refused).toEqual({ status: "error", message: CAPTCHA_REQUIRED_MESSAGE, email: "a@example.test" });
 
     // Outros erros seguem sem revelar se o e-mail existe.
     mockAuth({ reset: { code: "user_not_found", message: "not found" } });

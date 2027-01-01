@@ -20,6 +20,8 @@ export function TextField({
   disabled,
   onChange,
   required = true,
+  inputMode,
+  maxLength,
 }: {
   id: string;
   name: string;
@@ -45,6 +47,9 @@ export function TextField({
   onChange?: (value: string) => void;
   /** Default `true` (mesmo comportamento de sempre) — só usado como `false` por um campo genuinamente opcional (Etapa 12: CEP de origem). */
   required?: boolean;
+  /** Teclado numérico no celular (código de 6 dígitos). */
+  inputMode?: "numeric" | "text" | "email";
+  maxLength?: number;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -71,6 +76,8 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           required={required}
+          inputMode={inputMode}
+          maxLength={maxLength}
         />
         {rightSlot}
       </div>

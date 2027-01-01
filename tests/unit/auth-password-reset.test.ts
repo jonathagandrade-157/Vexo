@@ -25,6 +25,16 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceRoleClient: vi.fn(),
 }));
 
+vi.mock("@/features/auth/recovery/guard", () => ({
+  resendWaitRemaining: vi.fn(async () => 0),
+  markCodeIssued: vi.fn(async () => undefined),
+  countCodeAttempt: vi.fn(async () => ({ count: 1, burned: false })),
+  clearCodeAttempts: vi.fn(async () => undefined),
+}));
+vi.mock("@/features/auth/recovery/after-change", () => ({ unlockAfterPasswordChange: vi.fn(async () => undefined), announcePasswordChanged: vi.fn(async () => undefined) }));
+vi.mock("next/server", () => ({ after: (task: () => unknown) => void task() }));
+vi.mock("@/features/auth/lockout", () => ({ unlockAccountByEmail: vi.fn(async () => undefined), beginLockoutCheck: vi.fn(), finishLockoutCheck: vi.fn() }));
+
 import { getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { resetPasswordRequestAction, updatePasswordAction } from "@/features/auth/actions";
@@ -86,7 +96,7 @@ describe("resetPasswordRequestAction (D7)", () => {
     const result = await resetPasswordRequestAction(initialResetPasswordRequestState, formDataOf({ email: "naoexiste@example.com" }));
 
     expect(result.status).toBe("success");
-    expect(result.message).toMatch(/se este e-mail estiver cadastrado/i);
+    expect(result.message).toMatch(/se o e-mail estiver cadastrado/i);
     expect(JSON.stringify(result)).not.toContain("User not found");
   });
 

@@ -34,7 +34,7 @@ export default async function RecuperarSenhaPage() {
           <div className="mb-10 text-center lg:text-left">
             <h1 className="mb-2 font-headline text-headline-md text-on-surface">Recuperar senha</h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              Informe seu e-mail para receber um link de redefinição.
+              Informe seu e-mail para receber um código de 6 dígitos.
             </p>
           </div>
 

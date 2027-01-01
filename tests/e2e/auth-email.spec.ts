@@ -28,7 +28,9 @@ test.describe("e-mails Auth locais", () => {
     expect(created.error).toBeNull();
     await page.goto("/recuperar-senha");
     await page.getByLabel("E-mail", { exact: true }).fill(email);
-    await page.getByRole("button", { name: /enviar.*link/i }).click();
+    await page.getByRole("button", { name: "Enviar código", exact: true }).click();
+    // K0: o pedido leva à tela do código; o link do mesmo e-mail continua valendo como alternativa.
+    await expect(page.getByRole("main").getByTestId("recovery-code-step")).toBeVisible();
     const message = await localAuthEmail(email);
     await page.goto(message.link);
     await expect(page).toHaveURL(/\/redefinir-senha$/);

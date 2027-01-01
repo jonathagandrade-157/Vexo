@@ -104,9 +104,38 @@ export const initialSignInState: SignInActionState = { status: "idle" };
 export interface ResetPasswordRequestState {
   status: "idle" | "error" | "success";
   message?: string;
+  /** Em "success" de um pedido de código: o e-mail que a tela seguinte usa (o que a pessoa digitou). */
+  email?: string;
+  /** Segundos até poder pedir outro código (resposta de espera ou logo depois de enviar). */
+  waitSeconds?: number;
 }
 
 export const initialResetPasswordRequestState: ResetPasswordRequestState = { status: "idle" };
+
+/** Segunda tela da recuperação: o código de 6 dígitos do e-mail e a nova senha. */
+export const resetWithCodeSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email("E-mail inválido"),
+    code: z
+      .string()
+      .transform((value) => value.replace(/\s/g, ""))
+      .pipe(z.string().regex(/^\d{6}$/, "O código tem 6 dígitos")),
+    password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres"),
+    confirmPassword: z.string().min(1, "Confirme a nova senha"),
+  })
+  .refine((data) => data.password === data.confirmPassword, { message: "As senhas não coincidem", path: ["confirmPassword"] });
+
+export type ResetWithCodeInput = z.infer<typeof resetWithCodeSchema>;
+
+export interface ResetWithCodeState {
+  status: "idle" | "error" | "success";
+  message?: string;
+  fieldErrors?: Partial<Record<keyof ResetWithCodeInput, string>>;
+  /** O código foi invalidado (3 erros): a tela volta ao pedido de um código novo. */
+  burned?: boolean;
+}
+
+export const initialResetWithCodeState: ResetWithCodeState = { status: "idle" };
 
 export interface UpdatePasswordActionState {
   status: "idle" | "error" | "success";
