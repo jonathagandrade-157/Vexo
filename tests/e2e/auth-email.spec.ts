@@ -32,6 +32,10 @@ test.describe("e-mails Auth locais", () => {
     // K0: o pedido leva à tela do código; o link do mesmo e-mail continua valendo como alternativa.
     await expect(page.getByRole("main").getByTestId("recovery-code-step")).toBeVisible();
     const message = await localAuthEmail(email);
+    // Contrato da volta: o link do e-mail de recuperação é o padrão do Auth (ConfirmationURL), o único que o código
+    // anterior (1630a29) entende; o modelo não pode voltar a apontar só para /auth/confirm?token_hash.
+    expect(new URL(message.link).pathname).toBe("/auth/v1/verify");
+    expect(message.code).toMatch(/^\d{6}$/);
     await page.goto(message.link);
     await expect(page).toHaveURL(/\/redefinir-senha$/);
     await page.getByLabel("Nova senha", { exact: true }).fill(newPassword);
