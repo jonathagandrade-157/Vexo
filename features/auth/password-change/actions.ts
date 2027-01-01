@@ -96,7 +96,7 @@ export async function changePasswordWithCurrentAction(_prev: ChangePasswordState
     if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
     const outcome = await finishLockoutCheck(begun, false);
     if (outcome.locked) {
-      after(() => notifyAccountLocked({ userId: begun.userId, role: begun.role, level: outcome.locked!.level, seconds: outcome.locked!.seconds }));
+      after(() => notifyAccountLocked({ userId: begun.userId, role: begun.noticeRole, level: outcome.locked!.level, seconds: outcome.locked!.seconds }));
       return { status: "error", message: LOCKED_MESSAGE };
     }
     const message = outcome.lastAttempt ? LAST_ATTEMPT_MESSAGE.replace("E-mail ou senha inválidos.", "Senha atual incorreta.") : "Senha atual incorreta.";
