@@ -181,6 +181,10 @@ test.describe("onboarding sem telas de passagem (JON-275)", () => {
     // axe A e AA nos dois temas (a prévia da loja, um iframe da própria loja, tem a varredura dela em outro teste).
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      // O tema segue a media query por um ouvinte (ThemeProvider) e as cores têm transição curta: mede o contraste só depois que o
+      // atributo do tema virou e nenhuma animação está rodando, senão o axe pode ler a cor do meio da troca.
+      await page.waitForFunction((expected) => document.documentElement.dataset.theme === expected, scheme);
+      await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).exclude("iframe").analyze();
       expect(
         results.violations.map((v) => `${scheme}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`),

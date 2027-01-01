@@ -22,18 +22,26 @@ async function loadPanelTasks(tenantId: string, tenantActive: boolean): Promise<
     supabase.rpc("has_permission", { p_tenant_id: tenantId, p_permission_key: key }).then(({ data, error }) => (error ? null : Boolean(data)));
   const size = (result: Awaited<ReturnType<typeof loadFulfillmentQueue>>) => (result.status === "ok" ? result.entries.length : null);
 
+  // As leituras seguem em paralelo com a checagem de permissão, mas só quem NÃO tem a permissão deixa de consultar: sem ela a consulta
+  // volta 42501 (e o log de erro) para um número que a tela nem mostra. Permissão que não deu para ler (null) ainda consulta.
+  const canOrdersRead = can("orders.view");
+  const canFulfillmentRead = tenantActive ? can("fulfillment.operate") : Promise.resolve(false);
+  const canProductsRead = can("products.view");
+  const whenAllowed = <T,>(allowed: PromiseLike<boolean | null>, read: () => Promise<T | null>) =>
+    allowed.then((ok) => (ok === false ? null : read()));
+
   const [canOrders, canFulfillment, canProducts, allOrders, confirm, prepare, paidAfterCancel, ship, pickup, outOfStock] = await Promise.all([
-    can("orders.view"),
-    tenantActive ? can("fulfillment.operate") : Promise.resolve(false),
-    can("products.view"),
-    countOrders(tenantId, {}),
-    countOrders(tenantId, { alert: AWAITING_STORE_PAYMENT_ALERT }),
-    countOrders(tenantId, { alert: READY_TO_PREPARE_ALERT }),
-    countOrders(tenantId, { alert: PAID_AFTER_CANCEL_ALERT }),
+    canOrdersRead,
+    canFulfillmentRead,
+    canProductsRead,
+    whenAllowed(canOrdersRead, () => countOrders(tenantId, {})),
+    whenAllowed(canOrdersRead, () => countOrders(tenantId, { alert: AWAITING_STORE_PAYMENT_ALERT })),
+    whenAllowed(canOrdersRead, () => countOrders(tenantId, { alert: READY_TO_PREPARE_ALERT })),
+    whenAllowed(canOrdersRead, () => countOrders(tenantId, { alert: PAID_AFTER_CANCEL_ALERT })),
     // A fila exige loja ativa: fora disso a função recusa e o painel não oferece a expedição.
-    tenantActive ? loadFulfillmentQueue(tenantId, "despachar").then(size) : Promise.resolve(null),
-    tenantActive ? loadFulfillmentQueue(tenantId, "retirada").then(size) : Promise.resolve(null),
-    countActiveWithoutStock(tenantId),
+    whenAllowed(canFulfillmentRead, () => loadFulfillmentQueue(tenantId, "despachar").then(size)),
+    whenAllowed(canFulfillmentRead, () => loadFulfillmentQueue(tenantId, "retirada").then(size)),
+    whenAllowed(canProductsRead, () => countActiveWithoutStock(tenantId)),
   ]);
 
   const tasks: PanelTask[] = [];

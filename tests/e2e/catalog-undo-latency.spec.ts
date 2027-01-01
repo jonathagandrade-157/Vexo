@@ -39,12 +39,13 @@ test.describe("status em lote: resposta imediata com Desfazer", () => {
 
       // Observador instalado antes do clique: guarda o instante do clique e o de cada efeito visível.
       await page.evaluate(() => {
-        const w = window as unknown as { __lat: { click: number; toast: number; status: number; target: string } };
-        w.__lat = { click: 0, toast: 0, status: 0, target: "" };
+        const w = window as unknown as { __lat: { click: number; toast: number; status: number; target: string; seen: WeakSet<Element> } };
+        w.__lat = { click: 0, toast: 0, status: 0, target: "", seen: new WeakSet() };
         document.addEventListener("pointerdown", () => (w.__lat.click = performance.now()), { capture: true });
         new MutationObserver(() => {
           const now = performance.now();
-          if (w.__lat.click && !w.__lat.toast && document.querySelector("[data-sonner-toast]")) w.__lat.toast = now;
+          // Aviso NOVO: um elemento que não estava na tela quando a rodada começou (avisos antigos somem sozinhos depois de ~4 s).
+          if (w.__lat.click && !w.__lat.toast && [...document.querySelectorAll("[data-sonner-toast]")].some((toast) => !w.__lat.seen.has(toast))) w.__lat.toast = now;
           const el = document.querySelector('[data-testid="catalog-card-status"]');
           if (w.__lat.click && !w.__lat.status && el?.textContent === w.__lat.target) w.__lat.status = now;
         }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
@@ -54,19 +55,20 @@ test.describe("status em lote: resposta imediata com Desfazer", () => {
       for (let i = 0; i < REPEATS; i += 1) {
         const deactivating = i % 2 === 0;
         await page.evaluate((target) => {
-          const w = window as unknown as { __lat: { click: number; toast: number; status: number; target: string } };
+          const w = window as unknown as { __lat: { click: number; toast: number; status: number; target: string; seen: WeakSet<Element> } };
           w.__lat.click = 0;
           w.__lat.toast = 0;
           w.__lat.status = 0;
           w.__lat.target = target;
+          for (const toast of document.querySelectorAll("[data-sonner-toast]")) w.__lat.seen.add(toast);
         }, deactivating ? "Inativo" : "Ativo");
-        const toastsBefore = await page.locator("[data-sonner-toast]").count();
         // Desativar (lote) nas rodadas pares; "Ativar" nas ímpares. O clique é o mesmo gesto do usuário.
         const button = page.getByRole("main").getByTestId(deactivating ? "catalog-batch-deactivate" : "catalog-batch-activate");
         if (isMobile) await button.tap();
         else await button.click();
         await expect(status).toHaveText(deactivating ? "Inativo" : "Ativo");
-        await expect(page.locator("[data-sonner-toast]")).toHaveCount(toastsBefore + 1);
+        // Contar os avisos na tela não serve: cada um some em ~4 s e rodadas lentas (celular, banco com dados) já perdiam os primeiros.
+        await page.waitForFunction(() => (window as unknown as { __lat: { toast: number } }).__lat.toast > 0);
         const lat = await page.evaluate(() => (window as unknown as { __lat: { click: number; toast: number; status: number } }).__lat);
         expect(lat.click, "clique observado").toBeGreaterThan(0);
         expect(lat.toast, "aviso observado").toBeGreaterThan(0);

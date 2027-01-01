@@ -122,6 +122,9 @@ export async function addBuyerProduct(page: Page, productSlug: string, variant =
 export async function fillCheckout(page: Page, email = "buyer-" + unique() + "@example.test") {
   await page.route("**/api/address/cep?*", route => route.fulfill({ json: { status: "not_found" } }));
   await page.goto("/loja/" + slug + "/checkout");
+  // O endereço e o CEP são controlados pelo React: o que se digita antes da hidratação é descartado por ela (a tela fica com o CEP
+  // sem cotação e a rua vazia). Só preenche depois que o React assumiu o campo; nunca por pausa de tempo.
+  await hydrated(page.getByLabel("Endereço", { exact: true }));
   await page.getByLabel("Nome completo", { exact: true }).fill("Cliente sintético " + email.split("@")[0]);
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   await page.getByLabel("Telefone / WhatsApp", { exact: true }).fill("11999999999");
