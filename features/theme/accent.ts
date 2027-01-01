@@ -275,14 +275,24 @@ export function isAccentPresetId(value: unknown): value is AccentPresetId {
 }
 
 /**
- * Valor guardado (cookie/localStorage) → escolha válida. Desconhecido, vazio ou adulterado vira o padrão; "store"
+ * Valor guardado (cookie/localStorage) → escolha válida. Desconhecido, vazio ou adulterado vira o padrão (o da
+ * plataforma, quando o MASTER definiu um; senão o vermelho); "store"
  * só vale quando a loja tem uma cor principal válida e a área aceita "minha loja" (painel do lojista).
  */
-export function parseAccentChoice(value: string | null | undefined, options: { storeColor?: string | null; allowStore: boolean }): AccentChoice {
+export function parseAccentChoice(
+  value: string | null | undefined,
+  options: { storeColor?: string | null; allowStore: boolean; fallback?: AccentPresetId },
+): AccentChoice {
   if (isAccentPresetId(value)) return value;
   if (value === "store" && options.allowStore && isHexColor(options.storeColor)) return "store";
-  return DEFAULT_ACCENT;
+  return isAccentPresetId(options.fallback) ? options.fallback : DEFAULT_ACCENT;
 }
+
+/** Chaves da configuração da plataforma (`platform_settings`): a paleta padrão de cada área. */
+export const PLATFORM_ACCENT_KEYS: Record<AccentArea, "default_accent_painel" | "default_accent_master"> = {
+  painel: "default_accent_painel",
+  master: "default_accent_master",
+};
 
 export function paletteForChoice(choice: AccentChoice, storeColor: string | null | undefined): AccentPalette {
   if (choice === "store" && isHexColor(storeColor)) return deriveAccentPalette(storeColor);

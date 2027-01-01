@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
   ACCENT_PRESET_COPY,
@@ -13,6 +13,7 @@ import {
   renderPreviewAccentCss,
   type AccentArea,
   type AccentChoice,
+  type AccentPresetId,
 } from "@/features/theme/accent";
 import { saveAccent } from "./accent-storage";
 
@@ -49,7 +50,7 @@ function Swatch({ choice, storeColor }: { choice: AccentChoice; storeColor: stri
  * menu, foco e links. A escolha vale para esta pessoa, neste navegador (cookie + cópia local), sem coluna no banco.
  * "Usar as cores da minha loja" (só no painel do lojista) deriva de `tenants.primary_color`.
  */
-export function AccentSelector({ area, userId, current, storeColor }: { area: AccentArea; userId: string; current: AccentChoice; storeColor: string | null }) {
+export function AccentSelector({ area, userId, current, storeColor, platformDefault = DEFAULT_ACCENT }: { area: AccentArea; userId: string; current: AccentChoice; storeColor: string | null; platformDefault?: AccentPresetId }) {
   const router = useRouter();
   const [saved, setSaved] = useState<AccentChoice>(current);
   const [selected, setSelected] = useState<AccentChoice>(current);
@@ -59,6 +60,16 @@ export function AccentSelector({ area, userId, current, storeColor }: { area: Ac
 
   // Sair da tela sem salvar descarta a prévia.
   useEffect(() => clearPreview, []);
+
+  // O servidor pode redesenhar com outra paleta sem a pessoa ter escolhido (ex.: o MASTER mudou o padrão desta área):
+  // o seletor acompanha, a menos que haja uma prévia ainda não salva.
+  const lastCurrent = useRef(current);
+  useEffect(() => {
+    if (lastCurrent.current === current) return;
+    lastCurrent.current = current;
+    setSaved(current);
+    setSelected((previous) => (previous === saved ? current : previous));
+  }, [current, saved]);
 
   const preview = (choice: AccentChoice) => {
     setSelected(choice);
@@ -121,7 +132,7 @@ export function AccentSelector({ area, userId, current, storeColor }: { area: Ac
                 />
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-label text-label-md font-semibold text-fg">{copy.name}</span>
-                  {choice === DEFAULT_ACCENT ? <span className="rounded-full border border-line bg-raised px-2 font-label text-label-sm font-medium text-fg-muted">Padrão</span> : null}
+                  {choice === platformDefault ? <span className="rounded-full border border-line bg-raised px-2 font-label text-label-sm font-medium text-fg-muted">Padrão</span> : null}
                 </span>
                 <Swatch choice={choice} storeColor={storeColor} />
                 <span className="font-body text-body-sm text-fg-muted">{copy.description}</span>
