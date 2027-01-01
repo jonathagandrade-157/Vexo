@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { ACCENT_PRESET_IDS, deriveAccentPalette, hexToTriplet, presetPalette, tintedSurfaces } from "../../features/theme/accent";
-import { actionRequest, hydrated, login, query, replayAction, tenantId, watchErrors } from "./local-commerce";
+import { actionRequest, hydrated, login, masterSetPlanFeature, query, replayAction, tenantId, watchErrors } from "./local-commerce";
 
 /**
  * J-3 — cor sugerida pelo logo e fundo com toque leve. Supabase local descartável, dados sintéticos, 3 perfis.
@@ -281,12 +281,9 @@ test.describe("controle do master (J-3)", () => {
       Boolean((await query("select exists (select 1 from public.plan_features pf join public.features f on f.id = pf.feature_id where pf.plan_id = $1 and f.key = $2) as on", [planId, key])).rows[0].on);
     const context = await browser.newContext();
     const masterPage = await context.newPage();
-    const checkbox = (name: string) => main(masterPage).locator("label", { hasText: name }).locator('input[type="checkbox"]');
+    // O master confirma "Isto afeta N lojas" antes de gravar; o valor gravado é conferido no banco.
     const setFeature = async (name: string, key: string, on: boolean) => {
-      await masterPage.goto(`/master/planos/${planId}`);
-      await hydrated(checkbox(name));
-      if (on) await checkbox(name).check();
-      else await checkbox(name).uncheck();
+      await masterSetPlanFeature(masterPage, planId, name, on);
       await expect.poll(() => enabled(key), { message: `o master salvou ${key}=${on}` }).toBe(on);
     };
     try {

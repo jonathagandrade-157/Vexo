@@ -71,6 +71,25 @@ export function watchErrors(page: Page) {
   });
   return errors;
 }
+/**
+ * Liga ou desliga um recurso de um plano na tela do plano do master (`/master/planos/[id]`), como a pessoa faz: clica na caixa,
+ * confirma no diálogo ("Isto afeta N lojas") e só então o valor é gravado. A caixa é controlada pelo servidor, então
+ * `check()`/`uncheck()` do Playwright (que exigem a mudança imediata) não servem. Quem chama confere o banco depois.
+ */
+export async function masterSetPlanFeature(masterPage: Page, planId: string, featureName: string, enable: boolean) {
+  await masterPage.goto(`/master/planos/${planId}`);
+  const main = masterPage.getByRole("main");
+  const checkbox = main.locator("label", { hasText: featureName }).locator('input[type="checkbox"]');
+  await hydrated(checkbox);
+  if ((await checkbox.isChecked()) === enable) return;
+  await checkbox.click();
+  const dialog = masterPage.getByRole("dialog");
+  await expect(dialog).toContainText("Isto afeta");
+  await dialog.getByRole("button", { name: enable ? "Liberar" : "Retirar", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(checkbox).toBeChecked({ checked: enable });
+}
+
 export async function visual(page: Page, info: TestInfo, label: string) {
   await page.screenshot({ path: info.outputPath(label + ".png"), fullPage: true });
   // Only synthetic, authenticated loopback pages. A bounded viewport image
