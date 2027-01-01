@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { EnrollPanel } from "@/components/mfa/enroll-panel";
+import { EnrollGate } from "@/components/mfa/enroll-gate";
+import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { getCurrentPlatformAdminIdentity } from "@/features/master/current-admin";
 import { getMfaSession } from "@/features/mfa/state";
@@ -15,7 +16,6 @@ export default async function AtivarPage() {
   if (session.hasVerifiedFactor && session.currentLevel !== "aal2") redirect("/2fa/verificar");
   const admin = await getCurrentPlatformAdminIdentity();
   if (!admin) redirect("/painel/configuracoes/seguranca");
-  if (session.hasVerifiedFactor) redirect("/master");
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-hidden">
@@ -28,7 +28,17 @@ export default async function AtivarPage() {
             <h1 className="mb-2 font-headline text-headline-md text-on-surface">Ative a verificação em duas etapas</h1>
             <p className="font-body text-body-md text-on-surface-variant">Contas de administrador exigem um código do aplicativo autenticador a cada entrada.</p>
           </div>
-          <EnrollPanel continueHref="/master" continueLabel="Ir para o painel master" />
+          <EnrollGate
+            continueHref="/master"
+            continueLabel="Ir para o painel master"
+            enrolled={session.hasVerifiedFactor}
+            enrolledView={
+              <div className="space-y-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
+                <p className="font-body text-body-md text-on-surface">A verificação em duas etapas já está ativa nesta conta.</p>
+                <Button href="/master">Ir para o painel master</Button>
+              </div>
+            }
+          />
         </div>
       </main>
     </div>

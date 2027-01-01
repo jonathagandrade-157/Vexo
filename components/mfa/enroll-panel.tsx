@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { TextField } from "@/components/ui/text-field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { confirmEnrollAction, startEnrollAction, type EnrollStart } from "@/features/mfa/actions";
 
 const ALERT = "rounded-lg border border-error/30 bg-error-container/10 px-4 py-2 text-body-sm text-error";
@@ -70,10 +70,11 @@ export function EnrollPanel({ continueHref, continueLabel }: { continueHref: str
           <input checked={saved} className="size-5 accent-[var(--accent)]" data-testid="mfa-codes-saved" onChange={(event) => setSaved(event.target.checked)} type="checkbox" />
           Guardei os códigos em um lugar seguro
         </label>
+        {/* Link comum (recarga de verdade) ao concluir: o servidor re-renderizou a página durante a ativação. */}
         {saved ? (
-          <Button data-testid="mfa-enroll-continue" href={continueHref}>
+          <a className={buttonClassName()} data-testid="mfa-enroll-continue" href={continueHref}>
             {continueLabel}
-          </Button>
+          </a>
         ) : null}
       </div>
     );

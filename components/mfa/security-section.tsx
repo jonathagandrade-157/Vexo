@@ -1,4 +1,4 @@
-import { EnrollPanel } from "@/components/mfa/enroll-panel";
+import { EnrollGate } from "@/components/mfa/enroll-gate";
 import { ManageMfaPanel } from "@/components/mfa/manage-panel";
 import { SessionsPanel } from "@/components/mfa/sessions-panel";
 import { getCurrentPlatformAdminIdentity } from "@/features/master/current-admin";
@@ -33,10 +33,13 @@ export async function MfaSecuritySection({ area }: { area: "painel" | "master" }
           <p className="rounded-lg border border-line bg-panel px-4 py-3 font-body text-body-sm text-fg-muted" data-testid="mfa-unavailable">
             A verificação em duas etapas fica disponível depois da janela de manutenção.
           </p>
-        ) : session.hasVerifiedFactor ? (
-          <ManageMfaPanel canDisable={canDisable} remainingCodes={remaining} />
         ) : (
-          <EnrollPanel continueHref={area === "master" ? "/master/seguranca" : "/painel/configuracoes/seguranca"} continueLabel="Concluir" />
+          <EnrollGate
+            continueHref={area === "master" ? "/master/seguranca" : "/painel/configuracoes/seguranca"}
+            continueLabel="Concluir"
+            enrolled={session.hasVerifiedFactor}
+            enrolledView={<ManageMfaPanel canDisable={canDisable} remainingCodes={remaining} />}
+          />
         )}
       </section>
       <SessionsPanel sessions={sessions} />

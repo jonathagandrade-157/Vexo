@@ -20,6 +20,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+const getMfaSession = vi.fn();
+vi.mock("@/features/mfa/state", () => ({ getMfaSession: (...args: unknown[]) => getMfaSession(...args) }));
 vi.mock("@/features/master/current-admin", () => ({
   getCurrentPlatformAdminIdentity: (...args: unknown[]) => getCurrentPlatformAdminIdentity(...args),
 }));
@@ -32,6 +34,21 @@ describe("resolvePostLoginDestination", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     subscriptionResult.mockResolvedValue({ data: { id: "trial-subscription" }, error: null });
+  });
+
+  it("com 2FA ativo e código ainda não digitado, vai para a verificação (nunca /cadastro nem /master)", async () => {
+    getMfaSession.mockResolvedValue({ hasVerifiedFactor: true, currentLevel: "aal1" });
+    getCurrentPlatformAdminIdentity.mockResolvedValue({ userId: "u1", role: "MASTER" });
+    const { resolvePostLoginDestination } = await import("@/features/auth/post-login-destination");
+    await expect(resolvePostLoginDestination()).resolves.toBe("/2fa/verificar");
+    expect(getCurrentMembership).not.toHaveBeenCalled();
+  });
+
+  it("com 2FA ativo e já em aal2, segue o destino normal", async () => {
+    getMfaSession.mockResolvedValue({ hasVerifiedFactor: true, currentLevel: "aal2" });
+    getCurrentPlatformAdminIdentity.mockResolvedValue({ userId: "u1", role: "MASTER" });
+    const { resolvePostLoginDestination } = await import("@/features/auth/post-login-destination");
+    await expect(resolvePostLoginDestination()).resolves.toBe("/master");
   });
 
   it("MASTER goes to /master, without even checking membership", async () => {

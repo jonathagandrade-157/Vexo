@@ -5,7 +5,8 @@ import { useActionState } from "react";
 import { RecoveryCodesList } from "@/components/mfa/enroll-panel";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
-import { disableMfaAction, initialMfaFormState, regenerateRecoveryCodesAction, type CodesState } from "@/features/mfa/actions";
+import { disableMfaAction, regenerateRecoveryCodesAction, type CodesState } from "@/features/mfa/actions";
+import { initialMfaFormState } from "@/features/mfa/form-state";
 
 const ALERT = "rounded-lg border border-error/30 bg-error-container/10 px-4 py-2 text-body-sm text-error";
 const CARD = "space-y-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6";

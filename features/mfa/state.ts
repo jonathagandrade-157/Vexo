@@ -15,7 +15,7 @@ function isDisposableLab(): boolean {
   return (
     process.env.CI === "true" &&
     process.env.E2E_ISOLATED_SUPABASE === "1" &&
-    ["http://127.0.0.1:54321", "http://localhost:54321"].includes(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")
+    /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")
   );
 }
 
@@ -86,18 +86,22 @@ export const getMfaSession = cache(async (): Promise<MfaSession | null> => {
 
 /** O recurso funciona de ponta a ponta: a tabela dos códigos de recuperação existe (janela de migration). */
 export const isMfaAvailable = cache(async (): Promise<boolean> => {
-  const { error } = await createSupabaseServiceRoleClient().from("mfa_recovery_codes").select("id", { head: true, count: "exact" }).limit(1);
+  // GET, não HEAD: o PostgREST responde 404 sem corpo a um HEAD numa tabela que não existe e o cliente o trata como "sem erro".
+  const { error } = await createSupabaseServiceRoleClient().from("mfa_recovery_codes").select("id").limit(1);
   return !error;
 });
 
 export const getMfaGate = cache(async (audience: MfaAudience): Promise<MfaGate> => {
   const session = await getMfaSession();
   if (!session) return "ok";
+  // As duas consultas abaixo só importam para o master sem 2FA: o resto (todo request do painel) não paga por elas.
+  const master = audience === "master" && !session.hasVerifiedFactor;
+  const masterRequired = master ? await masterMfaRequired() : false;
   return decideMfaGate({
     audience,
     currentLevel: session.currentLevel,
     hasVerifiedFactor: session.hasVerifiedFactor,
-    masterRequired: await masterMfaRequired(),
-    available: session.hasVerifiedFactor ? true : await isMfaAvailable(),
+    masterRequired,
+    available: master && masterRequired ? await isMfaAvailable() : true,
   });
 });

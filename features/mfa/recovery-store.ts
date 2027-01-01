@@ -26,7 +26,7 @@ export async function deleteRecoveryCodes(userId: string): Promise<boolean> {
 }
 
 export async function countRecoveryCodes(userId: string): Promise<number | null> {
-  const { count, error } = await db().from("mfa_recovery_codes").select("id", { head: true, count: "exact" }).eq("user_id", userId).is("used_at", null);
+  const { count, error } = await db().from("mfa_recovery_codes").select("id", { count: "exact" }).eq("user_id", userId).is("used_at", null);
   return error ? null : (count ?? 0);
 }
 

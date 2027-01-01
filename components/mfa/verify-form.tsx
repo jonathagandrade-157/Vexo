@@ -5,7 +5,8 @@ import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { signOutAction } from "@/features/auth/sign-out-action";
-import { initialMfaFormState, redeemRecoveryCodeAction, verifyCodeAction } from "@/features/mfa/actions";
+import { redeemRecoveryCodeAction, verifyCodeAction } from "@/features/mfa/actions";
+import { initialMfaFormState } from "@/features/mfa/form-state";
 
 const ALERT = "rounded-lg border border-error/30 bg-error-container/10 px-4 py-2 text-body-sm text-error";
 const LINK = "min-h-11 font-label text-label-md text-accent-fg transition-colors hover:underline";

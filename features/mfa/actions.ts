@@ -13,8 +13,8 @@ import { announceMfaChange } from "./notify";
 import { consumeRecoveryCode, deleteRecoveryCodes, replaceRecoveryCodes } from "./recovery-store";
 import { isMfaAvailable, masterMfaRequired, mfaSessionOf } from "./state";
 
-export type MfaFormState = { status: "idle" | "error"; message?: string };
-export const initialMfaFormState: MfaFormState = { status: "idle" };
+import type { MfaFormState } from "./form-state";
+
 export type EnrollStart = { status: "ok"; factorId: string; qr: { size: number; path: string }; secret: string } | { status: "error"; message: string };
 export type EnrollDone = { status: "ok"; recoveryCodes: string[] } | { status: "error"; message: string };
 export type CodesState = { status: "idle" } | { status: "error"; message: string } | { status: "ok"; recoveryCodes: string[] };
