@@ -8,7 +8,7 @@ import { COUNT_STATUS_LABELS } from "@/features/inventory/inventory-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Contagem de estoque — Only Seller" };
+export const metadata: Metadata = { title: "Contagem de estoque" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

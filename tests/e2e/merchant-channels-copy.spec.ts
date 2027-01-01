@@ -59,7 +59,7 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
     const state = card.getByTestId("channel-stock-send");
     await expect(state).toBeVisible();
     await expect(state).toHaveAttribute("data-state", serverEnabled ? "off" : "unavailable");
-    await expect(state).toContainText("o saldo do Only Seller não é enviado");
+    await expect(state).toContainText("o saldo da sua loja não é enviado");
     await shot("canais-envio-desligado");
 
     // Opção ligada na conexão.
@@ -67,8 +67,8 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
     await page.reload();
     const on = page.getByRole("main").locator('[data-channel="mercadolivre"]').getByTestId("channel-stock-send");
     await expect(on).toHaveAttribute("data-state", serverEnabled ? "on" : "on_unavailable");
-    if (serverEnabled) await expect(on).toContainText("o Only Seller atualiza a quantidade dos anúncios vinculados");
-    else await expect(on).toContainText("por enquanto o saldo do Only Seller não é enviado");
+    if (serverEnabled) await expect(on).toContainText("o painel atualiza a quantidade dos anúncios vinculados");
+    else await expect(on).toContainText("por enquanto o saldo da sua loja não é enviado");
     await shot("canais-envio-ligado");
 
     // Sem rolagem lateral.

@@ -12,7 +12,7 @@ describe("texto do envio de saldo por estado", () => {
     const s = stockSendState({ optionEnabled: false, available: true });
     expect(s.key).toBe("off");
     expect(s.text).toContain("desligado");
-    expect(s.text).toContain("o saldo do Only Seller não é enviado");
+    expect(s.text).toContain("o saldo da sua loja não é enviado");
     expect(s.text).toContain("Para ligar");
   });
 
@@ -20,14 +20,14 @@ describe("texto do envio de saldo por estado", () => {
     const s = stockSendState({ optionEnabled: true, available: true });
     expect(s.key).toBe("on");
     expect(s.text).toContain("ligado");
-    expect(s.text).toContain("o Only Seller atualiza a quantidade dos anúncios vinculados");
+    expect(s.text).toContain("o painel atualiza a quantidade dos anúncios vinculados");
     expect(s.text).not.toContain("não é enviado");
   });
 
   it("opção ligada, mas a chave do servidor desligada: não promete envio", () => {
     const s = stockSendState({ optionEnabled: true, available: false });
     expect(s.key).toBe("on_unavailable");
-    expect(s.text).toContain("por enquanto o saldo do Only Seller não é enviado");
+    expect(s.text).toContain("por enquanto o saldo da sua loja não é enviado");
     expect(s.text).not.toContain("atualiza a quantidade");
   });
 
@@ -35,7 +35,7 @@ describe("texto do envio de saldo por estado", () => {
     const s = stockSendState({ optionEnabled: false, available: false });
     expect(s.key).toBe("unavailable");
     expect(s.text).toContain("indisponível neste ambiente");
-    expect(s.text).toContain("o saldo do Only Seller não é enviado");
+    expect(s.text).toContain("o saldo da sua loja não é enviado");
   });
 
   it("os quatro estados têm texto e chave distintos", () => {

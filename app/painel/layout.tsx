@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -13,6 +14,7 @@ import { Sidebar } from "@/components/painel/sidebar";
 import { menuCounters } from "@/features/painel/menu-format-models";
 import { getMenuFormat } from "@/features/painel/menu-format-server";
 import { getNavAccess } from "@/features/painel/nav-access";
+import { getStoreBrand } from "@/features/painel/store-brand";
 import { getPanelTasks } from "@/features/painel/panel-tasks";
 import { billingGraceDaysElapsed, computeBillingGraceStatus } from "@/features/billing/grace-status";
 import { getBlockedTenantStatus } from "@/features/onboarding/resolve-tenant";
@@ -21,6 +23,18 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 import { ToasterLoader } from "@/components/ui/toaster-loader";
+
+/**
+ * F-marca — título da aba: "Pedidos · {nome da loja}". Cada página define só o próprio nome (`title: "Pedidos"`) e o
+ * modelo daqui acrescenta a loja; a Only Seller não aparece no painel do lojista. Leitura deduplicada por request
+ * (`getCurrentMembership` usa `cache()`); sem loja resolvida (login, sem acesso) cai no título neutro "Painel".
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const membership = await getCurrentMembership();
+  const name = membership?.tenant.name.trim();
+  if (!name) return { title: { template: "%s · Painel", default: "Painel" } };
+  return { title: { template: `%s · ${name}`, default: name } };
+}
 
 /**
  * Gate server-side único para TODAS as rotas `/painel/*` (arquitetura §6
@@ -118,14 +132,15 @@ export default async function PainelLayout({ children }: { children: ReactNode }
 
   // JON-266 F2 — formato do menu desta pessoa (A padrão). Só o formato escolhido é renderizado, e os formatos B e C
   // entram por `dynamic` dentro de MenuFormatSwitch: quem usa A não baixa o JS deles. O B lê os contadores do "Precisa de você".
-  const menuFormat = await getMenuFormat(user.id);
+  const [menuFormat, brand] = await Promise.all([getMenuFormat(user.id), getStoreBrand(membership.tenant.id, membership.tenant.name, membership.tenant.slug)]);
   let menu: ReactNode;
   if (menuFormat === "b") {
     const counters = menuCounters(await getPanelTasks(membership.tenant.id, membership.tenant.status === "active"));
-    menu = <MenuFormatSwitch counters={counters} format="b" grantedPermissions={grantedPermissions} tenantName={membership.tenant.name} />;
+    menu = <MenuFormatSwitch brand={brand} counters={counters} format="b" grantedPermissions={grantedPermissions} />;
   } else if (menuFormat === "c") {
     menu = (
       <MenuFormatSwitch
+        brand={brand}
         format="c"
         grantedPermissions={grantedPermissions}
         notifications={notifications}
@@ -135,7 +150,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
       />
     );
   } else {
-    menu = <Sidebar grantedPermissions={grantedPermissions} tenantName={membership.tenant.name} unlockedFeatures={unlockedFeatures} />;
+    menu = <Sidebar brand={brand} grantedPermissions={grantedPermissions} unlockedFeatures={unlockedFeatures} />;
   }
   // Margem do conteúdo no computador: A 256 px, B 84 + 224 px, C sem coluna lateral (a barra do topo tem duas linhas).
   const mainOffset = { a: "md:ml-64", b: "md:ml-[19.25rem]", c: "md:ml-0 md:pt-[7.5rem]" }[menuFormat];
@@ -146,6 +161,7 @@ export default async function PainelLayout({ children }: { children: ReactNode }
       <div className="print:hidden">
         {menu}
         <Header
+          brand={brand}
           format={menuFormat}
           notifications={notifications}
           unreadNotificationCount={unreadNotificationCount}

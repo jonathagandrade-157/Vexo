@@ -10,7 +10,7 @@ import { isCheckoutMode, type CheckoutMode } from "@/features/settings/checkout-
 import type { PixKeyType } from "@/features/settings/pix-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Pedidos — Only Seller" };
+export const metadata: Metadata = { title: "Pedidos" };
 
 /**
  * Fase D1 — `/painel/configuracoes/pedidos`, sub-rota nova, mesmo shell de

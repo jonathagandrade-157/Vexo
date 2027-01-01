@@ -11,7 +11,7 @@ import { listTeamMembers } from "@/features/team/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Histórico — Only Seller" };
+export const metadata: Metadata = { title: "Histórico" };
 
 const PERIOD_LABELS: Record<HistoryPeriodFilter, string> = { today: "Hoje", "7d": "Últimos 7 dias", "30d": "Últimos 30 dias" };
 

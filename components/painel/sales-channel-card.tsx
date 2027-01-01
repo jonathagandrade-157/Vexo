@@ -28,19 +28,19 @@ const COPY: Record<CardChannel, { name: string; account: string; notConfigured: 
     name: "Mercado Livre",
     account: "Conta",
     notConfigured:
-      "A Only Seller ainda não configurou o aplicativo do Mercado Livre neste ambiente. A conexão fica disponível assim que as credenciais do aplicativo forem cadastradas.",
+      "O aplicativo do Mercado Livre ainda não foi configurado neste ambiente. A conexão fica disponível assim que as credenciais do aplicativo forem cadastradas.",
   },
   shopee: {
     name: "Shopee",
     account: "Loja",
     notConfigured:
-      "A Only Seller ainda não configurou o aplicativo da Shopee neste ambiente. A conexão depende do aplicativo aprovado na Shopee Open Platform e das credenciais cadastradas.",
+      "O aplicativo da Shopee ainda não foi configurado neste ambiente. A conexão depende do aplicativo aprovado na Shopee Open Platform e das credenciais cadastradas.",
   },
   tiktokshop: {
     name: "TikTok Shop",
     account: "Loja",
     notConfigured:
-      "A Only Seller ainda não configurou o aplicativo do TikTok Shop neste ambiente. A conexão depende do aplicativo de parceiro aprovado e das credenciais cadastradas.",
+      "O aplicativo do TikTok Shop ainda não foi configurado neste ambiente. A conexão depende do aplicativo de parceiro aprovado e das credenciais cadastradas.",
   },
 };
 
@@ -215,7 +215,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
           {active ? (
             <ConfirmDialog
               confirmLabel="Desconectar"
-              description="A Only Seller apaga o acesso à conta e para de importar pedidos. Os pedidos já importados continuam no histórico."
+              description="O acesso à conta é apagado e o painel para de importar pedidos. Os pedidos já importados continuam no histórico."
               onConfirm={() => {
                 const formData = new FormData();
                 formData.set("channel", channel);

@@ -43,7 +43,10 @@ test.describe("Painel MASTER: navegação, filtros e retorno", () => {
       await page.goto("/master");
       await expect(page).toHaveTitle("Visão geral MASTER — Only Seller");
       const masthead = mobile ? page.getByRole("banner") : page.getByRole("navigation", { name: "Menu MASTER" });
-      await expect(masthead.getByText("Only Seller MASTER", { exact: true })).toBeVisible();
+      // F-marca: o master é o único painel com a marca da Only Seller (logo + selo MASTER, no canto superior esquerdo).
+      const brand = masthead.getByTestId("master-brand");
+      await expect(brand.getByRole("img", { name: "Only Seller", exact: true })).toBeVisible();
+      await expect(brand.getByText("MASTER", { exact: true })).toBeVisible();
 
       // Menu: no celular, gaveta com Escape, toque fora e botão Fechar, sempre devolvendo o foco.
       if (mobile) {

@@ -111,7 +111,7 @@ describe("o que a tela mostra", () => {
     expect(html).toContain("Mochila");
     expect(html).toContain("nunca muda o seu saldo sozinho");
     expect(html.match(/data-testid="stock-divergence-actions"/g)).toHaveLength(2);
-    expect(html).toContain("Reenviar saldo da Only Seller");
+    expect(html).toContain("Reenviar o saldo da sua loja");
     expect(html).toContain("Usar 99");
     expect(html).toContain("Usar 0");
     expect(html).toContain("30/12/2026");

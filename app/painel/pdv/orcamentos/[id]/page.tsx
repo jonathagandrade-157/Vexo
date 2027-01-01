@@ -13,7 +13,7 @@ import { customerFacingStaffName } from "@/features/pos/staff-name";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Orçamento — Only Seller" };
+export const metadata: Metadata = { title: "Orçamento" };
 
 const money = (v: number) => formatCents(Math.round(v * 100));
 

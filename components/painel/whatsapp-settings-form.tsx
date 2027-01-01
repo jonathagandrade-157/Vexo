@@ -10,7 +10,7 @@ import { buildWhatsappLink } from "@/lib/whatsapp/link";
 import { normalizeBrazilianPhone } from "@/lib/whatsapp/phone";
 import { Icon } from "@/components/ui/icon";
 
-const TEST_MESSAGE = "Olá! Esta é uma mensagem de teste da configuração de WhatsApp para pedidos da sua loja na Only Seller.";
+const TEST_MESSAGE = "Olá! Esta é uma mensagem de teste da configuração de WhatsApp para pedidos da sua loja.";
 
 /**
  * Fase D2-B.1 — única tela onde `tenants.whatsapp_phone` é editado (saiu

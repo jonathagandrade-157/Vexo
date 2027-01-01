@@ -52,7 +52,7 @@ test.describe("Conector de ERP (simulado)", () => {
     await expect(page.getByTestId("erp-sync-message")).toContainText("2 item(ns) novo(s) ou alterado(s)");
     const cafe = page.getByTestId("erp-record-Café " + s);
     await expect(cafe.getByTestId("erp-record-status")).toHaveText("Precisa de revisão");
-    await expect(cafe.getByTestId("erp-record-error")).toContainText("Produto não existe na Only Seller");
+    await expect(cafe.getByTestId("erp-record-error")).toContainText("Produto não existe na sua loja");
     expect((await query("select local_id from public.erp_external_ids where connection_id = $1 and entity = 'product'", [conn])).rows).toEqual([{ local_id: product }]);
     expect((await query("select count(*)::int as n from public.products where tenant_id = $1", [tid])).rows[0].n).toBe(productsBefore);
 

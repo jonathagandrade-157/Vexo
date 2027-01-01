@@ -9,7 +9,7 @@ import { formatCents, PURCHASE_STATUS_LABELS } from "@/features/purchases/purcha
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Pedido de compra — Only Seller" };
+export const metadata: Metadata = { title: "Pedido de compra" };
 
 interface PageProps {
   params: Promise<{ id: string }>;

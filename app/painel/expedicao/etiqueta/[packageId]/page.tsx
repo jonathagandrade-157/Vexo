@@ -6,7 +6,7 @@ import { getPackageLabel } from "@/features/fulfillment/fulfillment-data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Etiqueta — Only Seller" };
+export const metadata: Metadata = { title: "Etiqueta" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -8,7 +8,7 @@ import { listTenantDomains } from "@/features/settings/domain-actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Domínio — Only Seller" };
+export const metadata: Metadata = { title: "Domínio" };
 
 /**
  * Gerenciamento de domínio próprio: cadastro, verificação por DNS TXT e

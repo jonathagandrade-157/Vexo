@@ -3,6 +3,7 @@ import "server-only";
 import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
 
+import { storeSender } from "@/lib/email/sender";
 import { buildBuyerLoginCodeEmail } from "@/lib/email/templates/buyer-login-code";
 
 /**
@@ -16,7 +17,7 @@ export async function sendBuyerLoginCode(input: { to: string; storeName: string;
   if (!apiKey || !from) return false;
   const { subject, html, text } = buildBuyerLoginCodeEmail(input);
   try {
-    const { error } = await new Resend(apiKey).emails.send({ from, to: input.to, subject, html, text });
+    const { error } = await new Resend(apiKey).emails.send({ from: storeSender(from, input.storeName), to: input.to, subject, html, text });
     if (error) {
       Sentry.captureMessage("Meus pedidos: o Resend recusou o e-mail do código.", { level: "error", extra: { tenantId: input.tenantId, error: error.name } });
       return false;

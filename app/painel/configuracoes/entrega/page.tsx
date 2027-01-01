@@ -15,7 +15,7 @@ import { maskAccountId } from "@/features/shipping-connections/mask";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Entrega — Only Seller" };
+export const metadata: Metadata = { title: "Entrega" };
 
 const MELHOR_ENVIO_ERROR_MESSAGES: Record<string, string> = {
   oauth_denied: "A conexão com o Melhor Envio foi cancelada.",

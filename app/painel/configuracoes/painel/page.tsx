@@ -6,7 +6,7 @@ import { getMenuFormat } from "@/features/painel/menu-format-server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Aparência do painel — Only Seller",
+  title: "Aparência do painel",
 };
 
 /**

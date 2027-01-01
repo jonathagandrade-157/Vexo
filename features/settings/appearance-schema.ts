@@ -15,14 +15,14 @@ export const STOREFRONT_TEMPLATES = ["commerce", "premium", "minimal", "editoria
 export type StorefrontTemplate = (typeof STOREFRONT_TEMPLATES)[number];
 
 export const STOREFRONT_TEMPLATE_LABELS: Record<StorefrontTemplate, string> = {
-  commerce: "Only Seller Commerce",
-  premium: "Only Seller Premium",
-  minimal: "Only Seller Minimal",
-  editorial: "Only Seller Editorial",
-  fashion: "Only Seller Fashion",
-  mercado: "Only Seller Mercado",
-  tecnologia: "Only Seller Tecnologia",
-  beleza: "Only Seller Beleza",
+  commerce: "Commerce",
+  premium: "Premium",
+  minimal: "Minimal",
+  editorial: "Editorial",
+  fashion: "Fashion",
+  mercado: "Mercado",
+  tecnologia: "Tecnologia",
+  beleza: "Beleza",
 };
 
 const optionalHexColor = z

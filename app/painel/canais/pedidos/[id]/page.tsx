@@ -25,7 +25,7 @@ import { SHOPEE_STATUS_LABELS } from "@/lib/sales-channels/shopee/mapper";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Pedido do canal — Only Seller" };
+export const metadata: Metadata = { title: "Pedido do canal" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -124,7 +124,7 @@ export default async function PedidoDoCanalPage({ params }: PageProps) {
               {externalLabel}
               {order.externalStatusDetail ? ` (${order.externalStatusDetail})` : ""}
             </dd>
-            <dt className="text-on-surface-variant">Status Only Seller</dt>
+            <dt className="text-on-surface-variant">Status no painel</dt>
             <dd className="text-on-surface">{order.vexoStatus ? VEXO_STATUS_LABELS[order.vexoStatus] : "Sem correspondência"}</dd>
             <dt className="text-on-surface-variant">Envio</dt>
             <dd className="text-on-surface">

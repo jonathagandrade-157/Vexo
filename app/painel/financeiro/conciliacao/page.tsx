@@ -10,7 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Conciliação — Only Seller" };
+export const metadata: Metadata = { title: "Conciliação" };
 
 /** Conciliação (JON-189): importar extrato/repasse, revisar diferenças, reprocessar. */
 export default async function ConciliacaoPage() {

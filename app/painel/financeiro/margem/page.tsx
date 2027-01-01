@@ -11,7 +11,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO, formatBrasilia } from "@/lib/date/brasilia";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Margem e rentabilidade — Only Seller" };
+export const metadata: Metadata = { title: "Margem e rentabilidade" };
 
 const cents = (v: number | null | undefined) => formatCents(Number(v ?? 0));
 const reais = (v: number) => (v / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

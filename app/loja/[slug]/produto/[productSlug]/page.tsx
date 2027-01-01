@@ -36,14 +36,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, productSlug } = await params;
   const resolution = await resolveStorefrontTenant(slug);
   if (resolution.status !== "ready") {
-    return { title: "Loja não encontrada — Only Seller", robots: { index: false, follow: false } };
+    return { title: "Esta loja não está disponível", robots: { index: false, follow: false } };
   }
 
   const product = await getStorefrontProduct(resolution.tenant.id, productSlug);
   const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
 
   if (!product) {
-    return { title: `Produto não encontrado — ${resolution.tenant.name}`, robots: { index: false, follow: false } };
+    return { title: `Produto não encontrado · ${resolution.tenant.name}`, robots: { index: false, follow: false } };
   }
 
   const canonical = `${NEXT_PUBLIC_SITE_URL}/loja/${slug}/produto/${productSlug}`;
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const images = imagePath ? [{ url: getProductImagePublicUrl(imagePath), alt: product.name }] : undefined;
 
   return {
-    title: `${product.name} — ${resolution.tenant.name}`,
+    title: `${product.name} · ${resolution.tenant.name}`,
     description,
     alternates: { canonical },
     openGraph: { title: product.name, description, url: canonical, type: "website", siteName: resolution.tenant.name, images },

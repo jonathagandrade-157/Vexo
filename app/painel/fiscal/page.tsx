@@ -9,7 +9,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brasiliaDateISO } from "@/lib/date/brasilia";
 
-export const metadata: Metadata = { title: "Fiscal — Only Seller" };
+export const metadata: Metadata = { title: "Fiscal" };
 
 function money(cents: number) {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

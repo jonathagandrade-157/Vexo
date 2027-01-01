@@ -109,7 +109,7 @@ export function FashionHome({ tenant, categories, products, listing, promotions,
           <p className="mb-2 font-label text-label-sm text-[var(--store-primary-text)]">A marca</p>
           <h2 className="mb-3 font-display text-lg font-black tracking-tight">{tenant.name}</h2>
           <p className="font-body text-body-md text-white/70">
-            {tenant.description ?? `${tenant.name} é uma loja criada com Only Seller.`}
+            {tenant.description ?? `${tenant.name} é uma loja online.`}
           </p>
         </section>
       </div>

@@ -14,7 +14,7 @@ import { LiveRefresh } from "@/components/painel/live-refresh";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Produtos — Only Seller" };
+export const metadata: Metadata = { title: "Produtos" };
 
 export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
   const onlyOutOfStock = (await searchParams).filtro === OUT_OF_STOCK_FILTER;

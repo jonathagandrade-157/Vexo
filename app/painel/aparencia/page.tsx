@@ -12,7 +12,7 @@ import { AppearanceEditor } from "./appearance-editor";
 import { Icon } from "@/components/ui/icon";
 import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Aparência — Only Seller" };
+export const metadata: Metadata = { title: "Aparência" };
 
 interface AppearanceRow {
   logo_url: string | null;

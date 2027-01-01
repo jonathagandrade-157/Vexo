@@ -155,7 +155,7 @@ export function buildOrderWhatsappMessage(order: WhatsappOrderData): string {
   const shipping = recordedShippingDisplay(order, "buyer", formatBRL);
 
   return [
-    "🛍️ NOVO PEDIDO — Only Seller",
+    "🛍️ NOVO PEDIDO",
     "",
     `Pedido #${order.orderNumber}`,
     "",

@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { MasterNavList } from "@/components/master/nav-list";
+import { Logo } from "@/components/brand/logo";
 import { LogoutButton } from "@/components/painel/logout-button";
 import { Icon } from "@/components/ui/icon";
 
@@ -133,8 +134,9 @@ export function MasterMobileNav({ adminRole }: { adminRole: string }) {
               >
                 <div className="mb-6 mt-2 flex items-center justify-between gap-3 px-gutter">
                   <div className="min-w-0">
-                    <p className="font-headline text-headline-sm font-bold tracking-tight text-tertiary">
-                      Only Seller MASTER
+                    <p className="flex items-center gap-2">
+                      <Logo height={22} variant="full" />
+                      <span className="rounded-full border border-line px-2 py-0.5 font-label text-label-sm font-semibold text-fg-muted">MASTER</span>
                     </p>
                     <p className="truncate font-label text-label-sm text-on-surface-variant">
                       {adminRole}

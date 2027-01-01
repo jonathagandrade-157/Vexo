@@ -11,7 +11,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Categorias — Only Seller" };
+export const metadata: Metadata = { title: "Categorias" };
 
 interface CategoryQueryRow {
   id: string;

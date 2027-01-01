@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Logo } from "@/components/brand/logo";
+import { StoreMark, ViewStoreLink } from "../store-brand";
 import { Icon } from "@/components/ui/icon";
 import { findActiveItem } from "@/features/painel/nav-model";
 import { railModel, type RailEntry } from "@/features/painel/menu-format-models";
+import { storeHomeLabel, type StoreBrand } from "@/features/painel/store-brand-model";
 import type { NavItem } from "../nav-items";
 import { LogoutButton } from "../logout-button";
 import { openPanelSearch } from "../panel-search-events";
@@ -20,11 +21,11 @@ const ROW = "flex min-h-10 items-center gap-3 rounded-field px-3 py-2 font-label
  * Este arquivo só é baixado quando a pessoa escolhe o formato B.
  */
 export function MenuRail({
-  tenantName,
+  brand,
   grantedPermissions,
   counters,
 }: {
-  tenantName: string;
+  brand: StoreBrand;
   grantedPermissions: string[];
   counters: Record<string, number>;
 }) {
@@ -73,8 +74,8 @@ export function MenuRail({
   return (
     <nav aria-label="Menu do painel" className="fixed left-0 top-0 hidden h-screen md:flex" data-testid="panel-menu-b">
       <div className="flex w-[5.25rem] flex-col items-center gap-1 border-r border-line bg-sidebar py-4">
-        <Link aria-label="Only Seller, página inicial" className="mb-3 inline-flex" href="/painel">
-          <Logo height={28} variant="mark" />
+        <Link aria-label={storeHomeLabel(brand.name)} className="mb-3 inline-flex" href="/painel">
+          <StoreMark brand={brand} size={40} />
         </Link>
         <ul className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
           {model.rail.map((entry) => (
@@ -83,9 +84,12 @@ export function MenuRail({
         </ul>
       </div>
       <div className="flex w-56 flex-col border-r border-line bg-sidebar py-4">
-        <p className="truncate px-gutter font-label text-label-sm text-fg-muted" title={tenantName}>
-          {tenantName}
-        </p>
+        <div className="px-gutter" data-testid="store-brand">
+          <p className="truncate font-headline text-body-md font-semibold text-fg" data-testid="store-brand-name" title={brand.name}>
+            {brand.name}
+          </p>
+          <ViewStoreLink brand={brand} />
+        </div>
         <div className="mt-2 px-unit">
           <button
             className="flex min-h-10 w-full items-center gap-3 rounded-field border border-line bg-field px-3 py-2 text-left font-label text-label-md text-fg-muted transition-colors duration-(--dur-state) hover:border-fg-muted hover:text-fg"

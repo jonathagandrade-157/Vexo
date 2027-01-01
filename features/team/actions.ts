@@ -180,7 +180,7 @@ export async function inviteTeamMemberAction(_prevState: TeamActionState, formDa
     if (alreadyExists) {
       return {
         status: "error",
-        message: "Este e-mail já possui uma conta Only Seller e não pode ser adicionado a esta loja nesta versão.",
+        message: "Este e-mail já possui uma conta e não pode ser adicionado a esta loja nesta versão.",
       };
     }
     return { status: "error", message: "Não foi possível enviar o convite. Tente novamente." };

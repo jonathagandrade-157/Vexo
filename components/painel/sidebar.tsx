@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Logo } from "@/components/brand/logo";
 import { Icon } from "@/components/ui/icon";
 import { findActiveItem, isItemVisible, visibleGroups } from "@/features/painel/nav-model";
 import { HOME_ITEM, type NavItem } from "./nav-items";
+import type { StoreBrand } from "@/features/painel/store-brand-model";
 import { LogoutButton } from "./logout-button";
 import { useOpenGroups } from "./nav-open-groups";
 import { openPanelSearch } from "./panel-search-events";
+import { StoreBrandBlock, ViewStoreLink } from "./store-brand";
 
 const ROW = "flex min-h-10 items-center gap-3 rounded-field py-2 pr-3 transition-colors duration-(--dur-state)";
 /** Início e grupos começam pelo ícone; os submódulos não têm ícone e entram recuados, depois do início do texto do grupo. */
@@ -19,7 +20,7 @@ const ROW_IDLE = `${ROW} font-medium text-fg-muted hover:bg-raised hover:text-fg
 const ROW_ACTIVE = `${ROW} bg-nav-active-bg font-semibold text-nav-active-fg`;
 
 /**
- * Menu A (padrão do painel, JON-266 F): barra fixa de 256 px com a marca e a
+ * Menu A (padrão do painel, JON-266 F): barra fixa de 256 px com a marca DA LOJA (F-marca) e a
  * busca no topo, Início e seis grupos que abrem e fecham. Este componente só
  * DESENHA: os destinos, as permissões e a regra de "qual é a página atual"
  * vêm da árvore de `nav-items` (`features/painel/nav-model.ts`), a mesma que
@@ -29,11 +30,11 @@ const ROW_ACTIVE = `${ROW} bg-nav-active-bg font-semibold text-nav-active-fg`;
  * Client Component só desenha o cadeado, a fonte de verdade é o servidor.
  */
 export function Sidebar({
-  tenantName,
+  brand,
   unlockedFeatures,
   grantedPermissions,
 }: {
-  tenantName: string;
+  brand: StoreBrand;
   unlockedFeatures: string[];
   grantedPermissions: string[];
 }) {
@@ -67,12 +68,8 @@ export function Sidebar({
   return (
     <nav aria-label="Menu do painel" className="fixed left-0 top-0 hidden h-screen w-64 flex-col border-r border-line bg-sidebar py-unit md:flex" data-testid="panel-sidebar">
       <div className="mb-4 mt-4 px-gutter">
-        <Link aria-label="Only Seller, página inicial" className="inline-flex" href="/painel">
-          <Logo height={22} />
-        </Link>
-        <p className="mt-1 truncate font-label text-label-sm text-fg-muted" title={tenantName}>
-          {tenantName}
-        </p>
+        <StoreBrandBlock brand={brand} />
+        <ViewStoreLink brand={brand} className="mt-1 pl-12" />
       </div>
 
       <div className="mb-2 px-unit">

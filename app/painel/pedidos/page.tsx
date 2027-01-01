@@ -18,7 +18,7 @@ import {
 } from "@/features/orders/unified-orders-logic";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Pedidos — Only Seller" };
+export const metadata: Metadata = { title: "Pedidos" };
 
 interface PageProps {
   searchParams: Promise<{

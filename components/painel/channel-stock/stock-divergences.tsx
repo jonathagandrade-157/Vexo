@@ -39,14 +39,14 @@ export function StockDivergences({
   if (items.length === 0) {
     return (
       <p className="font-body text-body-sm text-on-surface-variant" data-testid="stock-divergences-empty">
-        Nenhuma divergência: os anúncios vinculados mostram o mesmo saldo da Only Seller.
+        Nenhuma divergência: os anúncios vinculados mostram o mesmo saldo da sua loja.
       </p>
     );
   }
   return (
     <div className="flex flex-col gap-2" data-testid="stock-divergences">
       <p className="font-body text-body-sm text-on-surface-variant">
-        {items.length} anúncio(s) com número diferente da Only Seller ou envio pendente. O número do {label} nunca altera o saldo da Only Seller sozinho.
+        {items.length} anúncio(s) com número diferente do saldo da sua loja ou envio pendente. O número do {label} nunca altera o saldo da sua loja sozinho.
       </p>
       <ul className="flex flex-col divide-y divide-surface-container-highest rounded-lg border border-surface-container-highest">
         {items.map((item) => {
@@ -59,7 +59,7 @@ export function StockDivergences({
                   {item.variationLabel ? <span className="text-on-surface-variant"> · {item.variationLabel}</span> : null}
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Only Seller <strong className="text-on-surface">{item.vexoQuantity}</strong> · {label}{" "}
+                  Sua loja <strong className="text-on-surface">{item.vexoQuantity}</strong> · {label}{" "}
                   <strong className="text-on-surface">{item.channelQuantity ?? "—"}</strong> (lido {formatDateTime(item.channelReadAt)})
                   {item.publishStatus ? ` · envio ${PUBLISH_LABEL[item.publishStatus] ?? item.publishStatus}` : ""}
                   {item.confirmedAt ? ` · último confirmado ${item.confirmedQuantity} em ${formatDateTime(item.confirmedAt)}` : ""}
