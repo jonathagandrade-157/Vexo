@@ -71,6 +71,15 @@ export function watchErrors(page: Page) {
   });
   return errors;
 }
+/**
+ * O `body` anima a troca de cor (--dur-enter): medir contraste (axe ou cálculo próprio) ou tirar captura no meio dela lê um
+ * cinza intermediário (já deu #656565 sob #a3a3a3 = 2,31:1 num tema que, no fim, é AA). Espera as CSSTransition acabarem, sem
+ * waitForTimeout e sem relaxar nenhuma regra; `getAnimations()` já força o estilo da troca.
+ */
+export async function settleColorTransitions(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished.catch(() => undefined))));
+}
+
 export async function visual(page: Page, info: TestInfo, label: string) {
   await page.screenshot({ path: info.outputPath(label + ".png"), fullPage: true });
   // Only synthetic, authenticated loopback pages. A bounded viewport image
