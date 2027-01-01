@@ -13,7 +13,7 @@ const jar = new Map<string, string>();
 // Versões vigentes mutáveis: o teste troca a versão no meio do cadastro.
 const legal = vi.hoisted(() => ({ LEGAL_VERSIONS: { terms: "2026-09-30", privacy: "2026-09-30" } }));
 vi.mock("@/features/legal/versions", () => legal);
-vi.mock("@/features/auth/rate-limit", () => ({ isAuthAttemptLimited: vi.fn(async () => false), AUTH_RATE_LIMIT_MESSAGE: "limited" }));
+vi.mock("@/features/auth/rate-limit", () => ({ isAuthAttemptLimited: vi.fn(async () => false), AUTH_RATE_LIMIT_MESSAGE: "limited", authEmailKey: (email: string) => email }));
 vi.mock("@/lib/env", () => ({
   getPublicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3100" }),
   getServerEnv: () => ({ TRIAL_HASH_SECRET: "synthetic-two-steps-secret-not-production" }),

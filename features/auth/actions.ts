@@ -1,6 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { getPublicEnv, getServerEnv } from "@/lib/env";
 import { LEGAL_VERSIONS } from "@/features/legal/versions";
@@ -10,7 +12,17 @@ import { resolvePostLoginDestination } from "./post-login-destination";
 import { completeEnrollment } from "./enrollment";
 import type { EnrollmentInput } from "./pending-signup";
 import { clearSignupAccount, pendingSignupForUser, readSignupAccount, rememberPendingSignup, rememberSignupAccount } from "./pending-signup-cookie";
+import {
+  beginLockoutCheck,
+  finishLockoutCheck,
+  INVALID_CREDENTIALS_MESSAGE,
+  LAST_ATTEMPT_MESSAGE,
+  LOCKED_MESSAGE,
+  LOCKOUT_UNAVAILABLE_MESSAGE,
+} from "./lockout";
+import { notifyAccountLocked } from "./lockout/notify";
 import { AUTH_RATE_LIMIT_MESSAGE, isAuthAttemptLimited } from "./rate-limit";
+import { getClientIp } from "@/lib/security/rate-limit";
 import { CAPTCHA_REQUIRED_MESSAGE, isCaptchaFailure, readCaptchaToken } from "@/lib/security/turnstile";
 import {
   resetPasswordRequestSchema,
@@ -235,7 +247,12 @@ export async function signInAction(
 
   const captcha = readCaptchaToken(formData);
   if (!captcha.ok) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
-  if (await isAuthAttemptLimited("sign_in", parsed.data.email)) return { status: "error", message: AUTH_RATE_LIMIT_MESSAGE };
+
+  // K0 — bloqueio por senhas erradas. Conta a tentativa antes de conferir a
+  // senha; o acerto zera. A mensagem é a mesma exista a conta ou não.
+  const begun = await beginLockoutCheck({ email: parsed.data.email, ip: getClientIp(await headers()) });
+  if (begun.kind === "blocked") return { status: "error", message: LOCKED_MESSAGE, locked: true, challenge: true };
+  if (begun.kind === "unavailable") return { status: "error", message: LOCKOUT_UNAVAILABLE_MESSAGE };
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -244,10 +261,16 @@ export async function signInAction(
   });
 
   if (error) {
-    if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE };
+    if (isCaptchaFailure(error)) return { status: "error", message: CAPTCHA_REQUIRED_MESSAGE, challenge: true };
     // Deliberately generic — never confirm/deny whether the email exists.
-    return { status: "error", message: "E-mail ou senha inválidos." };
+    const outcome = await finishLockoutCheck(begun, false);
+    if (outcome.locked) {
+      after(() => notifyAccountLocked({ userId: begun.userId, role: begun.role, ...outcome.locked! }));
+      return { status: "error", message: LOCKED_MESSAGE, locked: true, challenge: true };
+    }
+    return { status: "error", message: outcome.lastAttempt ? LAST_ATTEMPT_MESSAGE : INVALID_CREDENTIALS_MESSAGE, challenge: true };
   }
+  await finishLockoutCheck(begun, true);
 
   // Etapa 19 — destino automático pós-login (MASTER/SUPPORT_AGENT →
   // /master, sem tenant → /cadastro, onboarding pendente do OWNER →

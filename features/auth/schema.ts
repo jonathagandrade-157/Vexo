@@ -92,6 +92,10 @@ export const initialSignUpState: SignUpActionState = { status: "idle" };
 export interface SignInActionState {
   status: "idle" | "error";
   message?: string;
+  /** A conta (ou o IP) está bloqueada: o formulário oferece "Redefinir senha" em destaque. */
+  locked?: boolean;
+  /** Depois da 1ª falha, a verificação anti-robô passa a ser o desafio visível. */
+  challenge?: boolean;
   fieldErrors?: Partial<Record<keyof SignInInput, string>>;
 }
 
