@@ -135,8 +135,9 @@ passo 2 e o passo 4 não quebra a loja. (A prova anterior, de 24/12, era com
 novo sobre o banco antigo) **não** é suportado: nunca promover o código antes
 do passo 3.
 
-A homologação de rollout (`tests/homologation/production-replica.mjs`, job
-`rollout-replica`) ensaia isto numa réplica descartável: base de 128 com
+A homologação de rollout (`tests/homologation/production-replica.mjs`, jobs
+`rollout-replica-shard` (4 partes), `rollout-replica-way-back` e o agregador
+`rollout-replica`, que é o check exigido) ensaia isto numa réplica descartável: base de 128 com
 dados sintéticos, conferências "antes" (inclui: a chave pública ainda lista a
 mídia), `migration up` das 39 de uma vez, conferências "depois" (167 versões
 na ordem dos arquivos, nenhuma policy anônima de SELECT em `storage.objects`,
@@ -279,7 +280,7 @@ Se ele for colado antes do código novo estar no ar, o cadastro novo recebe um
 link que dá 404. Hoje a confirmação por e-mail está **desligada** em produção
 (`mailer_autoconfirm=true`), então não há e-mail de confirmação a quebrar, mas
 a ordem vale no dia em que for ligada: **código novo no ar, depois o modelo**.
-O job `rollout-replica` prova a volta com o modelo de produção (reinicia a
+O job `rollout-replica-way-back` prova a volta com o modelo de produção (reinicia a
 pilha sem o modelo novo, mantendo o banco migrado).
 
 **Critério de interrupção da janela:** parar no primeiro erro de
