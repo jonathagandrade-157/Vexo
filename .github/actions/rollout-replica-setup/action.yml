@@ -1,0 +1,75 @@
+name: Rollout replica setup
+description: >
+  Sobe a réplica isolada no estado exato da produção, semeia dados sintéticos e aplica as migrations pendentes
+  na ordem do release. Usada por cada job de homologação (cada um tem o próprio banco descartável).
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - uses: supabase/setup-cli@9f97a8880aff8507123eac41a95501b846a3976f
+      with:
+        version: 2.115.0
+
+    - name: Isolation guard (no production endpoints, keys or providers)
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Fail if anything production-shaped reaches this job.
+        if env | grep -Eiq 'vqbiurnfqkjkrenigxzv|vexoecommerce\.vercel\.app|\.supabase\.co|SUPABASE_ACCESS_TOKEN|MERCADO_PAGO_|ASAAS_|RESEND_|VERCEL_API_TOKEN|SENTRY_AUTH_TOKEN'; then
+          echo "Production-shaped variable present; refusing to run homologation."; exit 1
+        fi
+        if [ -e supabase/.temp/project-ref ]; then echo "A linked Supabase project is present; refusing."; exit 1; fi
+        grep -q '^site_url = "http://127.0.0.1:3000"' supabase/config.toml
+        echo "Isolation guard passed: no production references, no linked project, loopback Auth site URL."
+
+    - name: Stage the production migration baseline
+      shell: bash
+      run: |
+        node scripts/operations/release-migrations.mjs list
+        node scripts/operations/release-migrations.mjs stage-production "$RUNNER_TEMP/pending-migrations"
+
+    - name: Start isolated Supabase at the production schema
+      shell: bash
+      env:
+        VEXO_SYNTHETIC_AUTH_ONLY: "1"
+      run: |
+        set -euo pipefail
+        node tests/e2e/configure-local-auth.mjs
+        if ! supabase start \
+          --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor \
+          >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
+          echo "The isolated Supabase stack failed to start. Output was withheld because the CLI includes local API keys."
+          exit 1
+        fi
+        echo "Isolated stack started at the production migration baseline; credential-bearing output withheld."
+
+    - name: Seed synthetic store, order and open cart through the real APIs
+      shell: bash
+      run: node tests/homologation/production-replica.mjs seed
+
+    - name: Prove the replica reproduces the production defects
+      shell: bash
+      run: node tests/homologation/production-replica.mjs assert-before
+
+    - name: Apply pending migrations in release order
+      shell: bash
+      run: |
+        set -euo pipefail
+        node scripts/operations/release-migrations.mjs restore "$RUNNER_TEMP/pending-migrations"
+        if ! supabase migration up --local >"$RUNNER_TEMP/migration-up.log" 2>&1; then
+          echo "Pending migrations failed on the production replica."; tail -n 40 "$RUNNER_TEMP/migration-up.log"; exit 1
+        fi
+        grep -E "Applying migration|Local database is up to date" "$RUNNER_TEMP/migration-up.log" || true
+
+    - name: Prove fixes, public-key denials and untouched synthetic data
+      shell: bash
+      run: node tests/homologation/production-replica.mjs assert-after
