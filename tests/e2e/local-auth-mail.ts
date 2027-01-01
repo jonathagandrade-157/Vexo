@@ -21,7 +21,7 @@ export async function localAuthEmail(email: string, excludeId?: string | string[
   // K0: o e-mail de recuperação traz também o código de 6 dígitos (supabase/templates/recovery.html).
   const code = message.HTML.match(/letter-spacing:4px;">(\d{6})</)?.[1];
   const links = [...message.HTML.matchAll(/href=["']([^"']+)["']/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
-  // Confirmação de cadastro vem por token_hash direto para o app (supabase/templates/confirmation.html); recuperação, pelo /auth/v1/verify do Auth.
+  // Confirmação de cadastro vem por token_hash direto para o app (supabase/templates/confirmation.html); recuperação, pelo /auth/v1/verify do Auth (ConfirmationURL, que o código anterior também entende).
   const app = links.find((value) => { try { const url = new URL(value); return url.origin === "http://127.0.0.1:3100" && url.pathname === "/auth/confirm" && url.searchParams.has("token_hash"); } catch { return false; } });
   if (app) return { id: id!, link: app, tokenHash: new URL(app).searchParams.get("token_hash")!, code };
   const link = links.find((value) => { try { return new URL(value).pathname === "/auth/v1/verify"; } catch { return false; } });

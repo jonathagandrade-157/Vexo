@@ -66,6 +66,14 @@ SMTP do Supabase nem entrega de confirmação/recuperação.
    link", que oferece primeiro "Entrar" e depois o reenvio. Coberto no E2E
    `auth-email.spec.ts` (conta criada num navegador, link aberto em outro,
    link reutilizado; link antigo com `code` no navegador de origem).
+   **Modelo de recuperação de senha (K0).** O e-mail leva o código de 6
+   dígitos e, como alternativa, o link padrão `{{ .ConfirmationURL }}` (não o
+   `token_hash`): é o único link que a `main` de produção (`1630a29`) também
+   entende, então a volta do código mantém a recuperação funcionando com o
+   modelo novo já colado no painel (provado no job `rollout-replica-way-back`).
+   O link vale no navegador onde o pedido foi feito; em outro navegador, ou
+   quando o pedido partiu do master, vale o código. Versionado em
+   `supabase/templates/recovery.html`.
 4. Habilitar confirmação somente no ambiente aprovado e provar entrega real
    na caixa sintética autorizada, cadastro no mesmo navegador e em outro,
    expiração/reenvio, recuperação, reutilização negada e mensagens genéricas.
