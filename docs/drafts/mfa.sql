@@ -1,3 +1,9 @@
+-- ============================================================================================================
+-- RISCO ACEITO ATÉ A JANELA (registrado na JON-235): o 2FA do master é exigido pelo CÓDIGO da aplicação, não pelo
+-- banco. Enquanto `is_platform_admin()` não exigir `aal2` (item da janela, junto com este rascunho), uma sessão só de
+-- SENHA (aal1) de um administrador ainda alcança a API do Supabase diretamente, sem passar pelas telas do master.
+-- Fechar isto = `is_platform_admin()` devolver false quando o admin tem fator verificado e a sessão não é aal2.
+-- ============================================================================================================
 -- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
 -- O que destrava: 2FA por aplicativo autenticador (TOTP) com códigos de recuperação, a lista de sessões ativas da
 -- própria conta e o registro de auditoria dos eventos do 2FA. Sem isto o código mostra "disponível depois da janela"

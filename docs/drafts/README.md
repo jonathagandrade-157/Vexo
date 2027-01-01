@@ -6,6 +6,8 @@ destrava, o que o código faz hoje sem ele e o que conferir antes de virar migra
 
 ## `mfa.sql` — 2FA TOTP (K2/K11)
 
+> **Risco aceito até a janela (JON-235):** o 2FA do master é exigido pelo código da aplicação, não pelo banco. Até `is_platform_admin()` exigir `aal2`, uma sessão só de senha alcança a API do Supabase diretamente. O aviso do master sem fator é persistente, fica no topo e não tem como fechar.
+
 Tabela dos códigos de recuperação (só hash, só `service_role`), `list_my_sessions()` (sessões da própria conta, sem token) e
 `record_mfa_event()` (auditoria). **Sem ele**: o lojista vê "disponível depois da janela"; o master entra com aviso e a
 exigência do 2FA não liga (nunca tranca ninguém). **Para ligar o 2FA do master em produção**, nesta ordem: (1) migration
