@@ -1,5 +1,7 @@
 import "server-only";
 
+import * as Sentry from "@sentry/nextjs";
+
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import type { AccountInfo } from "./service";
 
@@ -15,11 +17,22 @@ const NO_USER = "00000000-0000-0000-0000-000000000000";
 export async function lookupAccount(email: string): Promise<AccountInfo> {
   try {
     const supabase = createSupabaseServiceRoleClient();
-    const { data: profile } = await supabase.from("profiles").select("id").eq("email", email).maybeSingle();
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("id").eq("email", email).maybeSingle();
+    if (profileError) return failClosed(profileError.message);
     const userId = profile?.id ?? null;
-    const { data: admin } = await supabase.from("platform_admins").select("role").eq("user_id", userId ?? NO_USER).maybeSingle();
+    const { data: admin, error: adminError } = await supabase.from("platform_admins").select("role").eq("user_id", userId ?? NO_USER).maybeSingle();
+    if (adminError) return failClosed(adminError.message, userId);
     return { role: admin ? "master" : "merchant", userId };
-  } catch {
-    return { role: "merchant", userId: null };
+  } catch (cause) {
+    return failClosed(cause instanceof Error ? cause.message : "unknown");
   }
+}
+
+/**
+ * Consulta falhou: não dá para saber se a conta é de administrador, então vale a regra ESTRITA (a do master). Errar
+ * para o lado do lojista abriria uma brecha justamente quando o banco está instável. O log não leva e-mail nem id.
+ */
+function failClosed(reason: string, userId: string | null = null): AccountInfo {
+  Sentry.captureMessage("Bloqueio de login: consulta do tipo de conta falhou; aplicada a regra estrita.", { level: "error", extra: { reason } });
+  return { role: "master", userId };
 }
