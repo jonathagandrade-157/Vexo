@@ -273,9 +273,8 @@ test.describe("cupom: checkout", () => {
       const code = await seedCoupon({ kind: "fixed", amountOff: 15 });
       const item = await seedBuyerProduct(10);
       await page.goto("/loja/" + slug + "/produto/" + item.productSlug);
-      const addToCart = page.getByRole("button", { name: /adicionar ao carrinho/i });
-      await hydrated(addToCart);
-      await addToCart.click();
+      // Sem JavaScript de propósito: o botão envia o formulário pelo navegador, então aqui não há hidratação a esperar.
+      await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
       await expect(page).toHaveURL(new RegExp(`/loja/${slug}/carrinho$`));
 
       // Código errado: volta ao carrinho com a mensagem e o código no campo.
