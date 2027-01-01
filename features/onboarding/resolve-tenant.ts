@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { secondFactorPending } from "@/features/mfa/state";
 
 export interface OnboardingTenant {
   id: string;
@@ -78,6 +79,9 @@ async function activeMemberships(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return [];
+  // K2 — com 2FA ativo, a sessão só enxerga a loja depois de digitar o código (aal2): nenhuma Server Action que passe
+  // por aqui roda em aal1, mesmo que alguém a chame direto sem passar pela tela de verificação.
+  if (await secondFactorPending(supabase, user)) return [];
 
   const { data, error } = await supabase
     .from("tenant_members")

@@ -4,7 +4,11 @@ import type { ReactNode } from "react";
 import { MasterHeader } from "@/components/master/header";
 import { MasterSidebar } from "@/components/master/sidebar";
 import { AccentSync } from "@/components/theme/accent-sync";
-import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import Link from "next/link";
+
+import { getCurrentPlatformAdminIdentity } from "@/features/master/current-admin";
+import { getMfaGate, getMfaSession } from "@/features/mfa/state";
+import { MASTER_DEGRADED_MESSAGE } from "@/features/mfa/gate";
 import { getAccentChoice } from "@/features/theme/accent-server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -31,8 +35,15 @@ export default async function MasterLayout({ children }: { children: ReactNode }
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const admin = await getCurrentPlatformAdmin();
+  const admin = await getCurrentPlatformAdminIdentity();
   if (!admin) redirect("/painel");
+
+  // K2 — 2FA obrigatório para o administrador: com fator ativo, só entra em aal2; sem fator, vai ativar (quando o ambiente
+  // exige). Enquanto a exigência não está ligada, entra com o aviso abaixo. Nenhuma página do master renderiza antes disto.
+  const gate = await getMfaGate("master");
+  if (gate === "verify") redirect("/2fa/verificar");
+  if (gate === "enroll") redirect("/2fa/ativar");
+  const mfa = gate === "degraded" ? await getMfaSession() : null;
 
   const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
   const userName = (profile?.full_name as string | undefined) ?? user.email ?? "Admin";
@@ -47,7 +58,17 @@ export default async function MasterLayout({ children }: { children: ReactNode }
       <MasterSidebar adminRole={ROLE_LABELS[admin.role] ?? admin.role} />
       <MasterHeader adminRole={ROLE_LABELS[admin.role] ?? admin.role} userInitial={userInitial} userName={userName} />
       <main className="px-margin-mobile pb-24 pt-24 md:ml-[260px] md:px-margin-desktop md:pb-12">
-        <div className="mx-auto max-w-[1440px]">{children}</div>
+        <div className="mx-auto max-w-[1440px]">
+          {mfa && !mfa.hasVerifiedFactor ? (
+            <p className="mb-6 rounded-lg border border-warning/30 bg-warning-bg px-4 py-3 font-body text-body-sm text-warning" data-testid="master-2fa-degraded" role="status">
+              {MASTER_DEGRADED_MESSAGE}{" "}
+              <Link className="font-label text-label-md underline" href="/master/seguranca">
+                Ativar 2FA
+              </Link>
+            </p>
+          ) : null}
+          {children}
+        </div>
       </main>
     </div>
   );

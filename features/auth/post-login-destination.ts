@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { getCurrentPlatformAdminIdentity } from "@/features/master/current-admin";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -11,7 +11,7 @@ export type PostLoginDestination = "/master" | "/painel" | "/onboarding" | "/cad
  * ir (após login, ou ao revisitar /login ou /cadastro já logado). Reaproveita
  * exatamente as mesmas fontes que já protegem as rotas — nunca decide
  * autorização por conta própria:
- *   - getCurrentPlatformAdmin() (Etapa 14, features/master/current-admin.ts)
+ *   - getCurrentPlatformAdminIdentity() (Etapa 14, features/master/current-admin.ts)
  *     — a mesma checagem que app/master/layout.tsx usa.
  *   - getCurrentMembership() (Etapa 5, features/painel/current-tenant.ts,
  *     que por sua vez usa resolveActiveTenantForUser de
@@ -29,7 +29,8 @@ export type PostLoginDestination = "/master" | "/painel" | "/onboarding" | "/cad
  * mesmo que este destino "feliz" esteja errado por algum motivo.
  */
 export async function resolvePostLoginDestination(): Promise<PostLoginDestination> {
-  const admin = await getCurrentPlatformAdmin();
+  // K2 — a identidade decide o destino; o passo do 2FA (/2fa/verificar, /2fa/ativar) é do layout de /master.
+  const admin = await getCurrentPlatformAdminIdentity();
   if (admin) return "/master";
 
   const membership = await getCurrentMembership();
