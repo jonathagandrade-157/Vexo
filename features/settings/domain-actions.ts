@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
+import { CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE, isCustomDomainAllowed } from "@/features/settings/domain-plan";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { customDomainSchema, isReservedDomain, type CustomDomainInput, type DomainActionState } from "./domain-schema";
 
@@ -113,6 +114,9 @@ export async function addCustomDomainAction(_prevState: DomainActionState, formD
   if ("error" in resolved) return { status: "error", message: resolved.error };
   const { tenantId } = resolved;
 
+  // Domínio próprio é recurso do plano (chave `custom_domain`): a tela já esconde o formulário, aqui fica a trava de verdade.
+  if (!(await isCustomDomainAllowed(tenantId))) return { status: "error", message: CUSTOM_DOMAIN_NOT_IN_PLAN_MESSAGE };
+
   const supabase = domainsClient();
 
   // Checagem prévia só para uma mensagem melhor (mesmo domínio já
@@ -137,13 +141,17 @@ export async function addCustomDomainAction(_prevState: DomainActionState, formD
   const { count } = await supabase.from("tenant_domains").select("id", { count: "exact" }).eq("tenant_id", tenantId);
   const isPrimary = (count ?? 0) === 0;
 
-  const { error } = await supabase.from("tenant_domains").insert({
-    tenant_id: tenantId,
-    domain,
-    domain_type: "custom",
-    is_primary: isPrimary,
-    status: "pending",
-  });
+  const { data: inserted, error } = await supabase
+    .from("tenant_domains")
+    .insert({
+      tenant_id: tenantId,
+      domain,
+      domain_type: "custom",
+      is_primary: isPrimary,
+      status: "pending",
+    })
+    .select("id")
+    .single();
 
   if (error) {
     // Autoridade final contra a corrida SELECT→INSERT acima (dois
@@ -161,5 +169,5 @@ export async function addCustomDomainAction(_prevState: DomainActionState, formD
   }
 
   revalidatePath(CONFIGURACOES_PATH);
-  return { status: "success", message: "Domínio cadastrado. Siga as instruções de DNS para verificar e ativar." };
+  return { status: "success", message: "Domínio cadastrado. Copie os registros abaixo no seu provedor de DNS.", domainId: (inserted?.id as string | undefined) ?? undefined };
 }
