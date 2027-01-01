@@ -65,7 +65,7 @@ const LOCKED: Record<CustomDomainDenial, { testId: string; title: string; body: 
   trial: {
     testId: "domain-after-subscription",
     title: "Disponível após a assinatura",
-    body: "O domínio próprio é liberado quando a sua assinatura está ativa. Enquanto você testa a Only Seller, a loja abre no endereço padrão.",
+    body: "O domínio próprio é liberado quando a sua assinatura está ativa. Enquanto você testa, a loja abre no endereço padrão.",
     cta: "Assinar",
   },
   inactive: {

@@ -35,6 +35,7 @@ export const FEATURE_CATEGORY_LABELS: Record<string, string> = {
   api: "API",
   domain: "Domínio",
   support: "Suporte",
+  appearance: "Aparência",
 };
 
 export function categoryLabel(category: string | null): string {
