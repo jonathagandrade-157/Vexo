@@ -56,6 +56,9 @@ const SCHEMES = ["light", "dark"] as const;
 async function inScheme(page: Page, scheme: (typeof SCHEMES)[number]) {
   await page.emulateMedia({ colorScheme: scheme });
   await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+  // O `body` anima a troca de cor (--dur-enter): o axe lido no meio dela vê um cinza intermediário (#656565 sob #a3a3a3 deu 2,31:1).
+  // Espera as transições de cor terminarem, para medir o contraste final; `getAnimations()` já força o estilo da troca.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished.catch(() => undefined))));
 }
 
 /** Captura claro e escuro (só quando K2_SHOTS aponta uma pasta). */
