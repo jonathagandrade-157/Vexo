@@ -122,7 +122,7 @@ function fakeClient(results: { orders?: { count?: number | null; error?: unknown
     return { data: null, error: null };
   });
   vi.mocked(createSupabaseServerClient).mockResolvedValue({ from, rpc } as never);
-  return { calls };
+  return { calls, from, rpc };
 }
 
 describe("número do painel = total da lista", () => {
@@ -197,6 +197,28 @@ describe("getPanelTasks", () => {
     const result = await getPanelTasks(TENANT, true);
     expect(result.hasOrders).toBeNull();
     expect(result.tasks.map((t) => t.key)).toEqual(["out_of_stock"]);
+  });
+
+  it("sem a permissão, a consulta nem é feita (evita o 42501 e o erro no log); com ela ou sem conseguir ler, é feita", async () => {
+    const asked = (client: ReturnType<typeof fakeClient>) => ({
+      outOfStock: client.rpc.mock.calls.some(([name]) => name === "count_active_products_without_stock"),
+      queue: client.rpc.mock.calls.some(([name]) => name === "fulfillment_queue"),
+      orders: client.from.mock.calls.some(([table]) => table === "orders"),
+    });
+
+    const denied = fakeClient({ permissions: { "products.view": false, "fulfillment.operate": false, "orders.view": false } });
+    const none = await getPanelTasks(TENANT, true);
+    expect(asked(denied)).toEqual({ outOfStock: false, queue: false, orders: false });
+    expect(none.tasks).toEqual([]);
+    expect(none.activeWithoutStock).toBeNull();
+
+    const allowed = fakeClient({ orders: { count: 2 } });
+    await getPanelTasks(TENANT, true);
+    expect(asked(allowed)).toEqual({ outOfStock: true, queue: true, orders: true });
+
+    const unreadable = fakeClient({ permissions: { "products.view": "error" } });
+    await getPanelTasks(TENANT, true);
+    expect(asked(unreadable).outOfStock).toBe(true);
   });
 
   it("uma leitura falhando: só aquela tarefa diz que não carregou", async () => {

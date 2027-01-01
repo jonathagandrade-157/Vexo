@@ -47,68 +47,97 @@ test.describe("MASTER: visão geral, lojas e detalhe (JON-266 D)", () => {
     // O teste de ação sensível suspende uma loja pela tela: guarda a situação das lojas para devolver no fim.
     const tenantsBefore = (await query("select id, status from public.tenants where id = any($1::uuid[])", [[tid, otherTid]])).rows as Array<{ id: string; status: string }>;
     const trialsBefore = (await query("select * from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]])).rows as Array<Record<string, unknown>>;
-    // O plano semeado não tem preço, e o e2e não altera plano semeado (guarda do banco compartilhado): usa o próprio, inativo, de slug
-    // fixo (uma linha só, reaproveitada a cada execução, já que o guarda também impede apagar). As assinaturas voltam ao plano de
-    // antes no fim.
-    const planPrices = (
-      await query(
-        `insert into public.plans (slug, name, monthly_price, yearly_price, trial_days, is_active) values ('e2e-mrr-plan', 'Plano MRR e2e', 100, 600, 30, false)
-         on conflict (slug) do update set monthly_price = 100, yearly_price = 600, is_active = false returning id`,
-      )
-    ).rows[0] as { id: string };
-    const sub = (tenant: string) => before.find((row) => row.tenant_id === tenant)!;
-
-    await query("update public.subscriptions set plan_id = $2, status = 'past_due', billing_cycle = 'monthly' where tenant_id = $1", [tid, planPrices.id]);
-    await query("update public.subscriptions set plan_id = $2, status = 'trialing' where tenant_id = $1", [otherTid, planPrices.id]);
-    await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]);
-    await query("insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, now() - interval '27 days', now() + interval '3 days', 'active')", [otherTid]);
     const invoiceIds: string[] = [];
-    const invoice = async (status: string, amount: number, extra: { due: string; paid?: string; failed?: string; reason?: string }) => {
-      const row = await query(
-        `insert into public.billing_invoices (tenant_id, subscription_id, gateway, plan_id, plan_name_snapshot, amount, billing_cycle, status, period_start, period_end, due_at, paid_at, failed_at, failure_reason)
-         values ($1, $2, 'asaas', $3, 'Plano e2e', $4, 'monthly', $5, now() - interval '40 days', now() - interval '10 days', $6::timestamptz, $7::timestamptz, $8::timestamptz, $9) returning id`,
-        [tid, sub(tid).id, planPrices.id, amount, status, extra.due, extra.paid ?? null, extra.failed ?? null, extra.reason ?? null],
-      );
-      invoiceIds.push(row.rows[0].id as string);
-    };
-    await invoice("PENDING", 123.45, { due: new Date(Date.now() - 10 * 86_400_000).toISOString() });
-    await invoice("FAILED", 49.9, { due: new Date(Date.now() - 3 * 86_400_000).toISOString(), failed: new Date(Date.now() - 2 * 86_400_000).toISOString(), reason: "cartão recusado" });
+    // Canal que a loja de teste já tinha (outros specs deixam conexões): o cenário muda só o estado dessa linha e devolve o original.
     const connectionIds: string[] = [];
-    const connect = async (tenant: string, channel: string, status: string, sync: string, error: string | null) => {
-      const row = await query(
-        `insert into public.sales_channel_connections (tenant_id, channel, status, external_account_id, sync_status, last_sync_error_code)
-         values ($1, $2, $3, $4, $5, $6) returning id`,
-        [tenant, channel, status, `e2e-${channel}-${tenant.slice(0, 8)}-${Date.now()}`, sync, error],
-      );
-      connectionIds.push(row.rows[0].id as string);
-    };
-    await connect(tid, "shopee", "needs_reconnection", "never", null);
-    await connect(otherTid, "mercadolivre", "connected", "failed", "RATE_LIMITED");
+    const connectionsBefore: Array<{ id: string; status: string; sync_status: string; last_sync_error_code: string | null }> = [];
+    let platformAdminTouched = false;
 
-    await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [managerId]);
-
-    return {
-      managerId,
-      tid,
-      otherTid,
-      planId: planPrices.id,
-      restore: async () => {
-        await query("delete from public.sales_channel_connections where id = any($1::uuid[])", [connectionIds]).catch(() => undefined);
-        await query("delete from public.billing_invoices where id = any($1::uuid[])", [invoiceIds]).catch(() => undefined);
-        await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]).catch(() => undefined);
-        for (const row of trialsBefore) {
-          await query("insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, $2, $3, $4)", [row.tenant_id, row.started_at, row.ends_at, row.status]).catch(() => undefined);
+    // Devolve TUDO ao que era, mesmo quando o cenário falhou no meio (o seed chama isto antes de relançar o erro): uma assinatura
+    // esquecida no plano do cenário, que não tem limites, faria todo spec seguinte falhar com PLAN_LIMIT_UNAVAILABLE no banco compartilhado.
+    // Cada passo roda mesmo que o anterior falhe; o primeiro erro é relançado no fim, para uma volta incompleta nunca passar calada.
+    const restore = async () => {
+      const failures: unknown[] = [];
+      const step = async (run: () => Promise<unknown>) => {
+        try {
+          await run();
+        } catch (error) {
+          failures.push(error);
         }
-        for (const row of before) {
-          await query("update public.subscriptions set status = $2, billing_cycle = $3, plan_id = $4, trial_end = $5 where id = $1", [row.id, row.status, row.billing_cycle, row.plan_id, row.trial_end]).catch(() => undefined);
-        }
-        // `tenants.status` só muda por administrador MASTER da plataforma (gatilho do banco), então a volta é feita como o MASTER sintético.
-        for (const row of tenantsBefore) {
-          await query("update public.tenants set status = $2 where id = $1 and status is distinct from $2", [row.id, row.status], managerId).catch(() => undefined);
-        }
-        await query("delete from public.platform_admins where user_id = $1", [managerId]).catch(() => undefined);
-      },
+      };
+      await step(() => query("delete from public.sales_channel_connections where id = any($1::uuid[])", [connectionIds]));
+      for (const row of connectionsBefore) {
+        await step(() => query("update public.sales_channel_connections set status = $2, sync_status = $3, last_sync_error_code = $4 where id = $1", [row.id, row.status, row.sync_status, row.last_sync_error_code]));
+      }
+      await step(() => query("delete from public.billing_invoices where id = any($1::uuid[])", [invoiceIds]));
+      await step(() => query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]));
+      for (const row of trialsBefore) {
+        await step(() => query("insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, $2, $3, $4)", [row.tenant_id, row.started_at, row.ends_at, row.status]));
+      }
+      for (const row of before) {
+        await step(() => query("update public.subscriptions set status = $2, billing_cycle = $3, plan_id = $4, trial_end = $5 where id = $1", [row.id, row.status, row.billing_cycle, row.plan_id, row.trial_end]));
+      }
+      // `tenants.status` só muda por administrador MASTER da plataforma (gatilho do banco), então a volta é feita como o MASTER sintético.
+      for (const row of tenantsBefore) {
+        await step(() => query("update public.tenants set status = $2 where id = $1 and status is distinct from $2", [row.id, row.status], managerId));
+      }
+      if (platformAdminTouched) await step(() => query("delete from public.platform_admins where user_id = $1", [managerId]));
+      if (failures.length > 0) throw new Error(`Cenário MASTER não foi desfeito por completo (${failures.length} passo(s)): ${String(failures[0])}`);
     };
+
+    try {
+      // O plano semeado não tem preço, e o e2e não altera plano semeado (guarda do banco compartilhado): usa o próprio, inativo, de slug
+      // fixo (uma linha só, reaproveitada a cada execução, já que o guarda também impede apagar). As assinaturas voltam ao plano de
+      // antes no fim.
+      const planPrices = (
+        await query(
+          `insert into public.plans (slug, name, monthly_price, yearly_price, trial_days, is_active) values ('e2e-mrr-plan', 'Plano MRR e2e', 100, 600, 30, false)
+           on conflict (slug) do update set monthly_price = 100, yearly_price = 600, is_active = false returning id`,
+        )
+      ).rows[0] as { id: string };
+      const sub = (tenant: string) => before.find((row) => row.tenant_id === tenant)!;
+
+      await query("update public.subscriptions set plan_id = $2, status = 'past_due', billing_cycle = 'monthly' where tenant_id = $1", [tid, planPrices.id]);
+      await query("update public.subscriptions set plan_id = $2, status = 'trialing' where tenant_id = $1", [otherTid, planPrices.id]);
+      await query("delete from public.trial_records where tenant_id = any($1::uuid[])", [[tid, otherTid]]);
+      await query("insert into public.trial_records (tenant_id, started_at, ends_at, status) values ($1, now() - interval '27 days', now() + interval '3 days', 'active')", [otherTid]);
+      const invoice = async (status: string, amount: number, extra: { due: string; paid?: string; failed?: string; reason?: string }) => {
+        const row = await query(
+          `insert into public.billing_invoices (tenant_id, subscription_id, gateway, plan_id, plan_name_snapshot, amount, billing_cycle, status, period_start, period_end, due_at, paid_at, failed_at, failure_reason)
+           values ($1, $2, 'asaas', $3, 'Plano e2e', $4, 'monthly', $5, now() - interval '40 days', now() - interval '10 days', $6::timestamptz, $7::timestamptz, $8::timestamptz, $9) returning id`,
+          [tid, sub(tid).id, planPrices.id, amount, status, extra.due, extra.paid ?? null, extra.failed ?? null, extra.reason ?? null],
+        );
+        invoiceIds.push(row.rows[0].id as string);
+      };
+      await invoice("PENDING", 123.45, { due: new Date(Date.now() - 10 * 86_400_000).toISOString() });
+      await invoice("FAILED", 49.9, { due: new Date(Date.now() - 3 * 86_400_000).toISOString(), failed: new Date(Date.now() - 2 * 86_400_000).toISOString(), reason: "cartão recusado" });
+      const connect = async (tenant: string, channel: string, status: string, sync: string, error: string | null) => {
+        const existing = (
+          await query("select id, status, sync_status, last_sync_error_code from public.sales_channel_connections where tenant_id = $1 and channel = $2", [tenant, channel])
+        ).rows[0] as { id: string; status: string; sync_status: string; last_sync_error_code: string | null } | undefined;
+        if (existing) {
+          connectionsBefore.push(existing);
+          await query("update public.sales_channel_connections set status = $2, sync_status = $3, last_sync_error_code = $4 where id = $1", [existing.id, status, sync, error]);
+          return;
+        }
+        const row = await query(
+          `insert into public.sales_channel_connections (tenant_id, channel, status, external_account_id, sync_status, last_sync_error_code)
+           values ($1, $2, $3, $4, $5, $6) returning id`,
+          [tenant, channel, status, `e2e-${channel}-${tenant.slice(0, 8)}-${Date.now()}`, sync, error],
+        );
+        connectionIds.push(row.rows[0].id as string);
+      };
+      await connect(tid, "shopee", "needs_reconnection", "never", null);
+      await connect(otherTid, "mercadolivre", "connected", "failed", "RATE_LIMITED");
+
+      platformAdminTouched = true;
+      await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [managerId]);
+
+      return { managerId, tid, otherTid, planId: planPrices.id, restore };
+    } catch (error) {
+      await restore().catch(() => undefined);
+      throw error;
+    }
   }
 
   async function press(target: ReturnType<Page["locator"]>, touch: boolean) {

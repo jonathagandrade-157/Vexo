@@ -45,7 +45,10 @@ function StatCard({ icon, label, value, href, hint, attention = false }: { icon:
  */
 export default async function MasterDashboardPage() {
   const admin = await getCurrentPlatformAdmin();
-  const isMaster = admin?.role === "MASTER";
+  // O layout já manda quem não é da plataforma embora, mas ele e a página renderizam ao mesmo tempo: sem este retorno a página
+  // consultaria trial_records, subscriptions e canais com a sessão de um lojista (e registraria "permission denied" à toa).
+  if (!admin) return null;
+  const isMaster = admin.role === "MASTER";
   const [stats, overview] = await Promise.all([getMasterDashboardStats(), getMasterOverview({ isMaster })]);
 
   return (

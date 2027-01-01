@@ -10,7 +10,7 @@
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-import { login, query, slug, tenantId, unique, watchErrors } from "./local-commerce";
+import { hydrated, login, query, slug, tenantId, unique, watchErrors } from "./local-commerce";
 
 const ADD_ERROR = "Não recebemos a resposta da loja. Confira o carrinho antes de tocar de novo.";
 const UPDATE_ERROR = "Não recebemos a resposta da loja. Toque de novo para tentar.";
@@ -55,6 +55,7 @@ test.describe("feedback das ações (JON-222 etapa 9)", () => {
     const p = await seedSimple();
     await page.goto(`/loja/${slug}/produto/${p.slug}`);
     const add = page.getByRole("button", { name: /adicionar ao carrinho/i });
+    await hydrated(add); // antes da hidratação o botão envia o formulário pelo navegador: sem "Adicionando…" nem aviso
 
     // 1. Resposta segurada: botão desabilitado com "Adicionando…", nenhum sucesso antes da resposta, um envio só.
     const hold = gate();

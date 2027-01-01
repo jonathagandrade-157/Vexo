@@ -313,12 +313,17 @@ test.describe("duplicar produto (JON-272 B)", () => {
       await expect(
         card(page, copyId).getByTestId("catalog-card-status"),
       ).toHaveText("Ativo");
-      const published = (
-        await query(
-          "select p.slug, p.status, p.sku, (select stock_quantity from public.product_inventory where product_id=p.id) stock from public.products p where p.id=$1",
-          [copyId],
-        )
-      ).rows[0];
+      // O cartão já mostra "Ativo" no clique (atualização otimista do JON-266 D) e a gravação chega logo depois: o banco é lido
+      // até virar "active" (10 s), em vez de uma leitura única no instante em que o texto aparece.
+      const readPublished = async () =>
+        (
+          await query(
+            "select p.slug, p.status, p.sku, (select stock_quantity from public.product_inventory where product_id=p.id) stock from public.products p where p.id=$1",
+            [copyId],
+          )
+        ).rows[0];
+      await expect.poll(async () => (await readPublished()).status, { timeout: 10_000 }).toBe("active");
+      const published = await readPublished();
       expect(published).toMatchObject({
         status: "active",
         sku: "NOVO-" + src.tag,

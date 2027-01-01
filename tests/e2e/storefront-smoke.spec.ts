@@ -75,6 +75,11 @@ test.describe("vitrine pública", () => {
         await page.goto(href);
         const addButton = page.getByRole("button", { name: /adicionar ao carrinho/i });
         if ((await addButton.count()) > 0 && (await addButton.isEnabled())) {
+          // Antes da hidratação o botão envia o formulário pelo navegador e pula o aviso (mesmo sinal de `hydrated` em local-commerce,
+          // que este spec não importa por rodar também contra uma loja real).
+          await expect
+            .poll(() => addButton.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps$"))), { message: "o React ainda não assumiu o botão" })
+            .toBe(true);
           await addButton.click();
           const success = page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i });
           await expect(success).toBeVisible({ timeout: 15_000 });

@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 import { localAuthEmail } from "./local-auth-mail";
-import { openMoreDetails } from "./local-commerce";
+import { hydrated, openMoreDetails } from "./local-commerce";
 
 const isolated = process.env.E2E_ISOLATED_SUPABASE === "1";
 const slug = process.env.E2E_STOREFRONT_SLUG;
@@ -30,7 +30,10 @@ async function query(sql: string, values: unknown[] = [], serviceActor = false) 
 
 async function addProduct(page: Page, product = "principal") {
   await page.goto(`/loja/${slug}/produto/${product}`);
-  await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+  // Antes da hidratação o botão envia o formulário pelo navegador (vai direto ao carrinho, sem o aviso): espera o React assumir.
+  const add = page.getByRole("button", { name: /adicionar ao carrinho/i });
+  await hydrated(add);
+  await add.click();
   await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
 }
 
