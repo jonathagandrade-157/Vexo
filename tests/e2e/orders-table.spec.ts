@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { login, query, tenantId, unique } from "./local-commerce";
+import { login, query, settleColorTransitions, tenantId, unique } from "./local-commerce";
 
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -118,6 +118,7 @@ test.describe("Pedidos em 1280", () => {
       expect(font).toMatch(/Geist/i);
       expect(font).not.toMatch(/mono/i);
 
+      await settleColorTransitions(page);
       const results = await badgeContrasts(page);
       expect(new Set(results.map((r) => r.label)).size, "todos os status e as duas origens apareceram").toBeGreaterThanOrEqual(STATUSES.length + 2);
       for (const result of results) expect(result.ratio, `${result.label} (${scheme})`).toBeGreaterThanOrEqual(4.5);
