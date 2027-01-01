@@ -37,7 +37,7 @@ export function masterLockedEmail(): AuthNoticeEmail {
 
 export function passwordChangedEmail(): AuthNoticeEmail {
   return {
-    subject: "Sua senha da Only Seller foi alterada",
+    subject: "Sua senha foi alterada",
     html: page("Sua senha foi alterada", [
       "A senha da sua conta acabou de ser alterada e as outras sessões abertas foram encerradas.",
       "Se não foi você, use “Esqueceu sua senha?” na tela de entrada e, se precisar, fale com o suporte.",
