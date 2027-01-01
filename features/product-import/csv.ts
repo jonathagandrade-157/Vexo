@@ -3,7 +3,8 @@
  * Aceita BOM, `;` (Excel em português), `,` ou tabulação, aspas com `""`, quebra de linha `\r\n`, `\n` ou `\r`.
  * Tem tetos de tamanho, de linhas e de colunas: um arquivo grande ou malicioso nunca trava o servidor.
  */
-export const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
+/** 4 MB: cabe no corpo padrão de 4,5 MB de uma Function da Vercel (acima disso ela recusa antes do código rodar). */
+export const IMPORT_MAX_BYTES = 4 * 1024 * 1024;
 export const IMPORT_MAX_ROWS_HARD = 5000;
 export const IMPORT_MAX_COLUMNS = 60;
 export const IMPORT_MAX_CELL_CHARS = 2000;
