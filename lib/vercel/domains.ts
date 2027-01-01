@@ -21,10 +21,20 @@ import { getVercelEnv } from "@/lib/env";
  */
 
 const VERCEL_API_BASE = "https://api.vercel.com";
+
+/**
+ * Suíte de navegador: a API da Vercel é trocada por um servidor em loopback (tests/e2e/domain-stub.mjs). Só vale nos serviços
+ * descartáveis (E2E_ISOLATED_SUPABASE=1), então nenhum ambiente real consegue desviar as chamadas por uma variável solta.
+ */
+function apiBase(): string {
+  const stub = process.env.E2E_ISOLATED_SUPABASE === "1" ? process.env.E2E_DOMAIN_STUB_URL : undefined;
+  return stub ? `${stub.replace(/\/$/, "")}/vercel` : VERCEL_API_BASE;
+}
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 export type VercelDomainErrorCode =
   | "registered_other_project"
+  | "not_configured"
   | "unauthorized"
   | "forbidden"
   | "not_found"
@@ -41,10 +51,15 @@ export interface VercelDomainInfo {
   apexName: string;
   projectId: string;
   verified: boolean;
+  /** Domínio para onde a Vercel redireciona este (ex.: www → raiz); `null` quando serve a loja. */
+  redirect: string | null;
 }
 
 export interface VercelDomainConfigInfo {
   misconfigured: boolean;
+  /** Apontamento recomendado pela própria Vercel para este domínio (nunca fixo no código): valor do CNAME e IPv4 do registro A. */
+  recommendedCname: string | null;
+  recommendedIpv4: string | null;
 }
 
 export type VercelDomainResult =
@@ -86,9 +101,10 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
   }
 }
 
-function buildUrl(path: string, teamId: string): string {
-  const url = new URL(`${VERCEL_API_BASE}${path}`);
+function buildUrl(path: string, teamId: string, query?: Record<string, string>): string {
+  const url = new URL(`${apiBase()}${path}`);
   url.searchParams.set("teamId", teamId);
+  for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
   return url.toString();
 }
 
@@ -99,13 +115,30 @@ function parseRetryAfter(response: Response): number | undefined {
   return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
 }
 
+/** `null` quando o ambiente não tem as variáveis da Vercel: o chamador devolve `not_configured` em vez de lançar. */
+function tryProjectId(): string | null {
+  try {
+    return getVercelEnv().VERCEL_PROJECT_ID;
+  } catch {
+    return null;
+  }
+}
+
 /** Nunca lança — todo erro (rede, timeout, HTTP, JSON inesperado) vira um resultado tipado. */
 async function vercelFetch(
   path: string,
   init: RequestInit,
-): Promise<{ status: number; body: unknown; retryAfterSeconds?: number } | { code: "timeout" | "network_error" }> {
-  const { VERCEL_API_TOKEN, VERCEL_TEAM_ID } = getVercelEnv();
-  const url = buildUrl(path, VERCEL_TEAM_ID);
+  query?: Record<string, string>,
+): Promise<{ status: number; body: unknown; retryAfterSeconds?: number } | { code: "timeout" | "network_error" | "not_configured" }> {
+  let env: ReturnType<typeof getVercelEnv>;
+  try {
+    env = getVercelEnv();
+  } catch {
+    // Ambiente sem VERCEL_API_TOKEN/PROJECT_ID/TEAM_ID: a tela diz a verdade ("conexão automática em configuração"), sem erro técnico.
+    return { code: "not_configured" };
+  }
+  const { VERCEL_API_TOKEN, VERCEL_TEAM_ID } = env;
+  const url = buildUrl(path, VERCEL_TEAM_ID, query);
 
   let response: Response;
   try {
@@ -160,7 +193,7 @@ function parseDomainInfo(body: unknown): VercelDomainInfo | null {
   if (typeof b.name !== "string" || typeof b.apexName !== "string" || typeof b.projectId !== "string" || typeof b.verified !== "boolean") {
     return null;
   }
-  return { name: b.name, apexName: b.apexName, projectId: b.projectId, verified: b.verified };
+  return { name: b.name, apexName: b.apexName, projectId: b.projectId, verified: b.verified, redirect: typeof b.redirect === "string" && b.redirect ? b.redirect : null };
 }
 
 /**
@@ -184,11 +217,14 @@ function parseDomainInfo(body: unknown): VercelDomainInfo | null {
  * confirmar empiricamente antes de considerar esta lógica validada em
  * produção.
  */
-export async function addVercelDomain(domain: string): Promise<VercelAddDomainResult> {
-  const { VERCEL_PROJECT_ID } = getVercelEnv();
-  const result = await vercelFetch(`/v10/projects/${VERCEL_PROJECT_ID}/domains`, {
+export async function addVercelDomain(domain: string, options: { redirectTo?: string } = {}): Promise<VercelAddDomainResult> {
+  const projectId = tryProjectId();
+  if (!projectId) return { ok: false, code: "not_configured" };
+  // `redirect` + 308: o endereço alternativo (www ou raiz) leva para o principal, sem servir a loja duas vezes.
+  const body = options.redirectTo ? { name: domain, redirect: options.redirectTo, redirectStatusCode: 308 } : { name: domain };
+  const result = await vercelFetch(`/v10/projects/${projectId}/domains`, {
     method: "POST",
-    body: JSON.stringify({ name: domain }),
+    body: JSON.stringify(body),
   });
 
   if ("code" in result) return { ok: false, code: result.code };
@@ -211,8 +247,9 @@ export async function addVercelDomain(domain: string): Promise<VercelAddDomainRe
 
 /** `GET /v9/projects/{idOrName}/domains/{domain}` — sempre escopado ao projeto fixo do VEXO; `404` aqui significa "não está neste projeto" (pode não existir, ou pertencer a outro projeto — indistinguível por este endpoint sozinho, ver `addVercelDomain`). */
 export async function getVercelDomain(domain: string): Promise<VercelDomainResult> {
-  const { VERCEL_PROJECT_ID } = getVercelEnv();
-  const result = await vercelFetch(`/v9/projects/${VERCEL_PROJECT_ID}/domains/${encodeURIComponent(domain)}`, { method: "GET" });
+  const projectId = tryProjectId();
+  if (!projectId) return { ok: false, code: "not_configured" };
+  const result = await vercelFetch(`/v9/projects/${projectId}/domains/${encodeURIComponent(domain)}`, { method: "GET" });
 
   if ("code" in result) return { ok: false, code: result.code };
   if (result.status >= 200 && result.status < 300) {
@@ -225,8 +262,9 @@ export async function getVercelDomain(domain: string): Promise<VercelDomainResul
 
 /** `POST /v9/projects/{idOrName}/domains/{domain}/verify` — reavalia o challenge de verificação da própria Vercel (DNS apontando pra ela). Distinto da nossa verificação de posse por DNS TXT (D17.3), que já aconteceu antes de esta função sequer ser chamada. */
 export async function verifyVercelDomain(domain: string): Promise<VercelDomainResult> {
-  const { VERCEL_PROJECT_ID } = getVercelEnv();
-  const result = await vercelFetch(`/v9/projects/${VERCEL_PROJECT_ID}/domains/${encodeURIComponent(domain)}/verify`, { method: "POST" });
+  const projectId = tryProjectId();
+  if (!projectId) return { ok: false, code: "not_configured" };
+  const result = await vercelFetch(`/v9/projects/${projectId}/domains/${encodeURIComponent(domain)}/verify`, { method: "POST" });
 
   if ("code" in result) return { ok: false, code: result.code };
   if (result.status >= 200 && result.status < 300) {
@@ -237,18 +275,51 @@ export async function verifyVercelDomain(domain: string): Promise<VercelDomainRe
   return { ok: false, ...mapGenericError(result.status, result.retryAfterSeconds) };
 }
 
-/** `GET /v6/domains/{domain}/config` — configuração DNS observada pela Vercel (`misconfigured`). Não escopado a projeto (é sobre o domínio em si), mas ainda exige `teamId`. */
+/**
+ * `GET /v6/domains/{domain}/config` — configuração DNS observada pela Vercel (`misconfigured`) e o apontamento que ela mesma
+ * recomenda para o projeto (`recommendedCNAME`/`recommendedIPv4`, menor `rank` primeiro). A tela nunca fixa esses valores.
+ */
 export async function getVercelDomainConfig(domain: string): Promise<VercelDomainConfigResult> {
-  const result = await vercelFetch(`/v6/domains/${encodeURIComponent(domain)}/config`, { method: "GET" });
+  const projectId = tryProjectId();
+  if (!projectId) return { ok: false, code: "not_configured" };
+  const result = await vercelFetch(`/v6/domains/${encodeURIComponent(domain)}/config`, { method: "GET" }, { projectIdOrName: projectId });
 
   if ("code" in result) return { ok: false, code: result.code };
   if (result.status >= 200 && result.status < 300) {
     if (!result.body || typeof result.body !== "object" || typeof (result.body as Record<string, unknown>).misconfigured !== "boolean") {
       return { ok: false, code: "invalid_response" };
     }
-    return { ok: true, config: { misconfigured: (result.body as Record<string, unknown>).misconfigured as boolean } };
+    const body = result.body as Record<string, unknown>;
+    return {
+      ok: true,
+      config: { misconfigured: body.misconfigured as boolean, recommendedCname: pickRecommendedCname(body.recommendedCNAME), recommendedIpv4: pickRecommendedIpv4(body.recommendedIPv4) },
+    };
   }
   return { ok: false, ...mapGenericError(result.status, result.retryAfterSeconds) };
+}
+
+function byRank(a: unknown, b: unknown): number {
+  const rank = (entry: unknown) => (entry && typeof entry === "object" && typeof (entry as { rank?: unknown }).rank === "number" ? (entry as { rank: number }).rank : Number.MAX_SAFE_INTEGER);
+  return rank(a) - rank(b);
+}
+
+function pickRecommendedCname(raw: unknown): string | null {
+  if (!Array.isArray(raw)) return null;
+  for (const entry of [...raw].sort(byRank)) {
+    const value = entry && typeof entry === "object" ? (entry as { value?: unknown }).value : null;
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function pickRecommendedIpv4(raw: unknown): string | null {
+  if (!Array.isArray(raw)) return null;
+  for (const entry of [...raw].sort(byRank)) {
+    const value = entry && typeof entry === "object" ? (entry as { value?: unknown }).value : null;
+    const first = Array.isArray(value) ? value.find((v) => typeof v === "string" && v.trim()) : value;
+    if (typeof first === "string" && first.trim()) return first.trim();
+  }
+  return null;
 }
 
 /**
@@ -259,8 +330,9 @@ export async function getVercelDomainConfig(domain: string): Promise<VercelDomai
  * que implementar a remoção pela UI.
  */
 export async function removeVercelDomain(domain: string): Promise<VercelRemoveDomainResult> {
-  const { VERCEL_PROJECT_ID } = getVercelEnv();
-  const result = await vercelFetch(`/v9/projects/${VERCEL_PROJECT_ID}/domains/${encodeURIComponent(domain)}`, { method: "DELETE" });
+  const projectId = tryProjectId();
+  if (!projectId) return { ok: false, code: "not_configured" };
+  const result = await vercelFetch(`/v9/projects/${projectId}/domains/${encodeURIComponent(domain)}`, { method: "DELETE" });
 
   if ("code" in result) return { ok: false, code: result.code };
   if (result.status >= 200 && result.status < 300) return { ok: true };

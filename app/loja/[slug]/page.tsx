@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
@@ -17,6 +18,7 @@ import { isFilteredListing } from "@/features/storefront/results-view";
 import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getStorefrontHomeComponent, resolveStorefrontTemplate } from "@/features/storefront/templates/registry";
+import { ownDomainRedirectUrl } from "@/features/storefront/own-domain";
 import { getPublicEnv } from "@/lib/env";
 
 /**
@@ -73,6 +75,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+function queryFrom(raw: Record<string, string | string[] | undefined>): URLSearchParams {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw)) {
+    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) query.append(key, item);
+  }
+  return query;
+}
+
 export default async function StorefrontPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const { categoria, q, ordem, pagina, todos } = normalizeListingParams(await searchParams);
@@ -102,6 +112,10 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
   }
 
   const { tenant } = resolution;
+
+  // Parte H — domínio próprio no ar: quem abre o endereço da Only Seller é levado para ele (início e produto, nunca o checkout).
+  const ownDomainUrl = await ownDomainRedirectUrl(tenant.id, tenant.slug, "/", queryFrom(await searchParams));
+  if (ownDomainUrl) redirect(ownDomainUrl);
 
   // JON-222 visual 4 — com busca ou categoria, só os resultados: sem destaque, banner nem ofertas (nem as consultas deles).
   if (isFilteredListing({ categoria, q, todos })) {

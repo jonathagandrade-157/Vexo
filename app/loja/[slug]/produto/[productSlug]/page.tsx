@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 
 import { ProductBuyBox } from "@/components/storefront/product-buy-box";
@@ -17,6 +18,7 @@ import { productBreadcrumb } from "@/features/storefront/product-page";
 import { productPageLayout } from "@/features/storefront/product-page-layout";
 import { productStructuredData, serializeJsonLd } from "@/features/storefront/product-structured-data";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
+import { ownDomainRedirectUrl } from "@/features/storefront/own-domain";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
 import { ProductPurchaseInfo } from "@/components/storefront/product-purchase-info";
@@ -89,6 +91,11 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   }
 
   const { tenant } = resolution;
+
+  // Parte H — domínio próprio no ar: o endereço da Only Seller leva para o mesmo produto no domínio próprio.
+  const ownDomainUrl = await ownDomainRedirectUrl(tenant.id, tenant.slug, `/produto/${encodeURIComponent(productSlug)}`, new URLSearchParams());
+  if (ownDomainUrl) redirect(ownDomainUrl);
+
   const [product, cart, categories] = await Promise.all([
     getStorefrontProduct(tenant.id, productSlug),
     getCart(tenant.slug),

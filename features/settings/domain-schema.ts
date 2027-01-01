@@ -37,6 +37,8 @@ export type CustomDomainInput = z.infer<typeof customDomainSchema>;
 export interface DomainActionState {
   status: "idle" | "error" | "success";
   message?: string;
+  /** Só no sucesso do cadastro: a tela já gera os registros do domínio novo. */
+  domainId?: string;
   fieldErrors?: Partial<Record<keyof CustomDomainInput, string>>;
 }
 

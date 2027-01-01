@@ -2,7 +2,7 @@ import type { RoleKey } from "./schema";
 
 /**
  * D18.3 — mapeamento de texto puro, mesmo princípio de
- * `features/settings/domain-verification-messages.ts`/`domain-vercel-messages.ts`:
+ * `features/settings/domain-setup.ts` (antes domain-verification-messages/domain-vercel-messages):
  * extraído dos componentes para ser testável sem DOM (`vitest`, `environment:
  * "node"`, sem jsdom).
  */
