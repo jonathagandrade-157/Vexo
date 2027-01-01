@@ -106,7 +106,7 @@ export function ImportPanel() {
           </button>
           {preview && !preview.fatal && readyRows > 0 ? (
             <button
-              className="os-press rounded-button border border-accent px-5 py-2.5 font-label text-label-md text-accent transition-colors hover:bg-accent-soft disabled:opacity-60"
+              className="os-press rounded-button border border-accent px-5 py-2.5 font-label text-label-md text-accent-fg transition-colors hover:bg-accent-soft disabled:opacity-60"
               data-testid="import-apply"
               disabled={pending || preview.windowPending}
               name="intent"
@@ -186,28 +186,20 @@ function PreviewTable({ preview }: { preview: Extract<ImportPreviewState, { stat
           </p>
           {problems.length > 0 ? (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[32rem] text-left font-body text-body-sm" data-testid="import-rows">
-                  <thead>
-                    <tr className="border-b border-line text-on-surface-variant">
-                      <th className="py-2 pr-3 font-label" scope="col">Linha</th>
-                      <th className="py-2 pr-3 font-label" scope="col">Produto</th>
-                      <th className="py-2 pr-3 font-label" scope="col">Situação</th>
-                      <th className="py-2 font-label" scope="col">O que ajustar</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((row) => (
-                      <tr className="border-b border-line/60 align-top" data-line={row.line} data-status={row.status} key={row.line}>
-                        <td className="py-2 pr-3 text-on-surface">{row.line}</td>
-                        <td className="max-w-[14rem] break-words py-2 pr-3 text-on-surface">{row.label}</td>
-                        <td className={`py-2 pr-3 font-semibold ${STATUS_STYLE[row.status]}`}>{STATUS_TEXT[row.status]}</td>
-                        <td className="py-2 text-on-surface">{row.messages.join(" ")}</td>
-                      </tr>
+              <ul className="flex flex-col divide-y divide-line/60" data-testid="import-rows">
+                {shown.map((row) => (
+                  <li className="flex flex-col gap-1 py-3" data-line={row.line} data-status={row.status} key={row.line}>
+                    <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 font-body text-body-sm">
+                      <span className="text-on-surface-variant">Linha {row.line}</span>
+                      {row.label !== `Linha ${row.line}` ? <span className="break-words font-semibold text-on-surface">{row.label}</span> : null}
+                      <span className={`font-semibold ${STATUS_STYLE[row.status]}`}>{STATUS_TEXT[row.status]}</span>
+                    </span>
+                    {row.messages.map((message) => (
+                      <span className="font-body text-body-sm text-on-surface" key={message}>{message}</span>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </li>
+                ))}
+              </ul>
               {problems.length > shown.length ? <p className="font-body text-body-sm text-on-surface-variant">Mostrando {shown.length} de {problems.length}. O relatório traz todas.</p> : null}
               <a
                 className="w-fit font-body text-body-sm font-semibold text-primary underline"

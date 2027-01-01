@@ -186,6 +186,8 @@ export function validateSheet(sheet: RawSheet, ctx: ValidationContext): Validati
       for (const issue of parsed.error.issues) fail(issue.message);
       if (cellOf(cells, map, "price") === "") row.messages = row.messages.map((m) => (m === "Preço inválido" ? "Informe o preço." : m));
     }
+    // Preço é obrigatório na importação (o formulário aceita vazio para rascunho; uma planilha sem preço vira produto de R$ 0).
+    if (cellOf(cells, map, "price") === "" && !row.messages.includes("Informe o preço.")) fail("Informe o preço.");
     if (parsed.success && row.status === "ok") {
       const data = parsed.data;
       const slug = slugify(data.name);

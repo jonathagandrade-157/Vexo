@@ -50,7 +50,8 @@ export default async function ImportarProdutosPage() {
     ? await supabase.from("product_import_batches").select("id, mode, file_name, status, created_count, updated_count, skipped_count, failed_count, created_at").eq("tenant_id", tenant.id).order("created_at", { ascending: false }).limit(5)
     : { data: null, error: null };
   const batches = (history ?? []) as BatchRow[];
-  const lastApplied = batches.find((b) => b.status === "applied");
+  // "Desfazer a última importação": só a mais recente oferece o botão (o componente fica montado depois de desfeita, para mostrar o resultado).
+  const latestId = batches[0]?.id;
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,7 +87,7 @@ export default async function ImportarProdutosPage() {
                         {batch.status === "undone" ? " · desfeita" : ""}
                       </span>
                     </span>
-                    {batch.id === lastApplied?.id && canDelete ? <UndoLastButton batchId={batch.id} /> : null}
+                    {batch.id === latestId && canDelete ? <UndoLastButton batchId={batch.id} undone={batch.status === "undone"} /> : null}
                   </li>
                 ))}
               </ul>

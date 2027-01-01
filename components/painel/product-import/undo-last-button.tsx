@@ -5,14 +5,14 @@ import { useState, useTransition } from "react";
 
 import { undoImportAction } from "@/features/product-import/actions";
 
-export function UndoLastButton({ batchId }: { batchId: string }) {
+export function UndoLastButton({ batchId, undone }: { batchId: string; undone: boolean }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <span className="flex flex-col items-start gap-1">
-      {confirming ? (
+      {undone ? null : confirming ? (
         <span className="flex flex-wrap items-center gap-2">
           <button
             className="rounded-button bg-error px-3 py-1.5 font-label text-label-md text-on-error disabled:opacity-60"
