@@ -1,6 +1,6 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { createClient } from "@supabase/supabase-js";
@@ -77,6 +77,7 @@ for (const key of ["ADMIN", "MANAGER", "SUPPORT", "OTHER_OWNER"]) {
   roleAccounts[key] = { id: createdRole.data.user.id, email: roleEmail };
 }
 
+const E2E_SQL_DRAFTS = ["docs/drafts/platform-settings.sql"];
 const database = new pg.Client({ connectionString: databaseUrl });
 await database.connect();
 try {
@@ -85,6 +86,11 @@ try {
   // require an explicit actor even on the direct setup connection.
   // The transaction ends before any real browser request is executed.
   await database.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "service_role" })]);
+  // Rascunhos de SQL da janela que o e2e exercita (docs/drafts/README.md): idempotentes e aplicados AQUI, não dentro
+  // de um spec (a guarda proíbe DDL em spec). Quando um rascunho virar migration, saia da lista.
+  // Só quando o job pede (E2E_APPLY_SQL_DRAFTS=1, partes do supabase-http). A réplica de homologação NUNCA liga isto:
+  // ela precisa ser "produção + as migrations da janela", sem tabela que a janela não leva.
+  if (process.env.E2E_APPLY_SQL_DRAFTS === "1") for (const draft of E2E_SQL_DRAFTS) await database.query(readFileSync(new URL(`../../${draft}`, import.meta.url), "utf8"));
   for (const tenantSlug of [slug, otherSlug]) {
     const tenant = await database.query(
       `insert into public.tenants (name, slug, created_by, status, onboarding_completed_at, checkout_mode, whatsapp_phone)

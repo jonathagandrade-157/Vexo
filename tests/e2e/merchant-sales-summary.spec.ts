@@ -60,6 +60,15 @@ async function sell(connectionId: string, orderId: string, status: string, paidA
   ]);
 }
 
+/**
+ * O card só aparece depois da primeira venda da loja (regra do "O que fazer agora", JON-247: sem venda, a fila de
+ * primeiros passos vem no lugar). O spec não pode depender de outro spec ter vendido antes: com o CI dividido em
+ * partes, ele cai em partes onde nada vendeu. Semeia uma venda paga própria antes de abrir o painel.
+ */
+async function seedFirstSale(connectionId: string) {
+  await sell(connectionId, "6" + Date.now().toString().slice(-9), "paid", new Date());
+}
+
 test.describe("Painel: vendas de todos os canais", () => {
   test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -68,6 +77,7 @@ test.describe("Painel: vendas de todos os canais", () => {
     const errors = watchErrors(page);
     const tid = await tenantId();
     const connectionId = await connectMl(tid, unique());
+    await seedFirstSale(connectionId);
 
     await login(page);
     await page.goto("/painel");
@@ -112,6 +122,7 @@ test.describe("Painel: vendas de todos os canais", () => {
     test.setTimeout(120000);
     const tid = await tenantId();
     const connectionId = await connectMl(tid, unique());
+    await seedFirstSale(connectionId);
 
     // Derruba o WebSocket do Realtime de propósito.
     await page.routeWebSocket(/\/realtime\//, (ws) => ws.close());

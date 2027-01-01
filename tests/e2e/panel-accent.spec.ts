@@ -25,6 +25,12 @@ async function shot(page: Page, name: string) {
   if (dir) await page.screenshot({ path: `${dir}/${test.info().project.name}-${name}.png`, fullPage: true });
 }
 
+/** Captura só de um trecho (sem cabeçalho fixo no meio): uma imagem por paleta e tema, para a revisão visual. */
+async function shotOf(target: ReturnType<Page["locator"]>, name: string) {
+  const dir = process.env.J1_SHOTS;
+  if (dir) await target.screenshot({ path: `${dir}/${test.info().project.name}-${name}.png` });
+}
+
 /** Escolhe um cartão do seletor (o caminho que a pessoa usa): a prévia vale na hora, ainda sem salvar. */
 async function pick(page: Page, choice: string) {
   const main = page.getByRole("main");
@@ -267,6 +273,7 @@ test.describe("paleta de destaque: painel do lojista", () => {
         await pick(page, id);
         await expect.poll(() => accentVar(page)).toBe(hexToTriplet(presetPalette(id as AccentPresetId)[scheme].accent));
         await axe(page, `${id} ${scheme}`);
+        await shotOf(page.locator('[data-testid="accent-selector"]'), `paleta-${id}-${scheme}`);
         if (id === "blue" || id === "graphite") await shot(page, `painel-aparencia-${id}-${scheme}`);
       }
     }

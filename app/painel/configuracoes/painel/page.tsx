@@ -7,6 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getMenuFormat } from "@/features/painel/menu-format-server";
 import { getStoreBrand } from "@/features/painel/store-brand";
 import { getAccentChoice } from "@/features/theme/accent-server";
+import { getPlatformDefaultAccent } from "@/features/theme/platform-accent";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default async function PanelAppearancePage() {
   const membership = await getCurrentMembership();
   const brand = membership ? await getStoreBrand(membership.tenant.id, membership.tenant.name, membership.tenant.slug) : null;
   const storeColor = brand?.primaryColor ?? null;
-  const [current, accent] = await Promise.all([getMenuFormat(user.id), getAccentChoice("painel", user.id, storeColor)]);
+  const [current, accent, platformDefault] = await Promise.all([getMenuFormat(user.id), getAccentChoice("painel", user.id, storeColor), getPlatformDefaultAccent("painel")]);
 
   return (
     <div className="mx-auto flex max-w-[1024px] flex-col gap-8">
@@ -38,7 +39,7 @@ export default async function PanelAppearancePage() {
           Escolha a cor de destaque e como o menu aparece no computador. Tudo vale só para você e não muda o que as outras pessoas veem.
         </p>
       </div>
-      <AccentSelector area="painel" current={accent} storeColor={storeColor} userId={user.id} />
+      <AccentSelector area="painel" current={accent} platformDefault={platformDefault} storeColor={storeColor} userId={user.id} />
       <section aria-labelledby="menu-format-heading" className="flex flex-col gap-4">
         <div>
           <h2 className="font-headline text-headline-sm text-on-surface" id="menu-format-heading">
