@@ -3,3 +3,13 @@
 SQL e desenhos que **não foram aplicados** e **não estão em `supabase/migrations/`**. Cada arquivo diz o que
 destrava, o que o código faz hoje sem ele e o que conferir antes de virar migration (ordem em
 `docs/runbooks/controlled-release.md`: migration primeiro, código depois). Nada aqui roda em produção. Só roda em teste o que o próprio arquivo disser (ex.: `platform-settings.sql`, aplicado num banco descartável só quando o runner do e2e é ligado com `E2E_APPLY_SQL_DRAFTS=1`, o que só o job `supabase-http` faz; a réplica de homologação nunca aplica rascunho, e `tests/unit/e2e-sql-drafts-guard.test.ts` trava isso).
+
+## `mfa.sql` — 2FA TOTP (K2/K11)
+
+Tabela dos códigos de recuperação (só hash, só `service_role`), `list_my_sessions()` (sessões da própria conta, sem token) e
+`record_mfa_event()` (auditoria). **Sem ele**: o lojista vê "disponível depois da janela"; o master entra com aviso e a
+exigência do 2FA não liga (nunca tranca ninguém). **Para ligar o 2FA do master em produção**, nesta ordem: (1) migration
+deste rascunho na janela; (2) dono liga o MFA TOTP no projeto do Supabase (JON-235); (3) dono define `MFA_MASTER_REQUIRED=1`
+no ambiente e o master ativa o dele; só então o código passa a exigir. Quem já tem fator ativo é sempre obrigado a digitar
+o código, com ou sem a variável. Fora do rascunho e ainda para a janela: a versão no banco (`is_platform_admin()` exigir
+`aal2` quando há fator), que fecha a brecha de chamar a API do Supabase direto com uma sessão só de senha.
