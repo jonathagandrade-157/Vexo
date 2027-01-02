@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { localAuthAdmin } from "./local-auth-mail";
 import { hydrated, query } from "./local-commerce";
-import { totpCode } from "./mfa-totp";
+import { freshTotp } from "./mfa-totp";
 
 /**
  * K2+K11 — 2FA por aplicativo autenticador (TOTP), códigos de recuperação e sessões ativas, no Supabase local
@@ -82,14 +82,14 @@ async function expectNoAxeViolations(page: Page) {
 }
 
 /** Ativa o 2FA pela tela (onde a pessoa estiver) e devolve o segredo e os códigos de recuperação. */
-async function enroll(page: Page, offset = 0) {
+async function enroll(page: Page, offset: 0 | 1 = 0) {
   const main = page.getByRole("main");
   const start = main.getByTestId("mfa-enroll-start");
   await hydrated(start);
   await start.click();
   const secret = (await main.getByTestId("mfa-secret").innerText()).trim();
   await expect(main.getByRole("img", { name: "QR code para o aplicativo autenticador" })).toBeVisible();
-  await main.getByLabel("Código do aplicativo", { exact: true }).fill(totpCode(secret, offset));
+  await main.getByLabel("Código do aplicativo", { exact: true }).fill(await freshTotp(secret, offset));
   await main.getByTestId("mfa-enroll-confirm").click();
   await expect(main.getByTestId("mfa-enroll-done")).toBeVisible({ timeout: 20_000 });
   const codes = await main.getByTestId("mfa-recovery-codes").locator("li").allInnerTexts();
@@ -125,7 +125,7 @@ test.describe("2FA TOTP", () => {
 
     // Código certo ativa e mostra os códigos de recuperação uma vez.
     const secret = (await main.getByTestId("mfa-secret").innerText()).trim();
-    await main.getByLabel("Código do aplicativo", { exact: true }).fill(totpCode(secret, 0));
+    await main.getByLabel("Código do aplicativo", { exact: true }).fill(await freshTotp(secret, 0));
     await main.getByTestId("mfa-enroll-confirm").click();
     await expect(main.getByTestId("mfa-enroll-done")).toBeVisible({ timeout: 20_000 });
     const codes = await main.getByTestId("mfa-recovery-codes").locator("li").allInnerTexts();
@@ -157,7 +157,7 @@ test.describe("2FA TOTP", () => {
     await expect(verify.getByTestId("mfa-verify-error")).toContainText("Código inválido");
     await shot(second, "verificar-erro");
     await expectNoAxeViolations(second);
-    await verify.getByLabel("Código do aplicativo", { exact: true }).fill(totpCode(secret, 1));
+    await verify.getByLabel("Código do aplicativo", { exact: true }).fill(await freshTotp(secret, 1));
     await verify.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(second).toHaveURL(/\/(painel|cadastro)/, { timeout: 20_000 });
     await second.goto("/painel");
@@ -210,7 +210,7 @@ test.describe("2FA TOTP", () => {
 
     const regenerate = main.getByTestId("mfa-regenerate-form");
     await hydrated(regenerate.getByRole("button", { name: "Gerar novos códigos", exact: true }));
-    await regenerate.getByLabel("Código do aplicativo", { exact: true }).fill(totpCode(secret, 1));
+    await regenerate.getByLabel("Código do aplicativo", { exact: true }).fill(await freshTotp(secret, 1));
     await regenerate.getByRole("button", { name: "Gerar novos códigos", exact: true }).click();
     await expect(regenerate.getByTestId("mfa-regenerated")).toBeVisible({ timeout: 20_000 });
     const renewed = await regenerate.getByTestId("mfa-recovery-codes").locator("li").allInnerTexts();
@@ -218,7 +218,7 @@ test.describe("2FA TOTP", () => {
     expect(renewed.filter((code) => codes.includes(code))).toEqual([]);
 
     const disable = main.getByTestId("mfa-disable-form");
-    await disable.getByLabel("Código do aplicativo", { exact: true }).fill(totpCode(secret, -1));
+    await disable.getByLabel("Código do aplicativo", { exact: true }).fill(await freshTotp(secret, 0));
     await disable.getByRole("button", { name: "Desativar", exact: true }).click();
     await expect(page).toHaveURL(/2fa=desativado/, { timeout: 20_000 });
     expect((await query("select count(*)::int as n from auth.mfa_factors where user_id = $1", [userId])).rows[0].n).toBe(0);
@@ -285,7 +285,7 @@ test.describe("2FA TOTP", () => {
     await second.goto("/master/lojas");
     await expect(second).toHaveURL(/\/2fa\/verificar/);
     const verify = second.getByRole("main");
-    await verify.getByLabel("Código do aplicativo", { exact: true }).fill(totpCode(secret, 1));
+    await verify.getByLabel("Código do aplicativo", { exact: true }).fill(await freshTotp(secret, 1));
     await verify.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(second).toHaveURL(/\/master/, { timeout: 20_000 });
     await second.goto("/master/lojas");
