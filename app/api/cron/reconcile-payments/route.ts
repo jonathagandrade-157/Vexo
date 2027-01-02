@@ -34,5 +34,13 @@ export async function GET(request: NextRequest) {
     // Fica para a próxima execução.
   }
 
+  // K5: dados de carrinho abandonado param de existir 30 dias depois da última atividade (LGPD). A função vem do rascunho
+  // SQL da janela; sem ela o Supabase devolve erro (não exceção) e seguimos.
+  try {
+    await createSupabaseServiceRoleClient().rpc("abandoned_carts_purge", { p_days: 30 });
+  } catch {
+    // Fica para a próxima execução.
+  }
+
   return NextResponse.json(result);
 }

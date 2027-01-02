@@ -24,6 +24,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { SelectField } from "@/components/ui/select-field";
 import { PhaseLabels } from "@/components/ui/phase-labels";
 import { TextField } from "@/components/ui/text-field";
+import { AbandonedCartConsent } from "@/components/storefront/abandoned-cart-consent";
 import { businessDaysLabel } from "@/lib/br/business-days";
 import { formatPrice } from "@/features/products/format-price";
 import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
@@ -452,6 +453,7 @@ export function CheckoutForm({
   shippingConfigured,
   coupon = null,
   couponFieldError = null,
+  abandonedCartRecovery = false,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -469,6 +471,8 @@ export function CheckoutForm({
   coupon?: AppliedCouponView | null;
   /** Erro do campo do cupom num envio sem JavaScript, trazido pelo redirect. */
   couponFieldError?: CouponFieldError | null;
+  /** K5 — o plano da loja inclui o lembrete de carrinho: mostra a caixa de aceite (começa desmarcada). */
+  abandonedCartRecovery?: boolean;
 }) {
   const couponFormId = useId();
   const [couponState, couponFormAction, couponPending] = useCartCouponAction(storeSlug);
@@ -708,6 +712,7 @@ export function CheckoutForm({
               placeholder="(11) 91234-5678"
               type="tel"
             />
+            {abandonedCartRecovery ? <AbandonedCartConsent storeSlug={storeSlug} /> : null}
           </div>
         </section>
 

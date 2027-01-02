@@ -51,3 +51,14 @@ Só uma chave em `features` (`price_calculator`, categoria `finance`) ligada em 
 calculadora não grava nada no servidor (as cotações ficam no navegador) e lê só o que a pessoa já lê por RLS. O MASTER desliga por
 plano em Master → Planos → Recursos liberados. **Sem ele**: `/painel/financeiro/calculadora` avisa que o recurso não está no plano
 (fail-closed) e os links "Simular preço" somem; nada quebra. Exige o GO do dono para a janela.
+
+## `abandoned-carts.sql` — recuperação de carrinho abandonado (K5)
+
+Uma chave em `features` (`abandoned_cart_recovery`, categoria `sales`) ligada em todos os planos, a tabela `abandoned_carts`
+(RLS ligada e forçada; leitura só de quem tem `orders.view` na própria loja; escrita só pelo servidor), a função
+`abandoned_cart_recovery_enabled(tenant)` (verdadeiro/falso para esta chave, o checkout e o link são públicos) e
+`abandoned_carts_purge()` (30 dias, só `service_role`). Só existe linha com o aceite do cliente; ao virar pedido o contato é
+apagado. O MASTER desliga por plano em Master → Planos → Recursos liberados. **Sem ele**: o checkout não mostra o aceite, a tela
+avisa "não incluído no plano" e o link de retomada responde como inválido (fail-closed); nada quebra. GRANT: só o SELECT de
+`authenticated` (filtrado pela policy), o CRUD de `service_role` e o EXECUTE das duas funções. Desenho do e-mail automático
+(desligado, depende do Resend, pendente com o dono) em `abandoned-carts-email.md`. Exige o GO do dono para a janela.
