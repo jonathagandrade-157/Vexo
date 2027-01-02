@@ -44,3 +44,10 @@ que responde só verdadeiro/falso para esta chave (o feed é público e a leitur
 plano em Master → Planos → Recursos liberados. **Sem ele**: `/loja/<loja>/catalogo.xml` responde 404 e a tela "Google e
 Instagram" avisa que o recurso não está no plano (fail-closed); nada quebra. Sem tabela nova e sem GRANT em tabela: só o EXECUTE
 da função. Exige o GO do dono para a janela.
+
+## `price-calculator.sql` — calculadora de preço e lucro por canal (JON-273 B)
+
+Só uma chave em `features` (`price_calculator`, categoria `finance`) ligada em todos os planos. Sem tabela, função nem GRANT: a
+calculadora não grava nada no servidor (as cotações ficam no navegador) e lê só o que a pessoa já lê por RLS. O MASTER desliga por
+plano em Master → Planos → Recursos liberados. **Sem ele**: `/painel/financeiro/calculadora` avisa que o recurso não está no plano
+(fail-closed) e os links "Simular preço" somem; nada quebra. Exige o GO do dono para a janela.

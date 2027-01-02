@@ -127,6 +127,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/painel/financeiro", label: "Visão geral", icon: "account_balance", implemented: true, requiresPermission: "finance.view", keywords: ["contas a pagar", "contas a receber"] },
       { href: "/painel/financeiro/conciliacao", label: "Conciliação", icon: "sync_problem", implemented: true, requiresPermission: "finance.view" },
       { href: "/painel/financeiro/margem", label: "Margem e rentabilidade", icon: "timeline", implemented: true, requiresPermission: "margin.view", keywords: ["lucro", "custo"] },
+      { href: "/painel/financeiro/calculadora", label: "Calculadora de preço", icon: "sell", implemented: true, requiresPermission: "margin.view", keywords: ["preço", "lucro", "taxa", "comissão", "simular", "margem"] },
     ],
   },
   {
@@ -174,6 +175,7 @@ export const MODULE_TABS = {
     { key: "geral", label: "Visão geral", href: "/painel/financeiro" },
     { key: "conciliacao", label: "Conciliação", href: "/painel/financeiro/conciliacao" },
     { key: "margem", label: "Margem e rentabilidade", href: "/painel/financeiro/margem" },
+    { key: "calculadora", label: "Calculadora de preço", href: "/painel/financeiro/calculadora" },
   ],
   marketplaces: [
     { key: "contas", label: "Contas", href: "/painel/canais" },
