@@ -38,11 +38,20 @@ export async function HomeNow({
   return <PanelTasksBlock after={stock} before={first} tasks={tasks} />;
 }
 
+/**
+ * Esqueleto com a forma do bloco real (título + linhas de 48 px, mesmos espaçamentos: 28 + 16 + 3×48 + 2×8 = 204 px),
+ * para a troca pelo conteúdo deslocar o que vem abaixo o mínimo possível (CLS). A altura real varia com o que a loja
+ * tem a fazer; três linhas é o caso mais comum.
+ */
 export function HomeNowSkeleton() {
   return (
-    <section aria-busy="true" aria-label="Carregando o que fazer agora" className="flex flex-col gap-3" data-testid="home-now-loading">
+    <section aria-busy="true" aria-label="Carregando o que fazer agora" className="flex flex-col gap-4" data-testid="home-now-loading">
       <div className="h-7 w-48 motion-safe:animate-pulse rounded bg-surface-container-high" />
-      <div className="h-24 motion-safe:animate-pulse rounded-sm border-2 border-dashed border-fg-muted-variant bg-panel" />
+      <div className="flex flex-col gap-2">
+        {[0, 1, 2].map((row) => (
+          <div className="h-12 motion-safe:animate-pulse rounded-panel border border-line bg-panel" key={row} />
+        ))}
+      </div>
     </section>
   );
 }
