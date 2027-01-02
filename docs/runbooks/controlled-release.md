@@ -6,7 +6,26 @@ em produção. Cada etapa marcada com 🔒 exige o GO específico do proprietár
 registrado antes da execução. GO técnico (hotfix), beta e comercial são
 decisões distintas.
 
-## Release atual — candidata da PR #34 (JON-222, JON-237)
+## Produção depois da 1ª janela (02/01/2027)
+
+**A 1ª janela está publicada.** O dono aplicou as 39 migrations em produção às 14:06 UTC de 02/01/2027 e a `main` foi
+publicada às 17:09 UTC com a árvore da candidata da PR #34. Os números abaixo foram **informados pelo CEO** depois da
+publicação; esta sessão não tem credencial de produção e não os releu no catálogo remoto: reconfirme (somente leitura)
+antes do GO da janela 2. As seções seguintes deste arquivo descrevem a 1ª janela e ficam como histórico e evidência.
+
+| Item | Valor |
+| --- | --- |
+| Código em produção | `main` `de30276` (árvore igual a `b2939eb`, candidata da PR #34); substitui `1630a29` |
+| Banco de produção | **167** migrations, última `20261227140000` (as 128 de antes mais as 39 da 1ª janela) |
+| Base da homologação | `scripts/operations/release-migrations.mjs`: `PRODUCTION_APPLIED_COUNT = 167`, `PRODUCTION_LAST_APPLIED = "20261227140000"`; o que vier depois é "pendente" |
+| Volta | job `rollout-replica-way-back`: o código de produção (`main` `de30276`, fixado em `.github/workflows/homologation.yml`) roda sobre a réplica já migrada com as pendentes; trocar o SHA junto com esta tabela quando a produção mudar |
+| Migrations pendentes hoje no repositório | **0** (a janela 2 só existe como rascunhos em `docs/drafts/`, até a promoção) |
+
+Mudanças da homologação com a produção nova: a réplica parte das 167 (com a mídia já fechada e o financeiro presentes, então
+o "antes" deixou de reproduzir esses defeitos e passou a exigi-los como já corrigidos); e, como a `main` de produção já tem a
+rota `/auth/confirm`, a volta usa o modelo de e-mail novo que a pilha já traz, sem o reinício com o modelo antigo.
+
+## Release da 1ª janela (histórico) — candidata da PR #34 (JON-222, JON-237)
 
 Atualizado em 30/12/2026. Substitui, para este release, as seções abaixo
 (mantidas como histórico do hotfix de novembro). Os 🔒 continuam valendo.
@@ -280,8 +299,8 @@ Se ele for colado antes do código novo estar no ar, o cadastro novo recebe um
 link que dá 404. Hoje a confirmação por e-mail está **desligada** em produção
 (`mailer_autoconfirm=true`), então não há e-mail de confirmação a quebrar, mas
 a ordem vale no dia em que for ligada: **código novo no ar, depois o modelo**.
-O job `rollout-replica-way-back` prova a volta com o modelo de produção (reinicia a
-pilha sem o modelo novo, mantendo o banco migrado).
+Na 1ª janela o job `rollout-replica-way-back` provou a volta com o modelo de produção (reiniciava a
+pilha sem o modelo novo, mantendo o banco migrado). Desde 02/01/2027 a produção tem a rota e esse reinício saiu do job.
 
 **Critério de interrupção da janela:** parar no primeiro erro de
 `migration up`, sem repetir às cegas; a lista remota difere da esperada

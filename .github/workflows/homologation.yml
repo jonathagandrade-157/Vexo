@@ -3,8 +3,9 @@ name: Homologation (isolated rollout replica)
 # Homologação isolada e efêmera: Supabase real (Auth, PostgREST, Storage,
 # Mailpit) criado do zero no executor, com banco, chaves e dados sintéticos
 # próprios. Diferente do job supabase-http do CI, o banco começa no estado
-# EXATO da produção (somente as migrations já aplicadas lá), recebe dados,
-# e só então as migrations pendentes são aplicadas na ordem do release.
+# EXATO da produção (somente as migrations já aplicadas lá: desde 02/01/2027, as 167
+# da 1ª janela), recebe dados, e só então as migrations pendentes (as da janela
+# seguinte) são aplicadas na ordem do release.
 #
 # O job é dividido para caber no tempo (as jornadas de navegador sozinhas passaram de 44 min em um job só, num limite
 # de 55): `rollout-replica-shard` roda as jornadas do código novo em 4 partes e `rollout-replica-way-back` roda a volta
@@ -64,9 +65,10 @@ jobs:
 
   # A volta (JON-237). O banco é migrado ANTES do código e a volta do código
   # não mexe no banco: o código que está em produção hoje precisa continuar
-  # funcionando sobre o banco já migrado, com as 39 migrations aplicadas.
-  # Fixe aqui o SHA do deployment de produção (hoje main 1630a29) e troque-o
-  # junto com o runbook quando a produção mudar.
+  # funcionando sobre o banco já migrado, com as migrations pendentes da
+  # janela seguinte aplicadas. Fixe aqui o SHA do deployment de produção
+  # (hoje main de30276, publicada em 02/01/2027) e troque-o junto com o
+  # runbook quando a produção mudar.
   rollout-replica-way-back:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -77,41 +79,27 @@ jobs:
 
       - uses: ./.github/actions/rollout-replica-setup
 
-      - name: Check out the production code (main 1630a29) to prove the way back
+      - name: Check out the production code (main de30276) to prove the way back
         uses: actions/checkout@v7
         with:
-          ref: 1630a293f2291e9570a22ed586b38a817471c19a
+          ref: de30276250014175c687dd1f86129a7294793f99
           path: production-code
 
-      # O modelo de e-mail de confirmação é configuração do Auth, aplicada à parte
-      # das migrations (no projeto hospedado, pelo painel). Durante a janela da
-      # volta ele ainda é o da produção: o link padrão do Auth, sem /auth/confirm,
-      # rota que só o código novo tem. Por isso a pilha reinicia sem o modelo novo
-      # (o banco migrado fica no volume do `supabase stop`).
-      - name: Auth e-mail template as in production (the new one ships with the code)
+      # Desde a 1ª janela a produção tem a rota /auth/confirm: o modelo de e-mail novo (que a pilha já
+      # traz no config.toml) funciona com o código de produção, então não há mais o reinício da pilha
+      # com o modelo antigo que a volta da janela 1 exigia.
+      - name: Migrations applied on the replica before the production code runs
         shell: bash
         run: |
           set -euo pipefail
-          supabase stop
-          python3 -I - <<'PY'
-          import re
-          path = "supabase/config.toml"
-          text = open(path, encoding="utf8").read()
-          stripped = re.sub(r"\[auth\.email\.template\.confirmation\]\n(?:[^\[\n][^\n]*\n)*", "", text)
-          assert stripped != text, "confirmation template section not found"
-          open(path, "w", encoding="utf8").write(stripped)
-          PY
-          # --keep-data: a nova tentativa não pode apagar o volume, é nele que mora o banco já migrado.
-          node scripts/operations/supabase-start.mjs --label way-back-restart --keep-data --log "$RUNNER_TEMP/supabase-restart.log" -- \
-            --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
           expected=$(ls supabase/migrations | wc -l)
           applied=$(docker exec supabase_db_Vexo psql -U postgres -At -c "select count(*) from supabase_migrations.schema_migrations")
-          echo "Migrations kept after restart: $applied of $expected."
+          echo "Migrations applied on the replica: $applied of $expected."
           test "$applied" = "$expected"
 
       # A volta só vale se rodar o código de produção COMO produção (`next build` + `next start`), nunca em `next dev`
       # (o modo dev serve as páginas em streaming de outro jeito e já mascarou/produziu falhas que a produção não tem).
-      # O runner e o config fixados em 1630a29 já fazem isso; esta trava impede que uma troca do SHA fixado mude o modo
+      # O runner e o config fixados em de30276 já fazem isso; esta trava impede que uma troca do SHA fixado mude o modo
       # sem ninguém ver: confere os arquivos e, depois, o log da execução.
       - name: Way-back must run the production build, not next dev
         shell: bash

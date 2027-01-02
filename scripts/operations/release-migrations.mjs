@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
- * Fronteira entre as migrations que a produção JÁ tem e as que o release
- * aplicará. A linha de base foi conferida somente leitura na lista de
- * migrations do projeto de produção (vqbiurnfqkjkrenigxzv) em 2026-12-23 e
- * 2026-12-24: 128 registros, último `20261107123000`, na mesma sequência
- * dos 128 primeiros arquivos de supabase/migrations. (A base anterior, 123
- * até `20261026210716`, ficou velha quando as cinco correções de 27/10 e
- * 07/11 foram aplicadas.) Reconfirme antes do GO (runbook
- * controlled-release.md): se a produção tiver mudado, este valor e o
+ * Fronteira entre as migrations que a produção JÁ tem e as que a próxima
+ * janela aplicará. A 1ª janela foi publicada pelo dono em 02/01/2027 (39
+ * migrations, de `20261214120000` a `20261227140000`, sobre as 128 de antes):
+ * a produção passou a ter **167 registros, último `20261227140000`**, na mesma
+ * sequência dos 167 primeiros arquivos de supabase/migrations (valor informado
+ * pelo CEO depois da publicação; a leitura do catálogo remoto é somente leitura
+ * e fica com quem tem a credencial: reconfirme antes do GO da janela seguinte,
+ * runbook controlled-release.md). Se a produção tiver mudado, este valor e o
  * roteiro precisam ser revistos.
+ *
+ * O que vier depois de `PRODUCTION_LAST_APPLIED` é "pendente": migration que a
+ * homologação de rollout tira da pasta (stage-production), aplica por cima do
+ * banco no estado da produção e compara.
  *
  * Uso:
  *   node scripts/operations/release-migrations.mjs list
@@ -21,8 +25,8 @@ import { mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const PRODUCTION_LAST_APPLIED = "20261107123000";
-export const PRODUCTION_APPLIED_COUNT = 128;
+export const PRODUCTION_LAST_APPLIED = "20261227140000";
+export const PRODUCTION_APPLIED_COUNT = 167;
 
 const migrationsDir = fileURLToPath(new URL("../../supabase/migrations/", import.meta.url));
 

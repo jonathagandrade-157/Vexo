@@ -30,9 +30,10 @@ SMTP do Supabase nem entrega de confirmação/recuperação.
   não comprova confirmação de titularidade do e-mail.
 
 > **Ordem (JON-237):** o modelo de confirmação por `token_hash` aponta para
-> `/auth/confirm`, que a `main` de produção (`1630a29`) não tem. Cole-o no painel
-> **depois** de o código novo estar no ar, nunca antes: antes disso o link de
-> cadastro dá 404. Ensaio e prova em
+> `/auth/confirm`. A `main` de antes de 02/01/2027 (`1630a29`) não tinha a rota; a de
+> produção de hoje (`de30276`) tem, então a condição (código novo no ar) já foi cumprida e
+> o modelo pode ser colado no painel. Se algum dia a produção voltar a um código sem a
+> rota, remova o modelo antes: o link de cadastro daria 404. Ensaio e prova em
 > [controlled-release.md](controlled-release.md#ensaio-da-janela-única-30122026-jon-237).
 
 ## Configuração humana antes de ativar confirmação hospedada
@@ -68,9 +69,10 @@ SMTP do Supabase nem entrega de confirmação/recuperação.
    link reutilizado; link antigo com `code` no navegador de origem).
    **Modelo de recuperação de senha (K0).** O e-mail leva o código de 6
    dígitos e, como alternativa, o link padrão `{{ .ConfirmationURL }}` (não o
-   `token_hash`): é o único link que a `main` de produção (`1630a29`) também
-   entende, então a volta do código mantém a recuperação funcionando com o
-   modelo novo já colado no painel (provado no job `rollout-replica-way-back`).
+   `token_hash`): é o único link que a `main` anterior (`1630a29`) também
+   entendia, então a volta do código mantinha a recuperação funcionando com o
+   modelo novo já colado no painel (provado no job `rollout-replica-way-back`
+   da 1ª janela).
    O link vale no navegador onde o pedido foi feito; em outro navegador, ou
    quando o pedido partiu do master, vale o código. Versionado em
    `supabase/templates/recovery.html`.

@@ -14,7 +14,7 @@ nunca para chat, commit, issue, log ou captura de tela.
 
 | Item | Estado |
 | --- | --- |
-| Produção (atualizado em 24/12/2026, lido na Vercel) | `main` `1630a29`, deployment `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8` |
+| Produção | `main` `de30276` desde 02/01/2027 (informado pelo CEO; **o ID do deployment novo não foi informado: anotar aqui, lido na Vercel**). Antes (24/12/2026): `main` `1630a29`, deployment `dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8` |
 | Supabase, `anon` legada | **ativa** (`disabled=false`) |
 | Supabase, publishable moderna | `29900830-208d-4288-98ef-a68527825db7`, ativa |
 | Supabase, secret moderna | `f2a85b58-485d-4965-bf76-9f97a33eb9bc`, vista em 05/11 (o ID não comprova validade) |

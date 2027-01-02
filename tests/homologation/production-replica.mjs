@@ -4,15 +4,17 @@
  *
  * O workflow sobe um Supabase descartável (Auth, PostgREST, Storage,
  * Mailpit) contendo SOMENTE as migrations que a produção já tem
- * (scripts/operations/release-migrations.mjs), executa:
+ * (scripts/operations/release-migrations.mjs: desde 02/01/2027 são as 167 da
+ * 1ª janela; as pendentes são as da janela seguinte, se houver), executa:
  *
  *   seed          dados sintéticos realistas criados pelas APIs reais
  *                 (Auth admin, checkout_cart_secure via PostgREST)
  *   assert-before prova que a réplica está no estado ATUAL da produção:
  *                 a mesma sequência de versões dos arquivos já aplicados
  *                 (release-migrations.mjs, não um número fixo), as
- *                 correções que a produção já tem presentes e nada do
- *                 release ainda aplicado
+ *                 correções que a produção já tem presentes (inclusive as
+ *                 da 1ª janela: financeiro, mídia fechada) e nada da
+ *                 janela seguinte ainda aplicado
  *   (migrations pendentes aplicadas na ordem, pelo CLI)
  *   assert-after  prova a sequência inteira de versões dos arquivos, que as
  *                 correções continuam, que a chave pública não lê campos
@@ -204,10 +206,10 @@ async function assertBefore() {
   const expected = migrationVersions(splitMigrations().applied);
   check("linha de base da produção conferida nos arquivos", expected.length === PRODUCTION_APPLIED_COUNT && expected.at(-1) === PRODUCTION_LAST_APPLIED);
   checkSequence("réplica parte da sequência exata da produção", p.versions, expected);
-  check("release ainda não aplicado na réplica (sem financeiro)", p.has_release_finance === false);
-  // Teste de segurança de 14/12 (PR #27): a produção ainda deixa a chave pública listar a mídia de todas as lojas.
-  check("reproduz: chave pública lista arquivos de mídia de todas as lojas", p.anon_storage_select_policies > 0, `${p.anon_storage_select_policies} policies`);
-  // A produção já tem as correções de 27/10 e 07/11 (carrinho, confirmação, colunas da chave pública, equipe).
+  // A 1ª janela já está em produção: o financeiro existe e a chave pública já não lista a mídia das lojas.
+  check("1ª janela já na réplica (financeiro presente)", p.has_release_finance === true);
+  check("1ª janela já na réplica (mídia: chave pública não lista storage.objects)", p.anon_storage_select_policies === 0, `${p.anon_storage_select_policies} policies`);
+  // A produção tem as correções de 27/10, 07/11 e da 1ª janela (carrinho, confirmação, colunas da chave pública, equipe).
   await assertProductionFixes(state, p, "antes");
 }
 
@@ -215,8 +217,8 @@ async function assertAfter() {
   const state = loadState();
   const p = await privileges();
   console.log(`Replica migration state: ${p.migration_count} applied, last ${p.last_migration}.`);
-  checkSequence("todas as migrations do release aplicadas, na ordem dos arquivos", p.versions, migrationVersions());
-  check("release aplicado (financeiro presente)", p.has_release_finance === true);
+  checkSequence("produção + migrations pendentes aplicadas, na ordem dos arquivos", p.versions, migrationVersions());
+  check("1ª janela continua presente (financeiro)", p.has_release_finance === true);
   check("mídia: chave pública não lista storage.objects", p.anon_storage_select_policies === 0, `${p.anon_storage_select_policies} policies`);
   await assertProductionFixes(state, p, "depois");
 
