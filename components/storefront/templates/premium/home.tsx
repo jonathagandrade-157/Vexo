@@ -48,7 +48,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
       <div className="mx-auto flex max-w-container-max flex-col gap-24 px-margin-mobile py-20 md:px-margin-desktop">
         {categories.length > 0 ? (
           <section className="text-center" id="categorias">
-            <h2 className="mb-10 font-label text-label-sm tracking-[0.3em] text-neutral-400">Categorias</h2>
+            <h2 className="mb-10 font-label text-label-sm tracking-[0.3em] text-neutral-500">Categorias</h2>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               {categories.map((category) => (
                 <Link
@@ -64,11 +64,11 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
         ) : null}
 
         <section className="text-center" id="produtos">
-          <h2 className="mb-10 font-label text-label-sm tracking-[0.3em] text-neutral-400">
+          <h2 className="mb-10 font-label text-label-sm tracking-[0.3em] text-neutral-500">
             Coleção Exclusiva
           </h2>
           {products.length === 0 ? (
-            <p className="font-body text-body-sm text-neutral-400">
+            <p className="font-body text-body-sm text-neutral-500">
               Em breve, novos produtos por aqui.
             </p>
           ) : (
@@ -101,7 +101,7 @@ export function PremiumHome({ tenant, categories, products, listing, promotions,
         ) : null}
 
         <section className="mx-auto max-w-xl text-center" id="sobre">
-          <p className="mb-2 font-label text-label-sm text-neutral-400">Nossa história</p>
+          <p className="mb-2 font-label text-label-sm text-neutral-500">Nossa história</p>
           <p className="font-body text-body-md leading-relaxed text-neutral-600">
             {tenant.description ?? `${tenant.name} é uma loja online.`}
           </p>

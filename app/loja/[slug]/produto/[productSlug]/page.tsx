@@ -242,7 +242,8 @@ export default async function StorefrontProductPage({ params }: PageProps) {
             <h2 className="font-headline text-headline-md text-on-surface" id="produtos-relacionados">
               Da mesma categoria
             </h2>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+            {/* Tecnologia usa cartão horizontal no celular (foto ao lado do texto): uma coluna, senão o preço não cabe a 360 px. */}
+            <div className={`grid gap-4 md:grid-cols-4 md:gap-6 ${store.template === "tecnologia" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2"}`}>
               {relatedCards.map((item) => (
                 <StorefrontProductCard key={item.id} product={item} storeSlug={tenant.slug} variant={store.template} />
               ))}
