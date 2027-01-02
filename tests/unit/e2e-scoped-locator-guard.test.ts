@@ -78,7 +78,6 @@ export const UNSCOPED_ALLOWLIST: Record<string, [number, number, number]> = {
   "tests/e2e/order-timeline.spec.ts": [7, 16, 13],
   "tests/e2e/orders-table.spec.ts": [0, 2, 0],
   "tests/e2e/panel-fonts.spec.ts": [0, 2, 2],
-  "tests/e2e/panel-tasks.spec.ts": [5, 11, 3],
   "tests/e2e/product-page.spec.ts": [0, 35, 12],
   "tests/e2e/public-smoke.spec.ts": [0, 1, 6],
   "tests/e2e/receipt-staff-privacy.spec.ts": [0, 2, 0],

@@ -23,8 +23,8 @@ async function placeWhatsAppOrder(page: Page) {
   const item = await seedBuyerProduct(5);
   await addBuyerProduct(page, item.productSlug);
   await fillCheckout(page);
-  await page.getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Pedido criado com sucesso!" })).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Continuar no WhatsApp", exact: true }).click();
+  await expect(page.getByRole("main").getByRole("heading", { name: "Pedido criado com sucesso!" })).toBeVisible();
   const orderId = new URL(page.url()).pathname.split("/").at(-1)!;
   const row = (await query("select tenant_id, order_number from public.orders where id = $1", [orderId])).rows[0] as { tenant_id: string; order_number: string };
   return { orderId, tenantId: row.tenant_id, orderNumber: row.order_number };
@@ -87,7 +87,7 @@ const TOTAL_TESTID: Record<string, string> = {
 async function expectCountMatchesList(page: Page, key: string, expectInList?: string) {
   await expect(async () => {
     await page.goto("/painel");
-    const task = page.getByTestId(`panel-task-${key}`);
+    const task = page.getByRole("main").getByTestId(`panel-task-${key}`);
     await expect(task).toBeVisible({ timeout: 5000 });
     // O número vem do título ("3 pedidos pagos…"), não do texto do ícone (ligaduras como "inventory_2").
     const shown = Number(/(?:^|\s)(\d+) (?:pedidos?|pagamentos?|retiradas?|produtos?)\b/.exec(await task.innerText())?.[1]);
@@ -96,10 +96,10 @@ async function expectCountMatchesList(page: Page, key: string, expectInList?: st
     await task.click();
     await page.waitForURL((url) => url.pathname + url.search === href);
     const path = new URL(page.url()).pathname;
-    const total = page.getByTestId(TOTAL_TESTID[path] ?? `no-total-for-${path}`);
+    const total = page.getByRole("main").getByTestId(TOTAL_TESTID[path] ?? `no-total-for-${path}`);
     await expect(total).toBeVisible({ timeout: 5000 });
     expect(Number(await total.getAttribute("data-total"))).toBe(shown);
-    if (expectInList) await expect(page.getByText(expectInList).filter({ visible: true }).first()).toBeVisible({ timeout: 5000 });
+    if (expectInList) await expect(page.getByRole("main").getByText(expectInList).filter({ visible: true }).first()).toBeVisible({ timeout: 5000 });
   }).toPass({ timeout: 60_000 });
 }
 
@@ -136,21 +136,21 @@ test.describe("Para fazer agora", () => {
     // O reembolsado não está entre os "pagos para preparar" (a contagem acima já bateu com esta lista).
     await page.goto("/painel/pedidos?alerta=preparar");
     await expect(page.getByRole("main").getByTestId("ready-to-prepare-filter")).toBeVisible();
-    await expect(page.getByText(toPrepare.orderNumber).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByText(refunded.orderNumber).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText(toPrepare.orderNumber).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole("main").getByText(refunded.orderNumber).filter({ visible: true })).toHaveCount(0);
 
     // Os filtros mostram só o que pede a tarefa: o pedido já confirmado não está entre os "para confirmar".
     await page.goto("/painel/pedidos?alerta=confirmar-pagamento");
     await expect(page.getByRole("main").getByTestId("awaiting-payment-filter")).toBeVisible();
-    await expect(page.getByText(toPrepare.orderNumber).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText(toPrepare.orderNumber).filter({ visible: true })).toHaveCount(0);
     // A lista de "pago após cancelar" desta loja não traz o pedido da outra.
     await page.goto("/painel/pedidos?alerta=cancelado-com-pagamento");
-    await expect(page.getByText(otherStore.orderNumber).filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText(otherStore.orderNumber).filter({ visible: true })).toHaveCount(0);
 
     // Celular de 360 px: a primeira tarefa aparece sem rolar.
     if (info.project.name === "mobile-360") {
       await page.goto("/painel");
-      const first = page.getByTestId("panel-tasks").getByRole("link").first();
+      const first = page.getByRole("main").getByTestId("panel-tasks").getByRole("link").first();
       const box = await first.boundingBox();
       expect(box, "primeira tarefa na tela").not.toBeNull();
       expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
@@ -158,15 +158,15 @@ test.describe("Para fazer agora", () => {
 
     // Loja que já vendeu: sem "Comece a vender".
     await page.goto("/painel");
-    await expect(page.getByTestId("panel-tasks")).toBeVisible();
-    await expect(page.getByTestId("start-selling")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("panel-tasks")).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("start-selling")).toHaveCount(0);
 
     if (info.project.name === "chromium") {
       // Menu em 1280 x 720: sem o antigo botão de IA (levava a "em breve") e cada item
       // alcançável pelo teclado, dentro da tela (a lista rola).
       await page.setViewportSize({ width: 1280, height: 720 });
       await page.goto("/painel");
-      const sidebar = page.getByTestId("panel-sidebar");
+      const sidebar = page.getByRole("navigation", { name: "Menu do painel" }).and(page.locator('[data-testid="panel-sidebar"]'));
       await expect(sidebar).toBeVisible();
       await expect(sidebar.getByText("Only Seller AI Spark")).toHaveCount(0);
       // Menu em grupos (JON-266 F): abre todos os grupos para conferir que cada item continua alcançável pelo teclado e à vista.
@@ -204,7 +204,7 @@ test.describe("Para fazer agora", () => {
           await page.setViewportSize({ width, height: width === 360 ? 800 : 900 });
           await page.goto("/painel");
           await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
-          await expect(page.getByTestId("panel-tasks")).toBeVisible();
+          await expect(page.getByRole("main").getByTestId("panel-tasks")).toBeVisible();
           await capture(page, info, `depois-painel-${width}-${scheme === "light" ? "claro" : "escuro"}`);
         }
       }
@@ -216,7 +216,7 @@ test.describe("Para fazer agora", () => {
     await login(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/painel");
-    const sidebar = page.getByTestId("panel-sidebar");
+    const sidebar = page.getByRole("navigation", { name: "Menu do painel" }).and(page.locator('[data-testid="panel-sidebar"]'));
     await expect(sidebar.locator('a[href="/painel/pedidos"]')).toBeVisible();
     await expect(sidebar.locator('a[href="/painel/marketing"]')).toHaveCount(0);
     await expect(sidebar).not.toContainText("Marketing");
@@ -227,13 +227,13 @@ test.describe("Para fazer agora", () => {
     const operator = process.env.E2E_OPERATOR_EMAIL ?? roleEmails().OPERATOR;
     await login(page, operator);
     await page.goto("/painel");
-    await expect(page.getByTestId("panel-task-out_of_stock")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("panel-task-out_of_stock")).toHaveCount(0);
 
     await page.context().clearCookies();
     await login(page, roleEmails().SUPPORT);
     await page.goto("/painel");
-    await expect(page.getByRole("heading", { level: 1, name: "Loja E2E" })).toBeVisible();
-    await expect(page.getByTestId("panel-tasks")).toHaveCount(0);
-    await expect(page.getByTestId("panel-tasks-done")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Loja E2E" })).toBeVisible();
+    await expect(page.getByRole("main").getByTestId("panel-tasks")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("panel-tasks-done")).toHaveCount(0);
   });
 });
