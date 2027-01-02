@@ -4,7 +4,7 @@ import { useActionState } from "react";
 
 import { forgetAbandonedCartAction } from "@/features/abandoned-carts/actions";
 
-type State = { status: "idle" } | { status: "deleted" | "invalid" | "expired" };
+type State = { status: "idle" } | { status: "deleted" | "invalid" | "expired" | "failed" };
 
 /** Confirmação explícita (um clique): abrir o link, ou uma prévia dele no WhatsApp, nunca apaga nada sozinho. */
 export function ForgetCartForm({ storeSlug, recordId, token }: { storeSlug: string; recordId: string; token: string }) {
@@ -19,6 +19,11 @@ export function ForgetCartForm({ storeSlug, recordId, token }: { storeSlug: stri
   }
   return (
     <form action={action} className="flex flex-col items-start gap-3">
+      {state.status === "failed" ? (
+        <p className="font-body text-body-sm text-error" data-testid="forget-cart-failed" role="alert">
+          Não conseguimos apagar agora. Seus dados continuam guardados. Tente de novo em alguns minutos.
+        </p>
+      ) : null}
       {state.status === "invalid" || state.status === "expired" ? (
         <p className="font-body text-body-sm text-error" role="alert">
           Não foi possível apagar por este link. Fale com a loja e ela apaga para você.
@@ -30,7 +35,7 @@ export function ForgetCartForm({ storeSlug, recordId, token }: { storeSlug: stri
         disabled={pending}
         type="submit"
       >
-        {pending ? "Apagando..." : "Apagar meus dados"}
+        {pending ? "Apagando..." : state.status === "failed" ? "Tentar de novo" : "Apagar meus dados"}
       </button>
     </form>
   );

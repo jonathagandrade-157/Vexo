@@ -56,7 +56,7 @@ describe("preço, GTIN e paginação", () => {
   it("aceita GTIN de 8, 12, 13 e 14 dígitos e ignora o resto", () => {
     expect(normalizeGtin("7891234567895")).toBe("7891234567895");
     expect(normalizeGtin("789 1234-567895")).toBe("7891234567895");
-    expect(normalizeGtin("12345678")).toBe("12345678");
+    expect(normalizeGtin("12345670")).toBe("12345670");
     expect(normalizeGtin("123456789")).toBeNull();
     expect(normalizeGtin("ABC1234567890")).toBeNull();
     expect(normalizeGtin(null)).toBeNull();
@@ -91,7 +91,9 @@ describe("buildFeedItems", () => {
       price: 99.9,
       salePrice: null,
       availability: "in stock",
-      brand: "sem marca",
+      brand: null,
+      color: null,
+      size: null,
       gtin: "7891234567895",
       mpn: "CAM-1",
       productType: "Roupas",
@@ -129,7 +131,7 @@ describe("buildFeedItems", () => {
     );
     expect(items.map((item) => item.id)).toEqual(["var1", "var2"]);
     expect(items.every((item) => item.itemGroupId === "p1")).toBe(true);
-    expect(items[0]).toMatchObject({ title: "Camiseta - P / Azul", salePrice: 89.9, availability: "out of stock", gtin: "7891234567895", mpn: "C-P-AZ" });
+    expect(items[0]).toMatchObject({ title: "Camiseta - P / Azul", link: "https://exemplo.test/loja/minha-loja/produto/camiseta?variante=var1", salePrice: 89.9, availability: "out of stock", gtin: "7891234567895", mpn: "C-P-AZ" });
     expect(items[1]).toMatchObject({ title: "Camiseta - P", price: 109.9, availability: "in stock", gtin: null });
   });
 
@@ -184,7 +186,7 @@ describe("renderFeedXml", () => {
     expect(xml).toContain("<g:price>99.90 BRL</g:price>");
     expect(xml).toContain("<g:sale_price>80.00 BRL</g:sale_price>");
     expect(xml).toContain("<g:condition>new</g:condition>");
-    expect(xml).toContain("<g:brand>sem marca</g:brand>");
+    expect(xml).not.toContain("<g:brand>");
     expect(xml).toContain("<g:identifier_exists>no</g:identifier_exists>");
     // Boa formação: em todo texto de tag não há "<" cru nem "&" fora de uma entidade.
     for (const [, text] of xml.matchAll(/<([\w:]+)>([^<]*)<\/\1>/g).map((match) => [match[1], match[2]] as const)) {
@@ -212,5 +214,82 @@ describe("renderFeedXml", () => {
     const xml = renderFeedXml({ ...meta, items });
     expect(xml).not.toMatch(/cost|custo|stock_quantity|quantity|tenant/i);
     expect(xml).not.toContain(">42<");
+  });
+});
+
+/**
+ * R-1 — achados da leitura do código, confirmados aqui antes da correção: marca inventada, GTIN sem dígito verificador,
+ * variante herdando o código do produto, variação sem cor/tamanho e sem link que abre a variação escolhida.
+ */
+describe("R-1: marca, identificadores, cor e tamanho", () => {
+  const withOptions = {
+    ...options,
+    optionValueLabels: new Map([["v-m", "M"], ["v-verde", "Verde"], ["v-algodao", "Algodão"]]),
+    optionValueOptionNames: new Map([["v-m", "Tamanho"], ["v-verde", "Cor"], ["v-algodao", "Tecido"]]),
+  };
+
+  it("não manda marca quando não há marca real (o Google recusa 'sem marca' e pede para não inventar)", () => {
+    const xml = renderFeedXml({ storeName: "L", storeUrl: "https://l.test", description: "d", items: buildFeedItems([product()], options).items });
+    expect(xml).not.toMatch(/<g:brand>/);
+    expect(xml).not.toMatch(/sem marca/i);
+  });
+
+  it("identifier_exists=no só quando falta GTIN válido; com GTIN válido, nunca", () => {
+    const render = (p: FeedProductRow) => renderFeedXml({ storeName: "L", storeUrl: "https://l.test", description: "d", items: buildFeedItems([p], options).items });
+    expect(render(product({ sku: "CAM-1" }))).toContain("<g:identifier_exists>no</g:identifier_exists>");
+    expect(render(product({ sku: "CAM-1" }))).toContain("<g:mpn>CAM-1</g:mpn>");
+    const withGtin = render(product({ sku: "CAM-1", barcode: "7891234567895" }));
+    expect(withGtin).toContain("<g:gtin>7891234567895</g:gtin>");
+    expect(withGtin).not.toContain("identifier_exists");
+  });
+
+  it("GTIN com dígito verificador errado não vai (e o item sai com identifier_exists=no)", () => {
+    expect(normalizeGtin("7891234567890")).toBeNull();
+    expect(normalizeGtin("7891234567895")).toBe("7891234567895");
+    expect(normalizeGtin("12345678")).toBeNull();
+    expect(normalizeGtin("036000291452")).toBe("036000291452");
+    expect(normalizeGtin("10036000291459")).toBe("10036000291459");
+    const item = buildFeedItems([product({ barcode: "7891234567890" })], options).items[0]!;
+    expect(item.gtin).toBeNull();
+  });
+
+  it("variação não herda o GTIN do produto: sem código próprio, fica sem GTIN", () => {
+    const { items } = buildFeedItems(
+      [
+        product({
+          hasOptions: true,
+          barcode: "7891234567895",
+          variants: [{ id: "var1", sku: "C-M", price: 99.9, promotional_price: null, option_value_ids: ["v-m"], barcode: null }],
+        }),
+      ],
+      withOptions,
+    );
+    expect(items[0]!.gtin).toBeNull();
+  });
+
+  it("variação manda cor e tamanho quando a opção se chama assim; outra opção não vira cor nem tamanho", () => {
+    const { items } = buildFeedItems(
+      [
+        product({
+          hasOptions: true,
+          variants: [{ id: "var1", sku: null, price: 99.9, promotional_price: null, option_value_ids: ["v-m", "v-verde", "v-algodao"], barcode: null }],
+        }),
+      ],
+      withOptions,
+    );
+    expect(items[0]).toMatchObject({ color: "Verde", size: "M", link: "https://exemplo.test/loja/minha-loja/produto/camiseta?variante=var1" });
+    const xml = renderFeedXml({ storeName: "L", storeUrl: "https://l.test", description: "d", items });
+    expect(xml).toContain("<g:color>Verde</g:color>");
+    expect(xml).toContain("<g:size>M</g:size>");
+    expect(xml.match(/<g:(color|size)>/g)).toHaveLength(2);
+    expect(xml).not.toMatch(/<g:(color|size)>Algodão/);
+    expect(xml).toContain("<g:link>https://exemplo.test/loja/minha-loja/produto/camiseta?variante=var1</g:link>");
+  });
+
+  it("reconhece os nomes de opção mais comuns, com ou sem acento e em qualquer caixa", async () => {
+    const { optionKind } = await import("@/features/catalog-feed/feed");
+    expect(["Cor", "cores", "COR", "Color"].map(optionKind)).toEqual(["color", "color", "color", "color"]);
+    expect(["Tamanho", "tam", "Numeração", "Número", "Size"].map(optionKind)).toEqual(["size", "size", "size", "size", "size"]);
+    expect(["Tecido", "Voltagem", "Sabor"].map(optionKind)).toEqual([null, null, null]);
   });
 });

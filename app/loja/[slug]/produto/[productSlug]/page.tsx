@@ -15,6 +15,7 @@ import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts, hasStorefrontPromotions, withSecondImages } from "@/features/storefront/catalog";
 import { productBreadcrumb } from "@/features/storefront/product-page";
+import { initialSelectionForVariant } from "@/features/storefront/variant-selection";
 import { productPageLayout } from "@/features/storefront/product-page-layout";
 import { productStructuredData, serializeJsonLd } from "@/features/storefront/product-structured-data";
 import { getStorefrontProductVariantsData } from "@/features/storefront/product-variants";
@@ -36,7 +37,11 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string; productSlug: string }>;
+  /** R-1 — `?variante=<id>`: link de uma variação vindo do catálogo do Google/Meta. */
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
+
+const VARIANT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, productSlug } = await params;
@@ -73,8 +78,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  * com "Adicionar ao carrinho" funcional (Etapa 9) — ainda sem
  * checkout/compra (fora do escopo desta etapa).
  */
-export default async function StorefrontProductPage({ params }: PageProps) {
+export default async function StorefrontProductPage({ params, searchParams }: PageProps) {
   const { slug, productSlug } = await params;
+  const rawVariant = (await searchParams)?.variante;
+  const requestedVariant = typeof rawVariant === "string" && VARIANT_ID.test(rawVariant) ? rawVariant : null;
   const resolution = await resolveStorefrontTenant(slug);
 
   if (resolution.status === "not_found") return <StorefrontNotFound />;
@@ -97,7 +104,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
   const { tenant } = resolution;
 
   // Parte H — domínio próprio no ar: o endereço da Only Seller leva para o mesmo produto no domínio próprio.
-  const ownDomainUrl = await ownDomainRedirectUrl(tenant.id, tenant.slug, `/produto/${encodeURIComponent(productSlug)}`, new URLSearchParams());
+  const ownDomainUrl = await ownDomainRedirectUrl(tenant.id, tenant.slug, `/produto/${encodeURIComponent(productSlug)}`, new URLSearchParams(requestedVariant ? { variante: requestedVariant } : {}));
   if (ownDomainUrl) redirect(ownDomainUrl);
 
   const [product, cart, categories] = await Promise.all([
@@ -224,6 +231,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
               optionStyle={optionStyleFor(store.template)}
               storeSlug={tenant.slug}
               variants={variantsData.variants}
+              initialSelection={initialSelectionForVariant(variantsData.options, variantsData.variants, requestedVariant)}
             />
             {product.description && !layout.descriptionCell ? description : null}
             <ProductPurchaseInfo info={purchaseInfo} />

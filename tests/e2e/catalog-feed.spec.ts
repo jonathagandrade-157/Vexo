@@ -34,7 +34,9 @@ interface FeedItemView {
   price: string;
   salePrice: string | null;
   availability: string;
-  brand: string;
+  brand: string | null;
+  color: string | null;
+  size: string | null;
   group: string | null;
 }
 
@@ -54,7 +56,9 @@ async function parseFeed(page: Page, xml: string): Promise<{ channelTitle: strin
         price: g(item, "price")!,
         salePrice: g(item, "sale_price"),
         availability: g(item, "availability")!,
-        brand: g(item, "brand")!,
+        brand: g(item, "brand"),
+        color: g(item, "color"),
+        size: g(item, "size"),
         group: g(item, "item_group_id"),
       }));
       return { root: doc.documentElement.nodeName, channelTitle: doc.getElementsByTagName("channel")[0]!.getElementsByTagName("title")[0]!.textContent ?? "", items };
@@ -151,7 +155,7 @@ test.describe("catálogo para Google e Instagram (K3)", () => {
       // Ativo com foto e preço entra, com os campos que o Google exige.
       const active = byTitle(names.active);
       expect(active).toHaveLength(1);
-      expect(active[0]).toMatchObject({ price: "100.00 BRL", salePrice: null, availability: "in stock", brand: "sem marca", group: null });
+      expect(active[0]).toMatchObject({ price: "100.00 BRL", salePrice: null, availability: "in stock", brand: null, group: null });
       expect(active[0]!.link).toMatch(new RegExp(`/loja/${slug}/produto/feed-ativo-${seeded.tag}$`));
       expect(active[0]!.image).toContain(`/storage/v1/object/public/`);
       expect(active[0]!.description).toBe(`Descrição de ${names.active}`);
@@ -178,6 +182,16 @@ test.describe("catálogo para Google e Instagram (K3)", () => {
       expect(new Set(variants.map((item) => item.group)).size).toBe(1);
       expect(variants.find((item) => item.title.endsWith("- P"))).toMatchObject({ price: "200.00 BRL", salePrice: "180.00 BRL", availability: "in stock" });
       expect(variants.find((item) => item.title.endsWith("- G"))).toMatchObject({ price: "220.00 BRL", salePrice: null, availability: "out of stock" });
+      // R-1: a opção "Tamanho" vira g:size; o link de cada variação abre a página com ela já escolhida.
+      expect(variants.map((item) => item.size).sort()).toEqual(["G", "P"]);
+      expect(variants.every((item) => item.color === null)).toBe(true);
+      const small = variants.find((item) => item.title.endsWith("- P"))!;
+      expect(small.link).toMatch(new RegExp(`/loja/${slug}/produto/feed-variante-${seeded.tag}\\?variante=[0-9a-f-]{36}$`));
+      await page.goto(new URL(small.link).pathname + new URL(small.link).search);
+      await expect(page.getByRole("main").getByRole("button", { name: "P", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("main").getByTestId("product-price")).toContainText("180,00");
+      // R-1: sem marca real, nada de g:brand (antes ia "sem marca", que o Google recusa).
+      expect(xml).not.toContain("<g:brand>");
 
       // Só dado público: nada de custo, quantidade exata, tenant ou campo interno.
       expect(xml).not.toMatch(/cost|custo|stock_quantity|<g:quantity|tenant_id/i);
@@ -316,6 +330,78 @@ test.describe("catálogo para Google e Instagram (K3)", () => {
       if (!(await enabled())) await masterSetPlanFeature(masterPage, planId, FEATURE_NAME, true).catch(() => undefined);
       await query("delete from public.platform_admins where user_id = $1", [managerId]);
       await context.close();
+      await dropCatalog(seeded);
+    }
+  });
+
+  test("R-1: loja com mais de 2000 produtos e mais de 1000 fotos: nenhum produto nem foto some (o banco devolve no máximo 1000 linhas por pedido)", async ({ page }, info) => {
+    test.skip(info.project.name !== "chromium", "comportamento do servidor: um perfil basta");
+    test.setTimeout(240_000);
+    const tid = await tenantId();
+    const tag = unique();
+    const planId = (await query("select plan_id from public.subscriptions where tenant_id = $1", [tid])).rows[0].plan_id as string;
+    const limit = (await query("select limit_value from public.plan_limits where plan_id = $1 and limit_key = 'products_limit'", [planId])).rows[0]?.limit_value as number | undefined;
+    // O plano de teste pode ter limite de produtos: abre o limite só durante o teste e volta ao valor de antes no fim.
+    if (limit !== undefined && limit !== -1) await query("update public.plan_limits set limit_value = -1 where plan_id = $1 and limit_key = 'products_limit'", [planId]);
+    const TOTAL = 2100;
+    try {
+      // Sem main_image: a foto só chega ao arquivo se a leitura de product_images trouxer as 2100 (e não só 1000).
+      await query(
+        `with created as (
+           insert into public.products (tenant_id, name, slug, price, status)
+           select $1, 'Lote ' || $2 || ' ' || lpad(g::text, 4, '0'), 'lote-' || $2 || '-' || g, 10, 'active' from generate_series(1, $3::int) g
+           returning id, slug
+         )
+         insert into public.product_images (tenant_id, product_id, storage_path, sort_order) select $1, id, 'e2e/' || slug || '.png', 0 from created`,
+        [tid, tag, TOTAL],
+      );
+      const titles: string[] = [];
+      let withPhoto = 0;
+      for (const pageNumber of [1, 2]) {
+        const response = await page.request.get(`${FEED}?pagina=${pageNumber}`);
+        expect(response.status()).toBe(200);
+        const feed = await parseFeed(page, await response.text());
+        for (const item of feed.items.filter((entry) => entry.title.startsWith(`Lote ${tag} `))) {
+          titles.push(item.title);
+          if (item.image.includes(`/e2e/lote-${tag}-`)) withPhoto += 1;
+        }
+      }
+      expect(titles).toHaveLength(TOTAL);
+      expect(new Set(titles).size).toBe(TOTAL);
+      expect(withPhoto).toBe(TOTAL);
+
+      // A tela conta tudo e mostra o segundo arquivo.
+      await login(page);
+      await page.goto(SCREEN);
+      await expect(page.getByRole("main").getByTestId("catalog-feed-extra-pages")).toContainText("?pagina=2");
+    } finally {
+      await query("delete from public.products where tenant_id = $1 and slug like $2", [tid, `lote-${tag}-%`]);
+      if (limit !== undefined && limit !== -1) await query("update public.plan_limits set limit_value = $2 where plan_id = $1 and limit_key = 'products_limit'", [planId, limit]);
+    }
+  });
+
+  test("R-1: leitura falhou → o arquivo responde 503 sem cache (nunca um catálogo vazio) e a tela mostra o erro em vez de '0 produtos'", async ({ page }, info) => {
+    const seeded = await seedCatalog();
+    // Falha real e local: tira de `anon` a leitura das fotos só durante o teste (banco descartável) e devolve no fim.
+    const granted = Boolean((await query("select has_table_privilege('anon', 'public.product_images', 'select') as ok")).rows[0].ok);
+    expect(granted).toBe(true);
+    try {
+      await query("revoke select on public.product_images from anon");
+      if (info.project.name === "chromium") {
+        const response = await page.request.get(FEED);
+        expect(response.status()).toBe(503);
+        expect(response.headers()["cache-control"]).toBe("no-store");
+        expect(await response.text()).not.toContain("<rss");
+      }
+      await login(page);
+      await page.goto(SCREEN);
+      const main = page.getByRole("main");
+      await expect(main.getByTestId("catalog-feed-error")).toContainText("Não conseguimos contar os produtos");
+      await expect(main.getByTestId("catalog-feed-count")).toHaveCount(0);
+      await expect(main.getByTestId("catalog-feed-url")).toBeVisible();
+      await visual(page, info, "google-instagram-erro-de-leitura");
+    } finally {
+      await query("grant select on public.product_images to anon");
       await dropCatalog(seeded);
     }
   });

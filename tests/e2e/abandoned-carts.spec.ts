@@ -124,6 +124,16 @@ async function reminderMessage(page: Page, owner: { email: string }, rowIndex = 
   return { message, resume: new URL(resume!), forget: new URL(forget!), row };
 }
 
+/**
+ * R-1 — abrir o link só mostra a página com o botão; o carrinho é refeito no toque (POST). Esta é a ida completa de quem
+ * recebeu a mensagem: abre o link e toca em "Retomar meu carrinho".
+ */
+async function resumeVia(page: Page, link: URL) {
+  await page.goto(link.pathname + link.search);
+  const confirm = page.getByRole("main").getByRole("button", { name: "Retomar meu carrinho" });
+  await confirm.click();
+}
+
 async function customer(browser: Browser, baseURL: string) {
   const context = await browser.newContext({ baseURL });
   return { context, page: await context.newPage() };
@@ -234,7 +244,7 @@ test.describe("Carrinho abandonado", () => {
     const resume = new URL(/(https?:\/\/\S+\/retomar\?\S+)/.exec(original)![1]!);
     const { context, page: buyer } = await customer(browser, String(info.project.use.baseURL));
     try {
-      await buyer.goto(resume.pathname + resume.search);
+      await resumeVia(buyer, resume);
       await expect(buyer).toHaveURL(/\/carrinho\?retomada=ok/);
       await expect(buyer.getByRole("main").getByTestId("cart-resume-notice")).toContainText("Pronto, seu carrinho voltou");
       await buyer.goto(`/loja/${store.slug}/checkout`);
@@ -292,19 +302,26 @@ test.describe("Carrinho abandonado", () => {
     const otherTenant = (await query("select id from public.tenants where slug = $1", [otherSlug])).rows[0].id as string;
     const cartsOf = async (tenant: string) => (await query("select count(*)::int as n from public.carts where tenant_id = $1", [tenant])).rows[0].n as number;
 
-    // Nada do cliente sai do link: a resposta é só um redirecionamento.
+    // R-1: abrir o link (ou a prévia dele no WhatsApp/e-mail) não muda nada: nenhum carrinho novo, nenhum cookie, o registro
+    // continua apontando para o mesmo carrinho. A página só mostra o botão e nenhum dado de ninguém.
+    const recordBefore = (await query("select id, cart_id from public.abandoned_carts where tenant_id = $1", [store.tenant])).rows[0] as { id: string; cart_id: string };
+    const cartsAtStart = await cartsOf(store.tenant);
     const raw = await page.request.get(resume.pathname + resume.search, { maxRedirects: 0 });
-    expect(raw.status()).toBe(302);
-    expect(await raw.text()).toBe("");
-    expect(raw.headers().location).toMatch(/\/carrinho\?retomada=ok$/);
-    expect(JSON.stringify(raw.headers())).not.toMatch(/ana@example|5511987654321/);
+    expect(raw.status()).toBe(200);
+    expect(raw.headers()["set-cookie"] ?? "").not.toMatch(/cart/i);
+    const html = await raw.text();
+    expect(html).toContain("Retomar meu carrinho");
+    expect(html).not.toMatch(/ana@example|5511987654321/);
+    expect(html).not.toContain(product.name);
+    expect(await cartsOf(store.tenant), "abrir o link não cria carrinho").toBe(cartsAtStart);
+    expect((await query("select cart_id from public.abandoned_carts where id = $1", [recordBefore.id])).rows[0].cart_id, "abrir o link não troca o carrinho do registro").toBe(recordBefore.cart_id);
 
     // Preço e estoque de hoje: o produto subiu para 95 e sobraram 2 (eram 3 no carrinho).
     await query("update public.products set price = 95 where id = $1", [product.id]);
     await query("update public.product_inventory set stock_quantity = 2 where product_id = $1", [product.id]);
     const first = await customer(browser, base);
     try {
-      await first.page.goto(resume.pathname + resume.search);
+      await resumeVia(first.page, resume);
       await expect(first.page).toHaveURL(/retomada=partial/);
       const main = first.page.getByRole("main");
       await expect(main.getByTestId("cart-resume-notice")).toContainText("alguns itens mudaram");
@@ -352,11 +369,79 @@ test.describe("Carrinho abandonado", () => {
     await query("update public.products set status = 'inactive' where id = $1", [product.id]);
     const last = await customer(browser, base);
     try {
-      await last.page.goto(resume.pathname + resume.search);
+      await resumeVia(last.page, resume);
       await expect(last.page).toHaveURL(/retomada=empty/);
       await expect(last.page.getByRole("main").getByTestId("cart-resume-notice")).toContainText("não estão mais disponíveis");
     } finally {
       await last.context.close();
+    }
+  });
+
+  test("R-1: retomar funciona sem JavaScript: o toque no botão (POST) refaz o carrinho, guarda o cookie e leva ao carrinho", async ({ page, browser }, info) => {
+    test.setTimeout(180_000);
+    const store = await createStore("k5-semjs");
+    const product = await seedProduct(store.tenant, 10, 80);
+    const recordId = await seedAbandoned(store.tenant, { minutes: 120, total: 160, items: [{ productId: product.id, variantId: null, name: product.name, variantLabel: null, quantity: 2 }] });
+    const { resume } = await reminderMessage(page, store.owner);
+    const cartBefore = (await query("select cart_id from public.abandoned_carts where id = $1", [recordId])).rows[0].cart_id as string;
+    const context = await browser.newContext({ baseURL: String(info.project.use.baseURL), javaScriptEnabled: false });
+    try {
+      const view = await context.newPage();
+      await view.goto(resume.pathname + resume.search);
+      await expect(view.getByRole("main").getByRole("heading", { name: "Seu carrinho está guardado" })).toBeVisible();
+      expect((await context.cookies()).some((cookie) => /cart/i.test(cookie.name)), "abrir não guarda cookie de carrinho").toBe(false);
+      // Acessibilidade e captura da página do botão num visitante com JavaScript (o axe roda no navegador); abrir não muda nada.
+      const seen = await customer(browser, String(info.project.use.baseURL));
+      try {
+        await seen.page.goto(resume.pathname + resume.search);
+        await expect(seen.page.getByRole("main").getByRole("button", { name: "Retomar meu carrinho" })).toBeVisible();
+        await visual(seen.page, info, "retomar-carrinho-botao");
+        const axe = await new AxeBuilder({ page: seen.page }).include("main").withTags(TAGS).analyze();
+        expect(axe.violations, JSON.stringify(axe.violations.map((v) => v.id))).toEqual([]);
+      } finally {
+        await seen.context.close();
+      }
+      expect((await query("select cart_id from public.abandoned_carts where id = $1", [recordId])).rows[0].cart_id, "abrir duas vezes continua sem mudar nada").toBe(cartBefore);
+
+      await view.getByRole("main").getByRole("button", { name: "Retomar meu carrinho" }).click();
+      await expect(view).toHaveURL(/\/carrinho\?retomada=ok/);
+      await expect(view.getByRole("main").getByTestId("cart-resume-notice")).toContainText("Pronto, seu carrinho voltou");
+      await expect(view.getByRole("main").getByText(product.name).first()).toBeVisible();
+      expect((await context.cookies()).some((cookie) => /cart/i.test(cookie.name)), "o toque guarda o cookie do carrinho refeito").toBe(true);
+      const cartAfter = (await query("select cart_id from public.abandoned_carts where id = $1", [recordId])).rows[0].cart_id as string;
+      expect(cartAfter).not.toBe(cartBefore);
+      expect((await query("select quantity from public.cart_items where cart_id = $1", [cartAfter])).rows[0].quantity).toBe(2);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("R-1: exclusão que falha no banco não confirma; a pessoa vê 'tente de novo' e, tentando de novo, apaga", async ({ page, browser }, info) => {
+    test.setTimeout(180_000);
+    const store = await createStore("k5-falha");
+    await seedAbandoned(store.tenant, { minutes: 120, total: 100 });
+    const { forget } = await reminderMessage(page, store.owner);
+    const guest = await customer(browser, String(info.project.use.baseURL));
+    // Falha real e local: tira do papel de serviço o direito de apagar a tabela só durante o teste (banco descartável).
+    await query("revoke delete on public.abandoned_carts from service_role");
+    try {
+      const main = guest.page.getByRole("main");
+      await guest.page.goto(forget.pathname + forget.search);
+      const confirm = main.getByRole("button", { name: "Apagar meus dados" });
+      await hydrated(confirm);
+      await confirm.click();
+      await expect(main.getByTestId("forget-cart-failed")).toContainText("Tente de novo");
+      await expect(main.getByTestId("forget-cart-done")).toHaveCount(0);
+      expect(await rowsOf(store.tenant), "nada foi apagado e a tela não disse que foi").toHaveLength(1);
+      await visual(guest.page, info, "lembrete-apagar-falhou");
+
+      await query("grant delete on public.abandoned_carts to service_role");
+      await main.getByRole("button", { name: "Tentar de novo" }).click();
+      await expect(main.getByTestId("forget-cart-done")).toContainText("Apagamos seu e-mail");
+      expect(await rowsOf(store.tenant)).toHaveLength(0);
+    } finally {
+      await query("grant delete on public.abandoned_carts to service_role");
+      await guest.context.close();
     }
   });
 

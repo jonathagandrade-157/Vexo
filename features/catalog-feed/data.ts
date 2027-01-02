@@ -7,7 +7,9 @@ import { createSupabasePublicClient } from "@/lib/supabase/server";
 
 import {
   buildFeedItems,
+  FEED_ID_BATCH,
   FEED_PAGE_SIZE,
+  FEED_READ_CHUNK,
   feedPageCount,
   type FeedBuildResult,
   type FeedInventoryRow,
@@ -59,41 +61,81 @@ export async function feedStoreBaseUrl(tenantId: string, slug: string): Promise<
   return `${getPublicEnv().NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "")}/loja/${encodeURIComponent(slug)}`;
 }
 
-export async function countFeedProducts(tenantId: string): Promise<number> {
-  const { count } = await createSupabasePublicClient()
+/**
+ * Uma leitura do feed falhou (banco fora, tempo esgotado, permissão). Quem chama responde "indisponível agora", nunca um
+ * catálogo vazio: um arquivo vazio com 200 faria o Google e a Meta tirarem todos os produtos do ar e ficaria 1 h no cache.
+ */
+export class CatalogFeedReadError extends Error {
+  constructor(step: string) {
+    super(`Leitura do catálogo falhou: ${step}.`);
+    this.name = "CatalogFeedReadError";
+  }
+}
+
+type PublicClient = ReturnType<typeof createSupabasePublicClient>;
+
+export async function countFeedProducts(tenantId: string, supabase: PublicClient = createSupabasePublicClient()): Promise<number> {
+  const { count, error } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
     .eq("status", "active");
-  return count ?? 0;
+  if (error || count === null) throw new CatalogFeedReadError("contagem de produtos");
+  return count;
 }
 
-async function readPage(tenantId: string, page: number): Promise<FeedProductRow[]> {
-  const supabase = createSupabasePublicClient();
-  const from = (page - 1) * FEED_PAGE_SIZE;
-  const { data } = await supabase
-    .from("products")
-    .select(FEED_COLUMNS)
-    .eq("tenant_id", tenantId)
-    .eq("status", "active")
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true })
-    .range(from, from + FEED_PAGE_SIZE - 1);
-  const rows = (data ?? []) as unknown as FeedRow[];
+function batches<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let start = 0; start < items.length; start += size) out.push(items.slice(start, start + size));
+  return out;
+}
+
+/** Fotos dos produtos, na ordem da galeria: ids em lotes e cada lote lido até a última página (mais de 1000 fotos por lote cabe). */
+async function readImages(supabase: PublicClient, tenantId: string, productIds: string[]): Promise<Map<string, string[]>> {
+  const images = new Map<string, string[]>();
+  for (const ids of batches(productIds, FEED_ID_BATCH)) {
+    for (let from = 0; ; from += FEED_READ_CHUNK) {
+      const { data, error } = await supabase
+        .from("product_images")
+        .select("id, product_id, storage_path")
+        .eq("tenant_id", tenantId)
+        .in("product_id", ids)
+        .order("product_id", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + FEED_READ_CHUNK - 1);
+      if (error) throw new CatalogFeedReadError("fotos");
+      const rows = (data ?? []) as { product_id: string; storage_path: string }[];
+      for (const image of rows) images.set(image.product_id, [...(images.get(image.product_id) ?? []), image.storage_path]);
+      if (rows.length < FEED_READ_CHUNK) break;
+    }
+  }
+  return images;
+}
+
+async function readPage(tenantId: string, page: number, supabase: PublicClient): Promise<FeedProductRow[]> {
+  const rows: FeedRow[] = [];
+  const pageStart = (page - 1) * FEED_PAGE_SIZE;
+  // Um arquivo tem até FEED_PAGE_SIZE produtos, mas o banco devolve no máximo FEED_READ_CHUNK por pedido: lê em pedaços.
+  for (let from = pageStart; from < pageStart + FEED_PAGE_SIZE; from += FEED_READ_CHUNK) {
+    const to = Math.min(from + FEED_READ_CHUNK, pageStart + FEED_PAGE_SIZE) - 1;
+    const { data, error } = await supabase
+      .from("products")
+      .select(FEED_COLUMNS)
+      .eq("tenant_id", tenantId)
+      .eq("status", "active")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) throw new CatalogFeedReadError("produtos");
+    const chunk = (data ?? []) as unknown as FeedRow[];
+    rows.push(...chunk);
+    if (chunk.length < to - from + 1) break;
+  }
   if (rows.length === 0) return [];
 
-  const productIds = rows.map((row) => row.id);
-  const { data: imageRows } = await supabase
-    .from("product_images")
-    .select("product_id, storage_path")
-    .eq("tenant_id", tenantId)
-    .in("product_id", productIds)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-  const images = new Map<string, string[]>();
-  for (const image of (imageRows ?? []) as { product_id: string; storage_path: string }[]) {
-    images.set(image.product_id, [...(images.get(image.product_id) ?? []), image.storage_path]);
-  }
+  const images = await readImages(supabase, tenantId, rows.map((row) => row.id));
 
   return rows.map((row) => ({
     id: row.id,
@@ -117,13 +159,30 @@ async function readPage(tenantId: string, page: number): Promise<FeedProductRow[
   }));
 }
 
-async function optionValueLabels(tenantId: string, products: FeedProductRow[]): Promise<Map<string, string>> {
+interface OptionValueInfo {
+  labels: Map<string, string>;
+  optionNames: Map<string, string>;
+}
+
+/** Texto de cada valor de opção ("P", "Azul") e o nome da opção dele ("Tamanho", "Cor"), em lotes de ids. */
+async function optionValueInfo(tenantId: string, products: FeedProductRow[], supabase: PublicClient): Promise<OptionValueInfo> {
   const labels = new Map<string, string>();
+  const optionNames = new Map<string, string>();
   const ids = [...new Set(products.flatMap((product) => product.variants.flatMap((variant) => variant.option_value_ids)))];
-  if (ids.length === 0) return labels;
-  const { data } = await createSupabasePublicClient().from("product_option_values").select("id, value").eq("tenant_id", tenantId).in("id", ids);
-  for (const row of (data ?? []) as { id: string; value: string }[]) labels.set(row.id, row.value);
-  return labels;
+  for (const batch of batches(ids, FEED_ID_BATCH)) {
+    const { data, error } = await supabase
+      .from("product_option_values")
+      .select("id, value, option:product_options(name)")
+      .eq("tenant_id", tenantId)
+      .in("id", batch);
+    if (error) throw new CatalogFeedReadError("opções das variações");
+    for (const row of (data ?? []) as unknown as { id: string; value: string; option: { name: string } | { name: string }[] | null }[]) {
+      labels.set(row.id, row.value);
+      const optionName = asArray(row.option)[0]?.name;
+      if (optionName) optionNames.set(row.id, optionName);
+    }
+  }
+  return { labels, optionNames };
 }
 
 export interface CatalogFeedPage extends FeedBuildResult {
@@ -132,13 +191,20 @@ export interface CatalogFeedPage extends FeedBuildResult {
   totalProducts: number;
 }
 
-/** Uma página do feed (até `FEED_PAGE_SIZE` produtos), só com dado público. */
-export async function loadCatalogFeedPage(tenantId: string, storeBaseUrl: string, page: number): Promise<CatalogFeedPage> {
-  const [totalProducts, products] = await Promise.all([countFeedProducts(tenantId), readPage(tenantId, page)]);
+/** Uma página do feed (até `FEED_PAGE_SIZE` produtos), só com dado público. Qualquer leitura que falhe lança `CatalogFeedReadError`. */
+export async function loadCatalogFeedPage(
+  tenantId: string,
+  storeBaseUrl: string,
+  page: number,
+  supabase: PublicClient = createSupabasePublicClient(),
+): Promise<CatalogFeedPage> {
+  const [totalProducts, products] = await Promise.all([countFeedProducts(tenantId, supabase), readPage(tenantId, page, supabase)]);
+  const options = await optionValueInfo(tenantId, products, supabase);
   const built = buildFeedItems(products, {
     storeBaseUrl,
     imageUrl: getProductImagePublicUrl,
-    optionValueLabels: await optionValueLabels(tenantId, products),
+    optionValueLabels: options.labels,
+    optionValueOptionNames: options.optionNames,
   });
   return { ...built, page, pageCount: feedPageCount(totalProducts), totalProducts };
 }
@@ -152,12 +218,16 @@ export interface CatalogFeedSummary {
 }
 
 /** Contagem da tela do painel: percorre todas as páginas com a mesma regra do arquivo. */
-export async function summarizeCatalogFeed(tenantId: string, storeBaseUrl: string): Promise<CatalogFeedSummary> {
-  const first = await loadCatalogFeedPage(tenantId, storeBaseUrl, 1);
+export async function summarizeCatalogFeed(
+  tenantId: string,
+  storeBaseUrl: string,
+  supabase: PublicClient = createSupabasePublicClient(),
+): Promise<CatalogFeedSummary> {
+  const first = await loadCatalogFeedPage(tenantId, storeBaseUrl, 1, supabase);
   let items = first.items.length;
   let pending = first.skipped.length;
   for (let page = 2; page <= first.pageCount; page += 1) {
-    const next = await loadCatalogFeedPage(tenantId, storeBaseUrl, page);
+    const next = await loadCatalogFeedPage(tenantId, storeBaseUrl, page, supabase);
     items += next.items.length;
     pending += next.skipped.length;
   }

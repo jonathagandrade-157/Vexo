@@ -6,7 +6,7 @@ import { ModuleTabs } from "@/components/painel/module-tabs";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { buttonClassName } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { feedStoreBaseUrl, isCatalogFeedEnabled, summarizeCatalogFeed } from "@/features/catalog-feed/data";
+import { CatalogFeedReadError, feedStoreBaseUrl, isCatalogFeedEnabled, summarizeCatalogFeed, type CatalogFeedSummary } from "@/features/catalog-feed/data";
 import { FEED_PAGE_SIZE } from "@/features/catalog-feed/feed";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -74,9 +74,16 @@ export default async function GoogleInstagramPage() {
   }
 
   const baseUrl = await feedStoreBaseUrl(tenant.id, tenant.slug);
-  const summary = await summarizeCatalogFeed(tenant.id, baseUrl);
+  let summary: CatalogFeedSummary | null;
+  try {
+    summary = await summarizeCatalogFeed(tenant.id, baseUrl);
+  } catch (error) {
+    // Leitura falhou: a tela diz que não conseguiu contar, em vez de mostrar "0 produtos" como se a loja estivesse vazia.
+    if (!(error instanceof CatalogFeedReadError)) throw error;
+    summary = null;
+  }
   const feedUrl = `${baseUrl}/catalogo.xml`;
-  const extraPages = Array.from({ length: Math.max(0, summary.pageCount - 1) }, (_, index) => index + 2);
+  const extraPages = Array.from({ length: Math.max(0, (summary?.pageCount ?? 1) - 1) }, (_, index) => index + 2);
 
   return (
     <div className="mx-auto flex max-w-[1024px] flex-col gap-8">
@@ -87,20 +94,31 @@ export default async function GoogleInstagramPage() {
         <h2 className="sr-only" id="catalog-count">
           Produtos no catálogo
         </h2>
-        <p className="font-headline text-headline-sm text-fg" data-testid="catalog-feed-count">
-          {summary.items === 1 ? "1 produto no catálogo" : `${summary.items} produtos no catálogo`}
-        </p>
-        {summary.pending > 0 ? (
-          <p className="font-body text-body-md text-fg-muted" data-testid="catalog-feed-pending">
-            {summary.pending === 1 ? "1 sem foto ou sem preço" : `${summary.pending} sem foto ou sem preço`}{" "}
-            <Link className="font-label text-label-md text-accent-fg underline-offset-2 hover:underline" href="/painel/produtos">
-              (corrigir)
-            </Link>
-          </p>
+        {summary === null ? (
+          <div className="flex flex-col gap-1" data-testid="catalog-feed-error" role="alert">
+            <p className="font-headline text-headline-sm text-fg">Não conseguimos contar os produtos do catálogo agora</p>
+            <p className="font-body text-body-md text-fg-muted">
+              Recarregue a página em alguns minutos. Enquanto isso, o Google e a Meta continuam com os produtos que já tinham.
+            </p>
+          </div>
         ) : (
-          <p className="font-body text-body-md text-fg-muted" data-testid="catalog-feed-pending">
-            Todos os produtos ativos têm foto e preço.
-          </p>
+          <>
+            <p className="font-headline text-headline-sm text-fg" data-testid="catalog-feed-count">
+              {summary.items === 1 ? "1 produto no catálogo" : `${summary.items} produtos no catálogo`}
+            </p>
+            {summary.pending > 0 ? (
+              <p className="font-body text-body-md text-fg-muted" data-testid="catalog-feed-pending">
+                {summary.pending === 1 ? "1 sem foto ou sem preço" : `${summary.pending} sem foto ou sem preço`}{" "}
+                <Link className="font-label text-label-md text-accent-fg underline-offset-2 hover:underline" href="/painel/produtos">
+                  (corrigir)
+                </Link>
+              </p>
+            ) : (
+              <p className="font-body text-body-md text-fg-muted" data-testid="catalog-feed-pending">
+                Todos os produtos ativos têm foto e preço.
+              </p>
+            )}
+          </>
         )}
       </section>
 

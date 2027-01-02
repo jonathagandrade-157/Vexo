@@ -40,6 +40,7 @@ export function ProductBuyBox({
   centered = false,
   optionStyle = "default",
   afterPrice,
+  initialSelection,
 }: {
   productId: string;
   productName: string;
@@ -53,8 +54,10 @@ export function ProductBuyBox({
   optionStyle?: OptionStyle;
   /** JON-266 C — bloco logo abaixo do preço (tecnologia: pagamento, garantia). Renderizado no servidor e só passado aqui. */
   afterPrice?: ReactNode;
+  /** R-1 — valores já escolhidos ao abrir (link de uma variação vindo do catálogo do Google/Meta). */
+  initialSelection?: Record<string, string>;
 }) {
-  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Record<string, string>>(() => initialSelection ?? {});
   const formId = useId();
   const sortedOptions = useMemo(
     () => [...options].sort((a, b) => a.position - b.position).map((o) => ({ ...o, values: [...o.values].sort((a, b) => a.position - b.position) })),

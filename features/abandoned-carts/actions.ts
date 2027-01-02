@@ -1,16 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getCart } from "@/features/cart/data";
+import { setCartCredentials } from "@/features/cart/cart-cookie";
 import { getOwnedActiveCart } from "@/features/cart/ownership";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
+import { isOwnDomainRequest, storePagePath } from "@/features/storefront/own-domain";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
-import { CONSENT_VERSION, MAX_SNAPSHOT_ITEMS, normalizeContactWithConsent, type SnapshotItem } from "./core";
+import { CONSENT_VERSION, MAX_SNAPSHOT_ITEMS, normalizeContactWithConsent, resumeNoticeFor, type SnapshotItem } from "./core";
 import { isAbandonedCartRecoveryEnabled, verifyCartLink } from "./data";
+import { rebuildCart } from "./resume";
+import { checkResumeLink } from "./resume-link";
 
 export type RegisterCartResult = { status: "stored" | "removed" | "skipped" };
 
@@ -86,16 +92,60 @@ export async function registerAbandonedCartAction(storeSlug: string, input: { co
   return { status: "stored" };
 }
 
-export type ForgetResult = { status: "deleted" | "invalid" | "expired" };
+export type ForgetResult = { status: "deleted" | "invalid" | "expired" | "failed" };
 
-/** Pedido de exclusão feito pela própria pessoa, pelo link assinado da mensagem (nunca por um GET: prévias de link não apagam nada). */
+/**
+ * Pedido de exclusão feito pela própria pessoa, pelo link assinado da mensagem (nunca por um GET: prévias de link não apagam nada).
+ * Só confirma "apagado" quando o banco aceitou a exclusão; se falhar, a tela pede para tentar de novo (antes, a falha era
+ * ignorada e a pessoa lia "Pronto, apagamos" com os dados ainda guardados). Registro que já não existe (apagado antes, ou pela
+ * retenção de 30 dias) conta como apagado: não há mais dado dela ali.
+ */
 export async function forgetAbandonedCartAction(storeSlug: string, recordId: string, token: string): Promise<ForgetResult> {
   const resolution = await resolveStorefrontTenant(storeSlug);
   if (resolution.status !== "ready") return { status: "invalid" };
   const verdict = verifyCartLink("forget", resolution.tenant.id, recordId, token);
   if (verdict !== "valid") return { status: verdict };
-  await createSupabaseServiceRoleClient().from("abandoned_carts").delete().eq("tenant_id", resolution.tenant.id).eq("id", recordId);
+  const { error } = await createSupabaseServiceRoleClient().from("abandoned_carts").delete().eq("tenant_id", resolution.tenant.id).eq("id", recordId);
+  if (error) return { status: "failed" };
   return { status: "deleted" };
+}
+
+/**
+ * R-1 — "Retomar meu carrinho": o toque da pessoa na página do link (formulário POST, funciona sem JavaScript). Confere de
+ * novo tudo o que a página conferiu (os campos vêm do formulário, então nada é confiado), refaz um carrinho NOVO com o preço
+ * e o estoque de hoje, guarda o cookie de quem tocou e leva ao carrinho com um aviso. O destino é sempre montado a partir do
+ * slug da própria loja resolvida.
+ */
+export async function resumeAbandonedCartAction(formData: FormData): Promise<void> {
+  const slug = String(formData.get("loja") ?? "");
+  const recordId = String(formData.get("c") ?? "");
+  const token = String(formData.get("t") ?? "") || null;
+  const resolution = await resolveStorefrontTenant(slug);
+  if (resolution.status !== "ready") redirect(`/loja/${encodeURIComponent(slug)}/carrinho?retomada=invalid`);
+  const { tenant } = resolution;
+  const cartPath = storePagePath(tenant.slug, "/carrinho", await isOwnDomainRequest(await headers(), tenant.slug));
+
+  const check = await checkResumeLink(tenant.id, recordId, token);
+  if (check.kind === "notice") redirect(`${cartPath}?retomada=${check.notice}`);
+
+  let notice: string;
+  try {
+    const rebuilt = await rebuildCart(tenant.id, check.record.items);
+    if (rebuilt.credentials) {
+      await setCartCredentials(tenant.slug, rebuilt.credentials);
+      // O registro passa a apontar para o carrinho refeito: quando ESTE carrinho virar pedido, a linha é baixada e conta como recuperada.
+      await createSupabaseServiceRoleClient()
+        .from("abandoned_carts")
+        .update({ cart_id: rebuilt.credentials.cartId })
+        .eq("tenant_id", tenant.id)
+        .eq("id", check.record.id)
+        .is("order_id", null);
+    }
+    notice = resumeNoticeFor(rebuilt.plan);
+  } catch {
+    notice = "invalid";
+  }
+  redirect(`${cartPath}?retomada=${notice}`);
 }
 
 const idSchema = z.string().uuid();

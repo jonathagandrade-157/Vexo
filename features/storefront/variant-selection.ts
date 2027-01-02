@@ -127,3 +127,24 @@ export function soldOutValueIds(
   }
   return soldOut;
 }
+
+/**
+ * R-1 — o link do catálogo (Google/Meta) de uma variação traz `?variante=<id>`: a página abre com os valores dela já
+ * escolhidos. Id desconhecido, de variante inativa ou de outro produto: nada escolhido (igual a abrir sem o parâmetro).
+ */
+export function initialSelectionForVariant(
+  options: readonly { id: string; values: readonly { id: string }[] }[],
+  variants: readonly { id: string; optionValueIds: readonly string[] }[],
+  variantId: string | null | undefined,
+): Record<string, string> {
+  if (!variantId) return {};
+  const variant = variants.find((candidate) => candidate.id === variantId);
+  if (!variant) return {};
+  const selection: Record<string, string> = {};
+  for (const option of options) {
+    const value = option.values.find((candidate) => variant.optionValueIds.includes(candidate.id));
+    if (!value) return {};
+    selection[option.id] = value.id;
+  }
+  return selection;
+}

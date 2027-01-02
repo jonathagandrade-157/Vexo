@@ -8,13 +8,19 @@
 
 /** Produtos por arquivo. Lojas maiores têm mais de um link (`?pagina=2`). */
 export const FEED_PAGE_SIZE = 2000;
+/**
+ * Linhas por leitura. O banco devolve no máximo 1000 linhas por pedido (`max_rows`): pedir 2000 de uma vez trazia só as
+ * 1000 primeiras e as outras sumiam do arquivo sem aviso. Cada arquivo é lido em pedaços deste tamanho.
+ */
+export const FEED_READ_CHUNK = 1000;
+/** Ids por filtro `in (...)`: muitos ids de uma vez estouram o tamanho do endereço do pedido. */
+export const FEED_ID_BATCH = 100;
 /** Teto de páginas: impede alguém de pedir `?pagina=999999` e fazer o servidor varrer o catálogo. */
 export const FEED_MAX_PAGES = 50;
 
 const TITLE_MAX = 150;
 const DESCRIPTION_MAX = 5000;
 const EXTRA_IMAGES_MAX = 9;
-export const NO_BRAND = "sem marca";
 
 export interface FeedInventoryRow {
   stock_quantity: number;
@@ -62,7 +68,14 @@ export interface FeedItem {
   price: number;
   salePrice: number | null;
   availability: "in stock" | "out of stock";
-  brand: string;
+  /**
+   * Só marca real. Hoje o cadastro não tem campo de marca, então fica vazio: o Google recusa valores como "sem marca" ou
+   * "genérico" e pede para não inventar marca (support.google.com/merchants/answer/6324351).
+   */
+  brand: string | null;
+  /** Cor e tamanho da variação, quando a opção se chama assim ("Cor", "Tamanho"...). */
+  color: string | null;
+  size: string | null;
   gtin: string | null;
   mpn: string | null;
   productType: string | null;
@@ -75,6 +88,22 @@ export interface FeedBuildOptions {
   imageUrl: (path: string) => string;
   /** id do valor de opção → texto ("P", "Azul"). Usado no título das variantes. */
   optionValueLabels: ReadonlyMap<string, string>;
+  /** id do valor de opção → nome da opção dele ("Cor", "Tamanho"). Sem o nome, a variação sai sem cor e tamanho. */
+  optionValueOptionNames?: ReadonlyMap<string, string>;
+}
+
+export type OptionKind = "color" | "size";
+
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+/** Qual atributo do feed uma opção representa, pelo nome que o lojista deu. Outro nome qualquer não vira cor nem tamanho. */
+export function optionKind(optionName: string): OptionKind | null {
+  const name = fold(optionName);
+  if (/^(cor|cores|color|colour)$/.test(name)) return "color";
+  if (/^(tamanho|tamanhos|tam|size|numeracao|numero)$/.test(name)) return "size";
+  return null;
 }
 
 export type SkipReason = "no_image" | "no_price";
@@ -111,10 +140,25 @@ function plain(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** GTIN válido para o Google: só dígitos, com 8, 12, 13 ou 14 posições. Qualquer outro valor é ignorado. */
+/**
+ * GTIN válido para o Google: só dígitos, com 8, 12, 13 ou 14 posições e o dígito verificador certo (módulo 10 do GS1).
+ * Código digitado errado não vai: um GTIN inválido faz o Google recusar o produto; sem GTIN ele só pede `identifier_exists`.
+ */
 export function normalizeGtin(barcode: string | null | undefined): string | null {
   const digits = (barcode ?? "").replace(/[\s-]/g, "");
-  return /^\d+$/.test(digits) && [8, 12, 13, 14].includes(digits.length) ? digits : null;
+  if (!/^\d+$/.test(digits) || ![8, 12, 13, 14].includes(digits.length)) return null;
+  return gtinCheckDigitOk(digits) ? digits : null;
+}
+
+function gtinCheckDigitOk(digits: string): boolean {
+  const body = digits.slice(0, -1);
+  let sum = 0;
+  for (let index = 0; index < body.length; index += 1) {
+    // Da direita para a esquerda, sem o verificador: pesos 3, 1, 3, 1...
+    const weight = index % 2 === 0 ? 3 : 1;
+    sum += Number(body[body.length - 1 - index]) * weight;
+  }
+  return (10 - (sum % 10)) % 10 === Number(digits[digits.length - 1]);
 }
 
 function salePriceOf(price: number, promotional: number | null): number | null {
@@ -137,10 +181,9 @@ export function buildFeedItems(products: FeedProductRow[], options: FeedBuildOpt
     const description = truncate(plain(product.description ?? "") || plain(product.name), DESCRIPTION_MAX);
     const common = {
       description,
-      link,
       imageLink: first ? options.imageUrl(first) : "",
       additionalImageLinks: rest.slice(0, EXTRA_IMAGES_MAX).map(options.imageUrl),
-      brand: NO_BRAND,
+      brand: null,
       productType: product.categoryName,
     };
 
@@ -152,10 +195,14 @@ export function buildFeedItems(products: FeedProductRow[], options: FeedBuildOpt
           id: variant.id,
           itemGroupId: product.id,
           title: variantTitle(product.name, variant.option_value_ids, options.optionValueLabels),
+          // Abre a página já com esta variação escolhida (a página lê `?variante=`).
+          link: `${link}?variante=${encodeURIComponent(variant.id)}`,
           price: variant.price,
           salePrice: salePriceOf(variant.price, variant.promotional_price),
           availability: availabilityOf(product.inventory, variant.id),
-          gtin: normalizeGtin(variant.barcode) ?? normalizeGtin(product.barcode),
+          ...variantAttributes(variant.option_value_ids, options),
+          // Cada variação tem o seu código: o do produto não serve para a variação (seria o mesmo GTIN em itens diferentes).
+          gtin: normalizeGtin(variant.barcode),
           mpn: variant.sku ?? product.sku,
         }))
       : [
@@ -163,9 +210,12 @@ export function buildFeedItems(products: FeedProductRow[], options: FeedBuildOpt
             id: product.id,
             itemGroupId: null,
             title: truncate(plain(product.name), TITLE_MAX),
+            link,
             price: product.price,
             salePrice: salePriceOf(product.price, product.promotional_price),
             availability: availabilityOf(product.inventory, null),
+            color: null,
+            size: null,
             gtin: normalizeGtin(product.barcode),
             mpn: product.sku,
           },
@@ -185,6 +235,17 @@ export function buildFeedItems(products: FeedProductRow[], options: FeedBuildOpt
     }
   }
   return { items, skipped };
+}
+
+function variantAttributes(optionValueIds: string[], options: FeedBuildOptions): { color: string | null; size: string | null } {
+  const found: { color: string | null; size: string | null } = { color: null, size: null };
+  for (const id of optionValueIds) {
+    const optionName = options.optionValueOptionNames?.get(id);
+    const label = options.optionValueLabels.get(id);
+    const kind = optionName ? optionKind(optionName) : null;
+    if (kind && label && found[kind] === null) found[kind] = truncate(plain(label), 100);
+  }
+  return found;
 }
 
 function variantTitle(name: string, optionValueIds: string[], labels: ReadonlyMap<string, string>): string {
@@ -217,9 +278,13 @@ export function renderFeedXml(input: { storeName: string; storeUrl: string; desc
     xml += tag("g:price", formatFeedPrice(item.price));
     if (item.salePrice !== null) xml += tag("g:sale_price", formatFeedPrice(item.salePrice));
     xml += tag("g:condition", "new");
-    xml += tag("g:brand", item.brand);
+    if (item.brand) xml += tag("g:brand", item.brand);
+    if (item.color) xml += tag("g:color", item.color);
+    if (item.size) xml += tag("g:size", item.size);
+    // Sem GTIN válido e sem marca, o item não tem identificador de fabricante (o código da loja sozinho não conta):
+    // o Google pede `identifier_exists` = no e, mesmo assim, os códigos que houver (support.google.com/merchants/answer/7052112).
     if (item.gtin) xml += tag("g:gtin", item.gtin);
-    else xml += tag("g:identifier_exists", "no");
+    else if (!(item.brand && item.mpn)) xml += tag("g:identifier_exists", "no");
     if (item.mpn) xml += tag("g:mpn", item.mpn);
     if (item.itemGroupId) xml += tag("g:item_group_id", item.itemGroupId);
     if (item.productType) xml += tag("g:product_type", item.productType);

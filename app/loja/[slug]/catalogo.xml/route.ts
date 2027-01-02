@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { feedStoreBaseUrl, isCatalogFeedEnabled, loadCatalogFeedPage } from "@/features/catalog-feed/data";
+import { CatalogFeedReadError, feedStoreBaseUrl, isCatalogFeedEnabled, loadCatalogFeedPage, type CatalogFeedPage } from "@/features/catalog-feed/data";
 import { parseFeedPage, renderFeedXml } from "@/features/catalog-feed/feed";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 
@@ -12,7 +12,15 @@ import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
  * Responde 404 (igual ao de uma loja que não existe) quando a loja não está publicada ou quando o plano dela não inclui o
  * recurso, para não revelar nada. Cache de 1 h na borda: o Google busca de tempos em tempos e o arquivo pode ser grande.
  * Lojas com mais de 2000 produtos têm mais de um arquivo: `?pagina=2`, `?pagina=3`...
+ *
+ * Se alguma leitura falhar, responde 503 sem cache (o Google e a Meta tentam de novo depois e mantêm os produtos que já
+ * tinham). Nunca um arquivo vazio com 200: isso tiraria todos os produtos da loja do ar e ficaria 1 h guardado na borda.
  */
+const TEMPORARILY_UNAVAILABLE = () =>
+  new NextResponse("Catálogo indisponível no momento. Tente de novo em alguns minutos.", {
+    status: 503,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" },
+  });
 const NOT_AVAILABLE = () => new NextResponse("Catálogo indisponível.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -23,7 +31,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!(await isCatalogFeedEnabled(tenant.id))) return NOT_AVAILABLE();
 
   const baseUrl = await feedStoreBaseUrl(tenant.id, tenant.slug);
-  const feed = await loadCatalogFeedPage(tenant.id, baseUrl, parseFeedPage(request.nextUrl.searchParams.get("pagina")));
+  let feed: CatalogFeedPage;
+  try {
+    feed = await loadCatalogFeedPage(tenant.id, baseUrl, parseFeedPage(request.nextUrl.searchParams.get("pagina")));
+  } catch (error) {
+    if (error instanceof CatalogFeedReadError) return TEMPORARILY_UNAVAILABLE();
+    throw error;
+  }
   const xml = renderFeedXml({
     storeName: tenant.name,
     storeUrl: baseUrl,
