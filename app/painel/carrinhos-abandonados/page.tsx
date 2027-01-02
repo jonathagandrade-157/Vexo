@@ -132,7 +132,7 @@ export default async function AbandonedCartsPage({ searchParams }: { searchParam
             <dd className="font-headline text-headline-md text-fg" data-testid={`${item.testId}-value`}>
               {item.value}
             </dd>
-            {item.hint ? <p className="font-body text-body-sm text-fg-muted">{item.hint}</p> : null}
+            {item.hint ? <dd className="font-body text-body-sm text-fg-muted">{item.hint}</dd> : null}
           </div>
         ))}
       </dl>

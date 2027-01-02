@@ -251,9 +251,11 @@ test.describe("Carrinho abandonado", () => {
     await page.goto(SCREEN);
     await expect(main.getByTestId("abandoned-kpi-recovered-value")).toHaveText("1");
     await expect(main.getByTestId("abandoned-kpi-rate-value")).toHaveText("100%");
-    await expect(main.getByTestId("abandoned-kpi-count-value")).toHaveText("0");
-    await expect(main.getByTestId("abandoned-cart-row")).toHaveCount(0);
-    await expect(main.getByRole("heading", { name: "Nenhum carrinho abandonado neste período" })).toBeVisible();
+    // Sobra só o carrinho antigo sem lembrete (de 10 dias, dentro dos 30): o recuperado saiu da lista e do valor em risco.
+    await expect(main.getByTestId("abandoned-kpi-count-value")).toHaveText("1");
+    await expect(main.getByTestId("abandoned-kpi-risk-value")).toHaveText(reais("R$ 60,00"));
+    await expect(main.getByTestId("abandoned-cart-row")).toHaveCount(1);
+    await expect(main.getByTestId("abandoned-cart-contact")).toContainText("bia@example.test");
     await visual(page, info, "carrinhos-abandonados-recuperado");
   });
 
@@ -396,7 +398,7 @@ test.describe("Carrinho abandonado", () => {
     }
   });
 
-  test("RLS: outra loja não vê nem grava; função sem permissão não vê botões; retenção de 30 dias", async ({ page }) => {
+  test("RLS: outra loja não vê nem grava; função sem orders.view não vê; retenção de 30 dias", async ({ page }) => {
     test.setTimeout(180_000);
     const tid = await tenantId();
     const roleEmails = JSON.parse(process.env.E2E_ROLE_EMAILS!) as Record<string, string>;
@@ -416,13 +418,18 @@ test.describe("Carrinho abandonado", () => {
       await expect(query("select public.abandoned_carts_purge(30)", [], ownerId)).rejects.toThrow(/permission denied/);
       expect((await rowsOf(tid)).some((r) => r.id === mine)).toBe(true);
 
-      // Tela: o operador enxerga (orders.view) mas não tem os botões (orders.update); a outra loja só vê a própria lista.
+      // Tela: o operador enxerga e age (orders.view + orders.update); o suporte, sem orders.view, não vê nada nem na tela nem no banco.
       await login(page, roleEmails.OPERATOR!);
       await page.goto(SCREEN);
       const main = page.getByRole("main");
       await expect(main.getByText(marker)).toBeVisible();
-      await expect(main.getByRole("button", { name: "Lembrar pelo WhatsApp" })).toHaveCount(0);
-      await expect(main.getByRole("button", { name: "Apagar dados" })).toHaveCount(0);
+      await expect(main.getByRole("button", { name: "Lembrar pelo WhatsApp" })).toHaveCount(1);
+      await page.context().clearCookies();
+      await login(page, roleEmails.SUPPORT!);
+      await page.goto(SCREEN);
+      await expect(page.getByRole("main").getByRole("heading", { name: "Sem permissão" })).toBeVisible();
+      await expect(page.getByRole("main").getByText(marker)).toHaveCount(0);
+      expect(await countFor(await userId(roleEmails.SUPPORT!)), "sem orders.view a RLS não mostra nada").toBe(0);
       await page.context().clearCookies();
       await login(page, roleEmails.OTHER_OWNER!);
       await page.goto(SCREEN);
