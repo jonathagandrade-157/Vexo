@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { BackfillButton, FeeRuleForm, MissingCostForm } from "@/components/painel/margin/margin-forms";
 import { formatCents } from "@/features/finance/finance-schema";
+import { canUsePriceCalculator } from "@/features/margin/calculator-data";
 import { getMarginReport, listFeeRules } from "@/features/margin/margin-data";
 import { CHANNEL_LABELS, formatBps, isMarginChannel, MARGIN_CHANNELS, MARGIN_STATUS_LABELS, marginPercent, validPeriod } from "@/features/margin/margin-schema";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
@@ -37,7 +38,11 @@ export default async function MargemPage({ searchParams }: { searchParams: Promi
   const period = validPeriod(params.de, params.ate, today);
   const channel = isMarginChannel(params.canal) ? params.canal : null;
   const view = params.visao === "produto" ? "produto" : params.visao === "pedido" ? "pedido" : "canal";
-  const [report, rules] = await Promise.all([getMarginReport(tenant.id, period.from, period.to, channel), canManage ? listFeeRules(tenant.id) : Promise.resolve(null)]);
+  const [report, rules, showCalculator] = await Promise.all([
+    getMarginReport(tenant.id, period.from, period.to, channel),
+    canManage ? listFeeRules(tenant.id) : Promise.resolve(null),
+    canUsePriceCalculator(tenant.id),
+  ]);
   const s = report?.summary;
   const href = (v: string) => `?${new URLSearchParams({ de: period.from, ate: period.to, ...(channel ? { canal: channel } : {}), visao: v })}`;
   const tab = (v: string, label: string) => (
@@ -52,7 +57,14 @@ export default async function MargemPage({ searchParams }: { searchParams: Promi
         <Link className="w-fit font-label text-label-sm text-on-surface-variant hover:text-primary" href="/painel/financeiro">
           ← Financeiro
         </Link>
-        <h1 className="font-headline text-headline-md text-on-surface">Margem e rentabilidade</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-headline text-headline-md text-on-surface">Margem e rentabilidade</h1>
+          {showCalculator ? (
+            <Link className="rounded-lg border border-outline-variant/50 px-3 py-2 font-label text-label-md text-on-surface hover:border-primary/50" data-testid="margin-simulate-price" href="/painel/financeiro/calculadora">
+              Simular preço
+            </Link>
+          ) : null}
+        </div>
         <p className="max-w-3xl font-body text-body-sm text-on-surface-variant">
           Margem de contribuição = receita líquida − mercadoria − comissões e taxas − frete assumido, <strong>antes de impostos e despesas fixas</strong>. Custo e taxas são
           os da data da venda; mudar depois não reescreve o passado.

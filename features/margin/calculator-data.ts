@@ -33,6 +33,13 @@ export async function isPriceCalculatorEnabled(tenantId: string): Promise<boolea
   return hasFeature(context, PRICE_CALCULATOR_FEATURE);
 }
 
+/** Quem vê os atalhos "Simular preço": tem `margin.view` E a loja tem o recurso no plano (o mesmo critério da própria tela). */
+export async function canUsePriceCalculator(tenantId: string): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data: allowed } = await supabase.rpc("has_permission", { p_tenant_id: tenantId, p_permission_key: "margin.view" });
+  return allowed === true && (await isPriceCalculatorEnabled(tenantId));
+}
+
 /** Regras vigentes hoje por canal, as mesmas que o relatório de Margem usa. Canal sem regra simplesmente não aparece. */
 export async function loadCalculatorRules(tenantId: string): Promise<CalculatorChannelRule[]> {
   const { current } = await listFeeRules(tenantId);

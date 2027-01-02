@@ -93,12 +93,14 @@ interface ProductFormProps {
   initialVariants?: ProductVariantRow[];
   /** JON-272 parte B — só na edição: quem pode criar produto vê "Duplicar produto" na barra de cima. */
   canDuplicate?: boolean;
+  /** JON-273 B — atalho "Simular preço" (só com `margin.view` e o recurso no plano). Abre em outra aba para não perder o que foi digitado. */
+  calculatorHref?: string;
   /** JON-272 parte B — "Salvar e cadastrar outro": a categoria do produto que acabou de ser salvo, já escolhida no formulário novo. */
   initialCategoryId?: string;
 }
 
 /** Página dedicada (não modal) — igual ao padrão de `vexo_adicionar_produto_desktop` (Stitch), que mostra "Adicionar Produto" como página própria com "Voltar", diferente de categorias (modal inline). */
-export function ProductForm({ categories, product, galleryImages, inventory, initialOptions, initialVariants, canDuplicate, initialCategoryId }: ProductFormProps) {
+export function ProductForm({ categories, product, galleryImages, inventory, initialOptions, initialVariants, canDuplicate, initialCategoryId, calculatorHref }: ProductFormProps) {
   const router = useRouter();
   const action = product ? updateProductAction : createProductAction;
   const [state, formAction] = useActionState(action, initialProductState);
@@ -394,6 +396,11 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
       </div>
       {state.fieldErrors?.price ? (
         <p className="text-label-sm text-error">{state.fieldErrors.price}</p>
+      ) : null}
+      {calculatorHref ? (
+        <a className="w-fit font-label text-label-sm text-primary underline-offset-2 hover:underline" data-testid="product-form-simulate-price" href={calculatorHref} rel="noopener" target="_blank">
+          Simular preço (abre em outra aba)
+        </a>
       ) : null}
     </div>
   );

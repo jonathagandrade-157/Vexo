@@ -21,7 +21,7 @@ export function ProductElsewhereCard({
   productId: string;
   data: ProductElsewhere;
   stock: { quantity: number; threshold: number | null } | null;
-  can: { inventory: boolean; margin: boolean; purchases: boolean };
+  can: { inventory: boolean; margin: boolean; purchases: boolean; calculator?: boolean };
 }) {
   const row = "flex flex-col gap-1 border-b border-line py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between";
   const linkClass = "w-fit font-label text-label-md text-fg underline underline-offset-4 hover:text-accent-fg";
@@ -74,6 +74,14 @@ export function ProductElsewhereCard({
             <span className="font-body text-body-md text-fg">Margem e lucro por produto</span>
             <Link className={linkClass} href="/painel/financeiro/margem?visao=produto">
               Ver margem
+            </Link>
+          </li>
+        ) : null}
+        {can.calculator ? (
+          <li className={row}>
+            <span className="font-body text-body-md text-fg">Quanto sobra ou que preço cobrar em cada canal</span>
+            <Link className={linkClass} data-testid="product-simulate-price" href={`/painel/financeiro/calculadora?produto=${productId}`}>
+              Simular preço
             </Link>
           </li>
         ) : null}

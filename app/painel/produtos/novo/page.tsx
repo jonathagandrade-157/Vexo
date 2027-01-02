@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ProductForm } from "@/components/painel/product-form";
+import { canUsePriceCalculator } from "@/features/margin/calculator-data";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -37,6 +38,7 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
     salvo && UUID.test(salvo)
       ? await supabase.from("products").select("id, name").eq("id", salvo).eq("tenant_id", tenant.id).maybeSingle()
       : { data: null };
+  const calculatorHref = (await canUsePriceCalculator(tenant.id)) ? "/painel/financeiro/calculadora" : undefined;
   const keptCategory = saved && categoria ? (categories ?? []).find((category) => category.id === categoria) : undefined;
 
   return (
@@ -54,7 +56,7 @@ export default async function NovoProdutoPage({ searchParams }: { searchParams: 
           .{keptCategory ? ` Categoria mantida: ${keptCategory.name}.` : ""}
         </p>
       ) : null}
-      <ProductForm categories={categories ?? []} initialCategoryId={keptCategory?.id} key={saved?.id ?? "novo"} />
+      <ProductForm calculatorHref={calculatorHref} categories={categories ?? []} initialCategoryId={keptCategory?.id} key={saved?.id ?? "novo"} />
     </>
   );
 }
