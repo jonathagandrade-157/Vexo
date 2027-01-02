@@ -118,3 +118,25 @@ EXIGE dia e faixa (vêm no endereço congelado do pedido), confere dia da semana
 ficam sem dia/faixa; baixar um teto da plataforma vale na próxima gravação de cada loja. Testes em banco real:
 `tests/sql-drafts/own-delivery-scheduling-draft.test.ts` (11 mutantes no rascunho, todos mortos). Exige o GO do dono.
 
+
+## `own-delivery-distance.sql` — preço por distância entre cidades (F-1d, opção A)
+
+**Depende de `own-delivery-zones.sql` aplicado antes** (redefine `own_delivery_quote` e `own_delivery_cep_lookup_needed`; o
+agendamento da F-1b é independente, pois `apply_shipping_to_order` já chama `own_delivery_quote`). Uma chave em `features`
+(`own_delivery_distance`, ligada em todos os planos), `cep_lookup_cache.latitude/longitude` (coordenada da CIDADE do CEP, faixa do
+Brasil, sempre em par), a tabela `own_delivery_distance` (uma linha por loja: preço base que inclui X km, R$ por km extra, raio
+máximo, fator de rota, arredondamento R$ 1 / R$ 0,50 / nenhum, frete mínimo e máximo, prazo), a linha única
+`own_delivery_distance_limits` (raio máximo e faixa do fator de rota que o lojista não passa; só o MASTER grava, com motivo e
+auditoria sem loja) e as funções `private.own_delivery_distance_quote` (Haversine × fator de rota no banco, centavos inteiros,
+arredonda para cima), `save_own_delivery_distance` (único caminho de gravação da loja, com a sessão de quem salva; MASTER exige
+motivo; auditoria `OWN_DELIVERY_DISTANCE_UPDATED` sem dado de cliente), `save_own_delivery_distance_limits`,
+`own_delivery_distance_adjustment` e `own_delivery_origin_zip_needed`.
+**Regra decidida pelo CEO**: o preço por km vale só ENTRE cidades. A zona por CEP/bairro manda primeiro; se nenhuma zona atende e o
+destino é OUTRA cidade, com coordenadas conhecidas e dentro do raio, vale o preço por distância; dentro da cidade da loja, sem
+coordenada (fonte não conhece o CEP, erro, tempo esgotado) ou além do raio, a modalidade não aparece. Nada é inventado.
+**Fonte das coordenadas**: BrasilAPI v2 (`location.coordinates`), sem chave, cadastro nem cobrança. **Limite medido**: a coordenada
+é por cidade (dois CEPs de Campinas voltaram com o mesmo ponto), por isso a opção A. Coordenada por endereço (opção B) é decisão do
+dono e NÃO está implementada.
+**Sem ele**: nada muda. **Com ele**: a loja só cobra por distância se ligar (ou o MASTER ligar) e tiver CEP, cidade e UF da loja
+cadastrados; baixar um teto da plataforma vale na próxima gravação de cada loja. Testes em banco real:
+`tests/sql-drafts/own-delivery-distance-draft.test.ts` (34 testes; 19 mutantes no rascunho, todos mortos). Exige o GO do dono.
