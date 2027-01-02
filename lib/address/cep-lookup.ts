@@ -19,6 +19,9 @@ import "server-only";
  * indisponível).
  */
 
+import { parseSourceCoordinates } from "@/features/shipping/distance-source";
+import type { GeoPoint } from "@/features/shipping/distance-pricing";
+
 const LOOKUP_TIMEOUT_MS = 5_000;
 const BRASILAPI_CEP_V2_URL = "https://brasilapi.com.br/api/cep/v2";
 
@@ -27,9 +30,12 @@ export interface CepLookupResult {
   neighborhood: string;
   city: string;
   state: string;
+  /** F-1d — coordenada da CIDADE do CEP (a fonte não dá a do endereço), já validada; `null` se a fonte não trouxe ou veio fora do Brasil. */
+  point?: GeoPoint | null;
 }
 
 interface BrasilApiCepV2Response {
+  location?: { coordinates?: unknown };
   cep?: string;
   state?: string;
   city?: string;
@@ -37,12 +43,12 @@ interface BrasilApiCepV2Response {
   street?: string;
 }
 
-export async function lookupCep(rawCep: string): Promise<CepLookupResult | null> {
+export async function lookupCep(rawCep: string, options: { timeoutMs?: number } = {}): Promise<CepLookupResult | null> {
   const cep = rawCep.replace(/\D/g, "");
   if (cep.length !== 8) return null;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? LOOKUP_TIMEOUT_MS);
 
   try {
     const response = await fetch(`${BRASILAPI_CEP_V2_URL}/${cep}`, {
@@ -59,6 +65,7 @@ export async function lookupCep(rawCep: string): Promise<CepLookupResult | null>
       neighborhood: data.neighborhood ?? "",
       city: data.city,
       state: data.state,
+      point: parseSourceCoordinates(data.location?.coordinates),
     };
   } catch {
     return null;

@@ -22,7 +22,7 @@ describe("lookupCep", () => {
     vi.stubGlobal("fetch", fetchSpy);
     const result = await lookupCep("01001-000");
     expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("01001000"), expect.anything());
-    expect(result).toEqual({ street: "Praça da Sé", neighborhood: "Sé", city: "São Paulo", state: "SP" });
+    expect(result).toEqual({ street: "Praça da Sé", neighborhood: "Sé", city: "São Paulo", state: "SP", point: null });
   });
 
   it("retorna null quando a API responde com erro HTTP", async () => {
@@ -49,6 +49,36 @@ describe("lookupCep", () => {
   it("preenche street/neighborhood vazios quando a API não devolve esses campos", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ state: "RJ", city: "Rio de Janeiro" }) }));
     const result = await lookupCep("20000000");
-    expect(result).toEqual({ street: "", neighborhood: "", city: "Rio de Janeiro", state: "RJ" });
+    expect(result).toEqual({ street: "", neighborhood: "", city: "Rio de Janeiro", state: "RJ", point: null });
+  });
+
+  it("F-1d: traz a coordenada da cidade (texto da fonte vira número) e descarta a que vem fora do Brasil", async () => {
+    const body = (lat: string, lng: string) => ({ ok: true, json: async () => ({ state: "SP", city: "Valinhos", location: { type: "Point", coordinates: { latitude: lat, longitude: lng } } }) });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(body("-22.97083", "-46.99583")));
+    expect((await lookupCep("13270000"))?.point).toEqual({ lat: -22.97083, lng: -46.99583 });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(body("38.72", "-9.14")));
+    expect((await lookupCep("13270000"))?.point).toBeNull();
+  });
+
+  it("F-1d: a fonte sem coordenada ainda devolve a cidade (ponto nulo)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ state: "SP", city: "Valinhos", location: {} }) }));
+    expect(await lookupCep("13270000")).toMatchObject({ city: "Valinhos", point: null });
+  });
+
+  it("F-1d: respeita o tempo limite pedido e nunca lança quando estoura", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", vi.fn().mockImplementation((_u: string, init: { signal: AbortSignal }) => new Promise((_res, rej) => init.signal.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))))));
+      const pending = lookupCep("13270000", { timeoutMs: 3_000 });
+      await vi.advanceTimersByTimeAsync(2_999);
+      let done = false;
+      void pending.then(() => (done = true));
+      await Promise.resolve();
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
