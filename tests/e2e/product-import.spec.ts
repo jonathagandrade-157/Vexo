@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { hydrated, login, query, tenantId, unique } from "./local-commerce";
+import { hydrated, login, masterSetPlanFeature, query, tenantId, unique } from "./local-commerce";
 import { buildXlsx } from "./xlsx-fixture";
 
 /**
@@ -201,7 +201,6 @@ test.describe("importação por planilha (K1)", () => {
     const enabled = async () => Boolean((await query("select exists (select 1 from public.plan_features pf join public.features f on f.id = pf.feature_id where pf.plan_id = $1 and f.key = 'bulk_import') as on", [planId])).rows[0].on);
     const context = await browser.newContext();
     const masterPage = await context.newPage();
-    const checkbox = () => main(masterPage).locator("label", { hasText: "Importação em massa" }).locator('input[type="checkbox"]');
     try {
       expect(await enabled()).toBe(true);
       await openImport(page);
@@ -212,10 +211,7 @@ test.describe("importação por planilha (K1)", () => {
 
       await login(masterPage, roleEmail("MANAGER"));
       await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [managerId]);
-      await masterPage.goto(`/master/planos/${planId}`);
-      await hydrated(checkbox());
-      await expect(checkbox()).toBeChecked();
-      await checkbox().uncheck();
+      await masterSetPlanFeature(masterPage, planId, "Importação em massa", false);
       await expect.poll(enabled, { message: "o master salvou o recurso desligado" }).toBe(false);
 
       // A loja do plano: o atalho some, a tela oferece o upgrade e o servidor recusa a prévia.
@@ -231,15 +227,13 @@ test.describe("importação por planilha (K1)", () => {
       expect(refused.status()).toBe(403);
       expect(await refused.json()).toMatchObject({ status: "error", message: expect.stringContaining("não está incluída no seu plano") });
 
-      await checkbox().check();
+      await masterSetPlanFeature(masterPage, planId, "Importação em massa", true);
       await expect.poll(enabled, { message: "o master religou o recurso" }).toBe(true);
       await page.goto("/painel/produtos");
       await expect(byId(page, "products-import-link")).toBeVisible();
     } finally {
       if (!(await enabled())) {
-        await masterPage.goto(`/master/planos/${planId}`);
-        await hydrated(checkbox());
-        await checkbox().check();
+        await masterSetPlanFeature(masterPage, planId, "Importação em massa", true);
         await expect.poll(enabled).toBe(true);
       }
       await query("delete from public.platform_admins where user_id = $1", [managerId]);
