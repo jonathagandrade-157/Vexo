@@ -101,7 +101,9 @@ jobs:
           assert stripped != text, "confirmation template section not found"
           open(path, "w", encoding="utf8").write(stripped)
           PY
-          supabase start --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor >"$RUNNER_TEMP/supabase-restart.log" 2>&1
+          # --keep-data: a nova tentativa não pode apagar o volume, é nele que mora o banco já migrado.
+          node scripts/operations/supabase-start.mjs --label way-back-restart --keep-data --log "$RUNNER_TEMP/supabase-restart.log" -- \
+            --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
           expected=$(ls supabase/migrations | wc -l)
           applied=$(docker exec supabase_db_Vexo psql -U postgres -At -c "select count(*) from supabase_migrations.schema_migrations")
           echo "Migrations kept after restart: $applied of $expected."
