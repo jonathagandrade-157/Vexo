@@ -19,6 +19,12 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
   const errors = watchErrors(page);
   const tid = await tenantId();
   await query("update public.sales_channel_connections set status='disconnected' where tenant_id=$1 and channel='mercadolivre' and status<>'disconnected'", [tid]);
+  // O teste descreve a Shopee NÃO conectada. Outro spec da mesma loja (merchant-channel-shopee) deixa uma conexão ativa, então o
+  // estado de partida é garantido aqui e devolvido no fim, como o spec já faz com o Mercado Livre.
+  const shopeeBefore = (
+    await query("select id, status from public.sales_channel_connections where tenant_id=$1 and channel='shopee' and status<>'disconnected'", [tid])
+  ).rows as Array<{ id: string; status: string }>;
+  await query("update public.sales_channel_connections set status='disconnected' where tenant_id=$1 and channel='shopee' and status<>'disconnected'", [tid]);
   const id = (
     await query(
       "select public.sales_channel_connect($1,'mercadolivre',$2,'LOJA_E2E','MLB','access-local','refresh-local',now()+interval '6 hours',now()+interval '180 days') as id",
@@ -42,7 +48,9 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
     await expect(main).not.toContainText("nada é enviado");
 
     // Canal não conectado: diz o que a conexão lê e o que fazer.
-    const shopee = main.locator('[data-channel="shopee"]');
+    // O cartão do canal, não qualquer elemento com data-channel: o painel de sincronização de estoque (stock-sync-state)
+    // também leva data-channel e passa a existir depois que outro spec conecta o canal.
+    const shopee = main.locator('[data-testid="sales-channel-card"][data-channel="shopee"]');
     // Neste ambiente o aplicativo da Shopee pode não estar configurado: então o cartão diz isso, sem prometer conexão.
     if (await shopee.getByText("O aplicativo da Shopee ainda não foi configurado").count()) {
       await expect(shopee).toContainText("Indisponível neste ambiente");
@@ -55,7 +63,7 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
     await expect(shopee).not.toContainText("só lê");
 
     // Conectado, opção de envio desligada.
-    const card = main.locator('[data-channel="mercadolivre"]');
+    const card = main.locator('[data-testid="sales-channel-card"][data-channel="mercadolivre"]');
     const state = card.getByTestId("channel-stock-send");
     await expect(state).toBeVisible();
     await expect(state).toHaveAttribute("data-state", serverEnabled ? "off" : "unavailable");
@@ -65,7 +73,7 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
     // Opção ligada na conexão.
     await query("update public.sales_channel_connections set stock_publish_enabled = true where id = $1", [id]);
     await page.reload();
-    const on = page.getByRole("main").locator('[data-channel="mercadolivre"]').getByTestId("channel-stock-send");
+    const on = page.getByRole("main").locator('[data-testid="sales-channel-card"][data-channel="mercadolivre"]').getByTestId("channel-stock-send");
     await expect(on).toHaveAttribute("data-state", serverEnabled ? "on" : "on_unavailable");
     if (serverEnabled) await expect(on).toContainText("o painel atualiza a quantidade dos anúncios vinculados");
     else await expect(on).toContainText("por enquanto o saldo da sua loja não é enviado");
@@ -76,5 +84,6 @@ test("canais: o que a conexão lê, o que é enviado e o estado real do envio de
     expect(errors).toEqual([]);
   } finally {
     await query("update public.sales_channel_connections set status='disconnected', stock_publish_enabled=false where id=$1", [id]);
+    for (const row of shopeeBefore) await query("update public.sales_channel_connections set status=$2 where id=$1", [row.id, row.status]);
   }
 });
