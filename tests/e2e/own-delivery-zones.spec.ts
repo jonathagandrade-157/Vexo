@@ -256,6 +256,35 @@ test.describe("entrega própria por região", () => {
     await expect(page.getByRole("main").getByTestId("shipping-calculator-option").filter({ hasText: "Motoboy" }).getByTestId("shipping-option-price")).toHaveText(reais("R$ 9,90"));
   });
 
+  test("entrega própria ativa e sem nenhuma zona: o painel pede a zona; com a zona cadastrada o aviso some", async ({ page }, info) => {
+    const store = await createStore();
+    await query("delete from public.own_delivery_zones where tenant_id = $1", [store.tenant]);
+    await login(page, store.owner.email);
+    await page.goto("/painel/configuracoes/entrega");
+    const alert = page.getByRole("main").getByTestId("own-delivery-zones-alert");
+    await expect(alert).toContainText("Cadastre uma zona para continuar oferecendo entrega própria");
+    await expect(alert).toHaveAttribute("data-kind", "needs_zone");
+    await visual(page, info, "painel-aviso-sem-zona");
+    await noSideScroll(page);
+
+    // O servidor de fato não oferece a modalidade sem zona (fail-closed): o aviso diz a verdade.
+    await page.goto(`/loja/${store.slug}/produto/${store.productSlug}`);
+    await calculate(page, INSIDE);
+    await expect(page.getByRole("main").getByTestId("shipping-calculator-option").filter({ hasText: "Motoboy" })).toHaveCount(0);
+
+    await page.goto("/painel/configuracoes/entrega");
+    const editor = page.getByRole("main").getByTestId("own-delivery-zones");
+    await hydrated(editor.getByTestId("own-delivery-zones-add"));
+    await editor.getByTestId("own-delivery-zones-add").click();
+    await editor.getByLabel("Nome da zona").first().fill("Centro");
+    await editor.getByLabel("Preço do frete (R$)").first().fill("8,50");
+    await editor.getByLabel("Faixas de CEP (uma por linha)").first().fill("01000-000 a 01999-999");
+    await editor.getByRole("button", { name: "Salvar zonas" }).click();
+    await expect(editor.getByTestId("own-delivery-zones-saved")).toContainText("Zonas de entrega salvas");
+    await page.goto("/painel/configuracoes/entrega");
+    await expect(page.getByRole("main").getByTestId("own-delivery-zones-alert")).toHaveCount(0);
+  });
+
   test("MASTER edita pela ficha da loja (motivo obrigatório, auditoria 'master', lojista vê «ajustado pela plataforma»); suporte só lê; quem não é da plataforma sai", async ({ page, browser }, info) => {
     test.setTimeout(300_000);
     const store = await createStore();
