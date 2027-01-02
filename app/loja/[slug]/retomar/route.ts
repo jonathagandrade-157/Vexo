@@ -61,5 +61,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (record.orderId) return go("ordered");
 
   const rebuilt = await rebuildCart(tenantId, record.items);
+  // O registro passa a apontar para o carrinho refeito: quando ESTE carrinho virar pedido, a linha é baixada e conta como recuperada.
+  if (rebuilt.credentials) {
+    await createSupabaseServiceRoleClient().from("abandoned_carts").update({ cart_id: rebuilt.credentials.cartId }).eq("tenant_id", tenantId).eq("id", recordId).is("order_id", null);
+  }
   return go(resumeNoticeFor(rebuilt.plan), rebuilt.cookieValue ?? undefined);
 }
