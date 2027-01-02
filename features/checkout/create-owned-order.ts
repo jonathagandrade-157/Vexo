@@ -1,5 +1,6 @@
 import "server-only";
 
+import { markAbandonedCartOrdered } from "@/features/abandoned-carts/convert";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 export type CheckoutShippingSelection =
@@ -76,5 +77,7 @@ export async function createOwnedOrder(input: CreateOwnedOrderInput): Promise<Cr
   if (typeof result?.orderId !== "string" || typeof result.created !== "boolean") {
     return { ok: false, error: "invalid secure checkout response" };
   }
+  // K5: o carrinho registrado para lembrete (se houve) deixa de ser "abandonado" e o contato é apagado. Nunca atrapalha o pedido.
+  await markAbandonedCartOrdered(input.tenantId, input.cartId, result.orderId);
   return { ok: true, orderId: result.orderId, created: result.created };
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { isAbandonedCartRecoveryEnabled } from "@/features/abandoned-carts/data";
 import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info";
 import { CheckoutForm } from "@/components/storefront/checkout-form";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
@@ -51,7 +52,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   }
 
   const { tenant } = resolution;
-  const [cart, gatewayConnected, storeAddress, categories, shippingConfigured] = await Promise.all([
+  const [cart, gatewayConnected, storeAddress, categories, shippingConfigured, abandonedCartRecovery] = await Promise.all([
     getCart(tenant.slug),
     isPaymentGatewayConnected(tenant.id),
     // D3.1: endereço da loja para exibir quando o cliente escolher
@@ -61,6 +62,7 @@ export default async function CheckoutPage({ params }: PageProps) {
     getStoreAddress(tenant.id),
     getStorefrontCategories(tenant.id),
     isStorefrontShippingEnabled(tenant.id),
+    isAbandonedCartRecoveryEnabled(tenant.id),
   ]);
 
   // D14.1 — única fonte de verdade de "o que esta loja oferece agora"
@@ -143,6 +145,7 @@ export default async function CheckoutPage({ params }: PageProps) {
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <h1 className="font-headline text-headline-md text-on-surface">Finalizar compra</h1>
         <CheckoutForm
+          abandonedCartRecovery={abandonedCartRecovery}
           checkoutMode={tenant.checkout_mode}
           coupon={coupon}
           couponFieldError={couponFieldError}

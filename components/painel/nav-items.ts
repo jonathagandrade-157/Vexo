@@ -64,6 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/painel/pdv", label: "PDV de balcão", icon: "point_of_sale", implemented: true, requiresPermission: "pos.operate", keywords: ["caixa", "venda no balcão"] },
       { href: "/painel/clientes", label: "Clientes", icon: "group", implemented: true, featureKey: "customers", requiresPermission: "customers.view" },
       { href: "/painel/cupons", label: "Cupons", icon: "sell", implemented: true, featureKey: "coupons", requiresPermission: "coupons.view", keywords: ["desconto"] },
+      { href: "/painel/carrinhos-abandonados", label: "Carrinhos abandonados", icon: "hourglass_top", implemented: true, requiresPermission: "orders.view", keywords: ["recuperar", "lembrar", "whatsapp", "carrinho", "abandono"] },
     ],
   },
   {

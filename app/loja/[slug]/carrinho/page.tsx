@@ -8,6 +8,7 @@ import { StorefrontNotFound } from "@/components/storefront/storefront-not-found
 import { PendingCouponBanner } from "@/components/storefront/pending-coupon-banner";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
+import { resumeNoticeText } from "@/features/abandoned-carts/core";
 import { getCart } from "@/features/cart/data";
 import { couponNoticeText } from "@/features/coupons/coupon-link";
 import { getCouponFieldError, getCouponNotice } from "@/features/coupons/pending-coupon";
@@ -24,6 +25,7 @@ export const metadata: Metadata = { title: "Carrinho", robots: { index: false, f
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ retomada?: string | string[] }>;
 }
 
 /**
@@ -31,8 +33,10 @@ interface PageProps {
  * `StorefrontEmptyState` já usado em "categoria vazia"/"produto não
  * encontrado" — com "Continuar comprando" como ação (prompt §11).
  */
-export default async function CartPage({ params }: PageProps) {
+export default async function CartPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const resumeParam = (await searchParams).retomada;
+  const resumeNotice = resumeNoticeText(typeof resumeParam === "string" ? resumeParam : undefined);
   const resolution = await resolveStorefrontTenant(slug);
 
   if (resolution.status === "not_found") return <StorefrontNotFound />;
@@ -67,6 +71,12 @@ export default async function CartPage({ params }: PageProps) {
     <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
         <h1 className="font-headline text-headline-md text-on-surface">Seu carrinho</h1>
+
+        {resumeNotice ? (
+          <p className="rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 font-body text-body-sm text-on-surface" data-testid="cart-resume-notice" data-tone={resumeNotice.tone} role="status">
+            {resumeNotice.text}
+          </p>
+        ) : null}
 
         {cart.items.length === 0 ? (
           <StorefrontEmptyState

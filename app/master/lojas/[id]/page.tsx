@@ -1,3 +1,4 @@
+import { abandonedCartCountsForMaster, isAbandonedCartRecoveryEnabled } from "@/features/abandoned-carts/data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -86,11 +87,13 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
   const domains = await listTenantDomainsForMaster(id);
   const vercelReady = vercelCredentialConfigured();
   const domainsNow = new Date();
-  const [catalogFeedOn, catalogFeedProducts, catalogFeedBase, calculatorOn] = await Promise.all([
+  const [catalogFeedOn, catalogFeedProducts, catalogFeedBase, calculatorOn, abandonedOn, abandonedCounts] = await Promise.all([
     isCatalogFeedEnabled(tenant.id),
     countFeedProducts(tenant.id),
     feedStoreBaseUrl(tenant.id, tenant.slug),
     isPriceCalculatorEnabled(tenant.id),
+    isAbandonedCartRecoveryEnabled(tenant.id),
+    abandonedCartCountsForMaster(tenant.id),
   ]);
   const ownerLockedUntil = lockedUntilFor(await lockedUntilByEmail([tenant.ownerEmail]), tenant.ownerEmail);
   // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
@@ -333,6 +336,29 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
           </StatusBadge>
           <p className="font-body text-body-sm text-on-surface-variant">
             {calculatorOn ? "A loja vê a calculadora em Financeiro e os atalhos «Simular preço»." : "A tela avisa que o recurso não está no plano e os atalhos não aparecem."} Só lê o custo e as taxas da própria loja; não grava nada.
+          </p>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {canManage ? "Para liberar ou retirar, use a matriz em Planos. A mudança fica na auditoria." : "Somente leitura: quem altera a matriz é o MASTER."}
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="loja-carrinhos" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="store-abandoned-carts">
+        <h2 className="mb-1 font-label text-label-sm text-on-surface-variant" id="loja-carrinhos">
+          Recuperação de carrinho abandonado
+        </h2>
+        <div className="flex flex-col items-start gap-1">
+          <StatusBadge badge={abandonedOn ? "on" : "off"} tone={abandonedOn ? "success" : "neutral"}>
+            {abandonedOn ? "Liberada pelo plano" : "Fora do plano"}
+          </StatusBadge>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {abandonedOn
+              ? "O checkout da loja mostra o aceite do lembrete e o painel mostra a tela Carrinhos abandonados."
+              : "O checkout não mostra o aceite, o painel avisa que o recurso não está no plano e o link de retomada deixa de funcionar."}
+          </p>
+          <p className="font-body text-body-sm text-on-surface-variant" data-testid="store-abandoned-carts-counts">
+            Carrinhos registrados com aceite: {abandonedCounts.registered} · lembrados: {abandonedCounts.reminded} · viraram pedido: {abandonedCounts.ordered}. O suporte vê só as contagens, nunca
+            o contato do cliente.
           </p>
           <p className="font-body text-body-sm text-on-surface-variant">
             {canManage ? "Para liberar ou retirar, use a matriz em Planos. A mudança fica na auditoria." : "Somente leitura: quem altera a matriz é o MASTER."}
