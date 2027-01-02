@@ -77,7 +77,7 @@ for (const key of ["ADMIN", "MANAGER", "SUPPORT", "OTHER_OWNER"]) {
   roleAccounts[key] = { id: createdRole.data.user.id, email: roleEmail };
 }
 
-const E2E_SQL_DRAFTS = ["docs/drafts/platform-settings.sql", "docs/drafts/bulk-import.sql", "docs/drafts/mfa.sql", "docs/drafts/logo-color.sql", "docs/drafts/catalog-feed.sql", "docs/drafts/price-calculator.sql", "docs/drafts/abandoned-carts.sql"];
+const E2E_SQL_DRAFTS = ["docs/drafts/platform-settings.sql", "docs/drafts/bulk-import.sql", "docs/drafts/mfa.sql", "docs/drafts/logo-color.sql", "docs/drafts/catalog-feed.sql", "docs/drafts/price-calculator.sql", "docs/drafts/abandoned-carts.sql", "docs/drafts/own-delivery-zones.sql"];
 const database = new pg.Client({ connectionString: databaseUrl });
 await database.connect();
 try {
