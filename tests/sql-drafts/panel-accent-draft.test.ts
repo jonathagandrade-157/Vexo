@@ -1,5 +1,5 @@
 /**
- * JON-266 J-2 — rascunhos `docs/drafts/panel-accent.sql` (paleta por loja) e `docs/drafts/platform-settings.sql` (paleta
+ * JON-266 J-2 — rascunhos `supabase/migrations/20270102135000_panel_accent.sql` (paleta por loja) e `supabase/migrations/20270102121000_platform_settings.sql` (paleta
  * padrão da plataforma, só MASTER) exercitados num banco descartável.
  *
  * Os rascunhos NÃO estão em supabase/migrations/: cada teste abre uma transação, aplica os arquivos como superusuário, age
@@ -13,8 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { expectPgError, pool, holdDraftDdl, withSuperuser } from "../integration/helpers/db";
 import { buildFixtures, type Fixtures } from "../integration/helpers/fixtures";
 
-const PANEL_ACCENT = readFileSync("docs/drafts/panel-accent.sql", "utf8");
-const PLATFORM_SETTINGS = readFileSync("docs/drafts/platform-settings.sql", "utf8");
+const PANEL_ACCENT = readFileSync("supabase/migrations/20270102135000_panel_accent.sql", "utf8");
+const PLATFORM_SETTINGS = readFileSync("supabase/migrations/20270102121000_platform_settings.sql", "utf8");
 
 type Actor = { role: "authenticated"; userId: string } | { role: "anon" } | { role: "service_role" };
 

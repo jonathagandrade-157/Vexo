@@ -1,4 +1,4 @@
--- K0 (JON-266) — rascunho para a janela. NÃO APLICADO. Não está em supabase/migrations/.
+-- K0 (JON-266) — rascunho para a janela. Promovido para supabase/migrations na janela 2 (02/01/2027); ainda NÃO aplicado em produção (exige o GO do dono).
 --
 -- O que o código faz hoje SEM este SQL (features/auth/lockout/store.ts): usa só
 -- check_rate_limit, rate_limit_cooldown_remaining e rate_limit_cooldown_start. Funciona, com
@@ -10,7 +10,7 @@
 --      Aqui: uma chamada, com vários e-mails.
 -- E dois recursos que o código não consegue sem migration:
 --   4. registro em audit_logs (a tabela só aceita escrita por private.log_audit()).
---   5. os números ajustáveis pelo master (platform_settings).
+--   5. (fora desta migration) os números ajustáveis pelo master: dependem de `platform_settings`, ver o comentário abaixo.
 --
 -- Conferir antes de aplicar: nenhum e-mail em claro em nenhuma coluna (a chave é o HMAC que o
 -- app calcula, `authEmailKey`); só service_role executa; RLS ligada e forçada, sem policy.
@@ -28,19 +28,12 @@ alter table public.auth_lockouts enable row level security;
 alter table public.auth_lockouts force row level security;
 -- Sem policy e sem GRANT de tabela: o acesso é só pelas funções abaixo (security definer).
 
-create table public.platform_settings (
-  key text primary key,
-  value jsonb not null,
-  updated_by uuid references auth.users (id),
-  updated_at timestamptz not null default now()
-);
-alter table public.platform_settings enable row level security;
-alter table public.platform_settings force row level security;
-create policy "platform admins read settings" on public.platform_settings for select to authenticated using (private.is_platform_admin());
--- Escrita: só MASTER, por função própria com auditoria (não listada aqui). Chaves desta ordem:
---   auth.lockout.max_failures (3), auth.lockout.merchant_seconds ([900,3600,86400]),
---   auth.lockout.master_seconds ([1800,3600,86400]), auth.lockout.ip_failures (10),
---   auth.lockout.ip_window_seconds (900), auth.lockout.ip_lock_seconds (3600).
+-- `platform_settings` NÃO é criada aqui. O rascunho original a criava (value jsonb, sem restrições), mas a migration
+-- 20270102121000_platform_settings é a dona da tabela (value text, chaves conhecidas e forma do valor conferidas por
+-- CHECK, escrita só do MASTER, auditoria): como esta roda antes, um `create table` aqui faria a outra virar no-op e a
+-- tabela ficaria sem as restrições que ela testa. O bloqueio não lê nem grava `platform_settings` hoje (os números
+-- ficam no código, features/auth/lockout/policy.ts). Tornar os números ajustáveis pelo master (chaves auth.lockout.*)
+-- será uma migration própria que amplie a lista de chaves conhecidas e o tipo do valor.
 
 -- Conta a tentativa ANTES de conferir a senha. Devolve a contagem e, se a conta já está
 -- bloqueada, quanto falta. Atômico (uma linha, for update implícito no upsert).

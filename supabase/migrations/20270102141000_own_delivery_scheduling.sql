@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- F-1b (JON-266, "Ordem F-1"): agendamento da entrega própria — o cliente escolhe o DIA e a FAIXA DE HORÁRIO no checkout.
 -- DEPENDE de own-delivery-zones.sql (F-1a) aplicado ANTES: redefine `apply_shipping_to_order` e `get_order_confirmation` a partir
 -- da versão da F-1a, com os acréscimos abaixo. Aplicar na ordem da lista `E2E_SQL_DRAFTS`.

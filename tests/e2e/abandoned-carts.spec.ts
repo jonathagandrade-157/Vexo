@@ -10,7 +10,7 @@ import { hydrated, login, masterSetPlanFeature, otherSlug, query, resetCheckoutR
  * link de retomada); o link de retomada (preço e estoque de hoje, adulterado, de outra loja, de outra finalidade, sem dado de
  * ninguém, carrinho que já virou pedido); a exclusão pedida pelo cliente; RLS com uma segunda loja e permissões; retenção de
  * 30 dias; axe AA; celular sem rolagem lateral; e "master desliga → some" pela matriz de planos.
- * O recurso `abandoned_cart_recovery` vem do rascunho docs/drafts/abandoned-carts.sql: sem ele estes casos ficam pulados.
+ * O recurso `abandoned_cart_recovery` vem do rascunho supabase/migrations/20270102133000_abandoned_carts.sql: sem ele estes casos ficam pulados.
  */
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -22,7 +22,7 @@ const reais = (text: string) => new RegExp(text.replace("R$ ", "R\\$\\s"));
 
 test.beforeEach(async () => {
   const applied = (await query("select count(*)::int as n from public.features where key = 'abandoned_cart_recovery'")).rows[0].n as number;
-  test.skip(applied === 0, "Rascunho docs/drafts/abandoned-carts.sql não aplicado.");
+  test.skip(applied === 0, "Rascunho supabase/migrations/20270102133000_abandoned_carts.sql não aplicado.");
 });
 
 async function createAccount(prefix: string) {

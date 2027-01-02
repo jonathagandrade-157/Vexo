@@ -9,7 +9,7 @@ import { hydrated, login, masterSetPlanFeature, otherSlug, query, slug, tenantId
  * promoção vira sale_price, estoque zero vira "out of stock", variantes saem com item_group_id, o que vem do lojista é escapado,
  * nada de custo nem quantidade exata, o domínio próprio serve o mesmo arquivo em /catalogo.xml, a tela "Google e Instagram"
  * mostra link, passo a passo e a contagem com pendências, e "master desliga → some" (o arquivo responde 404 e a tela avisa).
- * O recurso `catalog_feed` vem do rascunho docs/drafts/catalog-feed.sql: sem ele estes casos ficam pulados.
+ * O recurso `catalog_feed` vem do rascunho supabase/migrations/20270102131000_catalog_feed.sql: sem ele estes casos ficam pulados.
  */
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -131,7 +131,7 @@ async function screenCounts(page: Page) {
 
 test.describe("catálogo para Google e Instagram (K3)", () => {
   test.beforeEach(async () => {
-    test.skip(!(await draftApplied()), "Depende de docs/drafts/catalog-feed.sql (só o supabase-http aplica os rascunhos).");
+    test.skip(!(await draftApplied()), "Depende de supabase/migrations/20270102131000_catalog_feed.sql (só o supabase-http aplica os rascunhos).");
   });
 
   test("o arquivo: XML válido, ativo entra, inativo não, promoção, estoque zero, variantes, escape e só dado público", async ({ page }, info) => {

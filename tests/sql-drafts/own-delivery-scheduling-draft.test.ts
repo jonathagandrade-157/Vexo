@@ -1,5 +1,5 @@
 /**
- * JON-266 F-1b — rascunho `docs/drafts/own-delivery-scheduling.sql` (agendamento da entrega própria) exercitado num banco
+ * JON-266 F-1b — rascunho `supabase/migrations/20270102141000_own_delivery_scheduling.sql` (agendamento da entrega própria) exercitado num banco
  * descartável, SOBRE o rascunho da F-1a (o agendamento redefine `apply_shipping_to_order` a partir dele).
  *
  * Cada teste abre uma transação, aplica os dois arquivos como superusuário, age como `authenticated` / `anon` / `service_role`
@@ -14,8 +14,8 @@ import { addDays, slotKey, validateScheduleChoice, type DeliveryScheduleConfig }
 import { expectPgError, holdDraftDdl, pool, withSuperuser } from "../integration/helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "../integration/helpers/fixtures";
 
-const ZONES = readFileSync("docs/drafts/own-delivery-zones.sql", "utf8");
-const DRAFT = readFileSync("docs/drafts/own-delivery-scheduling.sql", "utf8");
+const ZONES = readFileSync("supabase/migrations/20270102140000_own_delivery_zones.sql", "utf8");
+const DRAFT = readFileSync("supabase/migrations/20270102141000_own_delivery_scheduling.sql", "utf8");
 
 type Actor = { role: "authenticated"; userId: string } | { role: "anon" } | { role: "service_role" };
 type As = (actor: Actor) => Promise<void>;

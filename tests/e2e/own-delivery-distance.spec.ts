@@ -22,7 +22,7 @@ const SCOPE = "O preço por km vale para outras cidades. Dentro da sua cidade, u
 
 test.beforeEach(async () => {
   const applied = (await query("select count(*)::int as n from public.features where key = 'own_delivery_distance'")).rows[0].n as number;
-  test.skip(applied === 0, "Rascunho docs/drafts/own-delivery-distance.sql não aplicado.");
+  test.skip(applied === 0, "Rascunho supabase/migrations/20270102142000_own_delivery_distance.sql não aplicado.");
 });
 
 // Coordenadas medidas na fonte (ponto único por cidade).

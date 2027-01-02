@@ -15,7 +15,7 @@ import {
   type FeedVariantRow,
 } from "./feed";
 
-/** Chave do recurso de plano que liga o feed (rascunho `docs/drafts/catalog-feed.sql`). */
+/** Chave do recurso de plano que liga o feed (rascunho `supabase/migrations/20270102131000_catalog_feed.sql`). */
 export const CATALOG_FEED_FEATURE = "catalog_feed";
 
 const FEED_COLUMNS =

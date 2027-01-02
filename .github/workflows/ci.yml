@@ -112,7 +112,7 @@ jobs:
       - name: PostgreSQL integration tests
         run: npx vitest run tests/integration
 
-      # Rascunhos de SQL da janela (docs/drafts) aplicados em transação desfeita. O DDL pega lock exclusivo em tabelas
+      # Testes do SQL da janela (migrations da janela 2 e o rascunho docs/drafts) aplicados em transação desfeita. O DDL pega lock exclusivo em tabelas
       # compartilhadas (tenants), então roda DEPOIS e separado da suíte acima, que é paralela (deadlock se junto).
       - name: PostgreSQL integration tests (drafts)
         run: npx vitest run tests/sql-drafts
@@ -227,7 +227,7 @@ jobs:
           done
 
       - name: Browser to database commerce tests (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.of }})
-        # Banco novo (todas as migrations): aqui os rascunhos da janela entram, para o e2e exercitá-los. Nunca no homologation.yml.
+        # Banco novo (todas as migrations): aqui a janela 2 já está nas migrations e só o rascunho restante (E2E_SQL_DRAFTS) entra, para o e2e exercitá-lo. Nunca no homologation.yml.
         env:
           E2E_APPLY_SQL_DRAFTS: "1"
         run: npm run test:e2e:supabase -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }}

@@ -72,7 +72,7 @@ const EMPTY_COUNTS = (): Record<MasterDomainStateKey, number> => ({
 /**
  * Domínios próprios de todas as lojas, para o master (MASTER e suporte leem). `tenant_domains` não tem política de leitura
  * para o master, então a leitura usa a chave de serviço, sempre DEPOIS de confirmar quem está pedindo, e só as colunas
- * abaixo: o hash do desafio de posse nunca é lido. (O SQL da janela em docs/drafts/master-domains.sql troca isso por RLS.)
+ * abaixo: o hash do desafio de posse nunca é lido. (O SQL da janela em supabase/migrations/20270102125000_master_domains.sql troca isso por RLS.)
  * O estado vem do que está salvo; o filtro por estado é feito aqui porque depende da hora (janela do certificado).
  */
 export async function listMasterDomains({ q, state, page, now = new Date() }: { q?: string; state?: MasterDomainStateKey; page: number; now?: Date }): Promise<MasterDomainList> {

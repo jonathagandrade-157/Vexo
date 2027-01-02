@@ -10,7 +10,7 @@ import { hydrated, login, masterSetPlanFeature, query, tenantId, unique, visual 
  * conta impossível, comparação entre canais, aviso de faixa (R$ 79,90 contra R$ 80,00), canal sem taxa pedindo preenchimento,
  * produto por link e por busca, cotações só no navegador, permissão e outra loja, atalhos "Simular preço", celular sem rolagem
  * lateral com resumo fixo, axe AA claro e escuro, e "master desliga → some" pela matriz.
- * O recurso `price_calculator` vem do rascunho docs/drafts/price-calculator.sql: sem ele estes casos ficam pulados.
+ * O recurso `price_calculator` vem do rascunho supabase/migrations/20270102132000_price_calculator.sql: sem ele estes casos ficam pulados.
  */
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -23,7 +23,7 @@ const reais = (text: string) => new RegExp(text.replace("R$ ", "R\\$\\s"));
 
 test.beforeEach(async () => {
   const applied = (await query("select count(*)::int as n from public.features where key = 'price_calculator'")).rows[0].n as number;
-  test.skip(applied === 0, "Rascunho docs/drafts/price-calculator.sql não aplicado.");
+  test.skip(applied === 0, "Rascunho supabase/migrations/20270102132000_price_calculator.sql não aplicado.");
 });
 
 async function createAccount(prefix: string) {

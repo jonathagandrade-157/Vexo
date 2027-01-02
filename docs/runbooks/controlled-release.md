@@ -19,11 +19,39 @@ antes do GO da janela 2. As seções seguintes deste arquivo descrevem a 1ª jan
 | Banco de produção | **167** migrations, última `20261227140000` (as 128 de antes mais as 39 da 1ª janela) |
 | Base da homologação | `scripts/operations/release-migrations.mjs`: `PRODUCTION_APPLIED_COUNT = 167`, `PRODUCTION_LAST_APPLIED = "20261227140000"`; o que vier depois é "pendente" |
 | Volta | job `rollout-replica-way-back`: o código de produção (`main` `de30276`, fixado em `.github/workflows/homologation.yml`) roda sobre a réplica já migrada com as pendentes; trocar o SHA junto com esta tabela quando a produção mudar |
-| Migrations pendentes hoje no repositório | **0** (a janela 2 só existe como rascunhos em `docs/drafts/`, até a promoção) |
+| Migrations pendentes hoje no repositório | **15** (a janela 2, promovida dos rascunhos em 02/01/2027 e **não aplicada**; seção abaixo) |
 
 Mudanças da homologação com a produção nova: a réplica parte das 167 (com a mídia já fechada e o financeiro presentes, então
 o "antes" deixou de reproduzir esses defeitos e passou a exigi-los como já corrigidos); e, como a `main` de produção já tem a
 rota `/auth/confirm`, a volta usa o modelo de e-mail novo que a pilha já traz, sem o reinício com o modelo antigo.
+
+## Janela 2 (promovida dos rascunhos, não aplicada)
+
+As 15 migrations abaixo eram rascunhos em `docs/drafts/` e foram **movidas** (`git mv`) para `supabase/migrations/` em 02/01/2027,
+por ordem do CEO, **sem aplicar nada em produção nem tocar na `main`**. Continuam exigindo o 🔒 GO do dono, banco antes do código,
+e a mesma rotina da 1ª janela (backup, lista remota exatamente igual à base acima, `--dry-run` mostrando exatamente estas 15).
+Ficaram de fora de propósito: `own-delivery-route.sql` (F-1c, ainda rascunho: não estava na ordem) e os `.md` de desenho.
+
+| # | Versão | Efeito | Muda algo que a produção já usa? |
+| --- | --- | --- | --- |
+| 1 | `20270102120000_k0_auth_lockout` | tabela de configuração e funções do bloqueio de login (`auth_lockout_*`) | não: só acrescenta; o código já usa `check_rate_limit` sem elas |
+| 2 | `20270102121000_platform_settings` | paleta padrão de cada painel definida pelo MASTER (`platform_settings`) | não |
+| 3 | `20270102122000_bulk_import` | importação de produtos por planilha (lotes, itens, chave `bulk_import`) | não |
+| 4 | `20270102123000_mfa` | códigos de recuperação do 2FA, `list_my_sessions()`, `record_mfa_event()` | não (a exigência de `aal2` no banco continua fora) |
+| 5 | `20270102124000_logo_color` | chaves `logo_color_suggestion` e `soft_background` em `features` | não: só linhas de dados |
+| 6 | `20270102125000_master_domains` | leitura de `tenant_domains` pelo MASTER com RLS e registro do "verificar de novo" | adiciona policy de SELECT (corrigido na promoção: chamava `public.is_platform_admin()`, que não existe; o certo é `private.is_platform_admin()`) |
+| 7 | `20270102130000_platform_vault` | cofre das chaves da plataforma (só-escrita para o MASTER) | não |
+| 8 | `20270102131000_catalog_feed` | chave `catalog_feed` e `catalog_feed_enabled(tenant)` | não |
+| 9 | `20270102132000_price_calculator` | chave `price_calculator` | não |
+| 10 | `20270102133000_abandoned_carts` | carrinhos abandonados (tabela com RLS, chave, purga de 30 dias) | não |
+| 11 | `20270102134000_storefront_appearance` | modelos novos no CHECK de `tenants.storefront_template` e `tenants.appearance_settings` | **sim**: troca o CHECK de `storefront_template` (só alarga) e cria gatilho de auditoria em `tenants` |
+| 12 | `20270102135000_panel_accent` | paleta do painel por loja (`tenants.panel_accent`) | acrescenta coluna e gatilho de auditoria em `tenants` |
+| 13 | `20270102140000_own_delivery_zones` | zonas da entrega própria e cotação no banco | **sim**: redefine `apply_shipping_to_order` e `get_order_confirmation`; loja com entrega própria e **sem zona** passa a ser recusada no checkout (fail-closed) |
+| 14 | `20270102141000_own_delivery_scheduling` | dia e faixa de horário da entrega própria | **sim**: redefine as mesmas duas funções a partir da versão da zona; só age em loja que ligar o agendamento |
+| 15 | `20270102142000_own_delivery_distance` | preço por distância entre cidades | acrescenta tabelas e uma rota de cotação; só age em loja que ligar |
+
+Ordem: a de dependência, não a alfabética (as três de entrega própria em cadeia; `panel_accent` depois de `platform_settings`).
+`release-migrations.mjs` continua com a base de 167; estas 15 são "pendentes" para a réplica.
 
 ## Release da 1ª janela (histórico) — candidata da PR #34 (JON-222, JON-237)
 

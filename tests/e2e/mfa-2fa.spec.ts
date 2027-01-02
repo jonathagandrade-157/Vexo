@@ -9,7 +9,7 @@ import { freshTotp } from "./mfa-totp";
 /**
  * K2+K11 — 2FA por aplicativo autenticador (TOTP), códigos de recuperação e sessões ativas, no Supabase local
  * descartável. O teste age como o aplicativo (calcula o código pelo segredo mostrado na tela). A tabela dos códigos e as
- * funções vêm do rascunho docs/drafts/mfa.sql, aplicado pelo runner quando E2E_APPLY_SQL_DRAFTS=1; sem ele os cenários
+ * funções vêm do rascunho supabase/migrations/20270102123000_mfa.sql, aplicado pelo runner quando E2E_APPLY_SQL_DRAFTS=1; sem ele os cenários
  * que dependem dele são pulados e o cenário "sem a janela" roda no lugar. Para o master, a exigência do 2FA é ligada só
  * aqui, pelo cookie de laboratório `os_e2e_mfa` (aceito apenas no Supabase descartável): os demais testes do master seguem
  * como sempre.
@@ -19,7 +19,7 @@ test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback s
 const PASSWORD = "Synthetic-mfa-A9!";
 const SIGNED_IN = /\/(painel|cadastro|master)/;
 const draftApplied = async () => Boolean((await query("select to_regclass('public.mfa_recovery_codes') is not null as ok")).rows[0].ok);
-const NEEDS_DRAFT = "Rascunho docs/drafts/mfa.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
+const NEEDS_DRAFT = "Rascunho supabase/migrations/20270102123000_mfa.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
 
 async function newUser(kind: "owner" | "master") {
   const email = `${kind}-${randomBytes(6).toString("hex")}@example.test`;

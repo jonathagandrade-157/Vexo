@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- F-1a (JON-266, "Ordem F-1"): entrega própria por REGIÃO. Hoje a entrega própria é um preço fixo único e o checkout não confere o
 -- endereço: um cliente de outro estado pode escolher "Entrega própria" e gerar um pedido que a loja não entrega.
 --

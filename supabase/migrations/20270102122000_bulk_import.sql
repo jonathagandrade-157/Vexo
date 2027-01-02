@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- O que destrava: importação de produtos e estoque por planilha (CSV/XLSX), com prévia, validação por linha,
 -- idempotência por SKU e "desfazer a última importação". Sem estas tabelas o código mostra "disponível depois da
 -- janela" e nada quebra. Para virar migration: copiar para supabase/migrations/ com a data da janela, atualizar as

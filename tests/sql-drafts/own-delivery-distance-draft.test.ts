@@ -1,5 +1,5 @@
 /**
- * JON-266 F-1d (opção A) — rascunho `docs/drafts/own-delivery-distance.sql` (preço por distância ENTRE CIDADES) exercitado num banco
+ * JON-266 F-1d (opção A) — rascunho `supabase/migrations/20270102142000_own_delivery_distance.sql` (preço por distância ENTRE CIDADES) exercitado num banco
  * descartável, SOBRE os rascunhos da F-1a e da F-1b (o portão final do frete é o da F-1b).
  *
  * Cada teste abre uma transação, aplica os três arquivos como superusuário, age como `authenticated` / `anon` / `service_role`
@@ -15,9 +15,9 @@ import type { DistanceConfig } from "@/features/shipping/distance-pricing";
 import { expectPgError, holdDraftDdl, pool, withSuperuser } from "../integration/helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "../integration/helpers/fixtures";
 
-const ZONES = readFileSync("docs/drafts/own-delivery-zones.sql", "utf8");
-const SCHEDULING = readFileSync("docs/drafts/own-delivery-scheduling.sql", "utf8");
-const DRAFT = readFileSync("docs/drafts/own-delivery-distance.sql", "utf8");
+const ZONES = readFileSync("supabase/migrations/20270102140000_own_delivery_zones.sql", "utf8");
+const SCHEDULING = readFileSync("supabase/migrations/20270102141000_own_delivery_scheduling.sql", "utf8");
+const DRAFT = readFileSync("supabase/migrations/20270102142000_own_delivery_distance.sql", "utf8");
 
 type Actor = { role: "authenticated"; userId: string } | { role: "anon" } | { role: "service_role" };
 type As = (actor: Actor) => Promise<void>;

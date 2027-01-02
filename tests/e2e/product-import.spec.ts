@@ -8,7 +8,7 @@ import { buildXlsx } from "./xlsx-fixture";
 
 /**
  * K1 — importação de produtos e estoque por planilha. Supabase local descartável, dados sintéticos. As tabelas do
- * histórico e a chave `bulk_import` são um rascunho da janela (docs/drafts/bulk-import.sql) que só o supabase-http
+ * histórico e a chave `bulk_import` são um rascunho da janela (supabase/migrations/20270102122000_bulk_import.sql) que só o supabase-http
  * aplica (E2E_APPLY_SQL_DRAFTS=1); sem elas a tela diz "disponível depois da janela".
  */
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
@@ -20,7 +20,7 @@ const cell = (value: string) => (/[";\r\n]/.test(value) ? `"${value.replace(/"/g
 const csv = (rows: string[][]) => Buffer.from(rows.map((r) => r.map(cell).join(";")).join("\r\n"), "utf8");
 
 const draftApplied = async () => Boolean((await query("select to_regclass('public.product_import_batches') is not null and exists (select 1 from public.features where key = 'bulk_import') as ok")).rows[0].ok);
-const NEEDS_DRAFT = "Rascunho docs/drafts/bulk-import.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
+const NEEDS_DRAFT = "Rascunho supabase/migrations/20270102122000_bulk_import.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
 
 async function openImport(page: Page) {
   await login(page);

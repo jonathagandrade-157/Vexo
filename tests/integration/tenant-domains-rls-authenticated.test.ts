@@ -74,8 +74,26 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("tenant_domains — RLS auth
       expect(result.rowCount).toBe(0);
     });
 
-    it("platform_admin não recebe acesso implícito a tenant_domains só por ser platform_admin", async () => {
-      const result = await asActor({ role: "authenticated", userId: fx.userMaster }, (c) =>
+    // Migration master_domains (janela 2): o painel do master lê os domínios de todas as lojas pela RLS, sem chave de serviço.
+    // Só leitura: quem escreve em tenant_domains continua sendo a loja (settings.update) ou o servidor.
+    it("platform_admin lê os domínios das lojas (policy de leitura do master), sem poder escrever neles", async () => {
+      const read = await asActor({ role: "authenticated", userId: fx.userMaster }, (c) =>
+        c.query("select tenant_id from public.tenant_domains where tenant_id in ($1, $2)", [fx.tenantA, fx.tenantB]),
+      );
+      expect(read.rowCount).toBeGreaterThan(0);
+
+      const removed = await asActor({ role: "authenticated", userId: fx.userMaster }, (c) =>
+        c.query("delete from public.tenant_domains where id = $1", [domainA]),
+      );
+      expect(removed.rowCount).toBe(0);
+      const still = await asActor({ role: "authenticated", userId: fx.userAOwner }, (c) =>
+        c.query("select id from public.tenant_domains where id = $1", [domainA]),
+      );
+      expect(still.rowCount).toBe(1);
+    });
+
+    it("quem não é platform_admin nem membro da loja continua sem ver nada", async () => {
+      const result = await asActor({ role: "authenticated", userId: fx.userOutsider }, (c) =>
         c.query("select id from public.tenant_domains where tenant_id in ($1, $2)", [fx.tenantA, fx.tenantB]),
       );
       expect(result.rowCount).toBe(0);

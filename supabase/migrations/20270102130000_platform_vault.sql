@@ -1,4 +1,4 @@
--- I-2 — cofre das chaves da plataforma. RASCUNHO PARA A JANELA. NÃO APLICADO. Não está em supabase/migrations/.
+-- I-2 — cofre das chaves da plataforma. RASCUNHO PARA A JANELA. Promovido para supabase/migrations na janela 2 (02/01/2027); ainda NÃO aplicado em produção (exige o GO do dono).
 --
 -- O que o código faz hoje SEM este SQL: as chaves da plataforma (Vercel, Mercado Livre, Shopee, gateway de cobrança, e-mail
 -- etc.) vivem só nas variáveis de ambiente do projeto; /master/configuracoes mostra "configurada / falta configurar" pela

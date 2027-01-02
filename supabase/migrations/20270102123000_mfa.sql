@@ -4,7 +4,7 @@
 -- SENHA (aal1) de um administrador ainda alcança a API do Supabase diretamente, sem passar pelas telas do master.
 -- Fechar isto = `is_platform_admin()` devolver false quando o admin tem fator verificado e a sessão não é aal2.
 -- ============================================================================================================
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- O que destrava: 2FA por aplicativo autenticador (TOTP) com códigos de recuperação, a lista de sessões ativas da
 -- própria conta e o registro de auditoria dos eventos do 2FA. Sem isto o código mostra "disponível depois da janela"
 -- (lojista) ou entra com aviso (master) e nada quebra. Para virar migration: copiar para supabase/migrations/ com a data

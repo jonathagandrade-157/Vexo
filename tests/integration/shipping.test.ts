@@ -9,7 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asActor, expectPgError, pool, withSuperuser } from "./helpers/db";
-import { buildFixtures, type Fixtures } from "./helpers/fixtures";
+import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "./helpers/fixtures";
 
 const runId = randomUUID().slice(0, 8);
 
@@ -21,6 +21,22 @@ const ADDRESS = {
   city: "São Paulo",
   state: "SP",
 };
+
+/**
+ * Entrega própria exige área atendida desde a migration `own_delivery_zones` (janela 2): loja sem zona é recusada (fail-closed) e o
+ * preço cobrado é o da zona. Estes testes de D3.1 continuam provando o caminho de `apply_shipping_to_order`, agora com uma zona
+ * que cobre o CEP do endereço de teste e cobra o mesmo preço do método.
+ */
+async function coverAddressWithZone(tenantId: string, price: number): Promise<void> {
+  await withSuperuser(async (c) => {
+    await giveUnlimitedPlan(c, [tenantId]); // a chave own_delivery_zones vem do plano
+    await c.query(
+      `insert into public.own_delivery_zones (tenant_id, name, price, zip_ranges)
+       values ($1, 'Zona de teste', $2, $3::jsonb)`,
+      [tenantId, price, JSON.stringify([{ from: 1000000, to: 1999999 }])],
+    );
+  });
+}
 
 describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Frete/Entrega (Etapa 12)", () => {
   let fx: Fixtures;
@@ -472,6 +488,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("D3.1 — retirada na loja +
   it("apply_shipping_to_order applies own_delivery like flat_rate, keeping the customer's shipping_address untouched", async () => {
     const tenantId = await createExtraTenant("own-delivery-happy");
     const ownDeliveryId = await insertMethod(tenantId, { type: "own_delivery", price: 12, estimatedDays: 2, name: `OwnDeliveryFeliz-${runId}` });
+    await coverAddressWithZone(tenantId, 12);
     const orderId = await insertOrder(tenantId, 80);
 
     await asActor(
@@ -519,6 +536,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("D3.1 — retirada na loja +
     const tenantId = await createExtraTenant("price-manipulation");
     const pickupId = await insertMethod(tenantId, { type: "pickup", price: 0, name: `PickupManipulado-${runId}` });
     const ownDeliveryId = await insertMethod(tenantId, { type: "own_delivery", price: 15, name: `OwnDeliveryManipulado-${runId}` });
+    await coverAddressWithZone(tenantId, 15);
     const orderId = await insertOrder(tenantId, 50);
 
     const errPickup = await expectPgError(

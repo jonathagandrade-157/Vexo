@@ -9,7 +9,7 @@ import { hydrated, login, masterSetPlanFeature, query, unique, visual } from "./
  * zona, prazo e frete grátis; retirada); fora da área a entrega própria não aparece (só a linha neutra) e o servidor recusa se o
  * formulário for adulterado; o pedido grava e mostra modalidade, zona e preço; o lojista edita as zonas no painel e o MASTER na
  * ficha da loja (motivo obrigatório, auditoria com ator e antes/depois, «ajustado pela plataforma»); quem não é MASTER não
- * altera; "master desliga → some"; axe AA; 360 px sem rolagem lateral. O recurso vem de docs/drafts/own-delivery-zones.sql.
+ * altera; "master desliga → some"; axe AA; 360 px sem rolagem lateral. O recurso vem de supabase/migrations/20270102140000_own_delivery_zones.sql.
  */
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -22,7 +22,7 @@ const OUTSIDE = "99999-999";
 
 test.beforeEach(async () => {
   const applied = (await query("select count(*)::int as n from public.features where key = 'own_delivery_zones'")).rows[0].n as number;
-  test.skip(applied === 0, "Rascunho docs/drafts/own-delivery-zones.sql não aplicado.");
+  test.skip(applied === 0, "Rascunho supabase/migrations/20270102140000_own_delivery_zones.sql não aplicado.");
 });
 
 async function createAccount(prefix: string) {

@@ -21,7 +21,7 @@ export interface AccountLockedEvent {
  *
  * O registro em `audit_logs` não existe ainda: a tabela só aceita escrita
  * por `private.log_audit()`, que nenhum cliente da aplicação alcança, e a
- * função pública que a chamaria é migration (docs/drafts/k0-auth-lockout.sql,
+ * função pública que a chamaria é migration (supabase/migrations/20270102120000_k0_auth_lockout.sql,
  * `auth_lockout_record`). Enquanto isso o evento vai para o log estruturado
  * e para o Sentry, sem e-mail nem IP. Também não há sininho do master: a
  * tabela `notifications` aceita só `new_order` e exige loja, então o aviso

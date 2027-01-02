@@ -5,7 +5,7 @@ import { createSupabasePublicClient, createSupabaseServiceRoleClient } from "@/l
 
 /**
  * F-1a — entrega própria por região, lado do servidor. A conta (zona, preço, frete grátis, mínimo) é SEMPRE a do banco
- * (`own_delivery_quote`, docs/drafts/own-delivery-zones.sql); a vitrine mostra o que ela devolve e o checkout cobra o que ela
+ * (`own_delivery_quote`, supabase/migrations/20270102140000_own_delivery_zones.sql); a vitrine mostra o que ela devolve e o checkout cobra o que ela
  * devolve. O cliente nunca manda distância, zona nem preço que valham.
  */
 

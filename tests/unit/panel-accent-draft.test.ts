@@ -8,8 +8,8 @@ import { ACCENT_PRESET_IDS, PLATFORM_ACCENT_KEYS } from "@/features/theme/accent
  * FORMATO no banco; a lista de paletas é do código. Este teste garante que nenhuma paleta do código é recusada pelo banco
  * e que as chaves da plataforma são as mesmas nos dois lados.
  */
-const STORE_SQL = readFileSync("docs/drafts/panel-accent.sql", "utf8");
-const PLATFORM_SQL = readFileSync("docs/drafts/platform-settings.sql", "utf8");
+const STORE_SQL = readFileSync("supabase/migrations/20270102135000_panel_accent.sql", "utf8");
+const PLATFORM_SQL = readFileSync("supabase/migrations/20270102121000_platform_settings.sql", "utf8");
 
 function shapeRegex(sql: string, anchor: RegExp): RegExp {
   const m = sql.match(anchor);
@@ -41,9 +41,10 @@ describe("rascunhos da paleta (J-2)", () => {
     expect(sqlKeys).toEqual(Object.values(PLATFORM_ACCENT_KEYS).sort());
   });
 
-  it("a coluna da loja não entra no GRANT do anon e continua rascunho", () => {
+  it("a coluna da loja não entra no GRANT do anon e já é migration da janela 2 (não aplicada em produção)", () => {
     expect(STORE_SQL).not.toMatch(/grant\s+select\s*\(\s*panel_accent/i);
-    expect(existsSync("docs/drafts/panel-accent.sql")).toBe(true);
+    expect(existsSync("supabase/migrations/20270102135000_panel_accent.sql")).toBe(true);
+    expect(existsSync("docs/drafts/panel-accent.sql")).toBe(false);
     const runner = readFileSync("tests/e2e/run-local-supabase-e2e.mjs", "utf8");
     expect(runner).not.toContain("panel-accent");
   });

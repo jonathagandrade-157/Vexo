@@ -10,7 +10,7 @@ import { hydrated, login, masterSetPlanFeature, query, unique, visual } from "./
  * lotada) é recusado pelo servidor e nenhum pedido nasce; sem escolher não envia; o lojista edita no painel (auditoria 'user',
  * teto da plataforma respeitado) e o MASTER na ficha da loja (motivo obrigatório, auditoria 'master', «ajustado pela
  * plataforma»); suporte só lê; tetos e padrões da plataforma só o MASTER grava; "master desliga → some"; axe AA; 360 px sem
- * rolagem lateral. Depende de docs/drafts/own-delivery-zones.sql e own-delivery-scheduling.sql.
+ * rolagem lateral. Depende de supabase/migrations/20270102140000_own_delivery_zones.sql e own-delivery-scheduling.sql.
  */
 test.skip(process.env.E2E_ISOLATED_SUPABASE !== "1", "Only disposable loopback services.");
 
@@ -20,7 +20,7 @@ const apiUrl = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
 test.beforeEach(async () => {
   const applied = (await query("select count(*)::int as n from public.features where key = 'own_delivery_scheduling'")).rows[0].n as number;
-  test.skip(applied === 0, "Rascunho docs/drafts/own-delivery-scheduling.sql não aplicado.");
+  test.skip(applied === 0, "Rascunho supabase/migrations/20270102141000_own_delivery_scheduling.sql não aplicado.");
 });
 
 /** Dia em Brasília daqui a `n` dias ("YYYY-MM-DD"), calculado no banco para não depender do relógio do runner. */

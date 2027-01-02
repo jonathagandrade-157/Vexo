@@ -128,7 +128,7 @@ export async function removeDomainAction(domainId: string): Promise<RecheckDomai
  * Master — "Verificar de novo". Só MASTER (o suporte lê a lista e não age). O domínio vem do servidor pelo id; nada da loja
  * é decidido pelo navegador. Só reconsulta e grava o estado já usado pelo painel do lojista: posse por DNS TXT (quando ainda
  * não está ativo) e estado na Vercel (quando está). Não cria, remove nem troca domínio. O registro em `audit_logs` depende da
- * função do SQL da janela (docs/drafts/master-domains.sql): até lá fica no log estruturado e no Sentry (quem e qual domínio).
+ * função do SQL da janela (supabase/migrations/20270102125000_master_domains.sql): até lá fica no log estruturado e no Sentry (quem e qual domínio).
  */
 export async function recheckDomainAction(domainId: string): Promise<RecheckDomainState> {
   const admin = await getCurrentPlatformAdmin();

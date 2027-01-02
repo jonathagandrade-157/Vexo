@@ -143,7 +143,7 @@ branco e preto neutros, e o logo da Only Seller (etiqueta vermelha) não muda.
   paleta de cada área (painel do lojista e master). Quem ainda não escolheu a própria herda; a escolha da pessoa
   sempre vence, e uma mudança do padrão não mexe em quem já escolheu. Guardada em `platform_settings` (só chaves
   `default_accent_painel` e `default_accent_master`; só o MASTER grava, por RLS; suporte vê em leitura; auditada em
-  `audit_logs`). **A tabela é rascunho para a janela** (`docs/drafts/platform-settings.sql`, fora de
+  `audit_logs`). **A tabela é rascunho para a janela** (`supabase/migrations/20270102121000_platform_settings.sql`, fora de
   `supabase/migrations`): até lá o padrão é sempre o vermelho e o botão "Salvar padrão" avisa que depende da janela.
   O e2e aplica o rascunho no banco descartável só com `E2E_APPLY_SQL_DRAFTS=1` (`E2E_SQL_DRAFTS` do runner; só o `supabase-http`); na réplica de homologação a tabela não existe, e um e2e curto prova o estado real (aviso no master, tudo no vermelho).
 - **Ainda não é do banco:** a escolha de cada pessoa vale por navegador (cookie). Guardá-la por conta e paleta por loja

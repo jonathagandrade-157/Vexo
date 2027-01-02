@@ -1,6 +1,6 @@
 /**
  * F-1a — entrega própria por região. Regras PURAS (sem servidor, sem banco): faixas de CEP, bairros, sobreposição, zona de um
- * CEP, preço e frete grátis. O banco (docs/drafts/own-delivery-zones.sql) refaz a mesma conta e é quem decide no checkout;
+ * CEP, preço e frete grátis. O banco (supabase/migrations/20270102140000_own_delivery_zones.sql) refaz a mesma conta e é quem decide no checkout;
  * aqui ficam a validação do formulário do lojista/master e o teste de "deriva" (tests/sql-drafts) que prova que as duas
  * implementações respondem igual.
  */

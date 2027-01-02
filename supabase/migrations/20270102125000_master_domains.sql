@@ -1,4 +1,4 @@
--- Parte H (master) — rascunho para a janela. NÃO APLICADO. Não está em supabase/migrations/.
+-- Parte H (master) — rascunho para a janela. Promovido para supabase/migrations na janela 2 (02/01/2027); ainda NÃO aplicado em produção (exige o GO do dono).
 --
 -- O que o código faz hoje SEM este SQL (features/master/domains-data.ts e domains-actions.ts): a lista de domínios do master
 -- e o "Verificar de novo" leem e gravam `tenant_domains` com a chave de serviço, depois de confirmar quem pede (MASTER age,
@@ -12,7 +12,7 @@
 
 create policy "platform admins can read tenant domains"
   on public.tenant_domains for select to authenticated
-  using (public.is_platform_admin());
+  using (private.is_platform_admin());
 
 -- private.log_audit deriva o ator de auth.uid(); chamada pela chave de serviço não há ator, então quem verificou vai em `metadata`
 -- (o código chama esta função com o id do MASTER). Conferir na janela se o ator deve vir de uma sessão do master.

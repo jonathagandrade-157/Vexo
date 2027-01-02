@@ -381,6 +381,15 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Etapa 2A — secure cart ch
          values ($1, $2, $3, $4, $5, 'active') returning id`,
         [fx.tenantA, `${label} ${runId}`, type, price, type === "pickup" ? null : 2],
       );
+      // Entrega própria precisa de área atendida (migration own_delivery_zones, janela 2): uma zona que cobre o CEP do teste.
+      if (type === "own_delivery") {
+        await client.query("delete from public.own_delivery_zones where tenant_id = $1", [fx.tenantA]);
+        await client.query(
+          `insert into public.own_delivery_zones (tenant_id, name, price, zip_ranges)
+           values ($1, 'Zona de teste', $2, $3::jsonb)`,
+          [fx.tenantA, price, JSON.stringify([{ from: 1000000, to: 1999999 }])],
+        );
+      }
       return rows[0]!.id;
     });
 

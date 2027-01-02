@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- O que destrava: o MASTER define a paleta de destaque padrão de cada área e quem ainda não escolheu a própria herda.
 -- Sem esta tabela o código funciona igual: a paleta padrão é o vermelho Only Seller e a tela do master avisa que a
 -- alteração fica disponível depois da janela. Para virar migration: copiar para supabase/migrations/ com a data da

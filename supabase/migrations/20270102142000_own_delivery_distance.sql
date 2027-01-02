@@ -1,11 +1,11 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- F-1d (JON-266, "Ordem F-1", opção A decidida pelo CEO): preço da entrega própria por DISTÂNCIA, só ENTRE CIDADES.
 --
 -- Por que só entre cidades: a fonte gratuita de coordenadas (BrasilAPI v2, `location.coordinates`, sem chave, cadastro nem cobrança)
 -- devolve a coordenada da CIDADE, não a do CEP nem a do endereço (medido: CEPs diferentes da mesma cidade voltam com o mesmo ponto).
 -- Dentro da cidade da loja continua valendo a zona por CEP/bairro da F-1a; não há preço por km dentro da mesma cidade.
 --
--- Depende de docs/drafts/own-delivery-zones.sql (aplicar ANTES). Independe do agendamento (F-1b): `apply_shipping_to_order` não muda,
+-- Depende de supabase/migrations/20270102140000_own_delivery_zones.sql (aplicar ANTES). Independe do agendamento (F-1b): `apply_shipping_to_order` não muda,
 -- ele já chama `public.own_delivery_quote`, que é o que este arquivo redefine.
 --
 -- O que este SQL faz:

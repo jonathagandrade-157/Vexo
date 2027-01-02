@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { STOREFRONT_TEMPLATES } from "@/features/settings/appearance-schema";
 
 /**
- * JON-266 parte E — o rascunho `docs/drafts/storefront-appearance.sql` e o código precisam concordar.
+ * JON-266 parte E — o rascunho `supabase/migrations/20270102134000_storefront_appearance.sql` e o código precisam concordar.
  * Regra de ouro: o app nunca oferece um valor que o banco recusaria (o contrário é permitido de propósito: os 5 ids extras
  * da C-2 entram no CHECK já agora para não exigir uma segunda janela).
  */
-const DRAFT = readFileSync("docs/drafts/storefront-appearance.sql", "utf8");
+const DRAFT = readFileSync("supabase/migrations/20270102134000_storefront_appearance.sql", "utf8");
 
 function listAfter(sql: string, anchor: RegExp): string[] {
   const match = sql.match(new RegExp(anchor.source + String.raw`\s*\(([^)]*)\)`, "s"));
@@ -48,8 +48,9 @@ describe("rascunho da parte E (modelo casa e appearance_settings)", () => {
     expect([...(keys ?? "").matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual(Object.keys(APPEARANCE_SETTINGS_CONTRACT));
   });
 
-  it("continua rascunho: não está em supabase/migrations nem é aplicado pelo runner do e2e", () => {
-    expect(existsSync("docs/drafts/storefront-appearance.sql")).toBe(true);
+  it("já é migration da janela 2 (não aplicada em produção) e o runner do e2e não a reaplica como rascunho", () => {
+    expect(existsSync("supabase/migrations/20270102134000_storefront_appearance.sql")).toBe(true);
+    expect(existsSync("docs/drafts/storefront-appearance.sql")).toBe(false);
     expect(readFileSync("tests/e2e/run-local-supabase-e2e.mjs", "utf8")).not.toContain("storefront-appearance");
   });
 });

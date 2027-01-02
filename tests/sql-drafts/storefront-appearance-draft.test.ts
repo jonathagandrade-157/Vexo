@@ -1,5 +1,5 @@
 /**
- * JON-266 parte E — rascunho `docs/drafts/storefront-appearance.sql` exercitado num banco descartável.
+ * JON-266 parte E — rascunho `supabase/migrations/20270102134000_storefront_appearance.sql` exercitado num banco descartável.
  *
  * O rascunho NÃO está em supabase/migrations/: cada teste abre uma transação, aplica o arquivo como superusuário, age como
  * `authenticated` / `anon` (o mesmo `SET ROLE` do PostgREST) e desfaz tudo no fim. Nada persiste e o banco continua sendo
@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { expectPgError, pool, holdDraftDdl } from "../integration/helpers/db";
 import { buildFixtures, type Fixtures } from "../integration/helpers/fixtures";
 
-const DRAFT = readFileSync("docs/drafts/storefront-appearance.sql", "utf8");
+const DRAFT = readFileSync("supabase/migrations/20270102134000_storefront_appearance.sql", "utf8");
 const NEW_TEMPLATES = ["casa", "infantil", "pets", "joias", "produto_unico", "atacado"];
 
 type Actor = { role: "authenticated"; userId: string } | { role: "anon" } | { role: "service_role" };
@@ -60,8 +60,12 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Parte E: modelo casa e appe
   const setSettings = (c: PoolClient, id: string, settings: unknown) => c.query("update public.tenants set appearance_settings = $2::jsonb where id = $1", [id, JSON.stringify(settings)]);
 
   describe("modelos", () => {
-    it("sem o rascunho, `casa` é recusada (o teste não é vácuo)", async () => {
+    it("com a regra antiga (os 8 ids de antes da migration), `casa` é recusada (o teste não é vácuo)", async () => {
       await session(async (c) => {
+        // A migration já está no banco de teste; dentro da transação (desfeita) a regra volta ao que a produção tem hoje.
+        await c.query("alter table public.tenants drop constraint tenants_storefront_template_check");
+        await c.query(`alter table public.tenants add constraint tenants_storefront_template_check
+          check (storefront_template in ('commerce', 'premium', 'minimal', 'editorial', 'fashion', 'mercado', 'tecnologia', 'beleza'))`);
         await check(setTemplate(c, fx.tenantA, "casa"), "tenants_storefront_template_check");
       }, { draft: false });
     });

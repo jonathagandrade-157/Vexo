@@ -4,8 +4,8 @@
  * unitário e aparecer em leitura em /master/configuracoes.
  *
  * Os números ficam no código. Tornar cada um ajustável pelo master depende
- * de `platform_settings` (tabela nova), que entra no SQL da janela
- * (docs/drafts/k0-auth-lockout.sql); até lá o master os vê em leitura.
+ * de ampliar `platform_settings` (supabase/migrations/20270102121000_platform_settings.sql: hoje só guarda a
+ * paleta padrão, com lista fechada de chaves e valor em texto); até lá o master os vê em leitura.
  */
 export const LOCKOUT_POLICY = {
   /** Senhas erradas seguidas (sem acerto no meio) que bloqueiam a conta. */

@@ -77,7 +77,7 @@ for (const key of ["ADMIN", "MANAGER", "SUPPORT", "OTHER_OWNER"]) {
   roleAccounts[key] = { id: createdRole.data.user.id, email: roleEmail };
 }
 
-const E2E_SQL_DRAFTS = ["docs/drafts/platform-settings.sql", "docs/drafts/bulk-import.sql", "docs/drafts/mfa.sql", "docs/drafts/logo-color.sql", "docs/drafts/catalog-feed.sql", "docs/drafts/price-calculator.sql", "docs/drafts/abandoned-carts.sql", "docs/drafts/own-delivery-zones.sql", "docs/drafts/own-delivery-scheduling.sql", "docs/drafts/own-delivery-distance.sql", "docs/drafts/own-delivery-route.sql"];
+const E2E_SQL_DRAFTS = ["docs/drafts/own-delivery-route.sql"];
 const database = new pg.Client({ connectionString: databaseUrl });
 await database.connect();
 try {
@@ -87,7 +87,7 @@ try {
   // The transaction ends before any real browser request is executed.
   await database.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "service_role" })]);
   // Rascunhos de SQL da janela que o e2e exercita (docs/drafts/README.md): idempotentes e aplicados AQUI, não dentro
-  // de um spec (a guarda proíbe DDL em spec). Quando um rascunho virar migration, saia da lista.
+  // de um spec (a guarda proíbe DDL em spec). Quando um rascunho virar migration, saia da lista (os outros 15 viraram migration na janela 2 e já vêm com a pilha).
   // Só quando o job pede (E2E_APPLY_SQL_DRAFTS=1, partes do supabase-http). A réplica de homologação NUNCA liga isto:
   // ela precisa ser "produção + as migrations da janela", sem tabela que a janela não leva.
   if (process.env.E2E_APPLY_SQL_DRAFTS === "1") for (const draft of E2E_SQL_DRAFTS) await database.query(readFileSync(new URL(`../../${draft}`, import.meta.url), "utf8"));

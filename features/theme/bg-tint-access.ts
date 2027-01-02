@@ -2,7 +2,7 @@ import "server-only";
 
 import { getTenantCommercialContext, hasFeature } from "@/features/commercial/tenant-plan";
 
-/** Chaves em `features`/`plan_features` (rascunho `docs/drafts/logo-color.sql`) que o MASTER liga e desliga por plano. */
+/** Chaves em `features`/`plan_features` (rascunho `supabase/migrations/20270102124000_logo_color.sql`) que o MASTER liga e desliga por plano. */
 export const SOFT_BACKGROUND_FEATURE = "soft_background";
 export const LOGO_COLOR_FEATURE = "logo_color_suggestion";
 

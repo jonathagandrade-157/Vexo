@@ -5,7 +5,7 @@ import { listFeeRules } from "@/features/margin/margin-data";
 import { MARGIN_CHANNELS, type MarginChannel } from "@/features/margin/margin-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-/** Chave do plano (rascunho `docs/drafts/price-calculator.sql`). Sem ela a tela avisa "fora do plano" (fail-closed). */
+/** Chave do plano (rascunho `supabase/migrations/20270102132000_price_calculator.sql`). Sem ela a tela avisa "fora do plano" (fail-closed). */
 export const PRICE_CALCULATOR_FEATURE = "price_calculator";
 
 export interface CalculatorChannelRule {

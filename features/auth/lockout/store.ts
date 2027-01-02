@@ -11,7 +11,7 @@ import { LOCKOUT_POLICY, LOCK_DURATIONS, lockSecondsFor, type LockoutRole } from
  * Hoje a implementação usa só as funções que já existem no banco
  * (`check_rate_limit`, `rate_limit_cooldown_remaining`,
  * `rate_limit_cooldown_start`), sem migration. Ela é exata em quase tudo e
- * aproximada em dois pontos, que o SQL da janela (docs/drafts/k0-auth-lockout.sql)
+ * aproximada em dois pontos, que o SQL da janela (supabase/migrations/20270102120000_k0_auth_lockout.sql)
  * fecha com funções próprias:
  *   - "acerto zera" e "desbloquear" não apagam linhas: cada um grava uma
  *     marca de horário, e o estado compara as marcas (resolução de ~1 s);

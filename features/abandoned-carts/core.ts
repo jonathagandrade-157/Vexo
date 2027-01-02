@@ -1,7 +1,7 @@
 import { normalizeBrazilianPhone } from "@/lib/whatsapp/phone";
 import { buildWhatsappLink } from "@/lib/whatsapp/link";
 
-/** Chave do plano (rascunho `docs/drafts/abandoned-carts.sql`). Sem ela nada é registrado nem mostrado (fail-closed). */
+/** Chave do plano (rascunho `supabase/migrations/20270102133000_abandoned_carts.sql`). Sem ela nada é registrado nem mostrado (fail-closed). */
 export const ABANDONED_CART_FEATURE = "abandoned_cart_recovery";
 
 /** Passou 1 hora sem pedido: conta como abandonado. */

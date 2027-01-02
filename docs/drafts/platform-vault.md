@@ -1,6 +1,6 @@
 # I-2 — Cofre das chaves da plataforma (desenho, ameaças e plano de volta)
 
-Rascunho para a janela de migration. **Nada aqui foi aplicado.** O SQL está em `docs/drafts/platform-vault.sql`. Hoje as chaves
+Rascunho para a janela de migration. **Nada aqui foi aplicado.** O SQL está em `supabase/migrations/20270102130000_platform_vault.sql`. Hoje as chaves
 vivem nas variáveis de ambiente do projeto e a tela de Configurações só mostra "configurada / falta configurar" (I-1).
 
 ## O que muda para o MASTER

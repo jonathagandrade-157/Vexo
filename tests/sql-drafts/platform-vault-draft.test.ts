@@ -1,7 +1,7 @@
 /**
- * JON-266 I-2 — rascunho `docs/drafts/platform-vault.sql` (cofre das chaves da plataforma) exercitado num banco descartável.
+ * JON-266 I-2 — rascunho `supabase/migrations/20270102130000_platform_vault.sql` (cofre das chaves da plataforma) exercitado num banco descartável.
  *
- * O rascunho NÃO está em supabase/migrations/: cada teste abre uma transação, aplica o arquivo como superusuário, age como
+ * A migration já está no banco de teste; cada teste abre uma transação, aplica o arquivo como superusuário, age como
  * `authenticated` / `service_role` / `anon` (o mesmo `SET ROLE` do PostgREST) e desfaz tudo no fim.
  *
  * `vault`: por padrão o banco de teste usa a réplica simplificada de tests/integration/fixtures/supabase-stub.sql (texto
@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { expectPgError, pool, holdDraftDdl, withSuperuser } from "../integration/helpers/db";
 import { buildFixtures, type Fixtures } from "../integration/helpers/fixtures";
 
-const DRAFT = readFileSync("docs/drafts/platform-vault.sql", "utf8");
+const DRAFT = readFileSync("supabase/migrations/20270102130000_platform_vault.sql", "utf8");
 const VAULT_REAL = process.env.VAULT_REAL === "1";
 const SECRET = "vlt_test_9f3a1c7e5b2d4068"; // valor sintético
 
@@ -51,6 +51,11 @@ async function session<T>(fn: (c: PoolClient, as: (a: Actor) => Promise<void>) =
         create function auth.jwt() returns jsonb language sql stable as
           'select coalesce(nullif(current_setting(''request.jwt.claim'', true), ''''), nullif(current_setting(''request.jwt.claims'', true), ''''))::jsonb';
       end if; end $$`);
+    // A migration já está no banco de teste (reset-test-db.sh aplica supabase/migrations/). Dentro desta transação, que
+    // será desfeita, os objetos dela saem antes para o arquivo rodar do zero, como rodará na janela.
+    await client.query(`drop function if exists public.master_set_platform_secret(text, text), public.master_remove_platform_secret(text),
+      private.read_platform_secret(text), private.recent_password_login(integer);
+      drop table if exists public.platform_secrets, public.platform_secret_keys cascade`);
     if (options.apply !== false) await client.query(DRAFT);
     const as = async (actor: Actor) => {
       await client.query("reset role");

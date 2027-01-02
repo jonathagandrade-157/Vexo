@@ -2,10 +2,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
- * JON-266 I-2 — o catálogo fechado do rascunho `docs/drafts/platform-vault.sql` só pode listar segredos que o código realmente
- * lê (senão a tela ofereceria gravar uma chave que ninguém usa), e o rascunho continua fora das migrations.
+ * JON-266 I-2 — o catálogo fechado da migration `supabase/migrations/20270102130000_platform_vault.sql` (janela 2, ainda não aplicada em produção) só pode
+ * listar segredos que o código realmente lê (senão a tela ofereceria gravar uma chave que ninguém usa).
  */
-const SQL = readFileSync("docs/drafts/platform-vault.sql", "utf8");
+const SQL = readFileSync("supabase/migrations/20270102130000_platform_vault.sql", "utf8");
 
 function catalogKeys(): string[] {
   const block = SQL.match(/insert into public\.platform_secret_keys[^;]*;/s)?.[0] ?? "";
@@ -42,9 +42,10 @@ describe("rascunho do cofre da plataforma (I-2)", () => {
     expect(SQL).toMatch(/revoke all on public\.platform_secret_keys from anon, authenticated, service_role;/);
   });
 
-  it("continua rascunho: fora de supabase/migrations e não aplicado pelo runner do e2e", () => {
-    expect(existsSync("docs/drafts/platform-vault.sql")).toBe(true);
+  it("virou migration da janela 2 (não aplicada em produção) e o runner do e2e não a reaplica como rascunho", () => {
+    expect(existsSync("supabase/migrations/20270102130000_platform_vault.sql")).toBe(true);
+    expect(existsSync("docs/drafts/platform-vault.sql")).toBe(false);
     expect(readFileSync("tests/e2e/run-local-supabase-e2e.mjs", "utf8")).not.toContain("platform-vault");
-    expect(readdirSync("supabase/migrations").some((f) => f.includes("platform_vault"))).toBe(false);
+    expect(readdirSync("supabase/migrations").filter((f) => f.includes("platform_vault"))).toHaveLength(1);
   });
 });

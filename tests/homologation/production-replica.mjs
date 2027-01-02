@@ -31,7 +31,48 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 
-import { migrationVersions, PRODUCTION_APPLIED_COUNT, PRODUCTION_LAST_APPLIED, splitMigrations } from "../../scripts/operations/release-migrations.mjs";
+import { migrationFiles, migrationVersions, PRODUCTION_APPLIED_COUNT, PRODUCTION_LAST_APPLIED, splitMigrations } from "../../scripts/operations/release-migrations.mjs";
+
+/**
+ * Um objeto que cada migration pendente cria, para a réplica provar "ainda não aplicada" antes e "aplicada" depois
+ * sem depender só da contagem. A chave é o sufixo do arquivo (depois da versão de 14 dígitos); migration pendente que
+ * não esteja aqui só é conferida pela sequência de versões.
+ */
+const PENDING_MARKERS = {
+  k0_auth_lockout: "select to_regprocedure('public.auth_lockout_status(text[])') is not null",
+  platform_settings: "select to_regclass('public.platform_settings') is not null",
+  bulk_import: "select to_regclass('public.product_import_batches') is not null",
+  mfa: "select to_regclass('public.mfa_recovery_codes') is not null",
+  logo_color: "select exists (select 1 from public.features where key = 'logo_color_suggestion')",
+  master_domains: "select to_regprocedure('public.master_domain_recheck_record(uuid,uuid,text)') is not null",
+  platform_vault: "select to_regclass('public.platform_secrets') is not null",
+  catalog_feed: "select exists (select 1 from public.features where key = 'catalog_feed')",
+  price_calculator: "select exists (select 1 from public.features where key = 'price_calculator')",
+  abandoned_carts: "select to_regclass('public.abandoned_carts') is not null",
+  storefront_appearance: "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tenants' and column_name = 'appearance_settings')",
+  panel_accent: "select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'tenants' and column_name = 'panel_accent')",
+  own_delivery_zones: "select to_regclass('public.own_delivery_zones') is not null",
+  own_delivery_scheduling: "select to_regclass('public.own_delivery_schedule') is not null",
+  own_delivery_distance: "select to_regclass('public.own_delivery_distance') is not null",
+};
+
+/** Pendentes: na conferência "antes" elas estão fora da pasta (stage-production), então vêm de PENDING_MIGRATIONS_DIR. */
+function pendingKeys() {
+  const names = process.env.PENDING_MIGRATIONS_DIR ? migrationFiles(process.env.PENDING_MIGRATIONS_DIR) : splitMigrations().pending;
+  return names.map((name) => name.slice(15, -4));
+}
+
+async function pendingMarkers() {
+  const pending = pendingKeys();
+  return withDb(async (db) => {
+    const result = [];
+    for (const key of pending) {
+      const sql = PENDING_MARKERS[key];
+      if (sql) result.push({ key, present: Object.values((await db.query(sql)).rows[0])[0] === true });
+    }
+    return result;
+  });
+}
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 for (const filename of [".env", ".env.local", ".env.production", ".env.production.local"]) {
@@ -209,6 +250,7 @@ async function assertBefore() {
   // A 1ª janela já está em produção: o financeiro existe e a chave pública já não lista a mídia das lojas.
   check("1ª janela já na réplica (financeiro presente)", p.has_release_finance === true);
   check("1ª janela já na réplica (mídia: chave pública não lista storage.objects)", p.anon_storage_select_policies === 0, `${p.anon_storage_select_policies} policies`);
+  for (const marker of await pendingMarkers()) check(`janela seguinte ainda não aplicada: ${marker.key}`, marker.present === false);
   // A produção tem as correções de 27/10, 07/11 e da 1ª janela (carrinho, confirmação, colunas da chave pública, equipe).
   await assertProductionFixes(state, p, "antes");
 }
@@ -219,6 +261,7 @@ async function assertAfter() {
   console.log(`Replica migration state: ${p.migration_count} applied, last ${p.last_migration}.`);
   checkSequence("produção + migrations pendentes aplicadas, na ordem dos arquivos", p.versions, migrationVersions());
   check("1ª janela continua presente (financeiro)", p.has_release_finance === true);
+  for (const marker of await pendingMarkers()) check(`janela seguinte aplicada: ${marker.key}`, marker.present === true);
   check("mídia: chave pública não lista storage.objects", p.anon_storage_select_policies === 0, `${p.anon_storage_select_policies} policies`);
   await assertProductionFixes(state, p, "depois");
 

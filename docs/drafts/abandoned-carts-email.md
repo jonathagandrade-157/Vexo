@@ -5,7 +5,7 @@ O envio automático depende da configuração do Resend da plataforma, que está
 
 ## O que já existe e será reaproveitado
 
-- Tabela `public.abandoned_carts` (rascunho `docs/drafts/abandoned-carts.sql`): e-mail, aceite com data e versão, itens, total, `reminded_at`.
+- Tabela `public.abandoned_carts` (rascunho `supabase/migrations/20270102133000_abandoned_carts.sql`): e-mail, aceite com data e versão, itens, total, `reminded_at`.
 - Links assinados (`lib/security/cart-resume-token.ts`): retomada (7 dias) e exclusão (30 dias). O e-mail usa os mesmos links da mensagem do WhatsApp.
 - Regra de "abandonado" (1 hora sem pedido) em `features/abandoned-carts/core.ts` (`cartStatus`).
 - Chave do plano `abandoned_cart_recovery`. O envio automático terá chave própria (`abandoned_cart_email`), para o master ligar e desligar separado do lembrete manual.

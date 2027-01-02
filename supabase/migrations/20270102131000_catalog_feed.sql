@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- O que destrava (K3): o feed de catálogo da loja (`/loja/<loja>/catalogo.xml`, também no domínio próprio) para o Google Merchant
 -- Center e o Catálogo da Meta, e a tela "Google e Instagram" em Canais.
 -- Sem estas linhas o feed NÃO sai (responde 404, como uma loja inexistente) e a tela mostra "não incluído no plano": fail-closed,

@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- JON-266 J-2 (paleta por loja): a paleta de destaque do painel passa a poder ser definida POR LOJA, valendo em todos os
 -- aparelhos e para todas as pessoas da loja que não escolheram a própria. Complementa `platform-settings.sql` (paleta
 -- padrão da plataforma, definida pelo MASTER, que já existe como rascunho e é exercitada no e2e).

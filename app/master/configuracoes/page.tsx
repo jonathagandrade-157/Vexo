@@ -22,9 +22,9 @@ export const metadata: Metadata = { title: "Configurações — Only Seller Mast
 /**
  * Configurações da plataforma. Os números de segurança abaixo moram no código
  * e só passam a ser ajustáveis por aqui depois da janela de migration (SQL em
- * docs/drafts/k0-auth-lockout.sql). A paleta padrão de cada painel já é editável
+ * supabase/migrations/20270102120000_k0_auth_lockout.sql). A paleta padrão de cada painel já é editável
  * pelo MASTER (tabela `platform_settings`, rascunho em
- * docs/drafts/platform-settings.sql; antes da janela o botão avisa que ainda não
+ * supabase/migrations/20270102121000_platform_settings.sql; antes da janela o botão avisa que ainda não
  * existe). O suporte só lê.
  */
 export default async function MasterConfiguracoesPage() {

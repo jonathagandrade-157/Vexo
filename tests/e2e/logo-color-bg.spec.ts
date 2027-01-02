@@ -8,7 +8,7 @@ import { actionRequest, hydrated, login, masterSetPlanFeature, query, replayActi
 
 /**
  * J-3 — cor sugerida pelo logo e fundo com toque leve. Supabase local descartável, dados sintéticos, 3 perfis.
- * As chaves `logo_color_suggestion` e `soft_background` são um rascunho da janela (docs/drafts/logo-color.sql) que só o
+ * As chaves `logo_color_suggestion` e `soft_background` são um rascunho da janela (supabase/migrations/20270102124000_logo_color.sql) que só o
  * supabase-http aplica (E2E_APPLY_SQL_DRAFTS=1); sem elas as duas funções ficam desligadas e os testes avisam que pularam.
  * Com J3_SHOTS=<pasta>, grava capturas (só para revisão visual; nada vai para o repositório).
  */
@@ -20,7 +20,7 @@ const main = (page: Page) => page.getByRole("main");
 const logoInput = (page: Page) => main(page).locator("label", { hasText: /^(Enviar logo|Substituir)$/ }).locator('input[type="file"]');
 const shell = (page: Page) => page.locator("[data-panel]");
 const cssVar = (page: Page, name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
-const NEEDS_DRAFT = "Rascunho docs/drafts/logo-color.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
+const NEEDS_DRAFT = "Rascunho supabase/migrations/20270102124000_logo_color.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
 const draftApplied = async () =>
   Boolean((await query("select count(*) = 2 as ok from public.features where key in ('logo_color_suggestion', 'soft_background')")).rows[0].ok);
 

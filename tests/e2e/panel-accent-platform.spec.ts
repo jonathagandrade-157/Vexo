@@ -8,7 +8,7 @@ import { hydrated, login, query } from "./local-commerce";
 /**
  * JON-266 J-1 — paleta de destaque PADRÃO da plataforma: o MASTER define, quem ainda não escolheu a própria herda,
  * a escolha da pessoa sempre vence. Supabase local descartável. A tabela `platform_settings` é um rascunho para a
- * janela (docs/drafts/platform-settings.sql, NÃO está em supabase/migrations): o runner do e2e
+ * janela (supabase/migrations/20270102121000_platform_settings.sql, NÃO está em supabase/migrations): o runner do e2e
  * (run-local-supabase-e2e.mjs, `E2E_SQL_DRAFTS`) a aplica no banco descartável antes dos testes. O comportamento SEM a
  * tabela (o estado real até a janela) é coberto em tests/unit/platform-accent.test.ts.
  */
@@ -20,7 +20,7 @@ const masterShell = (page: Page) => page.locator("[data-master]");
 
 /** O rascunho da tabela só existe quando o runner foi ligado com E2E_APPLY_SQL_DRAFTS=1 (partes do supabase-http). */
 const tableExists = async () => Boolean((await query("select to_regclass('public.platform_settings') is not null as ok")).rows[0].ok);
-const NEEDS_DRAFT = "Rascunho docs/drafts/platform-settings.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
+const NEEDS_DRAFT = "Rascunho supabase/migrations/20270102121000_platform_settings.sql não aplicado (E2E_APPLY_SQL_DRAFTS=1 só nas partes do supabase-http).";
 
 const clearSettings = () => query("delete from public.platform_settings");
 const userId = async (email: string) => (await query("select id from auth.users where email = $1", [email])).rows[0].id as string;

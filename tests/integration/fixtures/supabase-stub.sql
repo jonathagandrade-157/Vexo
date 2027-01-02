@@ -33,6 +33,36 @@ as $$
   select nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role';
 $$;
 
+-- auth.jwt() e auth.sessions: o suficiente para a migration do 2FA (`list_my_sessions`, janela 2), que lê as sessões da
+-- própria conta. Mesmos nomes e tipos das colunas do Supabase Auth que ela usa; nenhuma linha é criada aqui.
+create or replace function auth.jwt()
+returns jsonb
+language sql
+stable
+as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb);
+$$;
+
+do $$
+begin
+  if not exists (select 1 from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = 'auth' and t.typname = 'aal_level') then
+    create type auth.aal_level as enum ('aal1', 'aal2', 'aal3');
+  end if;
+end
+$$;
+
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz,
+  updated_at timestamptz,
+  refreshed_at timestamp,
+  user_agent text,
+  ip inet,
+  aal auth.aal_level,
+  not_after timestamptz
+);
+
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then

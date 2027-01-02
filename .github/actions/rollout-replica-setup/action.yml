@@ -53,8 +53,10 @@ runs:
       shell: bash
       run: node tests/homologation/production-replica.mjs seed
 
-    - name: Prove the replica reproduces the production defects
+    - name: Prove the replica is at the production state (and the pending window is not applied yet)
       shell: bash
+      env:
+        PENDING_MIGRATIONS_DIR: ${{ runner.temp }}/pending-migrations
       run: node tests/homologation/production-replica.mjs assert-before
 
     - name: Apply pending migrations in release order

@@ -1,7 +1,7 @@
 # J-2 — paleta de destaque por loja (desenho e plano de volta)
 
-Rascunho para a janela de migration. **Nada aqui foi aplicado.** `docs/drafts/panel-accent.sql` (paleta da loja) e
-`docs/drafts/platform-settings.sql` (padrão da plataforma, que já existia como rascunho) foram exercitados só em banco local
+Rascunho para a janela de migration. **Nada aqui foi aplicado.** `supabase/migrations/20270102135000_panel_accent.sql` (paleta da loja) e
+`supabase/migrations/20270102121000_platform_settings.sql` (padrão da plataforma, que já existia como rascunho) foram exercitados só em banco local
 descartável por `tests/sql-drafts/panel-accent-draft.test.ts` (22 casos, cada um numa transação desfeita; 8 mutantes do SQL mortos).
 
 ## Decisão: por loja, não por pessoa

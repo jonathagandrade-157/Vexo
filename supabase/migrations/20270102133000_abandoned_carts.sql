@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- O que destrava (K5): a recuperação de carrinho abandonado — o aceite no checkout ("quero um lembrete do meu carrinho"),
 -- o registro do carrinho com e-mail/WhatsApp, a tela Vendas → Carrinhos abandonados, o link de retomada e o pedido de exclusão.
 -- Sem este arquivo NADA disso aparece nem grava (fail-closed): o checkout não mostra o aceite, a tela avisa "não incluído no

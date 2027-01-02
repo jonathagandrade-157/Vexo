@@ -1,5 +1,5 @@
 /**
- * JON-266 F-1a — rascunho `docs/drafts/own-delivery-zones.sql` (entrega própria por região) exercitado num banco descartável.
+ * JON-266 F-1a — rascunho `supabase/migrations/20270102140000_own_delivery_zones.sql` (entrega própria por região) exercitado num banco descartável.
  *
  * O rascunho NÃO está em supabase/migrations/: cada teste abre uma transação, aplica o arquivo como superusuário, age como
  * `authenticated` / `anon` / `service_role` (o mesmo `SET ROLE` do PostgREST) e desfaz tudo no fim.
@@ -14,7 +14,7 @@ import { type DeliveryZone, matchZone, quoteZone } from "@/features/shipping/own
 import { expectPgError, holdDraftDdl, pool, withSuperuser } from "../integration/helpers/db";
 import { buildFixtures, giveUnlimitedPlan, type Fixtures } from "../integration/helpers/fixtures";
 
-const DRAFT = readFileSync("docs/drafts/own-delivery-zones.sql", "utf8");
+const DRAFT = readFileSync("supabase/migrations/20270102140000_own_delivery_zones.sql", "utf8");
 
 type Actor = { role: "authenticated"; userId: string } | { role: "anon" } | { role: "service_role" };
 type As = (actor: Actor) => Promise<void>;
@@ -220,7 +220,8 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("F-1a: entrega própria por 
         await save(c, fx.tenantB, [zonePayload({ name: "Zona da B" })]);
         const names = async (as2: Actor) => {
           await as(as2);
-          return (await c.query<{ name: string }>("select name from public.own_delivery_zones order by name")).rows.map((r) => r.name);
+          // Só as lojas deste teste: o MASTER lê as zonas de TODAS as lojas, e o banco compartilhado guarda zonas dos testes de integração.
+          return (await c.query<{ name: string }>("select name from public.own_delivery_zones where tenant_id in ($1, $2) order by name", [fx.tenantA, fx.tenantB])).rows.map((r) => r.name);
         };
         expect(await names({ role: "authenticated", userId: fx.userAOwner })).toEqual(["Zona da A"]);
         expect(await names({ role: "authenticated", userId: fx.userBOwner })).toEqual(["Zona da B"]);

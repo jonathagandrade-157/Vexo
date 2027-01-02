@@ -1,4 +1,4 @@
--- RASCUNHO PARA A JANELA (não está em supabase/migrations/: não altera a contagem nem a lista aprovada da janela).
+-- RASCUNHO PARA A JANELA (promovido para supabase/migrations na janela 2, 02/01/2027; ainda NÃO aplicado em produção: exige o GO do dono).
 -- O que destrava (J-3): (1) "cor sugerida pelo logo" na Aparência e no começo da loja; (2) "fundo com toque leve" no painel.
 -- Sem estas linhas as duas funções ficam DESLIGADAS (fail-closed, como qualquer recurso de plano) e nada quebra.
 -- Controle do MASTER: as chaves `logo_color_suggestion` e `soft_background` aparecem em Master → Planos → Recursos liberados,
