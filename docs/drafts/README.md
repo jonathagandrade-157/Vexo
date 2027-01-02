@@ -63,6 +63,21 @@ avisa "não incluído no plano" e o link de retomada responde como inválido (fa
 `authenticated` (filtrado pela policy), o CRUD de `service_role` e o EXECUTE das duas funções. Desenho do e-mail automático
 (desligado, depende do Resend, pendente com o dono) em `abandoned-carts-email.md`. Exige o GO do dono para a janela.
 
+## `own-delivery-zones.sql` — entrega própria por região (F-1a)
+
+Uma chave em `features` (`own_delivery_zones`, ligada em todos os planos), a tabela `own_delivery_zones` (faixas de CEP e bairros de
+uma cidade, preço, prazo, pedido mínimo, frete grátis a partir de um valor; RLS ligada e forçada, leitura de quem é da loja ou da
+plataforma, escrita só por `save_own_delivery_zones`), o cache `cep_lookup_cache` (só `service_role`; é o que o servidor sabe do
+CEP — a tela nunca confia no bairro digitado), `orders.shipping_zone_id`/`shipping_zone_name` e as funções `own_delivery_quote`
+(cotação pública por CEP e subtotal), `own_delivery_cep_lookup_needed`, `own_delivery_zones_enabled`,
+`own_delivery_platform_adjustment` e `save_own_delivery_zones` (único caminho de gravação, com a sessão de quem salva: MASTER exige
+motivo, suporte só lê, auditoria `OWN_DELIVERY_ZONES_UPDATED` com antes/depois e sem dado de cliente). `apply_shipping_to_order`
+passa a recusar `own delivery out of area` / `own delivery below minimum order` e a cobrar o preço da zona sobre o subtotal do
+pedido (a última palavra é do banco, dentro de `checkout_cart_secure`); `get_order_confirmation` ganha `shippingZone`.
+**Sem ele**: a vitrine e o checkout seguem com o preço fixo de antes (o código volta ao comportamento antigo quando a função não
+existe). **Com ele**: uma loja com entrega própria ativa e nenhuma zona deixa de oferecê-la (fail-closed) — por isso a janela
+avisa os lojistas antes. Testes em banco real: `tests/sql-drafts/own-delivery-zones-draft.test.ts`. Exige o GO do dono.
+
 ## `storefront-appearance.sql` — modelo `casa` e personalização ampliada da vitrine (parte E)
 
 O CHECK de `tenants.storefront_template` passa a aceitar `casa` e mais 5 ids da C-2 (`infantil`, `pets`, `joias`, `produto_unico`,
@@ -86,3 +101,56 @@ Exercitado em banco local descartável (`tests/sql-drafts/platform-vault-draft.t
 `supabase_vault` real): só o MASTER com senha recente grava, o valor nunca volta, só o `service_role` lê, auditoria sem valor.
 O teste achou dois erros do rascunho, já corrigidos (troca de chave que falharia por nome único no cofre; `service_role` com
 escrita no catálogo). Detalhes e o que ainda depende da janela em `platform-vault.md`.
+
+## `own-delivery-scheduling.sql` — agendamento da entrega própria (F-1b)
+
+**Depende de `own-delivery-zones.sql` aplicado antes** (redefine `apply_shipping_to_order` e `get_order_confirmation` a partir da
+versão da F-1a). Uma chave em `features` (`own_delivery_scheduling`, ligada em todos os planos), a tabela `own_delivery_schedule`
+(uma linha por loja: ligado, antecedência, dias à frente, dias da semana, faixas de horário com limite de pedidos por faixa e dia),
+a linha única `own_delivery_platform_limits` (tetos que o lojista não passa e padrões para loja nova; só o MASTER grava, com motivo
+e auditoria sem loja), `orders.delivery_date/delivery_slot_id/delivery_slot_start/delivery_slot_end` e as funções
+`own_delivery_schedule_public` (o que a vitrine vê: faixas sem o limite exato e quais já lotaram), `save_own_delivery_schedule`
+(único caminho de gravação da loja, com a sessão de quem salva; MASTER exige motivo; auditoria `OWN_DELIVERY_SCHEDULE_UPDATED`),
+`save_own_delivery_platform_limits` e `own_delivery_schedule_adjustment`. `apply_shipping_to_order`, com a loja agendando,
+EXIGE dia e faixa (vêm no endereço congelado do pedido), confere dia da semana, janela, antecedência, horário passado e lotação
+(com trava por loja+dia+faixa), grava nas colunas e tira as chaves do endereço.
+**Sem ele**: nada muda (a loja não agenda). **Com ele**: a loja só agenda se ligar no painel (ou o MASTER ligar); pedidos antigos
+ficam sem dia/faixa; baixar um teto da plataforma vale na próxima gravação de cada loja. Testes em banco real:
+`tests/sql-drafts/own-delivery-scheduling-draft.test.ts` (11 mutantes no rascunho, todos mortos). Exige o GO do dono.
+
+
+## `own-delivery-distance.sql` — preço por distância entre cidades (F-1d, opção A)
+
+**Depende de `own-delivery-zones.sql` aplicado antes** (redefine `own_delivery_quote` e `own_delivery_cep_lookup_needed`; o
+agendamento da F-1b é independente, pois `apply_shipping_to_order` já chama `own_delivery_quote`). Uma chave em `features`
+(`own_delivery_distance`, ligada em todos os planos), `cep_lookup_cache.latitude/longitude` (coordenada da CIDADE do CEP, faixa do
+Brasil, sempre em par), a tabela `own_delivery_distance` (uma linha por loja: preço base que inclui X km, R$ por km extra, raio
+máximo, fator de rota, arredondamento R$ 1 / R$ 0,50 / nenhum, frete mínimo e máximo, prazo), a linha única
+`own_delivery_distance_limits` (raio máximo e faixa do fator de rota que o lojista não passa; só o MASTER grava, com motivo e
+auditoria sem loja) e as funções `private.own_delivery_distance_quote` (Haversine × fator de rota no banco, centavos inteiros,
+arredonda para cima), `save_own_delivery_distance` (único caminho de gravação da loja, com a sessão de quem salva; MASTER exige
+motivo; auditoria `OWN_DELIVERY_DISTANCE_UPDATED` sem dado de cliente), `save_own_delivery_distance_limits`,
+`own_delivery_distance_adjustment` e `own_delivery_origin_zip_needed`.
+**Regra decidida pelo CEO**: o preço por km vale só ENTRE cidades. A zona por CEP/bairro manda primeiro; se nenhuma zona atende e o
+destino é OUTRA cidade, com coordenadas conhecidas e dentro do raio, vale o preço por distância; dentro da cidade da loja, sem
+coordenada (fonte não conhece o CEP, erro, tempo esgotado) ou além do raio, a modalidade não aparece. Nada é inventado.
+**Fonte das coordenadas**: BrasilAPI v2 (`location.coordinates`), sem chave, cadastro nem cobrança. **Limite medido**: a coordenada
+é por cidade (dois CEPs de Campinas voltaram com o mesmo ponto), por isso a opção A. Coordenada por endereço (opção B) é decisão do
+dono e NÃO está implementada.
+**Sem ele**: nada muda. **Com ele**: a loja só cobra por distância se ligar (ou o MASTER ligar) e tiver CEP, cidade e UF da loja
+cadastrados; baixar um teto da plataforma vale na próxima gravação de cada loja. Testes em banco real:
+`tests/sql-drafts/own-delivery-distance-draft.test.ts` (34 testes; 19 mutantes no rascunho, todos mortos). Exige o GO do dono.
+
+## `own-delivery-route.sql` — entregas do dia no painel (F-1c)
+
+Não depende dos outros rascunhos para existir (o dia e a faixa do agendamento só aparecem na tela quando o da F-1b está aplicado; sem ele
+todo pedido aberto cai em "hoje"). Uma chave em `features` (`own_delivery_route`, ligada em todos os planos), `orders.delivery_out_at` e
+`orders.delivery_done_at`, a função `own_delivery_route_enabled(tenant)` e `own_delivery_route_mark(tenant, pedido, 'out' | 'delivered')`,
+o ÚNICO caminho de gravação: roda com a sessão de quem pede (`orders.update`, membro da loja), só em pedido da própria loja com entrega
+própria e ainda não cancelado, e leva o pedido pela máquina de estados que já existe (`update_order_status`: pago → em preparação →
+enviado → entregue, sem apagar a observação interna). Auditoria `OWN_DELIVERY_OUT` / `OWN_DELIVERY_DELIVERED` no pedido, sem dado do cliente.
+**Pagamento na entrega** (dinheiro ou cartão combinado fora): o pedido SAI sem estar pago, mas só é ENTREGUE depois de o pagamento ser
+confirmado (`confirm_external_payment`, que a tela chama antes, com `payments.view`); nunca se inventa um pagamento. Pix/cartão online
+pendente não sai. Repetir a marcação é inofensivo. Não envia mensagem a ninguém: o aviso ao cliente é um link `wa.me` aberto pelo lojista.
+**Sem ele**: a tela não existe e nada muda. **Com ele**: pedidos antigos não têm marcação; "master desliga → some" (link em Pedidos, tela e banco).
+Testes em banco real: `tests/sql-drafts/own-delivery-route-draft.test.ts` (14 testes; 22 mutantes no rascunho, todos mortos). Exige o GO do dono.

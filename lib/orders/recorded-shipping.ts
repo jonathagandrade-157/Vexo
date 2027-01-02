@@ -29,3 +29,36 @@ export function recordedShippingDisplay(
   if (order.shippingMethod && order.shippingMethod.trim() !== "") return { shippingText: "Grátis", totalLabel: "Total" };
   return { shippingText: TO_AGREE[audience], totalLabel: "Total sem frete" };
 }
+
+/**
+ * F-1a — modalidade gravada com a zona atendida ("Motoboy · Centro"), a mesma em confirmação, acompanhamento, mensagem do
+ * WhatsApp, e-mail e painel. Sem zona (retirada, Melhor Envio, entrega própria antiga), é só o nome da modalidade.
+ */
+export function recordedDeliveryLabel(method: string | null | undefined, zone: string | null | undefined): string | null {
+  const name = method?.trim();
+  if (!name) return null;
+  const z = zone?.trim();
+  return z ? `${name} · ${z}` : name;
+}
+
+/** F-1b — dia e faixa da entrega agendada, gravados no pedido. Um só formato em confirmação, acompanhamento, e-mail, WhatsApp e painel. */
+export interface RecordedDeliverySchedule {
+  /** "YYYY-MM-DD" (dia em Brasília). */
+  date: string;
+  start: string;
+  end: string;
+}
+
+const SCHEDULE_WEEKDAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+/** "quinta, 05/03/2027 · 09:00 às 12:00". Aceita hora do banco com segundos ("09:00:00"). Dado torto devolve null (nada a mostrar). */
+export function recordedScheduleLabel(schedule: RecordedDeliverySchedule | null | undefined): string | null {
+  if (!schedule) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(schedule.date);
+  const hhmm = (t: string) => /^(\d{2}:\d{2})/.exec(t)?.[1] ?? null;
+  const start = hhmm(schedule.start);
+  const end = hhmm(schedule.end);
+  if (!m || !start || !end) return null;
+  const weekday = SCHEDULE_WEEKDAYS[new Date(`${schedule.date}T12:00:00Z`).getUTCDay()];
+  return `${weekday}, ${m[3]}/${m[2]}/${m[1]} · ${start} às ${end}`;
+}

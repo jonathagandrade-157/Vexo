@@ -28,7 +28,9 @@ import { formatPrice } from "@/features/products/format-price";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatBrasilia } from "@/lib/date/brasilia";
 import { upToBusinessDays } from "@/lib/br/business-days";
-import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { recordedDeliveryLabel, recordedScheduleLabel, recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { readOrderSchedule } from "@/features/shipping/order-schedule";
+import { readOrderZoneName } from "@/features/shipping/order-zone";
 import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "Detalhe do pedido" };
@@ -103,7 +105,9 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   // esperas em série.
   const paidAfterCancel = isPaidAfterCancel(order);
   const shippingDisplay = recordedShippingDisplay({ shippingTotal: order.shipping_total, shippingMethod: order.shipping_method }, "merchant", formatPrice);
-  const [payment, storeAddress, shipment, financeState, saleProfit, fiscalDocId, customerId] = await Promise.all([
+  const [shippingZone, deliverySchedule, payment, storeAddress, shipment, financeState, saleProfit, fiscalDocId, customerId] = await Promise.all([
+    readOrderZoneName(supabase, tenant.id, order.id),
+    readOrderSchedule(supabase, tenant.id, order.id),
     canViewPayment && order.payment_channel === "gateway"
       ? supabase
           .from("payments")
@@ -266,10 +270,16 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                 <dt className="text-on-surface-variant">Modalidade de frete</dt>
                 <dd className="text-on-surface">
                   {order.shipping_method
-                    ? `${isPickupOrder ? "Retirada na loja" : "Entrega"}: ${order.shipping_method}${order.shipping_estimated_days ? ` — ${upToBusinessDays(order.shipping_estimated_days)}` : ""}`
+                    ? `${isPickupOrder ? "Retirada na loja" : "Entrega"}: ${recordedDeliveryLabel(order.shipping_method, shippingZone)}${order.shipping_estimated_days ? ` — ${upToBusinessDays(order.shipping_estimated_days)}` : ""}`
                     : "Não informada"}
                 </dd>
               </div>
+              {deliverySchedule ? (
+                <div>
+                  <dt className="text-on-surface-variant">Entrega agendada</dt>
+                  <dd className="text-on-surface" data-testid="order-delivery-schedule">{recordedScheduleLabel(deliverySchedule)}</dd>
+                </div>
+              ) : null}
               <div className="sm:col-span-2">
                 <dt className="text-on-surface-variant">{isPickupOrder ? "Endereço de retirada" : "Endereço de entrega"}</dt>
                 <dd className="text-on-surface">

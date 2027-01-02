@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 
+import { OwnDeliveryPlatformLimitsForm } from "@/components/master/own-delivery-platform-limits-form";
+import { OwnDeliveryDistanceLimitsForm } from "@/components/master/own-delivery-distance-limits-form";
+import { saveOwnDeliveryDistanceLimitsAction, saveOwnDeliveryPlatformLimitsAction } from "@/features/master/delivery-actions";
+import { readDistanceLimits } from "@/features/shipping/distance-save";
+import { readPlatformLimits } from "@/features/shipping/schedule-save";
 import { AccentSelector } from "@/components/theme/accent-selector";
 import { PlatformAccentForm } from "@/components/theme/platform-accent-form";
 import { lockoutPolicyRows } from "@/features/auth/lockout/policy";
@@ -33,6 +38,8 @@ export default async function MasterConfiguracoesPage() {
   const [painelDefault, masterDefault] = await Promise.all([getPlatformDefaultAccent("painel"), getPlatformDefaultAccent("master")]);
   const isMaster = admin?.role === "MASTER";
   const integrations = getPlatformIntegrations();
+  const deliveryLimits = await readPlatformLimits(supabase);
+  const distanceLimits = await readDistanceLimits(supabase);
   const sections = [
     { title: "Segurança de acesso", description: "Bloqueio por senhas erradas no login (lojista e master).", rows: lockoutPolicyRows() },
     { title: "Recuperação de senha", description: "Código de 6 dígitos enviado por e-mail (esqueci a senha e troca de senha).", rows: recoveryPolicyRows() },
@@ -76,6 +83,34 @@ export default async function MasterConfiguracoesPage() {
               </div>
             ))}
           </dl>
+        )}
+      </section>
+
+      <section aria-labelledby="cfg-entrega" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="platform-delivery-limits-section">
+        <h2 className="font-headline text-body-lg font-semibold text-on-surface" id="cfg-entrega">
+          Agendamento da entrega própria
+        </h2>
+        <p className="mb-4 mt-1 font-body text-body-sm text-on-surface-variant">
+          Tetos que nenhuma loja pode passar e padrões de uma loja nova. Baixar um teto não altera as lojas já configuradas: vale na próxima gravação de cada uma.
+        </p>
+        {deliveryLimits ? (
+          <OwnDeliveryPlatformLimitsForm action={saveOwnDeliveryPlatformLimitsAction} canManage={isMaster} initial={deliveryLimits} />
+        ) : (
+          <p className="font-body text-body-sm text-on-surface-variant">Ainda não disponível neste ambiente.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="cfg-distancia" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="platform-distance-limits-section">
+        <h2 className="font-headline text-body-lg font-semibold text-on-surface" id="cfg-distancia">
+          Preço por distância da entrega própria
+        </h2>
+        <p className="mb-4 mt-1 font-body text-body-sm text-on-surface-variant">
+          Raio máximo e faixa do fator de rota que nenhuma loja pode passar. Baixar um teto não altera as lojas já configuradas: vale na próxima gravação de cada uma.
+        </p>
+        {distanceLimits ? (
+          <OwnDeliveryDistanceLimitsForm action={saveOwnDeliveryDistanceLimitsAction} canManage={isMaster} initial={distanceLimits} />
+        ) : (
+          <p className="font-body text-body-sm text-on-surface-variant">Ainda não disponível neste ambiente.</p>
         )}
       </section>
 

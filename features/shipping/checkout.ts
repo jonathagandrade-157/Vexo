@@ -3,6 +3,8 @@ import "server-only";
 import { createSupabasePublicClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import type { ShippingMethodType } from "@/lib/shipping/provider";
 
+import { ensureCepLookup, quoteOwnDelivery } from "./own-delivery";
+
 /**
  * Loja exige seleção de frete no checkout? (achado da revisão de
  * segurança da Etapa 12: sem esta checagem, bastava o cliente omitir
@@ -46,6 +48,8 @@ export async function verifyShippingPriceFresh(
   tenantId: string,
   shippingMethodId: string,
   expectedPrice: number,
+  /** F-1a — CEP e subtotal do carrinho (lidos no servidor) para conferir a zona da entrega própria. */
+  destination?: { zip: string | undefined; subtotal: number },
 ): Promise<ShippingPriceCheck> {
   const supabase = createSupabasePublicClient();
   const { data } = await supabase
@@ -57,7 +61,22 @@ export async function verifyShippingPriceFresh(
     .maybeSingle();
 
   if (!data) return { valid: false };
-  if (Math.abs(data.price - expectedPrice) > 0.01) return { valid: false };
+
+  let price = data.price as number;
+  if (data.type === "own_delivery") {
+    // F-1a — o preço e a área vêm da zona do CEP (banco); fora da área ou abaixo do mínimo a modalidade não vale.
+    const zip = destination?.zip?.replace(/\D/g, "") ?? "";
+    await ensureCepLookup(tenantId, zip);
+    const zone = await quoteOwnDelivery(tenantId, zip, destination?.subtotal ?? 0);
+    if (zone.status === "ok") {
+      if (zone.belowMinimum) return { valid: false };
+      price = zone.price;
+    } else if (zone.status !== "legacy") {
+      return { valid: false };
+    }
+  }
+
+  if (Math.abs(price - expectedPrice) > 0.01) return { valid: false };
   return { valid: true, type: data.type as ShippingMethodType };
 }
 

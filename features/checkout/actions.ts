@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
+import { getCart } from "@/features/cart/data";
 import { getOwnedCartForCheckout } from "@/features/cart/ownership";
 import { initiatePaymentForOrder, isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { isShippingRequired, verifyShippingPriceFresh } from "@/features/shipping/checkout";
+import { withScheduleChoice } from "@/features/shipping/schedule-address";
 import { verifyMelhorEnvioShippingFresh } from "@/features/shipping/melhor-envio-checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { sendOrderConfirmationEmail } from "@/lib/email/send-order-confirmation";
@@ -45,6 +47,8 @@ export async function createOrderAction(
     state: formData.get("state"),
     shippingMethodId: formData.get("shippingMethodId"),
     shippingPrice: formData.get("shippingPrice"),
+    scheduledDate: formData.get("scheduledDate"),
+    scheduledSlot: formData.get("scheduledSlot"),
   });
   if (!parsed.success) {
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed), message: "Verifique os campos destacados." };
@@ -100,7 +104,7 @@ export async function createOrderAction(
     redirect(orderConfirmationPath(storeSlug, resolution.tenant.id, cart.checkoutOrderId));
   }
 
-  const { customerName, customerEmail, customerPhone, shippingMethodId, shippingPrice, shippingProvider, zip } = parsed.data;
+  const { customerName, customerEmail, customerPhone, shippingMethodId, shippingPrice, shippingProvider, zip, scheduledDate, scheduledSlot } = parsed.data;
 
   // Se a loja exige frete (shipping_settings.enabled = true), a seleção
   // de modalidade é obrigatória — nunca opcional só porque o cliente
@@ -109,6 +113,7 @@ export async function createOrderAction(
   // possível finalizar com shipping_total = 0 numa loja com entrega
   // paga configurada, só não enviando shippingMethodId/shippingPrice).
   let isPickup = false;
+  let shippingType: string | null = null;
   let melhorEnvioShipping: { serviceId: string; name: string; price: number; estimatedDays: number | null } | null = null;
 
   if (shippingProvider === "melhor_envio") {
@@ -141,7 +146,7 @@ export async function createOrderAction(
     // evitando um pedido "órfão" sem frete aplicável. D3.1: também
     // resolve a modalidade real (nunca a que o cliente enviou) — só ela
     // decide se o endereço de entrega é obrigatório.
-    const fresh = await verifyShippingPriceFresh(resolution.tenant.id, shippingMethodId, shippingPrice);
+    const fresh = await verifyShippingPriceFresh(resolution.tenant.id, shippingMethodId, shippingPrice, { zip, subtotal: (await getCart(storeSlug)).subtotal });
     if (!fresh.valid) {
       return {
         status: "error",
@@ -149,6 +154,7 @@ export async function createOrderAction(
       };
     }
     isPickup = fresh.type === "pickup";
+    shippingType = fresh.type;
   }
 
   // D3.1 §7/§2: retirada na loja não tem endereço de entrega do cliente —
@@ -162,7 +168,11 @@ export async function createOrderAction(
       return { status: "error", message: "Informe o endereço de entrega completo." };
     }
     const { street, number, complement, neighborhood, city, state } = parsed.data;
-    shippingAddress = { zip: zip as string, street, number, complement: complement ?? null, neighborhood, city, state };
+    shippingAddress = withScheduleChoice(
+      { zip: zip as string, street, number, complement: complement ?? null, neighborhood, city, state },
+      shippingType,
+      { scheduledDate, scheduledSlot },
+    );
   }
 
   const shipping: CheckoutShippingSelection = melhorEnvioShipping

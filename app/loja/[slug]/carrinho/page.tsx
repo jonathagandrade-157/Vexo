@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { CartItemRow } from "@/components/storefront/cart-item-row";
 import { CartSummary } from "@/components/storefront/cart-summary";
+import { ShippingCalculator } from "@/components/storefront/shipping-calculator";
+import { isStorefrontShippingEnabled } from "@/features/storefront/purchase-info";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { PendingCouponBanner } from "@/components/storefront/pending-coupon-banner";
@@ -60,7 +62,8 @@ export default async function CartPage({ params, searchParams }: PageProps) {
   const { tenant } = resolution;
   const [cart, categories] = await Promise.all([getCart(tenant.slug), getStorefrontCategories(tenant.id)]);
 
-  const [hasPromotions, coupon, linkNotice, couponFieldError] = await Promise.all([
+  const [shippingEnabled, hasPromotions, coupon, linkNotice, couponFieldError] = await Promise.all([
+    cart.items.length > 0 ? isStorefrontShippingEnabled(tenant.id) : Promise.resolve(false),
     hasStorefrontPromotions(tenant.id),
     cart.items.length > 0 ? getCartCoupon(tenant.slug, tenant.id, cart.subtotal) : Promise.resolve(null),
     getCouponNotice(tenant.slug),
@@ -104,6 +107,11 @@ export default async function CartPage({ params, searchParams }: PageProps) {
             </div>
             <div className="md:col-span-1">
               <CartSummary coupon={coupon} couponFieldError={couponFieldError} couponNotice={linkNotice ? couponNoticeText(linkNotice) : null} itemCount={cart.itemCount} storeSlug={tenant.slug} subtotal={cart.subtotal} />
+              {shippingEnabled ? (
+                <div className="mt-4">
+                  <ShippingCalculator storeSlug={tenant.slug} />
+                </div>
+              ) : null}
             </div>
           </div>
         )}

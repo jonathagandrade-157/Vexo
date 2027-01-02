@@ -1,4 +1,4 @@
-import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { recordedDeliveryLabel, recordedScheduleLabel, recordedShippingDisplay, type RecordedDeliverySchedule } from "@/lib/orders/recorded-shipping";
 
 /**
  * Fase D2-B (revisão final). Vocabulário de forma de pagamento do fluxo
@@ -68,6 +68,10 @@ export interface WhatsappOrderData {
   shippingTotal: number;
   /** Modalidade gravada no pedido (`orders.shipping_method`); nula = loja sem frete no checkout, entrega a combinar. */
   shippingMethod: string | null;
+  /** F-1a — zona da entrega própria atendida; quando há, a mensagem traz "Modalidade: Motoboy · Centro". */
+  shippingZone?: string | null;
+  /** F-1b — dia e faixa da entrega agendada (aparece na mensagem ao lojista). */
+  deliverySchedule?: RecordedDeliverySchedule | null;
   total: number;
   /** JON-222 Vendas 1 — desconto do cupom gravado no pedido (nunca do navegador). Ausente = 0. */
   discountTotal?: number;
@@ -172,6 +176,8 @@ export function buildOrderWhatsappMessage(order: WhatsappOrderData): string {
     `Subtotal: ${formatBRL(order.subtotal)}`,
     ...couponLines(order),
     `Entrega: ${shipping.shippingText}${(order.couponShippingDiscount ?? 0) > 0 && order.couponCode ? ` (cupom ${order.couponCode})` : ""}`,
+    ...(order.shippingZone ? [`Modalidade: ${recordedDeliveryLabel(order.shippingMethod, order.shippingZone) ?? ""}`] : []),
+    ...(recordedScheduleLabel(order.deliverySchedule) ? [`Entrega agendada: ${recordedScheduleLabel(order.deliverySchedule)}`] : []),
     "",
     `💰 ${shipping.totalLabel.toUpperCase()}: ${formatBRL(order.total)}`,
     "",

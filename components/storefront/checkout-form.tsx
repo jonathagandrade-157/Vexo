@@ -25,6 +25,12 @@ import { SelectField } from "@/components/ui/select-field";
 import { PhaseLabels } from "@/components/ui/phase-labels";
 import { TextField } from "@/components/ui/text-field";
 import { AbandonedCartConsent } from "@/components/storefront/abandoned-cart-consent";
+import { DeliverySchedulePicker, type ScheduleChoice } from "@/components/storefront/delivery-schedule-picker";
+import { OwnDeliveryNoticeLine } from "@/components/storefront/shipping-option-parts";
+import type { StorefrontSchedule } from "@/features/shipping/delivery-schedule-data";
+import { SCHEDULE_REFUSAL_TEXT } from "@/features/shipping/delivery-schedule";
+import { describeOption } from "@/features/shipping/options-view";
+import type { OwnDeliveryNotice } from "@/lib/shipping/provider";
 import { businessDaysLabel } from "@/lib/br/business-days";
 import { formatPrice } from "@/features/products/format-price";
 import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
@@ -40,16 +46,20 @@ interface ShippingOption {
   estimatedDays: number | null;
   /** D3.1: `pickup` não representa uma entrega no endereço do cliente — decide o ícone e se o formulário de endereço é exigido. */
   type: "flat_rate" | "own_delivery" | "pickup";
+  /** F-1a — só na entrega própria: zona atendida, frete grátis atingido e quanto falta para ele. */
+  zoneName?: string | null;
+  free?: boolean;
+  missingForFree?: number | null;
 }
 
 /** Espelha ShippingQuoteResult (lib/shipping/provider.ts) — o Route Handler devolve o mesmo shape em JSON. */
 type ShippingQuoteResponse =
   | { status: "disabled" }
-  | { status: "unavailable" }
+  | { status: "unavailable"; ownDelivery?: OwnDeliveryNotice }
   | { status: "invalid_zip" }
   /** D15-S.2 — rate limit do endpoint (app/api/shipping/quote/route.ts), nunca um estado de negócio. */
   | { status: "rate_limited" }
-  | { status: "ok"; options: ShippingOption[] };
+  | { status: "ok"; options: ShippingOption[]; ownDelivery?: OwnDeliveryNotice };
 
 type ShippingQuoteState =
   | { kind: "idle" }
@@ -166,9 +176,12 @@ function ShippingSection({
   }
   if (result.status === "unavailable") {
     return (
-      <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error">
-        Nenhuma opção de entrega disponível para este CEP no momento.
-      </p>
+      <div className="flex flex-col gap-2">
+        {result.ownDelivery ? <OwnDeliveryNoticeLine notice={result.ownDelivery} /> : null}
+        <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error">
+          Nenhuma opção de entrega disponível para este CEP no momento.
+        </p>
+      </div>
     );
   }
   if (result.status === "rate_limited") {
@@ -196,21 +209,35 @@ function ShippingSection({
               onChange={() => onSelect(option)}
               type="radio"
             />
-            <span className="flex flex-col">
-              <span className="font-body text-body-sm text-on-surface">
-                {SHIPPING_TYPE_ICON[option.type]} {option.name}
-              </span>
-              {option.type === "pickup" ? (
-                <span className="font-body text-body-sm text-on-surface-variant">Retirada em: endereço da loja</span>
-              ) : option.estimatedDays ? (
-                <span className="font-body text-body-sm text-on-surface-variant">Até {businessDaysLabel(option.estimatedDays)}</span>
-              ) : null}
-            </span>
+            <OptionText option={option} />
           </span>
-          <span className="font-label text-label-md text-on-surface">{formatShippingPrice(option.price)}</span>
+          <span className="font-label text-label-md text-on-surface" data-free={option.free ? "true" : undefined}>{formatShippingPrice(option.price)}</span>
         </label>
       ))}
+      {result.ownDelivery ? <OwnDeliveryNoticeLine notice={result.ownDelivery} /> : null}
     </div>
+  );
+}
+
+/** Descrição da opção: a entrega própria mostra prazo ("hoje", "amanhã"), zona e quanto falta para o frete grátis; as demais mantêm o texto de sempre. */
+function OptionText({ option }: { option: ShippingOption }) {
+  const own = option.type === "own_delivery" && option.zoneName !== undefined ? describeOption(option, businessDaysLabel) : null;
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="font-body text-body-sm text-on-surface [overflow-wrap:anywhere]">
+        {SHIPPING_TYPE_ICON[option.type]} {option.name}
+      </span>
+      {own ? (
+        <>
+          {own.detail ? <span className="font-body text-body-sm text-on-surface-variant" data-testid="shipping-option-detail">{own.detail}</span> : null}
+          {own.hint ? <span className="font-body text-body-sm text-on-surface-variant" data-testid="shipping-option-hint">{own.hint}</span> : null}
+        </>
+      ) : option.type === "pickup" ? (
+        <span className="font-body text-body-sm text-on-surface-variant">Retirada em: endereço da loja</span>
+      ) : option.estimatedDays ? (
+        <span className="font-body text-body-sm text-on-surface-variant">Até {businessDaysLabel(option.estimatedDays)}</span>
+      ) : null}
+    </span>
   );
 }
 
@@ -454,6 +481,7 @@ export function CheckoutForm({
   coupon = null,
   couponFieldError = null,
   abandonedCartRecovery = false,
+  deliverySchedule = null,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -473,6 +501,8 @@ export function CheckoutForm({
   couponFieldError?: CouponFieldError | null;
   /** K5 — o plano da loja inclui o lembrete de carrinho: mostra a caixa de aceite (começa desmarcada). */
   abandonedCartRecovery?: boolean;
+  /** F-1b — a loja agenda a entrega própria: dia e faixa obrigatórios quando esta modalidade é escolhida (`null` = não agenda). */
+  deliverySchedule?: StorefrontSchedule | null;
 }) {
   const couponFormId = useId();
   const [couponState, couponFormAction, couponPending] = useCartCouponAction(storeSlug);
@@ -521,12 +551,24 @@ export function CheckoutForm({
     event.preventDefault();
     if (submitting) return;
     const formData = new FormData(event.currentTarget);
+    // F-1b — entrega própria com agendamento: sem dia e faixa escolhidos não envia (o servidor recusa do mesmo jeito).
+    if (selectedOption?.type === "own_delivery" && deliverySchedule && !formData.get("scheduledSlot")) {
+      setScheduleError(SCHEDULE_REFUSAL_TEXT.required ?? null);
+      document.querySelector<HTMLElement>("[data-testid=delivery-schedule]")?.scrollIntoView({ block: "center" });
+      return;
+    }
     startTransition(() => activeFormAction(formData));
   }
 
   const [quote, setQuote] = useState<ShippingQuoteState>({ kind: "idle" });
   const [selectedOption, setSelectedOption] = useState<ShippingOption | null>(null);
+  const [scheduleChoice, setScheduleChoice] = useState<ScheduleChoice | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const requestZipRef = useRef<string | null>(null);
+  // F-1b — recusa do servidor sobre dia/horário (lotou, já passou…): aparece junto do seletor, não duas vezes.
+  const schedulePickerShown = selectedOption?.type === "own_delivery" && deliverySchedule !== null;
+  const serverScheduleMessage =
+    activeState.status === "error" && activeState.message && Object.values(SCHEDULE_REFUSAL_TEXT).includes(activeState.message) ? activeState.message : null;
 
   // D3.2-A — autofill de endereço pelo CEP. Estado controlado só para
   // estes 4 campos (os únicos preenchíveis automaticamente); o resto do
@@ -850,6 +892,17 @@ export function CheckoutForm({
             Entrega
           </h2>
           <ShippingSection onSelect={setSelectedOption} quote={quote} selectedId={selectedOption?.id ?? null} />
+          {selectedOption?.type === "own_delivery" && deliverySchedule ? (
+            <DeliverySchedulePicker
+              choice={scheduleChoice}
+              error={scheduleError ?? serverScheduleMessage}
+              onChange={(choice) => {
+                setScheduleChoice(choice);
+                setScheduleError(null);
+              }}
+              schedule={deliverySchedule}
+            />
+          ) : null}
         </section>
 
         {selectedOption ? (
@@ -868,7 +921,7 @@ export function CheckoutForm({
           />
         ) : null}
 
-        {activeState.status === "error" && activeState.message ? (
+        {activeState.status === "error" && activeState.message && !(serverScheduleMessage && schedulePickerShown) ? (
           <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error" role="alert">
             {activeState.message}
           </p>

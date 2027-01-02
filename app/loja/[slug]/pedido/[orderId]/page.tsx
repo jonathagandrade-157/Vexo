@@ -26,7 +26,7 @@ import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/featur
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
 import { upToBusinessDays } from "@/lib/br/business-days";
-import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { recordedDeliveryLabel, recordedScheduleLabel, recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 import { IconCore as Icon } from "@/components/ui/icon-core";
 
 export const dynamic = "force-dynamic";
@@ -221,6 +221,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
   // modalidade/preço/prazo já vieram congelados em shippingMethod/
   // shippingProvider/shippingEstimatedDays via apply_shipping_to_order).
   const isPickupOrder = order.shippingProvider === "pickup";
+  const scheduleText = recordedScheduleLabel(order.deliverySchedule ?? null);
   // Depois da prova de posse (acima): mesma credencial da confirmação.
   const [storeAddress, timeline] = await Promise.all([isPickupOrder ? getStoreAddress(tenant.id) : null, getBuyerOrderTimeline(tenant.id, orderId, order)]);
   // Topo conforme o estado real: cancelado, reembolsado, à espera da loja ou a etapa mais recente da linha do tempo.
@@ -324,8 +325,13 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             </h2>
             {order.shippingMethod ? (
               <p className="mb-2 font-body text-body-sm text-on-surface">
-                Modalidade: <strong>{order.shippingMethod}</strong>
+                Modalidade: <strong data-testid="order-shipping-modality">{recordedDeliveryLabel(order.shippingMethod, order.shippingZone)}</strong>
                 {order.shippingEstimatedDays ? ` — ${upToBusinessDays(order.shippingEstimatedDays)}` : ""}
+              </p>
+            ) : null}
+            {scheduleText ? (
+              <p className="mb-2 font-body text-body-sm text-on-surface">
+                Entrega agendada: <strong data-testid="order-delivery-schedule">{scheduleText}</strong>
               </p>
             ) : null}
             {isPickupOrder ? (

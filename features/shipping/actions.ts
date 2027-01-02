@@ -19,6 +19,15 @@ import {
   type ShippingSettingsActionState,
   type ShippingSettingsInput,
 } from "./schema";
+import { normalizeDistanceDraft } from "./distance-draft";
+import { saveDistanceWithSession } from "./distance-save";
+import type { DistanceActionState } from "./distance-state";
+import { normalizeScheduleDraft } from "./schedule-draft";
+import { saveScheduleWithSession } from "./schedule-save";
+import type { ScheduleActionState } from "./schedule-state";
+import { normalizeDraft, type DraftZone } from "./zones-draft";
+import { saveZonesWithSession } from "./zones-save";
+import type { ZonesActionState } from "./zones-state";
 
 const SETTINGS_PATH = "/painel/configuracoes/entrega";
 
@@ -381,4 +390,69 @@ export async function toggleShippingMethodStatusAction(
 
   revalidatePath(SETTINGS_PATH);
   return { status: "success" };
+}
+
+/**
+ * F-1a — zonas de entrega própria (faixas de CEP e bairros, preço, prazo, mínimo, frete grátis). Tudo em JSON no campo `zones`;
+ * a gravação é o RPC com a sessão do lojista (o banco confere permissão e grava a auditoria).
+ */
+export async function saveOwnDeliveryZonesAction(_prev: ZonesActionState, formData: FormData): Promise<ZonesActionState> {
+  let drafts: DraftZone[];
+  try {
+    const parsed: unknown = JSON.parse(String(formData.get("zones") ?? "[]"));
+    if (!Array.isArray(parsed)) throw new Error("not an array");
+    drafts = parsed.map((z) => normalizeDraft(z));
+  } catch {
+    return { status: "error", message: "Não foi possível ler as zonas enviadas. Recarregue a página e tente de novo." };
+  }
+
+  const resolved = await resolveTenantAndPermission("settings.update");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const result = await saveZonesWithSession(supabase, resolved.tenantId, drafts, null);
+  if (result.status === "success") revalidatePath(SETTINGS_PATH);
+  return result;
+}
+
+/**
+ * F-1b — agendamento da entrega própria (dia e faixa de horário). Tudo em JSON no campo `schedule`; a gravação é o RPC com a
+ * sessão do lojista (o banco confere permissão, tetos da plataforma e grava a auditoria).
+ */
+export async function saveOwnDeliveryScheduleAction(_prev: ScheduleActionState, formData: FormData): Promise<ScheduleActionState> {
+  let draft;
+  try {
+    draft = normalizeScheduleDraft(JSON.parse(String(formData.get("schedule") ?? "{}")));
+  } catch {
+    return { status: "error", message: "Não foi possível ler o agendamento enviado. Recarregue a página e tente de novo." };
+  }
+
+  const resolved = await resolveTenantAndPermission("settings.update");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const result = await saveScheduleWithSession(supabase, resolved.tenantId, draft, null);
+  if (result.status === "success") revalidatePath(SETTINGS_PATH);
+  return result;
+}
+
+/**
+ * F-1d — preço da entrega própria por distância (só entre cidades). Tudo em JSON no campo `distance`; a gravação é o RPC com a
+ * sessão do lojista (o banco confere permissão, tetos da plataforma e grava a auditoria).
+ */
+export async function saveOwnDeliveryDistanceAction(_prev: DistanceActionState, formData: FormData): Promise<DistanceActionState> {
+  let draft;
+  try {
+    draft = normalizeDistanceDraft(JSON.parse(String(formData.get("distance") ?? "{}")));
+  } catch {
+    return { status: "error", message: "Não foi possível ler o preço por distância enviado. Recarregue a página e tente de novo." };
+  }
+
+  const resolved = await resolveTenantAndPermission("settings.update");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const result = await saveDistanceWithSession(supabase, resolved.tenantId, draft, null);
+  if (result.status === "success") revalidatePath(SETTINGS_PATH);
+  return result;
 }

@@ -27,6 +27,8 @@ export interface PurchaseShippingMethod {
   name: string;
   price: number;
   estimatedDays: number | null;
+  /** F-1a — entrega própria por região: o preço depende do CEP, então a linha não mostra o preço fixo antigo. */
+  byRegion?: boolean;
 }
 
 export interface PurchaseInfoInput {
@@ -47,6 +49,7 @@ export interface PurchaseInfo {
 }
 
 export function deliveryLine(method: PurchaseShippingMethod): string {
+  if (method.byRegion) return `${method.name}: preço e prazo pelo seu CEP`;
   const price = method.price === 0 ? "grátis" : formatPrice(method.price);
   const days = method.estimatedDays ? ` · ${upToBusinessDays(method.estimatedDays)}` : "";
   return `${method.name}: ${price}${days}`;

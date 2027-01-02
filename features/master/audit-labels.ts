@@ -17,6 +17,7 @@ export const ACTION_LABELS: Record<string, string> = {
   ORDER_PAYMENT_CONFIRMED: "Pagamento de pedido confirmado",
   ORDER_STATUS_CHANGED: "Status do pedido alterado",
   PAYMENT_APPROVED: "Pagamento aprovado",
+  OWN_DELIVERY_ZONES_UPDATED: "Zonas de entrega própria atualizadas",
   PAYMENT_CANCELLED: "Pagamento cancelado",
   PAYMENT_CONNECTION_CREATED: "Conexão de pagamento criada",
   PAYMENT_CONNECTION_REMOVED: "Conexão de pagamento removida",

@@ -51,6 +51,10 @@ export interface OrderConfirmation {
   /** D3.1: tipo da modalidade aplicada (`flat_rate` | `own_delivery` | `pickup`) — usado para decidir "Retirar na loja" vs. "Entrega". */
   shippingProvider: "flat_rate" | "own_delivery" | "pickup" | null;
   shippingEstimatedDays: number | null;
+  /** F-1a — zona de entrega própria atendida (snapshot no pedido). Ausente/null fora da entrega própria por região ou sem o rascunho SQL. */
+  shippingZone?: string | null;
+  /** F-1b — dia e faixa escolhidos (horário de Brasília) quando a loja agenda a entrega própria; ausente/null sem agendamento ou sem o rascunho SQL. */
+  deliverySchedule?: { date: string; slotId: string; start: string; end: string } | null;
   subtotal: number;
   shippingTotal: number;
   discountTotal: number;

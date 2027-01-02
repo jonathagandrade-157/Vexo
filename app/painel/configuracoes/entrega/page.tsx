@@ -4,6 +4,17 @@ import { redirect } from "next/navigation";
 
 import { FeatureGate } from "@/components/painel/feature-gate";
 import { OwnDeliverySettingsForm } from "@/components/painel/own-delivery-settings-form";
+import { OwnDeliveryZonesEditor } from "@/components/painel/own-delivery-zones-editor";
+import { OwnDeliveryScheduleEditor } from "@/components/painel/own-delivery-schedule-editor";
+import { OwnDeliveryDistanceEditor } from "@/components/painel/own-delivery-distance-editor";
+import { saveOwnDeliveryDistanceAction, saveOwnDeliveryScheduleAction, saveOwnDeliveryZonesAction } from "@/features/shipping/actions";
+import { draftFromDefaults as distanceDraftFromDefaults, draftFromPayload as distanceDraftFromPayload } from "@/features/shipping/distance-draft";
+import { readDistance } from "@/features/shipping/distance-save";
+import { draftFromConfig, draftFromDefaults } from "@/features/shipping/schedule-draft";
+import { readSchedule } from "@/features/shipping/schedule-save";
+import { draftFromZone } from "@/features/shipping/zones-draft";
+import { readZones } from "@/features/shipping/zones-save";
+import { ZONES_ALERT_TEXT, zonesAlertFor } from "@/features/shipping/zones-alert";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PickupSettingsForm } from "@/components/painel/pickup-settings-form";
 import { ShippingConnectionCard } from "@/components/painel/shipping-connection-card";
@@ -100,6 +111,18 @@ export default async function EntregaPage({ searchParams }: PageProps) {
       .maybeSingle(),
   ]);
 
+  // F-1a — zonas de entrega própria. Sem o rascunho SQL aplicado (tabela ausente) o editor não aparece e vale o preço fixo de antes.
+  const zonesInfo = await readZones(supabase, tenant.id);
+  const scheduleInfo = await readSchedule(supabase, tenant.id);
+  const distanceInfo = await readDistance(supabase, tenant.id);
+
+  const zonesAlert = zonesAlertFor({
+    ownDeliveryActive: ownDeliveryRow?.status === "active",
+    tableAvailable: zonesInfo.available,
+    featureEnabled: zonesInfo.featureEnabled,
+    activeZones: zonesInfo.zones.filter((z) => z.active).length,
+  });
+
   const methods: ShippingMethodRowData[] = (methodsData ?? []) as ShippingMethodRowData[];
 
   return (
@@ -165,6 +188,54 @@ export default async function EntregaPage({ searchParams }: PageProps) {
             initialName={pickupRow?.name ?? "Retirar na loja"}
           />
         </div>
+
+        {zonesAlert !== "none" ? (
+          <div className="mt-8 rounded-lg border border-warning/40 bg-warning-bg px-4 py-3" data-testid="own-delivery-zones-alert" data-kind={zonesAlert} role="status">
+            <p className="font-label text-label-md text-warning">{ZONES_ALERT_TEXT[zonesAlert].title}</p>
+            <p className="mt-1 font-body text-body-sm text-on-surface">{ZONES_ALERT_TEXT[zonesAlert].body}</p>
+            {zonesAlert === "needs_zone" ? (
+              <a className="mt-2 inline-flex min-h-11 items-center font-label text-label-md text-primary underline underline-offset-4" href="#areas-de-entrega-propria">
+                Ir para as áreas de entrega
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+
+        {zonesInfo.available && zonesInfo.featureEnabled ? (
+          <div className="mt-8 scroll-mt-24" id="areas-de-entrega-propria">
+            <OwnDeliveryZonesEditor
+              action={saveOwnDeliveryZonesAction}
+              adjustedByPlatformAt={zonesInfo.adjustedByPlatformAt}
+              canManage={Boolean(canManage)}
+              initial={zonesInfo.zones.map(draftFromZone)}
+            />
+          </div>
+        ) : null}
+
+        {distanceInfo.available && distanceInfo.featureEnabled ? (
+          <div className="mt-8 scroll-mt-24" id="preco-por-distancia">
+            <OwnDeliveryDistanceEditor
+              action={saveOwnDeliveryDistanceAction}
+              adjustedByPlatformAt={distanceInfo.adjustedByPlatformAt}
+              canManage={Boolean(canManage)}
+              initial={distanceInfo.config ? distanceDraftFromPayload(distanceInfo.config) : distanceDraftFromDefaults(distanceInfo.limits)}
+              limits={distanceInfo.limits}
+              storeAddressOk={distanceInfo.storeAddressOk}
+            />
+          </div>
+        ) : null}
+
+        {scheduleInfo.available && scheduleInfo.featureEnabled ? (
+          <div className="mt-8 scroll-mt-24" id="agendamento-da-entrega-propria">
+            <OwnDeliveryScheduleEditor
+              action={saveOwnDeliveryScheduleAction}
+              adjustedByPlatformAt={scheduleInfo.adjustedByPlatformAt}
+              canManage={Boolean(canManage)}
+              initial={scheduleInfo.config ? draftFromConfig(scheduleInfo.config) : draftFromDefaults(scheduleInfo.platform)}
+              platform={scheduleInfo.platform}
+            />
+          </div>
+        ) : null}
 
         <div className="mt-8 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">

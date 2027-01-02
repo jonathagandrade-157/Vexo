@@ -62,3 +62,20 @@ describe("pagamento", () => {
     expect(buildPurchaseInfo(base).payment).toBeNull();
   });
 });
+
+describe("F-1a — entrega própria por região", () => {
+  it("não mostra o preço fixo antigo: o preço e o prazo dependem do CEP", () => {
+    const info = buildPurchaseInfo({
+      shippingEnabled: true,
+      shippingMethods: [
+        { type: "own_delivery", name: "Motoboy", price: 5, estimatedDays: 3, byRegion: true },
+        { type: "pickup", name: "Retirar na loja", price: 0, estimatedDays: null },
+      ],
+      checkoutMode: "whatsapp",
+      gatewayConnected: false,
+      whatsappPhone: "11912345678",
+    });
+    expect(info.delivery?.lines).toEqual(["Motoboy: preço e prazo pelo seu CEP", "Retirar na loja: grátis"]);
+  });
+});
+

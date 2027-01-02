@@ -18,6 +18,17 @@ import { listAuditLogsForMaster } from "@/features/master/audit-data";
 import { ACTION_LABELS, AUDIT_ACTOR_TYPE_LABELS } from "@/features/master/audit-labels";
 import { subscriptionMrrCents } from "@/features/master/attention";
 import { DomainMasterActions } from "@/components/master/domain-master-actions";
+import { OwnDeliveryZonesEditor } from "@/components/painel/own-delivery-zones-editor";
+import { OwnDeliveryScheduleEditor } from "@/components/painel/own-delivery-schedule-editor";
+import { OwnDeliveryDistanceEditor } from "@/components/painel/own-delivery-distance-editor";
+import { saveOwnDeliveryDistanceAsMasterAction, saveOwnDeliveryScheduleAsMasterAction, saveOwnDeliveryZonesAsMasterAction } from "@/features/master/delivery-actions";
+import { draftFromDefaults as distanceDraftFromDefaults, draftFromPayload as distanceDraftFromPayload } from "@/features/shipping/distance-draft";
+import { readDistance } from "@/features/shipping/distance-save";
+import { draftFromConfig, draftFromDefaults } from "@/features/shipping/schedule-draft";
+import { readSchedule } from "@/features/shipping/schedule-save";
+import { draftFromZone } from "@/features/shipping/zones-draft";
+import { readZones } from "@/features/shipping/zones-save";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { countFeedProducts, feedStoreBaseUrl, isCatalogFeedEnabled } from "@/features/catalog-feed/data";
 import { isPriceCalculatorEnabled } from "@/features/margin/calculator-data";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -95,6 +106,11 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
     isAbandonedCartRecoveryEnabled(tenant.id),
     abandonedCartCountsForMaster(tenant.id),
   ]);
+  // F-1a — zonas de entrega própria da loja (lidas com a sessão de quem está vendo; a RLS deixa plataforma ler).
+  const masterSupabase = await createSupabaseServerClient();
+  const zonesInfo = await readZones(masterSupabase, tenant.id);
+  const scheduleInfo = await readSchedule(masterSupabase, tenant.id);
+  const distanceInfo = await readDistance(masterSupabase, tenant.id);
   const ownerLockedUntil = lockedUntilFor(await lockedUntilByEmail([tenant.ownerEmail]), tenant.ownerEmail);
   // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
   const [history, channels, invoices, healthMap] = await Promise.all([
@@ -324,6 +340,79 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
             {canManage ? "Para liberar ou retirar, use a matriz em Planos. A mudança fica na auditoria." : "Somente leitura: quem altera a matriz é o MASTER."}
           </p>
         </div>
+      </section>
+
+      <section aria-labelledby="loja-entrega" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="store-own-delivery">
+        <h2 className="mb-1 font-label text-label-sm text-on-surface-variant" id="loja-entrega">
+          Entrega
+        </h2>
+        {!zonesInfo.available ? (
+          <p className="font-body text-body-sm text-on-surface-variant">As zonas de entrega própria ainda não estão disponíveis neste ambiente.</p>
+        ) : !zonesInfo.featureEnabled ? (
+          <div className="flex flex-col items-start gap-1">
+            <StatusBadge badge="off" tone="neutral">Fora do plano</StatusBadge>
+            <p className="font-body text-body-sm text-on-surface-variant">
+              A entrega própria por região não está no plano desta loja, então a opção não aparece para os clientes. {canManage ? "Para liberar, use a matriz em Planos." : "Somente leitura: quem altera a matriz é o MASTER."}
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="font-body text-body-sm text-on-surface-variant">
+              {canManage ? "Zonas, preços, prazos, pedido mínimo e frete grátis da entrega própria desta loja. Toda alteração exige um motivo e fica na auditoria; o lojista vê «ajustado pela plataforma»." : "Somente leitura: quem altera é o MASTER."}
+            </p>
+            <OwnDeliveryZonesEditor
+              action={saveOwnDeliveryZonesAsMasterAction}
+              adjustedByPlatformAt={null}
+              canManage={canManage}
+              initial={zonesInfo.zones.map(draftFromZone)}
+              requireReason
+              tenantId={tenant.id}
+              testId="master-own-delivery-zones"
+            />
+            {distanceInfo.available ? (
+              distanceInfo.featureEnabled ? (
+                <OwnDeliveryDistanceEditor
+                  action={saveOwnDeliveryDistanceAsMasterAction}
+                  adjustedByPlatformAt={distanceInfo.adjustedByPlatformAt}
+                  canManage={canManage}
+                  initial={distanceInfo.config ? distanceDraftFromPayload(distanceInfo.config) : distanceDraftFromDefaults(distanceInfo.limits)}
+                  limits={distanceInfo.limits}
+                  requireReason
+                  storeAddressOk={distanceInfo.storeAddressOk}
+                  tenantId={tenant.id}
+                  testId="master-own-delivery-distance"
+                />
+              ) : (
+                <div className="flex flex-col items-start gap-1" data-testid="master-own-delivery-distance-off">
+                  <StatusBadge badge="off" tone="neutral">Preço por distância fora do plano</StatusBadge>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    O preço por distância entre cidades não está no plano desta loja. {canManage ? "Para liberar, use a matriz em Planos." : ""}
+                  </p>
+                </div>
+              )
+            ) : null}
+            {scheduleInfo.available ? (
+              scheduleInfo.featureEnabled ? (
+                <OwnDeliveryScheduleEditor
+                  action={saveOwnDeliveryScheduleAsMasterAction}
+                  canManage={canManage}
+                  initial={scheduleInfo.config ? draftFromConfig(scheduleInfo.config) : draftFromDefaults(scheduleInfo.platform)}
+                  platform={scheduleInfo.platform}
+                  requireReason
+                  tenantId={tenant.id}
+                  testId="master-own-delivery-schedule"
+                />
+              ) : (
+                <div className="flex flex-col items-start gap-1" data-testid="master-own-delivery-schedule-off">
+                  <StatusBadge badge="off" tone="neutral">Agendamento fora do plano</StatusBadge>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    O agendamento de dia e horário da entrega própria não está no plano desta loja. {canManage ? "Para liberar, use a matriz em Planos." : ""}
+                  </p>
+                </div>
+              )
+            ) : null}
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="loja-calculadora" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="store-price-calculator">

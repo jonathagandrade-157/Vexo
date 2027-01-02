@@ -22,6 +22,7 @@ import { ownDomainRedirectUrl } from "@/features/storefront/own-domain";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
 import { ProductPurchaseInfo } from "@/components/storefront/product-purchase-info";
+import { ShippingCalculator } from "@/components/storefront/shipping-calculator";
 import { ProductHighlights } from "@/components/storefront/product-highlights";
 import { ProductTechSheet } from "@/components/storefront/product-tech-sheet";
 import { buildHighlights, buildTechSheet, optionStyleFor, parseProductDetails, showsTechSheet, usesSecondPhoto } from "@/features/storefront/templates/model-style";
@@ -226,6 +227,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
             />
             {product.description && !layout.descriptionCell ? description : null}
             <ProductPurchaseInfo info={purchaseInfo} />
+            {purchaseInfo.delivery ? <ShippingCalculator productSlug={productSlug} storeSlug={tenant.slug} /> : null}
           </div>
           {/* Editorial: descrição em destaque, na largura toda, abaixo da foto e da compra. */}
           {techSheet.length > 0 ? (
