@@ -140,3 +140,17 @@ dono e NÃO está implementada.
 **Sem ele**: nada muda. **Com ele**: a loja só cobra por distância se ligar (ou o MASTER ligar) e tiver CEP, cidade e UF da loja
 cadastrados; baixar um teto da plataforma vale na próxima gravação de cada loja. Testes em banco real:
 `tests/sql-drafts/own-delivery-distance-draft.test.ts` (34 testes; 19 mutantes no rascunho, todos mortos). Exige o GO do dono.
+
+## `own-delivery-route.sql` — entregas do dia no painel (F-1c)
+
+Não depende dos outros rascunhos para existir (o dia e a faixa do agendamento só aparecem na tela quando o da F-1b está aplicado; sem ele
+todo pedido aberto cai em "hoje"). Uma chave em `features` (`own_delivery_route`, ligada em todos os planos), `orders.delivery_out_at` e
+`orders.delivery_done_at`, a função `own_delivery_route_enabled(tenant)` e `own_delivery_route_mark(tenant, pedido, 'out' | 'delivered')`,
+o ÚNICO caminho de gravação: roda com a sessão de quem pede (`orders.update`, membro da loja), só em pedido da própria loja com entrega
+própria e ainda não cancelado, e leva o pedido pela máquina de estados que já existe (`update_order_status`: pago → em preparação →
+enviado → entregue, sem apagar a observação interna). Auditoria `OWN_DELIVERY_OUT` / `OWN_DELIVERY_DELIVERED` no pedido, sem dado do cliente.
+**Pagamento na entrega** (dinheiro ou cartão combinado fora): o pedido SAI sem estar pago, mas só é ENTREGUE depois de o pagamento ser
+confirmado (`confirm_external_payment`, que a tela chama antes, com `payments.view`); nunca se inventa um pagamento. Pix/cartão online
+pendente não sai. Repetir a marcação é inofensivo. Não envia mensagem a ninguém: o aviso ao cliente é um link `wa.me` aberto pelo lojista.
+**Sem ele**: a tela não existe e nada muda. **Com ele**: pedidos antigos não têm marcação; "master desliga → some" (link em Pedidos, tela e banco).
+Testes em banco real: `tests/sql-drafts/own-delivery-route-draft.test.ts` (14 testes; 22 mutantes no rascunho, todos mortos). Exige o GO do dono.
