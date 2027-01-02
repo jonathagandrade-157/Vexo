@@ -19,6 +19,9 @@ import {
   type ShippingSettingsActionState,
   type ShippingSettingsInput,
 } from "./schema";
+import { normalizeDraft, type DraftZone } from "./zones-draft";
+import { saveZonesWithSession } from "./zones-save";
+import type { ZonesActionState } from "./zones-state";
 
 const SETTINGS_PATH = "/painel/configuracoes/entrega";
 
@@ -381,4 +384,27 @@ export async function toggleShippingMethodStatusAction(
 
   revalidatePath(SETTINGS_PATH);
   return { status: "success" };
+}
+
+/**
+ * F-1a — zonas de entrega própria (faixas de CEP e bairros, preço, prazo, mínimo, frete grátis). Tudo em JSON no campo `zones`;
+ * a gravação é o RPC com a sessão do lojista (o banco confere permissão e grava a auditoria).
+ */
+export async function saveOwnDeliveryZonesAction(_prev: ZonesActionState, formData: FormData): Promise<ZonesActionState> {
+  let drafts: DraftZone[];
+  try {
+    const parsed: unknown = JSON.parse(String(formData.get("zones") ?? "[]"));
+    if (!Array.isArray(parsed)) throw new Error("not an array");
+    drafts = parsed.map((z) => normalizeDraft(z));
+  } catch {
+    return { status: "error", message: "Não foi possível ler as zonas enviadas. Recarregue a página e tente de novo." };
+  }
+
+  const resolved = await resolveTenantAndPermission("settings.update");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const result = await saveZonesWithSession(supabase, resolved.tenantId, drafts, null);
+  if (result.status === "success") revalidatePath(SETTINGS_PATH);
+  return result;
 }

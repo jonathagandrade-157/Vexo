@@ -1,6 +1,6 @@
 import type { OrderConfirmation, OrderConfirmationItem } from "@/features/checkout/order-confirmation";
 import { formatPrice } from "@/features/products/format-price";
-import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { recordedDeliveryLabel, recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
 /**
  * JON-13 — template PURO (sem I/O) do e-mail de "recebemos seu pedido"
@@ -65,9 +65,11 @@ function renderAddressBlock(order: OrderConfirmation): string {
   if (!order.shippingAddress) return "";
   const a = order.shippingAddress;
   const complement = a.complement ? ` — ${escapeHtml(a.complement)}` : "";
+  // F-1a — entrega própria por região: o nome da modalidade e da zona aparecem junto do endereço.
+  const modality = order.shippingZone ? `${escapeHtml(recordedDeliveryLabel(order.shippingMethod, order.shippingZone) ?? "")}<br/>` : "";
   return `
     <p style="margin:0 0 16px;color:#333;">
-      Entrega: ${escapeHtml(a.street)}, ${escapeHtml(a.number)}${complement}<br/>
+      ${modality}Entrega: ${escapeHtml(a.street)}, ${escapeHtml(a.number)}${complement}<br/>
       ${escapeHtml(a.neighborhood)} — ${escapeHtml(a.city)}/${escapeHtml(a.state)}<br/>
       CEP ${escapeHtml(a.zip)}
     </p>`;

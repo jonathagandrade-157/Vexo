@@ -63,6 +63,21 @@ avisa "não incluído no plano" e o link de retomada responde como inválido (fa
 `authenticated` (filtrado pela policy), o CRUD de `service_role` e o EXECUTE das duas funções. Desenho do e-mail automático
 (desligado, depende do Resend, pendente com o dono) em `abandoned-carts-email.md`. Exige o GO do dono para a janela.
 
+## `own-delivery-zones.sql` — entrega própria por região (F-1a)
+
+Uma chave em `features` (`own_delivery_zones`, ligada em todos os planos), a tabela `own_delivery_zones` (faixas de CEP e bairros de
+uma cidade, preço, prazo, pedido mínimo, frete grátis a partir de um valor; RLS ligada e forçada, leitura de quem é da loja ou da
+plataforma, escrita só por `save_own_delivery_zones`), o cache `cep_lookup_cache` (só `service_role`; é o que o servidor sabe do
+CEP — a tela nunca confia no bairro digitado), `orders.shipping_zone_id`/`shipping_zone_name` e as funções `own_delivery_quote`
+(cotação pública por CEP e subtotal), `own_delivery_cep_lookup_needed`, `own_delivery_zones_enabled`,
+`own_delivery_platform_adjustment` e `save_own_delivery_zones` (único caminho de gravação, com a sessão de quem salva: MASTER exige
+motivo, suporte só lê, auditoria `OWN_DELIVERY_ZONES_UPDATED` com antes/depois e sem dado de cliente). `apply_shipping_to_order`
+passa a recusar `own delivery out of area` / `own delivery below minimum order` e a cobrar o preço da zona sobre o subtotal do
+pedido (a última palavra é do banco, dentro de `checkout_cart_secure`); `get_order_confirmation` ganha `shippingZone`.
+**Sem ele**: a vitrine e o checkout seguem com o preço fixo de antes (o código volta ao comportamento antigo quando a função não
+existe). **Com ele**: uma loja com entrega própria ativa e nenhuma zona deixa de oferecê-la (fail-closed) — por isso a janela
+avisa os lojistas antes. Testes em banco real: `tests/sql-drafts/own-delivery-zones-draft.test.ts`. Exige o GO do dono.
+
 ## `storefront-appearance.sql` — modelo `casa` e personalização ampliada da vitrine (parte E)
 
 O CHECK de `tenants.storefront_template` passa a aceitar `casa` e mais 5 ids da C-2 (`infantil`, `pets`, `joias`, `produto_unico`,

@@ -29,3 +29,14 @@ export function recordedShippingDisplay(
   if (order.shippingMethod && order.shippingMethod.trim() !== "") return { shippingText: "Grátis", totalLabel: "Total" };
   return { shippingText: TO_AGREE[audience], totalLabel: "Total sem frete" };
 }
+
+/**
+ * F-1a — modalidade gravada com a zona atendida ("Motoboy · Centro"), a mesma em confirmação, acompanhamento, mensagem do
+ * WhatsApp, e-mail e painel. Sem zona (retirada, Melhor Envio, entrega própria antiga), é só o nome da modalidade.
+ */
+export function recordedDeliveryLabel(method: string | null | undefined, zone: string | null | undefined): string | null {
+  const name = method?.trim();
+  if (!name) return null;
+  const z = zone?.trim();
+  return z ? `${name} · ${z}` : name;
+}

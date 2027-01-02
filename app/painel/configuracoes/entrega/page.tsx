@@ -4,6 +4,10 @@ import { redirect } from "next/navigation";
 
 import { FeatureGate } from "@/components/painel/feature-gate";
 import { OwnDeliverySettingsForm } from "@/components/painel/own-delivery-settings-form";
+import { OwnDeliveryZonesEditor } from "@/components/painel/own-delivery-zones-editor";
+import { saveOwnDeliveryZonesAction } from "@/features/shipping/actions";
+import { draftFromZone } from "@/features/shipping/zones-draft";
+import { readZones } from "@/features/shipping/zones-save";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PickupSettingsForm } from "@/components/painel/pickup-settings-form";
 import { ShippingConnectionCard } from "@/components/painel/shipping-connection-card";
@@ -100,6 +104,9 @@ export default async function EntregaPage({ searchParams }: PageProps) {
       .maybeSingle(),
   ]);
 
+  // F-1a — zonas de entrega própria. Sem o rascunho SQL aplicado (tabela ausente) o editor não aparece e vale o preço fixo de antes.
+  const zonesInfo = await readZones(supabase, tenant.id);
+
   const methods: ShippingMethodRowData[] = (methodsData ?? []) as ShippingMethodRowData[];
 
   return (
@@ -165,6 +172,17 @@ export default async function EntregaPage({ searchParams }: PageProps) {
             initialName={pickupRow?.name ?? "Retirar na loja"}
           />
         </div>
+
+        {zonesInfo.available && zonesInfo.featureEnabled ? (
+          <div className="mt-8">
+            <OwnDeliveryZonesEditor
+              action={saveOwnDeliveryZonesAction}
+              adjustedByPlatformAt={zonesInfo.adjustedByPlatformAt}
+              canManage={Boolean(canManage)}
+              initial={zonesInfo.zones.map(draftFromZone)}
+            />
+          </div>
+        ) : null}
 
         <div className="mt-8 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">

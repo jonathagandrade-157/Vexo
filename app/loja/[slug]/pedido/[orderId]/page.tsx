@@ -26,7 +26,7 @@ import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/featur
 import { ORDER_ACCESS_QUERY_PARAM } from "@/lib/security/order-access-token";
 import type { RequestedPaymentMethod } from "@/lib/whatsapp/message";
 import { upToBusinessDays } from "@/lib/br/business-days";
-import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { recordedDeliveryLabel, recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 import { IconCore as Icon } from "@/components/ui/icon-core";
 
 export const dynamic = "force-dynamic";
@@ -324,7 +324,7 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pa
             </h2>
             {order.shippingMethod ? (
               <p className="mb-2 font-body text-body-sm text-on-surface">
-                Modalidade: <strong>{order.shippingMethod}</strong>
+                Modalidade: <strong data-testid="order-shipping-modality">{recordedDeliveryLabel(order.shippingMethod, order.shippingZone)}</strong>
                 {order.shippingEstimatedDays ? ` — ${upToBusinessDays(order.shippingEstimatedDays)}` : ""}
               </p>
             ) : null}

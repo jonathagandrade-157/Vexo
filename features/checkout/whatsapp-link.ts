@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readOrderZoneName } from "@/features/shipping/order-zone";
 import { cache } from "react";
 
 import { getStoreAddress } from "@/features/checkout/store-address";
@@ -133,6 +134,7 @@ export const getWhatsappOrderLink = cache(async (tenantId: string, orderId: stri
     subtotal: order.subtotal,
     shippingTotal: order.shipping_total,
     shippingMethod: order.shipping_method,
+    shippingZone: await readOrderZoneName(supabase, tenantId, orderId),
     total: order.total,
     discountTotal: Number(order.discount_total ?? 0),
     couponCode: order.coupon_code,

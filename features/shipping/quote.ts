@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getShippingProvider } from "@/lib/shipping/registry";
-import type { ShippingQuoteResult } from "@/lib/shipping/provider";
+import type { ShippingQuoteContext, ShippingQuoteResult } from "@/lib/shipping/provider";
 
 /**
  * Ponto único usado pelo Route Handler de cotação (`/api/shipping/quote`)
@@ -23,9 +23,9 @@ import type { ShippingQuoteResult } from "@/lib/shipping/provider";
  * `unavailable` (nenhum provedor teve nada a oferecer para este CEP/
  * carrinho); com pelo menos uma opção, o resultado é `ok`.
  */
-export async function getShippingQuote(tenantId: string, destinationZip: string, cartId: string | null): Promise<ShippingQuoteResult> {
-  const flatRate = await getShippingProvider("flat_rate").getQuote(tenantId, destinationZip, cartId);
-  const melhorEnvio = await getShippingProvider("melhor_envio").getQuote(tenantId, destinationZip, cartId);
+export async function getShippingQuote(tenantId: string, destinationZip: string, cartId: string | null, context?: ShippingQuoteContext): Promise<ShippingQuoteResult> {
+  const flatRate = await getShippingProvider("flat_rate").getQuote(tenantId, destinationZip, cartId, context);
+  const melhorEnvio = await getShippingProvider("melhor_envio").getQuote(tenantId, destinationZip, cartId, context);
 
   if (flatRate.status === "disabled") return flatRate;
 
@@ -34,6 +34,8 @@ export async function getShippingQuote(tenantId: string, destinationZip: string,
     ...(melhorEnvio.status === "ok" ? melhorEnvio.options : []),
   ];
 
-  if (options.length === 0) return { status: "unavailable" };
-  return { status: "ok", options };
+  // F-1a — a loja oferece entrega própria mas ela não atende este CEP: a vitrine mostra a linha neutra, mesmo sem outra opção.
+  const ownDelivery = flatRate.status === "ok" || flatRate.status === "unavailable" ? flatRate.ownDelivery : undefined;
+  if (options.length === 0) return ownDelivery ? { status: "unavailable", ownDelivery } : { status: "unavailable" };
+  return ownDelivery ? { status: "ok", options, ownDelivery } : { status: "ok", options };
 }

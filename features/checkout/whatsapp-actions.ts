@@ -151,7 +151,7 @@ export async function createOrderForWhatsappAction(
       return { status: "error", message: "Selecione uma opção de entrega antes de finalizar o pedido." };
     }
   } else {
-    const fresh = await verifyShippingPriceFresh(resolution.tenant.id, shippingMethodId, shippingPrice);
+    const fresh = await verifyShippingPriceFresh(resolution.tenant.id, shippingMethodId, shippingPrice, { zip, subtotal: (await getCart(storeSlug)).subtotal });
     if (!fresh.valid) {
       return {
         status: "error",

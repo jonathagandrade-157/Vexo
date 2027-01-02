@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
+import { getCart } from "@/features/cart/data";
 import { getOwnedCartForCheckout } from "@/features/cart/ownership";
 import { initiatePaymentForOrder, isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { isShippingRequired, verifyShippingPriceFresh } from "@/features/shipping/checkout";
@@ -141,7 +142,7 @@ export async function createOrderAction(
     // evitando um pedido "órfão" sem frete aplicável. D3.1: também
     // resolve a modalidade real (nunca a que o cliente enviou) — só ela
     // decide se o endereço de entrega é obrigatório.
-    const fresh = await verifyShippingPriceFresh(resolution.tenant.id, shippingMethodId, shippingPrice);
+    const fresh = await verifyShippingPriceFresh(resolution.tenant.id, shippingMethodId, shippingPrice, { zip, subtotal: (await getCart(storeSlug)).subtotal });
     if (!fresh.valid) {
       return {
         status: "error",
