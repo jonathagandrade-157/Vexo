@@ -1,7 +1,8 @@
 import "server-only";
 
 import { createSupabasePublicClient } from "@/lib/supabase/server";
-import type { ShippingMethodType, ShippingProvider, ShippingQuoteResult } from "./provider";
+import { quoteOwnDelivery } from "@/features/shipping/own-delivery";
+import type { OwnDeliveryNotice, ShippingMethodType, ShippingProvider, ShippingQuoteOption, ShippingQuoteResult } from "./provider";
 
 /**
  * Única implementação real desta etapa — preço fixo por modalidade,
@@ -18,7 +19,7 @@ import type { ShippingMethodType, ShippingProvider, ShippingQuoteResult } from "
 export function createFlatRateProvider(): ShippingProvider {
   return {
     type: "flat_rate",
-    async getQuote(tenantId: string): Promise<ShippingQuoteResult> {
+    async getQuote(tenantId, destinationZip, _cartId, context): Promise<ShippingQuoteResult> {
       const supabase = createSupabasePublicClient();
 
       const { data: settings } = await supabase
@@ -43,16 +44,38 @@ export function createFlatRateProvider(): ShippingProvider {
         return { status: "unavailable" };
       }
 
-      return {
-        status: "ok",
-        options: methods.map((m) => ({
+      const options: ShippingQuoteOption[] = [];
+      let ownDelivery: OwnDeliveryNotice | undefined;
+
+      for (const m of methods) {
+        const base: ShippingQuoteOption = {
           id: m.id,
           name: m.name,
           price: m.price,
           estimatedDays: m.estimated_days,
           type: m.type as ShippingMethodType,
-        })),
-      };
+        };
+        if (m.type !== "own_delivery") {
+          options.push(base);
+          continue;
+        }
+        // F-1a — a entrega própria só existe dentro da área atendida, com o preço da zona calculado pelo banco.
+        const zone = await quoteOwnDelivery(tenantId, destinationZip, context?.subtotal ?? 0);
+        if (zone.status === "legacy") {
+          options.push(base);
+        } else if (zone.status === "ok") {
+          if (zone.belowMinimum) ownDelivery = { kind: "below_minimum", minOrder: zone.minOrder ?? 0 };
+          else options.push({ ...base, price: zone.price, estimatedDays: zone.estimatedDays ?? m.estimated_days, zoneName: zone.zoneName, free: zone.free, missingForFree: zone.missingForFree });
+        } else if (zone.status === "out_of_area") {
+          ownDelivery = { kind: "out_of_area" };
+        }
+        // `disabled` (chave do plano desligada) e CEP inválido: a modalidade simplesmente não aparece.
+      }
+
+      if (options.length === 0) {
+        return ownDelivery ? { status: "unavailable", ownDelivery } : { status: "unavailable" };
+      }
+      return ownDelivery ? { status: "ok", options, ownDelivery } : { status: "ok", options };
     },
   };
 }

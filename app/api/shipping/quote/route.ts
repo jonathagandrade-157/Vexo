@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { getCart } from "@/features/cart/data";
 import { getOwnedActiveCart } from "@/features/cart/ownership";
+import { ensureCepLookup } from "@/features/shipping/own-delivery";
 import { getShippingQuote } from "@/features/shipping/quote";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/security/rate-limit";
@@ -69,6 +71,10 @@ export async function GET(request: NextRequest) {
   }
 
   const cart = await getOwnedActiveCart(slug, resolution.tenant.id);
-  const quote = await getShippingQuote(resolution.tenant.id, zip, cart?.id ?? null);
+  // F-1a — frete grátis e pedido mínimo da entrega própria dependem do subtotal: lido aqui do carrinho do próprio visitante
+  // (cookie), nunca de um parâmetro da requisição. Sem carrinho, subtotal 0 (o valor real é conferido de novo ao finalizar).
+  const subtotal = cart ? (await getCart(slug)).subtotal : 0;
+  await ensureCepLookup(resolution.tenant.id, zip);
+  const quote = await getShippingQuote(resolution.tenant.id, zip, cart?.id ?? null, { subtotal });
   return NextResponse.json(quote);
 }

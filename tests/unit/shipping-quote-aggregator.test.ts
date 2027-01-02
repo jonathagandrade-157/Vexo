@@ -75,7 +75,27 @@ describe("getShippingQuote (D3.2-B Ponto 2D — combinação de providers)", () 
     await getShippingQuote(TENANT_ID, ZIP, CART_ID);
 
     for (const call of vi.mocked(getShippingProvider).mock.results) {
-      expect(call.value.getQuote).toHaveBeenCalledWith(TENANT_ID, ZIP, CART_ID);
+      expect(call.value.getQuote).toHaveBeenCalledWith(TENANT_ID, ZIP, CART_ID, undefined);
     }
+  });
+
+  it("F-1a: o subtotal do carrinho chega aos provedores (frete grátis e mínimo da entrega própria)", async () => {
+    mockProviders({ status: "unavailable" }, { status: "unavailable" });
+    await getShippingQuote(TENANT_ID, ZIP, CART_ID, { subtotal: 120.5 });
+
+    for (const call of vi.mocked(getShippingProvider).mock.results) {
+      expect(call.value.getQuote).toHaveBeenCalledWith(TENANT_ID, ZIP, CART_ID, { subtotal: 120.5 });
+    }
+  });
+
+  it("F-1a: a entrega própria fora da área aparece como aviso, mesmo sem nenhuma outra opção", async () => {
+    mockProviders({ status: "unavailable", ownDelivery: { kind: "out_of_area" } }, { status: "unavailable" });
+    expect(await getShippingQuote(TENANT_ID, ZIP, CART_ID)).toEqual({ status: "unavailable", ownDelivery: { kind: "out_of_area" } });
+  });
+
+  it("F-1a: o aviso da entrega própria acompanha as opções das outras modalidades (retirada, Melhor Envio)", async () => {
+    const pickup = { id: "p1", name: "Retirar", price: 0, estimatedDays: null, type: "pickup" as const };
+    mockProviders({ status: "ok", options: [pickup], ownDelivery: { kind: "below_minimum", minOrder: 50 } }, { status: "unavailable" });
+    expect(await getShippingQuote(TENANT_ID, ZIP, CART_ID)).toEqual({ status: "ok", options: [pickup], ownDelivery: { kind: "below_minimum", minOrder: 50 } });
   });
 });

@@ -42,12 +42,27 @@ export interface ShippingQuoteOption {
    * pede o endereço de entrega ou mostra o endereço da loja.
    */
   type: ShippingMethodType;
+  /** F-1a — entrega própria por região: nome da zona ("Centro"), frete grátis atingido e quanto falta para ele. Ausentes nas outras modalidades. */
+  zoneName?: string | null;
+  free?: boolean;
+  missingForFree?: number | null;
+}
+
+/**
+ * F-1a — por que a entrega própria NÃO aparece para este CEP/carrinho (a loja a oferece, mas ela não atende aqui). A vitrine mostra
+ * uma linha neutra, sem botão; nunca inventa um preço.
+ */
+export type OwnDeliveryNotice = { kind: "out_of_area" } | { kind: "below_minimum"; minOrder: number };
+
+/** Dados do carrinho que a cotação pode usar (frete grátis e pedido mínimo por zona). Sempre lidos no servidor. */
+export interface ShippingQuoteContext {
+  subtotal: number;
 }
 
 export type ShippingQuoteResult =
   | { status: "disabled" }
-  | { status: "unavailable" }
-  | { status: "ok"; options: ShippingQuoteOption[] };
+  | { status: "unavailable"; ownDelivery?: OwnDeliveryNotice }
+  | { status: "ok"; options: ShippingQuoteOption[]; ownDelivery?: OwnDeliveryNotice };
 
 export interface ShippingProvider {
   readonly type: ShippingProviderType;
@@ -64,5 +79,5 @@ export interface ShippingProvider {
    * `products[]` a partir de `cart_items` — sem carrinho, fica
    * `unavailable`, nunca chama a API.
    */
-  getQuote(tenantId: string, destinationZip: string, cartId: string | null): Promise<ShippingQuoteResult>;
+  getQuote(tenantId: string, destinationZip: string, cartId: string | null, context?: ShippingQuoteContext): Promise<ShippingQuoteResult>;
 }

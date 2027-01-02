@@ -105,6 +105,12 @@ export function friendlyCheckoutError(message: string): string {
   if (message.includes("cart not found") || message.includes("cart is empty")) {
     return "Seu carrinho está vazio ou não foi encontrado. Volte para a loja e adicione produtos novamente.";
   }
+  if (message.includes("own delivery out of area")) {
+    return "A entrega própria não atende o CEP informado. Escolha outra forma de receber ou confira o CEP.";
+  }
+  if (message.includes("own delivery below minimum order")) {
+    return "O valor do pedido ainda não chega ao mínimo da entrega própria para o seu CEP. Adicione produtos ou escolha outra forma de receber.";
+  }
   if (message.includes("shipping price has changed") || message.includes("shipping method not available")) {
     return "O frete mudou ou não está mais disponível. Atualize a página e selecione a entrega novamente.";
   }
