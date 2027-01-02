@@ -71,3 +71,11 @@ formato do cartão (1:1, 3:4, 4:5), cantos, densidade e estilo do cabeçalho. Le
 policy `settings.update` que já existe, auditoria em trigger próprio. **Sem ele**: o seletor não mostra `casa` nem as escolhas
 novas e a vitrine usa o padrão de cada modelo; nada quebra. Desenho, ameaças e plano de volta em `storefront-appearance.md`.
 Exercitado em banco descartável por `tests/integration/storefront-appearance-draft.test.ts`. Exige o GO do dono para a janela.
+
+## `panel-accent.sql` — paleta de destaque por loja (J-2)
+
+Coluna `tenants.panel_accent` (nullable, só formato validado no banco; a lista de paletas é do código), escrita pela policy
+`settings.update` existente, não visível para `anon`, com auditoria própria. Entra na precedência: escolha da pessoa (cookie) >
+paleta da loja > padrão da plataforma (`platform-settings.sql`) > vermelho. **Sem ele**: o botão "Usar como padrão da loja" não
+aparece e o painel segue como hoje. Desenho e plano de volta em `panel-accent.md`. Exercitado, junto com `platform-settings.sql`,
+por `tests/integration/panel-accent-draft.test.ts` em banco descartável. Exige o GO do dono para a janela.
