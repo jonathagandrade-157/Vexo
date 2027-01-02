@@ -34,7 +34,3 @@ export const SAMPLE_PRODUCTS: PublicProductSummary[] = [
   sample(5, "Produto de exemplo 5", 179.5, FIRST),
   sample(6, "Produto de exemplo 6", 99, SECOND),
 ];
-
-export function isSampleProductId(id: string): boolean {
-  return id.startsWith("exemplo-produto-");
-}

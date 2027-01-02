@@ -18,7 +18,8 @@ async function openSearch(page: Page, template: string) {
   if (ROW.has(template)) {
     const row = page.getByTestId("header-search-row");
     await expect(row).toBeVisible();
-    return row.getByRole("searchbox", { name: "Buscar produtos" });
+    // Tecnologia tem sugestões de produto: o campo é um combobox (padrão WAI-ARIA), sem perder a busca por Enter.
+    return row.getByRole(template === "tecnologia" ? "combobox" : "searchbox", { name: "Buscar produtos" });
   }
   const toggle = header.getByTestId("header-search-toggle").locator("summary");
   await expect(toggle).toBeVisible();

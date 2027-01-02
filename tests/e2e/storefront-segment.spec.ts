@@ -276,12 +276,14 @@ test.describe("vitrine por segmento", () => {
     await expect(highlights).toContainText("Garantia");
     await expect(highlights).toContainText("12 meses com a loja");
     await expect(highlights).toContainText("Pagamento");
-    // Logo abaixo do preço, antes das opções.
+    // Tablet e computador: colado ao preço, antes das opções. Celular: depois das opções e do botão de comprar (ele precisa caber na primeira tela; isso é medido em product-page.spec).
     const priceBox = (await main.getByTestId("product-price").boundingBox())!;
     const hlBox = (await highlights.boundingBox())!;
     const optionBox = (await main.getByRole("group", { name: "Tamanho" }).boundingBox())!;
+    const lastOptionBox = (await main.getByRole("group", { name: "Cor" }).boundingBox())!;
     expect(hlBox.y).toBeGreaterThan(priceBox.y);
-    expect(hlBox.y).toBeLessThan(optionBox.y);
+    if ((page.viewportSize()?.width ?? 0) >= 768) expect(hlBox.y).toBeLessThan(optionBox.y);
+    else expect(hlBox.y).toBeGreaterThan(lastOptionBox.y + lastOptionBox.height);
     const axe = await new AxeBuilder({ page }).include('[data-testid="product-tech-sheet"]').include('[data-testid="product-highlights"]').withTags(TAGS).analyze();
     expect(axe.violations).toEqual([]);
 

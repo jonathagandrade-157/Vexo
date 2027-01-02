@@ -104,7 +104,8 @@ export function ProductBuyBox({
           </span>
         ) : null}
       </div>
-      {afterPrice}
+      {/* No celular o botão de comprar precisa caber na primeira tela: o bloco desce para logo abaixo dele; do tablet para cima fica colado ao preço. */}
+      {afterPrice ? <div className="max-md:order-last">{afterPrice}</div> : null}
 
       {sortedOptions.map((option) => {
         const emphasized = optionStyle === "size-emphasis" && isSizeOption(option.name);
