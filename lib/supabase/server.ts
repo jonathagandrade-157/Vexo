@@ -6,6 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 
 import { getPublicEnv, getServerEnv } from "@/lib/env";
 
+import { writeCookiesUnlessRendering } from "./cookie-writes";
+
 /**
  * Server-side Supabase client for Server Components / Server Actions /
  * Route Handlers. Uses the `anon` key + the caller's session cookies, so
@@ -29,13 +31,9 @@ export async function createSupabaseServerClient() {
           return cookieStore.getAll();
         },
         setAll(cookiesToSet) {
-          // In a Server Component this throws (cookies are read-only there);
-          // middleware.ts is what actually refreshes the session cookie.
-          // Route Handlers / Server Actions can set cookies, so this is not
-          // wrapped in a try/catch that would hide a real bug in those.
-          for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
-          }
+          // Em Server Action e Route Handler grava; durante a renderização de um Server Component o Next não permite, e quem
+          // renova a sessão é o proxy.ts (ver lib/supabase/cookie-writes.ts: só esse erro é engolido, qualquer outro sobe).
+          writeCookiesUnlessRendering(cookieStore, cookiesToSet);
         },
       },
     },

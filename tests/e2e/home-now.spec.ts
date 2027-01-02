@@ -267,6 +267,8 @@ test.describe("loja operando: saldo dos canais na tela inicial", () => {
     await page.reload();
     const again = page.getByRole("main").getByTestId("home-stock-line").filter({ hasText: "NOW Boné" });
     await expect(again.getByTestId("home-stock-vexo")).toHaveText("11");
+    // Depois do reload o HTML chega antes do React: um clique antes de hidratar não abre o diálogo (medido com a CPU do navegador reduzida).
+    await hydrated(again.getByRole("button", { name: "Usar 99" }));
     await again.getByRole("button", { name: "Usar 99" }).click();
     const retry = page.getByRole("dialog").filter({ hasText: "O saldo da sua loja passa de 11 para 99" });
     await retry.getByRole("button", { name: "Usar número do canal" }).click();
