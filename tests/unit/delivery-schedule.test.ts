@@ -25,6 +25,12 @@ const cfg = (over: Partial<DeliveryScheduleConfig> = {}): DeliveryScheduleConfig
   ...over,
 });
 
+function nth<T>(items: T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`sem item ${index}`);
+  return item;
+}
+
 describe("relógio de Brasília", () => {
   it("UTC−3, inclusive na virada do dia", () => {
     expect(brasiliaNow(new Date("2027-01-04T13:00:00Z"))).toEqual({ date: "2027-01-04", minutes: 600, weekday: 1 });
@@ -36,17 +42,17 @@ describe("relógio de Brasília", () => {
 describe("buildDayOptions", () => {
   it("desligado: nenhum dia", () => expect(buildDayOptions(cfg({ enabled: false }), NOW)).toEqual([]));
   it("hoje: manhã já passou; tarde exige antecedência? 10:00 + 2 h = 12:00 ≤ 13:00: livre", () => {
-    const today = buildDayOptions(cfg(), NOW)[0];
+    const today = nth(buildDayOptions(cfg(), NOW), 0);
     expect(today.date).toBe("2027-01-04");
     expect(today.label).toBe("Hoje, 04/01");
     expect(today.slots.map((s) => [s.id, s.status])).toEqual([["manha", "too_soon"], ["tarde", "available"]]);
-    expect(today.slots[0].reason).toBe("Precisa de 2 h de antecedência");
+    expect(nth(today.slots, 0).reason).toBe("Precisa de 2 h de antecedência");
   });
   it("faixa que já terminou é 'passou'", () => {
     const late = new Date("2027-01-04T19:00:00Z"); // 16:00 em Brasília
-    const today = buildDayOptions(cfg(), late)[0];
-    expect(today.slots[0]).toMatchObject({ status: "past", reason: "Este horário já passou" });
-    expect(today.slots[1]).toMatchObject({ status: "too_soon" });
+    const today = nth(buildDayOptions(cfg(), late), 0);
+    expect(nth(today.slots, 0)).toMatchObject({ status: "past", reason: "Este horário já passou" });
+    expect(nth(today.slots, 1)).toMatchObject({ status: "too_soon" });
   });
   it("dia fora da semana atendida não aparece (domingo)", () => {
     const dates = buildDayOptions(cfg(), NOW).map((d) => d.date);
@@ -56,19 +62,19 @@ describe("buildDayOptions", () => {
   it("janela: hoje até maxDaysAhead dias à frente", () => {
     const days = buildDayOptions(cfg({ weekdays: [0, 1, 2, 3, 4, 5, 6], maxDaysAhead: 3 }), NOW);
     expect(days.map((d) => d.date)).toEqual(["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"]);
-    expect(days[1].label).toBe("Amanhã, 05/01");
-    expect(days[2].label).toBe("quarta, 06/01");
+    expect(nth(days, 1).label).toBe("Amanhã, 05/01");
+    expect(nth(days, 2).label).toBe("quarta, 06/01");
   });
   it("lotada quando os pedidos já atingiram o limite; sem limite nunca lota", () => {
     const taken = { [slotKey("2027-01-05", "manha")]: 2, [slotKey("2027-01-05", "tarde")]: 999 };
-    const tomorrow = buildDayOptions(cfg(), NOW, taken)[1];
-    expect(tomorrow.slots[0]).toMatchObject({ status: "full", reason: "Horário lotado" });
-    expect(tomorrow.slots[1].status).toBe("available");
-    expect(buildDayOptions(cfg(), NOW, { [slotKey("2027-01-05", "manha")]: 1 })[1].slots[0].status).toBe("available");
+    const tomorrow = nth(buildDayOptions(cfg(), NOW, taken), 1);
+    expect(nth(tomorrow.slots, 0)).toMatchObject({ status: "full", reason: "Horário lotado" });
+    expect(nth(tomorrow.slots, 1).status).toBe("available");
+    expect(nth(nth(buildDayOptions(cfg(), NOW, { [slotKey("2027-01-05", "manha")]: 1 }), 1).slots, 0).status).toBe("available");
   });
   it("antecedência zero: só recusa o que já começou", () => {
-    const today = buildDayOptions(cfg({ leadHours: 0 }), new Date("2027-01-04T13:30:00Z"))[0]; // 10:30
-    expect(today.slots[0]).toMatchObject({ status: "too_soon", reason: "Este horário já começou" });
+    const today = nth(buildDayOptions(cfg({ leadHours: 0 }), new Date("2027-01-04T13:30:00Z")), 0); // 10:30
+    expect(nth(today.slots, 0)).toMatchObject({ status: "too_soon", reason: "Este horário já começou" });
   });
 });
 
