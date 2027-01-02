@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import {
   isThemePreference,
@@ -16,7 +16,6 @@ interface ThemeContextValue {
   setPreference: (preference: ThemePreference) => void;
 }
 
-const ThemeContext = createContext<ThemeContextValue | null>(null);
 const THEME_CHANGE_EVENT = "vexo-theme-change";
 const SERVER_THEME_SNAPSHOT = "system:dark";
 
@@ -50,34 +49,41 @@ function subscribeToTheme(onStoreChange: () => void): () => void {
   };
 }
 
+function setThemePreference(nextPreference: ThemePreference): void {
+  window.localStorage.setItem(THEME_STORAGE_KEY, nextPreference);
+  applyTheme(nextPreference);
+  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+}
+
+function parseSnapshot(snapshot: string): { preference: ThemePreference; resolvedTheme: ResolvedTheme } {
+  const [storedPreference, storedResolvedTheme] = snapshot.split(":");
+  return {
+    preference: isThemePreference(storedPreference) ? storedPreference : "system",
+    resolvedTheme: storedResolvedTheme === "light" ? "light" : "dark",
+  };
+}
+
+/**
+ * Aplica o tema no <html> e mais nada: NÃO expõe contexto. Um contexto aqui mudaria de valor logo depois da
+ * hidratação (o snapshot do servidor é fixo em "system:dark" e o do navegador pode ser "system:light") e, como o
+ * React não sabe quem consome o contexto dentro de um <Suspense> ainda não hidratado, ele marca essa fronteira como
+ * "atualizada", abandona a hidratação dela e a refaz no cliente: o esqueleto volta por alguns quadros e o conteúdo de
+ * baixo pula duas vezes (CLS em /painel, visto no rollout-replica). Sem contexto, a troca de tema re-renderiza só
+ * quem assina o store (`useTheme`); `children` mantém a identidade e o React não toca no resto da página.
+ */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => SERVER_THEME_SNAPSHOT);
-  const [storedPreference, storedResolvedTheme] = snapshot.split(":");
-  const preference = isThemePreference(storedPreference) ? storedPreference : "system";
-  const resolvedTheme: ResolvedTheme = storedResolvedTheme === "light" ? "light" : "dark";
+  const { preference, resolvedTheme } = parseSnapshot(snapshot);
 
   useLayoutEffect(() => {
     applyTheme(preference);
   }, [preference, resolvedTheme]);
 
-  const value = useMemo<ThemeContextValue>(
-    () => ({
-      preference,
-      resolvedTheme,
-      setPreference(nextPreference) {
-        window.localStorage.setItem(THEME_STORAGE_KEY, nextPreference);
-        applyTheme(nextPreference);
-        window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
-      },
-    }),
-    [preference, resolvedTheme],
-  );
-
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return <>{children}</>;
 }
 
 export function useTheme(): ThemeContextValue {
-  const context = useContext(ThemeContext);
-  if (!context) throw new Error("useTheme must be used inside ThemeProvider");
-  return context;
+  const snapshot = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => SERVER_THEME_SNAPSHOT);
+  const { preference, resolvedTheme } = parseSnapshot(snapshot);
+  return { preference, resolvedTheme, setPreference: setThemePreference };
 }

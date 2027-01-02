@@ -58,6 +58,37 @@ test("esqueleto da lista de pedidos aparece enquanto a lista carrega e é trocad
   await expect(skeleton).toHaveCount(0);
 });
 
+/**
+ * Regressão do CLS visto no rollout-replica (rollout-replica-shard 1/4, 0,2112 em /painel): o esqueleto do "O que fazer
+ * agora" voltava por alguns quadros DEPOIS de o conteúdo aparecer. Causa: o ThemeProvider expunha um contexto cujo valor
+ * muda logo depois da hidratação (snapshot do servidor "system:dark" contra o do navegador); o React não sabe quem
+ * consome o contexto dentro de um <Suspense> já revelado e ainda não hidratado, então abandona a hidratação dessa
+ * fronteira e a refaz no cliente, com o fallback primeiro. Regra: quando o esqueleto sai, não volta.
+ */
+test("o esqueleto do início do painel não volta depois de o conteúdo aparecer", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __skeleton: { shown: number; gone: boolean; back: number } };
+    w.__skeleton = { shown: 0, gone: false, back: 0 };
+    let present = false;
+    new MutationObserver(() => {
+      const now = document.querySelector('[data-testid="home-now-loading"]') !== null;
+      if (now && !present) {
+        if (w.__skeleton.gone) w.__skeleton.back += 1;
+        else w.__skeleton.shown += 1;
+      }
+      if (!now && present) w.__skeleton.gone = true;
+      present = now;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await login(page);
+  await page.goto("/painel");
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500); // a refação da fronteira vinha até ~150 ms depois da hidratação; janela de observação
+  const state = await page.evaluate(() => (window as unknown as { __skeleton: { shown: number; gone: boolean; back: number } }).__skeleton);
+  expect(state.gone, "o conteúdo substituiu o esqueleto").toBe(true);
+  expect(state.back, "o esqueleto voltou depois do conteúdo").toBe(0);
+});
+
 for (const path of ["/painel", "/painel/pedidos"]) {
   test(`CLS e INP em ${path}`, async ({ page }, info) => {
     await observe(page);
