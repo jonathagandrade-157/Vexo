@@ -28,7 +28,7 @@ export async function updateTenantStatusAction(
 ): Promise<TenantStatusActionState> {
   const admin = await getCurrentPlatformAdmin();
   if (!admin) {
-    return { status: "error", message: "Acesso restrito à equipe VEXO." };
+    return { status: "error", message: "Acesso restrito à equipe Only Seller." };
   }
   if (admin.role !== "MASTER") {
     return { status: "error", message: "Apenas administradores MASTER podem alterar o status de uma loja." };
@@ -91,7 +91,7 @@ export async function updateTenantPlanAction(
 
   const admin = await getCurrentPlatformAdmin();
   if (!admin) {
-    return { status: "error", message: "Acesso restrito à equipe VEXO." };
+    return { status: "error", message: "Acesso restrito à equipe Only Seller." };
   }
   if (admin.role !== "MASTER") {
     return { status: "error", message: "Apenas administradores MASTER podem alterar o plano de uma loja." };

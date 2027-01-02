@@ -22,6 +22,16 @@ export interface RateLimitResult {
  * esta função nunca decide isso sozinha.
  */
 export async function checkRateLimit(key: string, windowSeconds: number, maxRequests: number): Promise<RateLimitResult | null> {
+  const counted = await countRateLimit(key, windowSeconds, maxRequests);
+  return counted ? { allowed: counted.allowed, retryAfterSeconds: counted.retryAfterSeconds } : null;
+}
+
+/** Como `checkRateLimit`, mas devolve também quanto a janela já contou (esta chamada inclusive). */
+export async function countRateLimit(
+  key: string,
+  windowSeconds: number,
+  maxRequests: number,
+): Promise<(RateLimitResult & { count: number }) | null> {
   const supabase = createSupabaseServiceRoleClient();
   const { data, error } = await supabase.rpc("check_rate_limit", {
     p_key: key,
@@ -34,7 +44,25 @@ export async function checkRateLimit(key: string, windowSeconds: number, maxRequ
   }
 
   const row = data[0] as { allowed: boolean; current_count: number; retry_after_seconds: number };
-  return { allowed: row.allowed, retryAfterSeconds: row.retry_after_seconds };
+  return { allowed: row.allowed, retryAfterSeconds: row.retry_after_seconds, count: row.current_count };
+}
+
+/**
+ * Espera que começa num momento escolhido pelo chamador (não numa janela
+ * fixa): `cooldownRemaining` só lê quantos segundos faltam (0 = livre) e
+ * `startCooldown` marca o início agora. `null`/`false` = limiter fora do ar.
+ */
+export async function cooldownRemaining(key: string, seconds: number): Promise<number | null> {
+  const supabase = createSupabaseServiceRoleClient();
+  const { data, error } = await supabase.rpc("rate_limit_cooldown_remaining", { p_key: key, p_seconds: seconds });
+  if (error || typeof data !== "number") return null;
+  return data;
+}
+
+export async function startCooldown(key: string): Promise<boolean> {
+  const supabase = createSupabaseServiceRoleClient();
+  const { error } = await supabase.rpc("rate_limit_cooldown_start", { p_key: key });
+  return !error;
 }
 
 /**

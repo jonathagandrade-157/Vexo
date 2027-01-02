@@ -5,12 +5,15 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import type { StaffBanner } from "@/features/settings/banner-schema";
 import { getStorefrontBanners } from "@/features/storefront/banners";
-import { getStorefrontCategories, getStorefrontProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontListing } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
+import { isLogoColorSuggestionAllowed } from "@/features/theme/bg-tint-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppearanceEditor } from "./appearance-editor";
+import { Icon } from "@/components/ui/icon";
+import { ModuleTabs } from "@/components/painel/module-tabs";
 
-export const metadata: Metadata = { title: "Aparência — VEXO" };
+export const metadata: Metadata = { title: "Aparência" };
 
 interface AppearanceRow {
   logo_url: string | null;
@@ -46,7 +49,8 @@ export default async function AparenciaPage() {
         .eq("id", tenant.id)
         .maybeSingle<AppearanceRow>(),
       getStorefrontCategories(tenant.id),
-      getStorefrontProducts(tenant.id),
+      // Prévia: a primeira página da lista (24), como a loja abre.
+      getStorefrontListing(tenant.id).then((listing) => listing.products),
       getStorefrontPromotions(tenant.id),
       // Preview: mesma query pública que a loja real usa — só banners
       // ativos (mesmo princípio de categorias/produtos/promoções).
@@ -61,6 +65,7 @@ export default async function AparenciaPage() {
         .order("created_at", { ascending: true }),
     ]);
   const staffBanners = (staffBannersData ?? []) as StaffBanner[];
+  const logoColorAllowed = await isLogoColorSuggestionAllowed(tenant.id);
 
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-8">
@@ -84,11 +89,12 @@ export default async function AparenciaPage() {
           rel="noopener noreferrer"
           target="_blank"
         >
-          <span className="material-symbols-outlined text-[20px]">visibility</span>
+          <Icon name="visibility" size={20} />
           Ver loja pública
-          <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+          <Icon name="open_in_new" size={18} />
         </a>
       </div>
+      <ModuleTabs active="aparencia" set="lojaVirtual" />
 
       <AppearanceEditor
         banners={banners}
@@ -98,6 +104,7 @@ export default async function AparenciaPage() {
         initialPrimaryColor={appearance?.primary_color ?? null}
         initialSecondaryColor={appearance?.secondary_color ?? null}
         initialTemplate={(appearance?.storefront_template as StorefrontTemplate | undefined) ?? "commerce"}
+        logoColorAllowed={logoColorAllowed}
         products={products}
         promotions={promotions}
         staffBanners={staffBanners}

@@ -34,7 +34,7 @@ export function ColorInput({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor={id}>
+      <label className="font-label text-label-md text-on-surface-variant" htmlFor={id}>
         {label}
       </label>
       <div className="flex items-center gap-3">
@@ -48,7 +48,7 @@ export function ColorInput({
         />
         <input
           aria-invalid={!isValid || undefined}
-          className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm uppercase text-on-surface placeholder:text-outline-variant focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface placeholder:text-outline-variant focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           disabled={disabled}
           id={id}
           maxLength={7}

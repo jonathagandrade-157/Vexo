@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 import { localAuthEmail } from "./local-auth-mail";
+import { hydrated, openMoreDetails } from "./local-commerce";
 
 const isolated = process.env.E2E_ISOLATED_SUPABASE === "1";
 const slug = process.env.E2E_STOREFRONT_SLUG;
@@ -29,7 +30,10 @@ async function query(sql: string, values: unknown[] = [], serviceActor = false) 
 
 async function addProduct(page: Page, product = "principal") {
   await page.goto(`/loja/${slug}/produto/${product}`);
-  await page.getByRole("button", { name: /adicionar ao carrinho/i }).click();
+  // Antes da hidratação o botão envia o formulário pelo navegador (vai direto ao carrinho, sem o aviso): espera o React assumir.
+  const add = page.getByRole("button", { name: /adicionar ao carrinho/i });
+  await hydrated(add);
+  await add.click();
   await expect(page.getByRole("status").filter({ hasText: /adicionado ao carrinho/i })).toBeVisible();
 }
 
@@ -116,8 +120,8 @@ test.describe("comércio com Supabase descartável", () => {
     await expect(page.getByRole("button", { name: "Indisponível", exact: true })).toBeDisabled();
     await page.goto(`/loja/${slug}/produto/variantes`);
     await expect(page.getByRole("button", { name: "Selecione: Cor", exact: true })).toBeDisabled();
-    await page.getByRole("button", { name: "Branco", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Indisponível", exact: true })).toBeDisabled();
+    // JON-222 visual 3: valor esgotado fica riscado e não selecionável.
+    await expect(page.getByRole("button", { name: "Branco (esgotado)", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Azul", exact: true }).click();
     await expect(page.getByRole("button", { name: "Esta combinação não está disponível", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Preto", exact: true }).focus();
@@ -188,14 +192,14 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
 
     const paths = [
       "/painel", "/painel/pedidos", "/painel/produtos", "/painel/categorias", "/painel/clientes",
       "/painel/aparencia", "/painel/equipe", "/painel/historico", "/painel/configuracoes",
       "/painel/configuracoes/pedidos", "/painel/configuracoes/pagamentos", "/painel/configuracoes/entrega",
-      "/painel/configuracoes/dominio", "/painel/assinatura", "/painel/suporte", "/painel/marketing", "/painel/vexo-ai",
+      "/painel/configuracoes/dominio", "/painel/assinatura", "/painel/suporte", "/painel/marketing",
     ];
     for (const path of paths) {
       const response = await page.goto(path);
@@ -211,7 +215,7 @@ test.describe("comércio com Supabase descartável", () => {
     // makes the browser repair the HTML and breaks React hydration.
     const settingsLogout = page.locator("main").getByRole("button", { name: /sair da conta/i, includeHidden: true });
     expect(await settingsLogout.evaluate((button) => button.closest("form")?.querySelector('[name="storeName"]') === null)).toBe(true);
-    const logout = isMobile ? settingsLogout : page.getByRole("button", { name: /logout/i });
+    const logout = isMobile ? settingsLogout : page.getByRole("button", { name: "Sair", exact: true });
     await logout.click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/painel");
@@ -225,7 +229,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/configuracoes");
 
@@ -285,23 +289,22 @@ test.describe("comércio com Supabase descartável", () => {
     }
     const document = digits.join("");
     const password = `Cadastro-local-${suffix}-A9!`;
+    // JON-222 visual 4 (item B): etapa 1 só a conta, etapa 2 a loja.
     await page.goto("/cadastro");
-    await page.getByLabel("Nome da loja", { exact: true }).fill(storeName);
-    await page.getByLabel("Nome completo", { exact: true }).fill("Lojista E2E Sintético");
     await page.getByLabel("E-mail", { exact: true }).fill(email);
-    await page.getByLabel("Telefone", { exact: true }).fill("11999999999");
-    await page.getByLabel("CPF / CNPJ", { exact: true }).fill(document);
     await page.getByLabel("Senha", { exact: true }).fill(password);
-    await page.getByLabel("Confirmar senha", { exact: true }).fill(password);
-    await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await expect(page.locator("form").getByRole("alert")).toHaveText("É necessário aceitar os termos para continuar.");
     expect((await query("select count(*)::int as total from auth.users where email = $1", [email])).rows[0].total).toBe(0);
     await page.locator('input[name="acceptTerms"]').check();
-    await page.getByLabel("Confirmar senha", { exact: true }).fill("Senha-diferente-A9!");
-    await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
-    await expect(page.getByText("As senhas não coincidem", { exact: true })).toBeVisible();
-    expect((await query("select count(*)::int as total from auth.users where email = $1", [email])).rows[0].total).toBe(0);
-    await page.getByLabel("Confirmar senha", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Conclua o cadastro da sua loja" })).toBeVisible();
+    expect((await query("select count(*)::int as total from public.tenants t join auth.users u on u.id=t.created_by where u.email=$1", [email])).rows[0].total).toBe(0);
+    await page.getByLabel("Nome da loja", { exact: true }).fill(storeName);
+    await page.getByLabel("Nome completo", { exact: true }).fill("Lojista E2E Sintético");
+    await page.getByLabel("Telefone", { exact: true }).fill("11999999999");
+    await page.getByLabel("CPF / CNPJ", { exact: true }).fill(document);
+    await expect(page.locator('input[name="acceptTerms"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Começar teste grátis", exact: true }).click();
     if (process.env.E2E_EMAIL_CONFIRMATION === "1") {
       await expect(page).toHaveURL(/\/confirmar-email$/);
@@ -312,10 +315,11 @@ test.describe("comércio com Supabase descartável", () => {
       const firstEmail = await localAuthEmail(email);
       await query("update auth.users set confirmation_sent_at=now()-interval '2 hours' where email=$1", [email]);
       await page.goto(firstEmail.link);
-      await expect(page.locator("main").getByRole("alert")).toContainText("inválido, expirou ou já foi utilizado");
+      await expect(page.locator("main").getByRole("alert")).toContainText("Não deu para confirmar com este link.");
+      await expect(page.getByTestId("confirmation-sign-in")).toBeVisible();
       await page.getByLabel("E-mail", { exact: true }).fill(email);
       await page.getByRole("button", { name: "Reenviar confirmação", exact: true }).click();
-      await expect(page.getByRole("status")).toContainText("confirmação pendente");
+      await expect(page.getByRole("status").filter({ hasText: "confirmação pendente" })).toBeVisible();
       const resent = await localAuthEmail(email, firstEmail.id);
       await page.goto(resent.link);
     }
@@ -332,25 +336,27 @@ test.describe("comércio com Supabase descartável", () => {
     expect(signup).toMatchObject({ trials: 1, owners: 1, onboarding_completed_at: null });
     expect(signup.cpf_hash).not.toBe(document);
     expect(signup.cpf_hash).toMatch(/^[a-f0-9]{64}$/);
-    await page.getByRole("link", { name: /configurar minha loja/i }).click();
-    await expect(page).toHaveURL(/\/onboarding\/segmento$/);
-    await page.getByRole("button", { name: /continuar/i }).click();
-    await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);
-    // Required steps cannot be bypassed by typing the publish URL.
-    await page.goto("/onboarding/publicar");
-    await expect(page).toHaveURL(/\/onboarding\/seu-negocio$/);
-    await page.getByLabel("Segmento", { exact: true }).selectOption("apparel");
-    await page.getByLabel("Instagram", { exact: true }).fill("loja_e2e");
-    await page.getByLabel("WhatsApp", { exact: true }).fill("11999999999");
-    await page.getByLabel("E-mail comercial", { exact: true }).fill(email);
-    await page.getByRole("button", { name: /salvar e continuar/i }).click();
-    await expect(page).toHaveURL(/\/onboarding\/revisar$/);
-    await page.goto("/onboarding");
-    await expect(page).toHaveURL(/\/onboarding\/revisar$/);
-    await page.getByRole("button", { name: /continuar/i }).click();
+    // JON-260: "Configurar minha loja" grava o tipo da loja (única opção) e fecha a etapa "Loja online" no mesmo toque; a tela de escolha única só aparece para quem chega direto em /onboarding.
+    await page.getByRole("button", { name: /configurar minha loja/i }).click();
+    // JON-275: sem telas de passagem. "Configurar minha loja" leva direto à tela única "Publicar sua loja".
     await expect(page).toHaveURL(/\/onboarding\/publicar$/);
-    await page.getByRole("button", { name: /publicar loja/i }).click();
-    await expect(page).toHaveURL(/\/painel$/);
+    expect((await query("select business_type from public.tenants where id = $1", [tenantId])).rows[0].business_type).toBe("ecommerce");
+    expect((await query("select status from public.onboarding_progress where tenant_id = $1 and step_key = 'segmento'", [tenantId])).rows[0]?.status).toBe("completed");
+    // Links antigos e etapas já resolvidas não dão 404 nem tela de passagem: caem na etapa pendente.
+    for (const old of ["/onboarding/seu-negocio", "/onboarding/revisar", "/onboarding/segmento", "/onboarding/inexistente", "/onboarding"]) {
+      await page.goto(old);
+      await expect(page, old).toHaveURL(/\/onboarding\/publicar$/);
+    }
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Publicar sua loja" })).toBeVisible();
+    await page.getByRole("main").getByRole("button", { name: "Publicar minha loja", exact: true }).click();
+    // Loja sem produto: cai direto no cadastro do primeiro produto, não no painel vazio.
+    await expect(page).toHaveURL(/\/painel\/produtos\/novo$/);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "Adicionar produto" })).toBeVisible();
+    // Quem já passou do onboarding não é jogado de volta.
+    for (const done of ["/onboarding", "/onboarding/publicar", "/onboarding/segmento", "/onboarding/seu-negocio"]) {
+      await page.goto(done);
+      await expect(page, done).toHaveURL(/\/painel$/);
+    }
     const completion = (await query("select onboarding_completed_at from public.tenants where id = $1", [tenantId])).rows[0];
     expect(completion.onboarding_completed_at).not.toBeNull();
     const response = await page.goto(`/loja/${signup.slug}`);
@@ -369,7 +375,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/categorias");
     await page.getByRole("button", { name: /nova categoria/i }).click();
@@ -396,13 +402,14 @@ test.describe("comércio com Supabase descartável", () => {
     await expect(categoryRow.getByText("Ativo", { exact: true })).toBeVisible();
 
     await page.goto("/painel/produtos/novo");
-    await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
+    await page.getByRole("button", { name: "Publicar produto", exact: true }).click();
     await expect(page.getByText("Informe o nome do produto", { exact: true })).toBeVisible();
     await page.getByLabel("Nome do produto", { exact: true }).fill(productName);
     await page.getByLabel("Preço de venda", { exact: true }).fill("125.50");
+    await openMoreDetails(page);
     await page.getByLabel("Categoria", { exact: true }).selectOption({ label: categoryName });
     await page.getByLabel("Quantidade em estoque", { exact: true }).fill("8");
-    await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
+    await page.getByRole("button", { name: "Publicar produto", exact: true }).click();
     await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
     await expect(page.getByLabel("Nome do produto", { exact: true })).toHaveValue(productName);
     const productId = new URL(page.url()).pathname.split("/")[3]!;
@@ -430,16 +437,18 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/produtos/novo");
     await page.getByLabel("Nome do produto", { exact: true }).fill(productName);
     await page.getByLabel("Preço de venda", { exact: true }).fill("95");
+    await openMoreDetails(page);
     await page.getByRole("button", { name: /voltagem/i }).click();
     await page.getByRole("button", { name: /gerar 3 variantes/i }).click();
     await expect(page.getByText("3 combinação(ões) gerada(s).", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
-    await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/);
+    await page.getByRole("button", { name: "Publicar produto", exact: true }).click();
+    // Cria o produto e depois persiste opções, valores e 3 variações em ações sequenciais antes de navegar.
+    await expect(page).toHaveURL(/\/painel\/produtos\/[a-f0-9-]+\/editar$/, { timeout: 15_000 });
     const productId = new URL(page.url()).pathname.split("/")[3]!;
     const variants = await query("select id, tenant_id, price from public.product_variants where product_id = $1", [productId]);
     expect(variants.rows).toHaveLength(3);
@@ -465,7 +474,7 @@ test.describe("comércio com Supabase descartável", () => {
     await page.goto("/login");
     await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OPERATOR_EMAIL!);
     await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-    await page.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+    await page.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto("/painel/pedidos");
     await expect(page.getByRole("heading", { name: "Pedidos", exact: true })).toBeVisible();
@@ -539,10 +548,14 @@ test.describe("comércio com Supabase descartável", () => {
       await panel.goto("http://127.0.0.1:3100/login");
       await panel.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_OWNER_EMAIL!);
       await panel.getByLabel("Senha", { exact: true }).fill(process.env.E2E_OWNER_PASSWORD!);
-      await panel.getByRole("button", { name: "Entrar no VEXO", exact: true }).click();
+      await panel.getByRole("button", { name: "Entrar na Only Seller", exact: true }).click();
       await expect(panel).toHaveURL(/\/painel$/);
       await panel.goto(`http://127.0.0.1:3100/painel/pedidos/${orderId}`);
-      await expect(panel.getByText("Cliente E2E Sintético", { exact: true })).toBeVisible();
+      // Restrito ao <main>: com streaming, o Next envia o conteúdo da página
+      // numa cópia oculta no fim do <body> antes de encaixá-la no lugar, e o
+      // getByText global às vezes encontra as duas (strict mode). A falha
+      // apareceu uma vez na main em 14/12/2026 e passou ao rodar de novo.
+      await expect(panel.getByRole("main").getByText("Cliente E2E Sintético", { exact: true })).toBeVisible();
 
       // This is a disposable cash order, not a gateway charge or a real
       // receipt. Exercise the merchant's real status/audit workflow.

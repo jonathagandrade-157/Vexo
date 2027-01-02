@@ -1,6 +1,6 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { createClient } from "@supabase/supabase-js";
@@ -77,6 +77,7 @@ for (const key of ["ADMIN", "MANAGER", "SUPPORT", "OTHER_OWNER"]) {
   roleAccounts[key] = { id: createdRole.data.user.id, email: roleEmail };
 }
 
+const E2E_SQL_DRAFTS = ["docs/drafts/platform-settings.sql", "docs/drafts/bulk-import.sql", "docs/drafts/mfa.sql", "docs/drafts/logo-color.sql", "docs/drafts/catalog-feed.sql", "docs/drafts/price-calculator.sql", "docs/drafts/abandoned-carts.sql"];
 const database = new pg.Client({ connectionString: databaseUrl });
 await database.connect();
 try {
@@ -85,6 +86,11 @@ try {
   // require an explicit actor even on the direct setup connection.
   // The transaction ends before any real browser request is executed.
   await database.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "service_role" })]);
+  // Rascunhos de SQL da janela que o e2e exercita (docs/drafts/README.md): idempotentes e aplicados AQUI, não dentro
+  // de um spec (a guarda proíbe DDL em spec). Quando um rascunho virar migration, saia da lista.
+  // Só quando o job pede (E2E_APPLY_SQL_DRAFTS=1, partes do supabase-http). A réplica de homologação NUNCA liga isto:
+  // ela precisa ser "produção + as migrations da janela", sem tabela que a janela não leva.
+  if (process.env.E2E_APPLY_SQL_DRAFTS === "1") for (const draft of E2E_SQL_DRAFTS) await database.query(readFileSync(new URL(`../../${draft}`, import.meta.url), "utf8"));
   for (const tenantSlug of [slug, otherSlug]) {
     const tenant = await database.query(
       `insert into public.tenants (name, slug, created_by, status, onboarding_completed_at, checkout_mode, whatsapp_phone)
@@ -191,7 +197,27 @@ Object.assign(env, {
   E2E_EMAIL_CONFIRMATION: confirmationRequired ? "1" : "0",
   E2E_MAIL_API_URL: mailUrl,
   DATABASE_URL: databaseUrl,
+  // Resend trocado por um servidor em loopback (tests/e2e/resend-stub.mjs): liga o "Meus pedidos" sem e-mail real.
+  RESEND_API_KEY: "re_disposable_browser_test_only",
+  EMAIL_FROM: "Loja sintética <loja@example.test>",
+  RESEND_BASE_URL: "http://127.0.0.1:3199",
+  E2E_RESEND_STUB_URL: "http://127.0.0.1:3199",
+  // DNS do lojista e API de domínios da Vercel trocados por um servidor em loopback (tests/e2e/domain-stub.mjs). Credencial sintética.
+  E2E_DOMAIN_STUB_URL: "http://127.0.0.1:3198",
+  E2E_DOMAIN_POLL_SCALE: "0.02",
+  VERCEL_API_TOKEN: "vca_disposable_browser_test_only",
+  VERCEL_PROJECT_ID: "prj_stub",
+  VERCEL_TEAM_ID: "team_stub",
 });
+
+const resendStub = spawn(process.execPath, [fileURLToPath(new URL("./resend-stub.mjs", import.meta.url))], { env: { RESEND_STUB_PORT: "3199" }, stdio: "ignore" });
+// Sem unref o stub mantém o processo vivo depois do último teste e o job nunca termina.
+resendStub.unref();
+process.on("exit", () => resendStub.kill());
+
+const domainStub = spawn(process.execPath, [fileURLToPath(new URL("./domain-stub.mjs", import.meta.url))], { env: { DOMAIN_STUB_PORT: "3198" }, stdio: "ignore" });
+domainStub.unref();
+process.on("exit", () => domainStub.kill());
 
 function run(relativePath, args) {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL(relativePath, import.meta.url)), ...args], {
@@ -203,4 +229,5 @@ function run(relativePath, args) {
 
 console.log("Disposable loopback Supabase seeded; modern opaque keys required, legacy key variables absent, external integration credentials excluded.");
 run("../../node_modules/next/dist/bin/next", ["build"]);
-run("../../node_modules/@playwright/test/cli.js", ["test", "--config=playwright.supabase.config.ts"]);
+// Argumentos extras vão para o Playwright (o CI passa --project=<perfil> em matriz).
+run("../../node_modules/@playwright/test/cli.js", ["test", "--config=playwright.supabase.config.ts", ...process.argv.slice(2)]);

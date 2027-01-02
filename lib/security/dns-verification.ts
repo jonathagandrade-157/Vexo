@@ -1,6 +1,5 @@
-import { resolveTxt } from "node:dns/promises";
-
 import { domainChallengeHashMatches, hashDomainChallenge } from "./domain-challenge";
+import { lookupDnsRecords } from "./dns-lookup";
 
 /**
  * D17.3.2 — consulta DNS TXT real do desafio de verificação de domínio
@@ -18,9 +17,6 @@ import { domainChallengeHashMatches, hashDomainChallenge } from "./domain-challe
 
 /** `_vexo-challenge.<domain>` — nome fixo do registro esperado (D17.3.0 §D). */
 const DNS_CHALLENGE_LABEL = "_vexo-challenge";
-
-/** Curto o bastante para nunca prender a Server Action; `dns.promises.resolveTxt` não aceita AbortSignal, então o timeout é feito com `Promise.race`, mesmo princípio de `fetchWithTimeout` (lib/payments/mercadopago.ts), só sem AbortController porque a API do resolver não suporta. */
-const DNS_LOOKUP_TIMEOUT_MS = 5_000;
 
 /**
  * Monta o nome do registro TXT esperado a partir do domínio já
@@ -40,27 +36,6 @@ export type DnsChallengeCheckResult =
   | { outcome: "not_found" }
   | { outcome: "error"; reason: "timeout" | "dns_error" };
 
-/** Um mesmo registro TXT pode chegar dividido em múltiplos `<character-string>` de até 255 bytes (RFC 1035 §3.3.14) — o resolver do Node já entrega cada TXT como `string[]` desses segmentos; concatená-los antes de comparar é o único jeito correto de reconstruir o valor publicado. */
-function joinTxtSegments(segments: string[]): string {
-  return segments.join("");
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("dns lookup timed out")), ms);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (err: unknown) => {
-        clearTimeout(timer);
-        reject(err);
-      },
-    );
-  });
-}
-
 /**
  * Consulta `_vexo-challenge.<domain>` e verifica se ALGUM registro TXT
  * encontrado corresponde ao challenge esperado — nunca assume que existe
@@ -77,25 +52,12 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export async function checkDomainChallengeTxt(domain: string, expectedTokenHash: string): Promise<DnsChallengeCheckResult> {
   const recordName = buildChallengeRecordName(domain);
 
-  let records: string[][];
-  try {
-    records = await withTimeout(resolveTxt(recordName), DNS_LOOKUP_TIMEOUT_MS);
-  } catch (err) {
-    if (err instanceof Error && err.message === "dns lookup timed out") {
-      return { outcome: "error", reason: "timeout" };
-    }
-    const code = (err as NodeJS.ErrnoException | undefined)?.code;
-    if (code === "ENOTFOUND" || code === "ENODATA") {
-      return { outcome: "not_found" };
-    }
-    // SERVFAIL, ETIMEOUT do próprio resolver, ECONNREFUSED, resposta
-    // malformada, etc. — todos tratados como erro transitório genérico,
-    // nunca propagados com o detalhe bruto do resolver.
-    return { outcome: "error", reason: "dns_error" };
-  }
+  const lookup = await lookupDnsRecords(recordName, "TXT");
+  if (lookup.outcome === "empty") return { outcome: "not_found" };
+  if (lookup.outcome === "error") return { outcome: "error", reason: lookup.reason };
 
-  for (const segments of records) {
-    const value = joinTxtSegments(segments).trim().toLowerCase();
+  for (const raw of lookup.values) {
+    const value = raw.trim().toLowerCase();
     if (!value) continue;
     if (domainChallengeHashMatches(hashDomainChallenge(value), expectedTokenHash)) {
       return { outcome: "match" };

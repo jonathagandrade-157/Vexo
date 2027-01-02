@@ -1,9 +1,27 @@
 import "server-only";
 
+import { loadTenantHealth, type TenantHealthView } from "@/features/master/health-data";
+import type { HealthBand } from "@/features/master/health";
+import { subscriptionMrrCents, TRIALS_ENDING_WINDOW_DAYS, type BillingCycle } from "@/features/master/attention";
+import { effectiveTrialStatus, PAYING_SUBSCRIPTION_EMBED, withEndingTrialFilter, withExpiredTrialFilter } from "@/features/master/trial-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const TENANT_STATUS_FILTERS = ["pending", "active", "suspended"] as const;
 export type TenantStatusFilter = (typeof TENANT_STATUS_FILTERS)[number];
+
+/** JON-197 — situação do trial de cadastro (`trial_records.status`) usada pela tela /master/trials. */
+export const TRIAL_STATUS_FILTERS = ["active", "ending", "expired", "converted"] as const;
+export type TrialStatusFilter = (typeof TRIAL_STATUS_FILTERS)[number];
+
+/** JON-266 D — situação da assinatura usada como filtro da lista de lojas. */
+export const SUBSCRIPTION_FILTERS = ["active", "past_due", "trialing", "cancelled"] as const;
+export type SubscriptionFilter = (typeof SUBSCRIPTION_FILTERS)[number];
+
+export const TENANT_SORTS = ["recent", "mrr"] as const;
+export type TenantSort = (typeof TENANT_SORTS)[number];
+
+/** Ordenar por MRR exige ler todas as lojas do filtro (o PostgREST não ordena a loja pelo preço do plano); acima disto a lista avisa. */
+const MRR_SORT_CAP = 5000;
 
 /** D11.4 — mesmo tamanho de página já usado em `features/orders/data.ts`/`features/master/audit-data.ts`. */
 export const TENANT_PAGE_SIZE = 20;
@@ -20,11 +38,30 @@ export interface MasterTenantRow {
   planName: string | null;
   trialStatus: string | null;
   trialEndsAt: string | null;
+  /** Situação da assinatura (`subscriptions.status`), ou `null` sem assinatura. */
+  subscriptionStatus: string | null;
+  /** MRR da loja em centavos; `null` sem assinatura ativa com preço — e sempre `null` para quem não é MASTER. */
+  mrrCents: number | null;
+  /** K0 — até quando o proprietário está bloqueado por senhas erradas (ISO), preenchido pela página da lista; `null` = livre. */
+  accessLockedUntil?: string | null;
+  /** JON-266 K4 — nota de saúde (0 a 100), faixa e motivo principal; só números, nenhum valor em dinheiro (o suporte também vê). */
+  health?: { score: number; band: HealthBand; mainReason: string | null } | null;
 }
 
 function first<T>(value: T | T[] | null | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null;
   return value ?? null;
+}
+
+function rowMrrCents(row: { subscriptions: unknown }): number | null {
+  const sub = first(row.subscriptions as TenantListSubscription | TenantListSubscription[] | null);
+  if (!sub?.status) return null;
+  const plan = first(sub.plans);
+  if (!plan) return null;
+  return subscriptionMrrCents(sub.status, sub.billing_cycle ?? null, {
+    monthlyPrice: plan.monthly_price == null ? null : Number(plan.monthly_price),
+    yearlyPrice: plan.yearly_price == null ? null : Number(plan.yearly_price),
+  });
 }
 
 interface TenantJoinRow {
@@ -34,15 +71,37 @@ interface TenantJoinRow {
   segment: string | null;
   status: string;
   created_at: string;
+  onboarding_completed_at: string | null;
   trial_records: { status: string; ends_at: string }[] | { status: string; ends_at: string } | null;
-  subscriptions:
-    | { plans: { name: string } | { name: string }[] | null }
-    | { plans: { name: string } | { name: string }[] | null }[]
-    | null;
+  subscriptions: TenantListSubscription | TenantListSubscription[] | null;
+}
+
+interface TenantListSubscription {
+  status?: string;
+  billing_cycle?: BillingCycle | null;
+  plans: ListPlan | ListPlan[] | null;
+}
+interface ListPlan {
+  name: string;
+  monthly_price?: number | string | null;
+  yearly_price?: number | string | null;
 }
 
 export interface ListTenantsForMasterOptions {
   status?: TenantStatusFilter;
+  /**
+   * JON-197 — só lojas com trial de cadastro: `true` traz todas as que têm
+   * registro de trial; um status filtra por ele (inner join em trial_records).
+   */
+  trial?: true | TrialStatusFilter;
+  /** JON-266 D — plano atual (id) e situação da assinatura; ambos usam `subscriptions!inner`. */
+  plan?: string;
+  subscription?: SubscriptionFilter;
+  /** `mrr` só vale com `withMoney` (receita é restrita a MASTER). */
+  sort?: TenantSort;
+  withMoney?: boolean;
+  /** K4 — só lojas de uma faixa de saúde; lê as lojas do filtro (até `HEALTH_LIST_CAP`, das mais novas) e ordena pela menor nota. */
+  health?: HealthBand;
   /** Busca livre — combinada com OR entre nome, slug e e-mail do proprietário (D11.4 §8). */
   q?: string;
   /** 1-based, mesma convenção de `features/orders/data.ts`/`features/master/audit-data.ts`. */
@@ -54,7 +113,12 @@ export interface TenantListResult {
   total: number;
   page: number;
   pageCount: number;
+  /** `true` quando a ordenação por MRR olhou só as lojas mais recentes (passou do limite de leitura). */
+  truncated?: boolean;
 }
+
+/** Ao filtrar por faixa de saúde a nota é calculada para as lojas mais novas do filtro, até este limite (cada loja lê vários dados). */
+export const HEALTH_LIST_CAP = 500;
 
 /**
  * Mesmo raciocínio de sanitização já duplicado localmente em
@@ -142,45 +206,108 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
   const page = Math.max(1, Math.floor(opts.page ?? 1));
   const from = (page - 1) * TENANT_PAGE_SIZE;
   const to = from + TENANT_PAGE_SIZE - 1;
+  const withMoney = Boolean(opts.withMoney);
+  const byHealth = Boolean(opts.health);
+  const sortByMrr = opts.sort === "mrr" && withMoney && !byHealth;
+  const subscriptionInner = Boolean(opts.plan || opts.subscription);
+  const nowDate = new Date();
+  const nowIso = nowDate.toISOString();
 
-  let query = supabase
-    .from("tenants")
-    .select(
-      "id, name, slug, segment, status, created_at, trial_records(status, ends_at), subscriptions(plans!subscriptions_plan_id_fkey(name))",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  // Receita (preços do plano) só entra para MASTER: para os demais a coluna nem é pedida ao banco.
+  const planColumns = withMoney ? "name, monthly_price, yearly_price" : "name";
+  const subscriptionColumns = `status${withMoney ? ", billing_cycle" : ""}, plans!subscriptions_plan_id_fkey(${planColumns})`;
+  const needsPaying = opts.trial === "expired" || opts.trial === "ending";
+  const select = `id, name, slug, segment, status, created_at, onboarding_completed_at, trial_records${opts.trial ? "!inner" : ""}(status, ends_at), subscriptions${subscriptionInner ? "!inner" : ""}(${subscriptionColumns})${needsPaying ? `, ${PAYING_SUBSCRIPTION_EMBED}` : ""}`;
 
-  if (opts.status) {
-    query = query.eq("status", opts.status);
-  }
-
-  const search = opts.q?.trim();
-  if (search) {
-    const term = sanitizeSearchTerm(search);
+  let search: string[] | null = null;
+  const searchTerm = opts.q?.trim();
+  if (searchTerm) {
+    const term = sanitizeSearchTerm(searchTerm);
     if (term.length > 0) {
       const ownerTenantIds = await resolveOwnerMatchTenantIds(supabase, term);
-      const orParts = [`name.ilike.%${term}%`, `slug.ilike.%${term}%`];
-      if (ownerTenantIds.length > 0) {
-        orParts.push(`id.in.(${ownerTenantIds.join(",")})`);
-      }
-      query = query.or(orParts.join(","));
+      search = [`name.ilike.%${term}%`, `slug.ilike.%${term}%`];
+      if (ownerTenantIds.length > 0) search.push(`id.in.(${ownerTenantIds.join(",")})`);
     }
   }
 
-  const { data, error, count } = await query;
-  if (error) {
-    console.error("[listTenantsForMaster] failed to load tenants", { status: opts.status, error: error.message });
-    throw new Error("Não foi possível carregar as lojas.");
+  // Mesmos filtros nos dois caminhos (página direta e ordenação por MRR), para a contagem nunca divergir.
+  // Tipagem mínima: o tipo gerado do supabase-js estoura a inferência com embeds por alias.
+  const build = () => {
+    let query = supabase.from("tenants").select(select, { count: "exact" }).order("created_at", { ascending: false });
+    if (opts.status) query = query.eq("status", opts.status);
+    if (opts.plan) query = query.eq("subscriptions.plan_id", opts.plan);
+    if (opts.subscription) query = query.eq("subscriptions.status", opts.subscription);
+    if (opts.trial && opts.trial !== true) {
+      // Situação efetiva (features/master/trial-status.ts): trial vencido segue 'active' no banco.
+      if (opts.trial === "expired") query = withExpiredTrialFilter(query, nowIso);
+      else if (opts.trial === "ending") {
+        const endIso = new Date(nowDate.getTime() + TRIALS_ENDING_WINDOW_DAYS * 86_400_000).toISOString();
+        query = withEndingTrialFilter(query, nowIso, endIso);
+      } else if (opts.trial === "active") query = query.eq("trial_records.status", "active").gt("trial_records.ends_at", nowIso);
+      else query = query.eq("trial_records.status", opts.trial);
+    }
+    if (search) query = query.or(search.join(","));
+    return query;
+  };
+
+  let tenants: TenantJoinRow[];
+  let total: number;
+  let truncated = false;
+
+  let healthMap: Map<string, TenantHealthView> | null = null;
+
+  if (sortByMrr || byHealth) {
+    // O PostgREST não ordena a loja pelo preço do plano da assinatura: lê as lojas do filtro (até MRR_SORT_CAP, das mais
+    // novas), ordena aqui por MRR (maior primeiro; sem MRR por último; empate pela criação) e fatia a página.
+    const rows: TenantJoinRow[] = [];
+    let count = 0;
+    for (let start = 0; start < MRR_SORT_CAP; start += 1000) {
+      const { data, error, count: exact } = await build().range(start, start + 999);
+      if (error) {
+        console.error("[listTenantsForMaster] failed to load tenants for MRR sort", { error: error.message });
+        throw new Error("Não foi possível carregar as lojas.");
+      }
+      count = exact ?? count;
+      const chunk = (data ?? []) as unknown as TenantJoinRow[];
+      rows.push(...chunk);
+      if (chunk.length < 1000) break;
+    }
+    truncated = count > rows.length;
+    if (byHealth) {
+      const scored = rows.slice(0, HEALTH_LIST_CAP);
+      truncated = truncated || rows.length > HEALTH_LIST_CAP;
+      healthMap = await loadTenantHealth(
+        scored.map((t) => ({ id: t.id, createdAt: t.created_at, onboardingCompletedAt: t.onboarding_completed_at, subscriptionStatus: first(t.subscriptions)?.status ?? null })),
+        nowDate,
+      );
+      const inBand = scored.filter((t) => healthMap!.get(t.id)?.band === opts.health);
+      inBand.sort((x, y) => healthMap!.get(x.id)!.score - healthMap!.get(y.id)!.score || x.name.localeCompare(y.name, "pt-BR"));
+      total = inBand.length;
+      tenants = inBand.slice(from, to + 1);
+    } else {
+      const mrrOf = (row: TenantJoinRow) => rowMrrCents(row);
+      rows.sort((x, y) => (mrrOf(y) ?? -1) - (mrrOf(x) ?? -1) || y.created_at.localeCompare(x.created_at));
+      total = count || rows.length;
+      tenants = rows.slice(from, to + 1);
+    }
+  } else {
+    const { data, error, count } = await build().range(from, to);
+    if (error) {
+      console.error("[listTenantsForMaster] failed to load tenants", { status: opts.status, error: error.message });
+      throw new Error("Não foi possível carregar as lojas.");
+    }
+    tenants = (data ?? []) as unknown as TenantJoinRow[];
+    total = count ?? 0;
   }
-  const tenants = (data ?? []) as unknown as TenantJoinRow[];
-  const total = count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / TENANT_PAGE_SIZE));
 
-  if (tenants.length === 0) return { tenants: [], total, page, pageCount };
+  if (tenants.length === 0) return { tenants: [], total, page, pageCount, truncated };
 
   const tenantIds = tenants.map((t) => t.id);
+  healthMap ??= await loadTenantHealth(
+    tenants.map((t) => ({ id: t.id, createdAt: t.created_at, onboardingCompletedAt: t.onboarding_completed_at, subscriptionStatus: first(t.subscriptions)?.status ?? null })),
+    nowDate,
+  );
 
   const { data: memberRows } = await supabase
     .from("tenant_members")
@@ -222,12 +349,18 @@ export async function listTenantsForMaster(opts: ListTenantsForMasterOptions = {
       ownerName: owner?.full_name ?? null,
       ownerEmail: owner?.email ?? null,
       planName: plan?.name ?? null,
-      trialStatus: trial?.status ?? null,
+      trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at, new Date(), subscription?.status ?? null) : null,
       trialEndsAt: trial?.ends_at ?? null,
+      subscriptionStatus: subscription?.status ?? null,
+      mrrCents: withMoney ? rowMrrCents(t) : null,
+      health: (() => {
+        const view = healthMap?.get(t.id);
+        return view ? { score: view.score, band: view.band, mainReason: view.mainReason } : null;
+      })(),
     };
   });
 
-  return { tenants: rows, total, page, pageCount };
+  return { tenants: rows, total, page, pageCount, truncated };
 }
 
 export interface MasterTenantMember {
@@ -246,6 +379,7 @@ export interface TenantSubscriptionForMaster {
   monthlyPrice: number | null;
   yearlyPrice: number | null;
   status: string;
+  billingCycle: BillingCycle | null;
   trialEnd: string | null;
   currentPeriodEnd: string | null;
 }
@@ -261,6 +395,7 @@ interface TenantDetailSubscriptionRow {
   id: string;
   plan_id: string;
   status: string;
+  billing_cycle: BillingCycle | null;
   trial_end: string | null;
   current_period_end: string | null;
   plans: { name: string; slug: string; monthly_price: number | null; yearly_price: number | null } | { name: string; slug: string; monthly_price: number | null; yearly_price: number | null }[] | null;
@@ -286,7 +421,7 @@ export async function getTenantDetailForMaster(tenantId: string): Promise<Master
   const { data: tenant, error } = await supabase
     .from("tenants")
     .select(
-      "id, name, slug, segment, status, onboarding_completed_at, created_at, trial_records(status, ends_at), subscriptions(id, plan_id, status, trial_end, current_period_end, plans!subscriptions_plan_id_fkey(name, slug, monthly_price, yearly_price))",
+      "id, name, slug, segment, status, onboarding_completed_at, created_at, trial_records(status, ends_at), subscriptions(id, plan_id, status, billing_cycle, trial_end, current_period_end, plans!subscriptions_plan_id_fkey(name, slug, monthly_price, yearly_price))",
     )
     .eq("id", tenantId)
     .maybeSingle();
@@ -332,8 +467,10 @@ export async function getTenantDetailForMaster(tenantId: string): Promise<Master
     ownerName: owner?.full_name ?? null,
     ownerEmail: owner?.email ?? null,
     planName: plan?.name ?? null,
-    trialStatus: trial?.status ?? null,
+    trialStatus: trial ? effectiveTrialStatus(trial.status, trial.ends_at, new Date(), subscription?.status ?? null) : null,
     trialEndsAt: trial?.ends_at ?? null,
+    subscriptionStatus: subscription?.status ?? null,
+    mrrCents: null,
     members: members.map((m) => ({
       userId: m.user_id,
       fullName: profileById.get(m.user_id)?.full_name ?? null,
@@ -350,9 +487,73 @@ export async function getTenantDetailForMaster(tenantId: string): Promise<Master
             monthlyPrice: plan.monthly_price,
             yearlyPrice: plan.yearly_price,
             status: subscription.status,
+            billingCycle: subscription.billing_cycle,
             trialEnd: subscription.trial_end,
             currentPeriodEnd: subscription.current_period_end,
           }
         : null,
   };
+}
+
+export interface TenantInvoiceForMaster {
+  id: string;
+  status: "PENDING" | "PAID" | "FAILED" | "CANCELLED" | "REFUNDED";
+  amountCents: number;
+  dueAt: string;
+  paidAt: string | null;
+  failedAt: string | null;
+}
+
+/**
+ * JON-266 D — últimas cobranças de assinatura da loja (só MASTER chama: valores são financeiros). RLS de `billing_invoices`
+ * já libera platform admin; o motivo bruto da falha do gateway (`failure_reason`) não é lido aqui.
+ */
+export async function listTenantInvoicesForMaster(tenantId: string, limit = 5): Promise<TenantInvoiceForMaster[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("billing_invoices")
+    .select("id, status, amount, due_at, paid_at, failed_at")
+    .eq("tenant_id", tenantId)
+    .order("due_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("[listTenantInvoicesForMaster] failed", { tenantId, error: error.message });
+    throw new Error("Não foi possível carregar as cobranças da loja.");
+  }
+  return ((data ?? []) as unknown as { id: string; status: TenantInvoiceForMaster["status"]; amount: number | string; due_at: string; paid_at: string | null; failed_at: string | null }[]).map((row) => ({
+    id: row.id,
+    status: row.status,
+    amountCents: Math.round(Number(row.amount) * 100),
+    dueAt: row.due_at,
+    paidAt: row.paid_at,
+    failedAt: row.failed_at,
+  }));
+}
+
+export interface TenantChannelForMaster {
+  channel: string;
+  status: string;
+  syncStatus: string;
+  lastSuccessfulSyncAt: string | null;
+}
+
+/** JON-266 D — canais de venda conectados da loja e a saúde da última sincronização (sem credenciais: a tabela de credenciais nem tem policy). */
+export async function listTenantChannelsForMaster(tenantId: string): Promise<TenantChannelForMaster[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("sales_channel_connections")
+    .select("channel, status, sync_status, last_successful_sync_at")
+    .eq("tenant_id", tenantId)
+    .neq("status", "disconnected")
+    .order("channel", { ascending: true });
+  if (error) {
+    console.error("[listTenantChannelsForMaster] failed", { tenantId, error: error.message });
+    throw new Error("Não foi possível carregar os canais da loja.");
+  }
+  return ((data ?? []) as unknown as { channel: string; status: string; sync_status: string; last_successful_sync_at: string | null }[]).map((row) => ({
+    channel: row.channel,
+    status: row.status,
+    syncStatus: row.sync_status,
+    lastSuccessfulSyncAt: row.last_successful_sync_at,
+  }));
 }

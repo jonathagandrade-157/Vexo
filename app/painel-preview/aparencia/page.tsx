@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { PreviewTarget } from "./preview-target";
 
-export const metadata: Metadata = { title: "Prévia — VEXO" };
+export const metadata: Metadata = { title: "Prévia — Only Seller" };
 
 /**
  * Sprint 1 — Fase B3. Alvo do `<iframe>` do editor de Aparência

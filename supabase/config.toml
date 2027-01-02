@@ -231,7 +231,8 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# K0: 10 minutos. Vale para TODO código de e-mail (cadastro, recuperação); em produção quem ajusta é o dono, no painel do Supabase.
+otp_expiry = 600
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -242,6 +243,18 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# Confirmação do cadastro por token_hash (JON-222 visual 4): o link vale em
+# qualquer navegador. Só o ambiente local lê este arquivo; o projeto hospedado
+# tem o modelo no painel (passo no docs/runbooks/auth-email-release.md).
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail na Only Seller"
+content_path = "./supabase/templates/confirmation.html"
+
+# K0 — recuperação de senha com código de 6 dígitos ({{ .Token }}) e link por token_hash como alternativa.
+[auth.email.template.recovery]
+subject = "Seu código para redefinir a senha"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
@@ -300,8 +313,10 @@ max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+# K2/K11 — 2FA por aplicativo autenticador (obrigatório para o master, opcional para o lojista). Só o laboratório local e o CI:
+# o projeto de produção é configurado no painel do Supabase pelo dono (JON-235).
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

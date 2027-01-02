@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { getMfaGate } from "@/features/mfa/state";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface CurrentPlatformAdmin {
@@ -22,7 +23,7 @@ export interface CurrentPlatformAdmin {
  * (features/painel/current-tenant.ts, Etapa 5): dedupe entre o gate do
  * layout e cada `page.tsx` sob `/master`.
  */
-export const getCurrentPlatformAdmin = cache(async (): Promise<CurrentPlatformAdmin | null> => {
+export const getCurrentPlatformAdminIdentity = cache(async (): Promise<CurrentPlatformAdmin | null> => {
   const supabase = await createSupabaseServerClient();
 
   const {
@@ -34,4 +35,16 @@ export const getCurrentPlatformAdmin = cache(async (): Promise<CurrentPlatformAd
   if (!data) return null;
 
   return { userId: user.id, role: data.role as "MASTER" | "SUPPORT_AGENT" };
+});
+
+/**
+ * K2 — quem É administrador (identidade) é uma coisa; quem PODE agir agora é outra. Esta é a que toda página e ação do
+ * master usa: só vale com o 2FA em dia (aal2 quando há fator; ativação feita quando o ambiente a exige). O layout e o
+ * destino pós-login usam a identidade para mandar a pessoa ao passo certo (/2fa/verificar, /2fa/ativar).
+ */
+export const getCurrentPlatformAdmin = cache(async (): Promise<CurrentPlatformAdmin | null> => {
+  const admin = await getCurrentPlatformAdminIdentity();
+  if (!admin) return null;
+  const gate = await getMfaGate("master");
+  return gate === "verify" || gate === "enroll" ? null : admin;
 });

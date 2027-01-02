@@ -1,137 +1,545 @@
 @import "tailwindcss";
 @config "../tailwind.config.ts";
 
+/*
+ * Movimento (JON-266, parte B). Única fonte de durações e curvas do produto: nada fora daqui usa ms nem cubic-bezier
+ * (a trava em tests/unit/motion-guard.test.ts barra). Toque e estado ficam entre 120 e 200 ms, diálogo e gaveta até
+ * 250 ms, saída mais rápida que entrada, e nada passa de 300 ms em ação frequente.
+ */
+:root {
+  --dur-exit: 120ms;
+  --dur-press: 140ms;
+  --dur-state: 160ms;
+  --dur-dialog: 170ms;
+  --dur-enter: 200ms;
+  --dur-slow: 300ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* `transition-colors` e afins, sem duração própria, seguem estes dois. */
+  --default-transition-duration: var(--dur-state);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+/*
+ * Cores (JON-266, parte J). Neutros PUROS, sem matiz: branco e preto de verdade, com a separação feita por borda e
+ * superfície (nada de fundo "papel" nem tom avermelhado). O único matiz do painel é o de DESTAQUE (`--color-accent*`),
+ * que o lojista e o master trocam por paleta (features/theme/accent.ts); o resto deste arquivo não muda com ela.
+ * Tabela de contraste: docs/design/only-seller-design.md e tests/unit/neutral-palette.test.ts.
+ */
 :root,
 [data-theme="dark"] {
-  --color-surface: 19 19 22;
-  --color-surface-dim: 19 19 22;
-  --color-surface-bright: 57 57 60;
-  --color-surface-container-lowest: 14 14 17;
-  --color-surface-container-low: 27 27 30;
-  --color-surface-container: 31 31 34;
-  --color-surface-container-high: 42 42 45;
-  --color-surface-container-highest: 53 52 55;
-  --color-on-surface: 228 225 229;
-  --color-on-surface-variant: 204 195 216;
-  --color-inverse-surface: 228 225 229;
-  --color-inverse-on-surface: 48 48 51;
-  --color-outline: 149 141 161;
-  --color-outline-variant: 74 68 85;
-  --color-surface-tint: 210 187 255;
-  --color-primary: 210 187 255;
-  --color-on-primary: 63 0 142;
-  --color-primary-container: 124 58 237;
-  --color-on-primary-container: 237 224 255;
-  --color-inverse-primary: 115 46 228;
-  --color-secondary: 173 198 255;
-  --color-on-secondary: 0 46 106;
-  --color-secondary-container: 5 102 217;
-  --color-on-secondary-container: 230 236 255;
-  --color-tertiary: 255 183 132;
-  --color-on-tertiary: 79 37 0;
-  --color-tertiary-container: 161 81 0;
-  --color-on-tertiary-container: 255 224 205;
-  --color-error: 255 180 171;
-  --color-on-error: 105 0 5;
-  --color-error-container: 147 0 10;
-  --color-on-error-container: 255 218 214;
-  --color-primary-fixed: 234 221 255;
-  --color-primary-fixed-dim: 210 187 255;
-  --color-on-primary-fixed: 37 0 90;
-  --color-on-primary-fixed-variant: 90 0 198;
-  --color-secondary-fixed: 216 226 255;
-  --color-secondary-fixed-dim: 173 198 255;
-  --color-on-secondary-fixed: 0 26 66;
-  --color-on-secondary-fixed-variant: 0 67 149;
-  --color-tertiary-fixed: 255 220 198;
-  --color-tertiary-fixed-dim: 255 183 132;
-  --color-on-tertiary-fixed: 48 20 0;
-  --color-on-tertiary-fixed-variant: 113 55 0;
-  --color-background: 19 19 22;
-  --color-on-background: 228 225 229;
-  --color-surface-variant: 53 52 55;
+  /* Semânticos (JON-265). Fonte da verdade: docs/design/only-seller-design.md. */
+  --bg: #000000;
+  --surface: #0A0A0A;
+  --surface-raised: #171717;
+  --field: #050505;
+  --sidebar: #0A0A0A;
+  --border: #262626;
+  --fg: #FAFAFA;
+  --fg-muted: #A3A3A3;
+  --accent: rgb(var(--color-accent));
+  --accent-hover: rgb(var(--color-accent-hover));
+  --on-accent: rgb(var(--color-on-accent));
+  --accent-fg: rgb(var(--color-accent-fg));
+  --focus: rgb(var(--color-focus));
+  --nav-active-bg: rgb(var(--color-nav-active-bg));
+  --nav-active-fg: rgb(var(--color-nav-active-fg));
+  --success: #8BE4AE;
+  --success-bg: #15281E;
+  --critical: #FFAAA9;
+  --critical-bg: #381A1E;
+  --neutral: #E5E5E5;
+  --neutral-bg: #1F1F1F;
+  --warning: #F5D06E;
+  --warning-bg: #2B220E;
+
+  /* Os mesmos valores em trincas RGB, para o Tailwind (cor com opacidade). */
+  --color-app: 0 0 0;
+  --color-panel: 10 10 10;
+  --color-raised: 23 23 23;
+  --color-field: 5 5 5;
+  --color-sidebar: 10 10 10;
+  --color-line: 38 38 38;
+  --color-fg: 250 250 250;
+  --color-fg-muted: 163 163 163;
+
+  /* Destaque: vermelho Only Seller (padrão). As outras paletas sobrescrevem só este grupo (bloco no fim da seção). */
+  --color-accent: 223 46 34;
+  --color-accent-hover: 194 42 29;
+  --color-on-accent: 255 255 255;
+  --color-accent-fg: 255 193 194;
+  --color-focus: 255 151 153;
+  --color-nav-active-bg: 48 24 27;
+  --color-nav-active-fg: 255 193 194;
+  --color-accent-fixed: 251 233 231;
+  --color-accent-fixed-dim: 255 193 194;
+  --color-accent-on-fixed: 56 26 30;
+  --color-accent-on-fixed-variant: 143 29 20;
+
+  /* Blocos de cor inteira do site público (JON-274). Iguais nos dois temas: a página é da marca. */
+  --color-brand-red: 223 46 34;
+  --color-brand-red-deep: 194 42 29;
+  --color-brand-ink: 10 10 10;
+  --color-brand-ink-raised: 23 23 23;
+  --color-brand-ink-line: 38 38 38;
+  --color-brand-ink-fg: 250 250 250;
+  --color-brand-ink-muted: 163 163 163;
+  --color-brand-paper: 255 255 255;
+  --color-brand-paper-fg: 10 10 10;
+  --color-brand-paper-muted: 82 82 82;
+  --color-brand-paper-line: 229 229 229;
+  --color-brand-paper-soft: 245 245 245;
+  --color-success: 139 228 174;
+  --color-success-bg: 21 40 30;
+  --color-critical: 255 170 169;
+  --color-critical-bg: 56 26 30;
+  --color-neutral: 229 229 229;
+  --color-neutral-bg: 31 31 31;
+  --color-warning: 245 208 110;
+  --color-warning-bg: 43 34 14;
+
+  /* Apelidos dos nomes antigos (Material 3 do Stitch), apontando para a paleta nova. */
+  --color-surface: 0 0 0;
+  --color-surface-dim: 0 0 0;
+  --color-surface-bright: 38 38 38;
+  --color-surface-container-lowest: 10 10 10;
+  --color-surface-container-low: 17 17 17;
+  --color-surface-container: 23 23 23;
+  --color-surface-container-high: 31 31 31;
+  --color-surface-container-highest: 38 38 38;
+  --color-on-surface: 250 250 250;
+  --color-on-surface-variant: 163 163 163;
+  --color-inverse-surface: 250 250 250;
+  --color-inverse-on-surface: 0 0 0;
+  --color-outline: 138 138 138;
+  --color-outline-variant: 38 38 38;
+  --color-surface-tint: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-primary-text: var(--color-accent-fg);
+  --color-on-primary: var(--color-on-accent);
+  --color-primary-container: var(--color-accent);
+  --color-on-primary-container: var(--color-on-accent);
+  --color-inverse-primary: var(--color-accent-fixed-dim);
+  --color-secondary: 229 229 229;
+  --color-on-secondary: 31 31 31;
+  --color-secondary-container: 31 31 31;
+  --color-on-secondary-container: 229 229 229;
+  --color-tertiary: 245 208 110;
+  --color-on-tertiary: 43 34 14;
+  --color-tertiary-container: 43 34 14;
+  --color-on-tertiary-container: 245 208 110;
+  --color-error: 255 170 169;
+  --color-on-error: 56 26 30;
+  --color-error-container: 56 26 30;
+  --color-on-error-container: 255 170 169;
+  --color-primary-fixed: var(--color-accent-fixed);
+  --color-primary-fixed-dim: var(--color-accent-fixed-dim);
+  --color-on-primary-fixed: var(--color-accent-on-fixed);
+  --color-on-primary-fixed-variant: var(--color-accent-on-fixed-variant);
+  --color-secondary-fixed: 238 238 238;
+  --color-secondary-fixed-dim: 229 229 229;
+  --color-on-secondary-fixed: 10 10 10;
+  --color-on-secondary-fixed-variant: 64 64 64;
+  --color-tertiary-fixed: 251 240 210;
+  --color-tertiary-fixed-dim: 245 208 110;
+  --color-on-tertiary-fixed: 43 34 14;
+  --color-on-tertiary-fixed-variant: 107 74 0;
+  --color-background: 0 0 0;
+  --color-on-background: 250 250 250;
+  --color-surface-variant: 38 38 38;
+  --color-tone-warning: 245 208 110;
+  --color-tone-warning-container: 43 34 14;
+  --color-tone-info: 229 229 229;
+  --color-tone-info-container: 31 31 31;
+  --color-tone-success: 139 228 174;
+  --color-tone-success-container: 21 40 30;
+  --color-tone-danger: 255 170 169;
+  --color-tone-danger-container: 56 26 30;
+  --color-tone-brand: var(--color-nav-active-fg);
+  --color-tone-brand-container: var(--color-nav-active-bg);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --color-surface: 246 247 249;
-  --color-surface-dim: 225 226 230;
+  /* Semânticos (JON-265). Fonte da verdade: docs/design/only-seller-design.md. */
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --field: #FFFFFF;
+  --sidebar: #FFFFFF;
+  --border: #E5E5E5;
+  --fg: #0A0A0A;
+  --fg-muted: #525252;
+  --accent: rgb(var(--color-accent));
+  --accent-hover: rgb(var(--color-accent-hover));
+  --on-accent: rgb(var(--color-on-accent));
+  --accent-fg: rgb(var(--color-accent-fg));
+  --focus: rgb(var(--color-focus));
+  --nav-active-bg: rgb(var(--color-nav-active-bg));
+  --nav-active-fg: rgb(var(--color-nav-active-fg));
+  --success: #14633A;
+  --success-bg: #E3F5EA;
+  --critical: #9E1C14;
+  --critical-bg: #FBE5E4;
+  --neutral: #404040;
+  --neutral-bg: #EEEEEE;
+  --warning: #6B4A00;
+  --warning-bg: #FBF0D2;
+
+  /* Os mesmos valores em trincas RGB, para o Tailwind (cor com opacidade). */
+  --color-app: 255 255 255;
+  --color-panel: 255 255 255;
+  --color-raised: 255 255 255;
+  --color-field: 255 255 255;
+  --color-sidebar: 255 255 255;
+  --color-line: 229 229 229;
+  --color-fg: 10 10 10;
+  --color-fg-muted: 82 82 82;
+
+  /* Destaque: vermelho Only Seller (padrão). */
+  --color-accent: 223 46 34;
+  --color-accent-hover: 194 42 29;
+  --color-on-accent: 255 255 255;
+  --color-accent-fg: 194 42 29;
+  --color-focus: 194 42 29;
+  --color-nav-active-bg: 253 236 234;
+  --color-nav-active-fg: 180 35 24;
+  --color-accent-fixed: 251 233 231;
+  --color-accent-fixed-dim: 255 193 194;
+  --color-accent-on-fixed: 56 26 30;
+  --color-accent-on-fixed-variant: 143 29 20;
+
+  --color-success: 20 99 58;
+  --color-success-bg: 227 245 234;
+  --color-critical: 158 28 20;
+  --color-critical-bg: 251 229 228;
+  --color-neutral: 64 64 64;
+  --color-neutral-bg: 238 238 238;
+  --color-warning: 107 74 0;
+  --color-warning-bg: 251 240 210;
+
+  /* Apelidos dos nomes antigos (Material 3 do Stitch), apontando para a paleta nova. */
+  --color-surface: 255 255 255;
+  --color-surface-dim: 255 255 255;
   --color-surface-bright: 255 255 255;
   --color-surface-container-lowest: 255 255 255;
-  --color-surface-container-low: 249 249 251;
-  --color-surface-container: 244 244 247;
-  --color-surface-container-high: 235 235 239;
-  --color-surface-container-highest: 226 226 230;
-  --color-on-surface: 24 24 27;
-  --color-on-surface-variant: 82 82 91;
-  --color-inverse-surface: 39 39 42;
-  --color-inverse-on-surface: 244 244 245;
-  --color-outline: 113 113 122;
-  --color-outline-variant: 212 212 216;
-  --color-surface-tint: 109 59 232;
-  --color-primary: 109 59 232;
-  --color-on-primary: 255 255 255;
-  --color-primary-container: 109 59 232;
-  --color-on-primary-container: 255 255 255;
-  --color-inverse-primary: 196 181 253;
-  --color-secondary: 37 99 235;
-  --color-on-secondary: 255 255 255;
-  --color-secondary-container: 219 234 254;
-  --color-on-secondary-container: 30 64 175;
-  --color-tertiary: 180 83 9;
-  --color-on-tertiary: 255 255 255;
-  --color-tertiary-container: 255 237 213;
-  --color-on-tertiary-container: 124 45 18;
-  --color-error: 220 38 38;
+  --color-surface-container-low: 250 250 250;
+  --color-surface-container: 245 245 245;
+  --color-surface-container-high: 238 238 238;
+  --color-surface-container-highest: 229 229 229;
+  --color-on-surface: 10 10 10;
+  --color-on-surface-variant: 82 82 82;
+  --color-inverse-surface: 10 10 10;
+  --color-inverse-on-surface: 250 250 250;
+  --color-outline: 115 115 115;
+  --color-outline-variant: 229 229 229;
+  --color-surface-tint: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-primary-text: var(--color-accent-fg);
+  --color-on-primary: var(--color-on-accent);
+  --color-primary-container: var(--color-accent);
+  --color-on-primary-container: var(--color-on-accent);
+  --color-inverse-primary: var(--color-accent-fixed-dim);
+  --color-secondary: 64 64 64;
+  --color-on-secondary: 238 238 238;
+  --color-secondary-container: 238 238 238;
+  --color-on-secondary-container: 64 64 64;
+  --color-tertiary: 107 74 0;
+  --color-on-tertiary: 251 240 210;
+  --color-tertiary-container: 251 240 210;
+  --color-on-tertiary-container: 107 74 0;
+  --color-error: 158 28 20;
   --color-on-error: 255 255 255;
-  --color-error-container: 254 226 226;
-  --color-on-error-container: 153 27 27;
-  --color-primary-fixed: 237 233 254;
-  --color-primary-fixed-dim: 221 214 254;
-  --color-on-primary-fixed: 46 16 101;
-  --color-on-primary-fixed-variant: 91 33 182;
-  --color-secondary-fixed: 219 234 254;
-  --color-secondary-fixed-dim: 191 219 254;
-  --color-on-secondary-fixed: 23 37 84;
-  --color-on-secondary-fixed-variant: 30 64 175;
-  --color-tertiary-fixed: 255 237 213;
-  --color-tertiary-fixed-dim: 254 215 170;
-  --color-on-tertiary-fixed: 67 20 7;
-  --color-on-tertiary-fixed-variant: 124 45 18;
-  --color-background: 246 247 249;
-  --color-on-background: 24 24 27;
-  --color-surface-variant: 226 226 230;
+  --color-error-container: 251 229 228;
+  --color-on-error-container: 158 28 20;
+  --color-primary-fixed: var(--color-accent-fixed);
+  --color-primary-fixed-dim: var(--color-accent-fixed-dim);
+  --color-on-primary-fixed: var(--color-accent-on-fixed);
+  --color-on-primary-fixed-variant: var(--color-accent-on-fixed-variant);
+  --color-secondary-fixed: 238 238 238;
+  --color-secondary-fixed-dim: 229 229 229;
+  --color-on-secondary-fixed: 10 10 10;
+  --color-on-secondary-fixed-variant: 64 64 64;
+  --color-tertiary-fixed: 251 240 210;
+  --color-tertiary-fixed-dim: 245 208 110;
+  --color-on-tertiary-fixed: 43 34 14;
+  --color-on-tertiary-fixed-variant: 107 74 0;
+  --color-background: 255 255 255;
+  --color-on-background: 10 10 10;
+  --color-surface-variant: 229 229 229;
+  --color-tone-warning: 107 74 0;
+  --color-tone-warning-container: 251 240 210;
+  --color-tone-info: 64 64 64;
+  --color-tone-info-container: 238 238 238;
+  --color-tone-success: 20 99 58;
+  --color-tone-success-container: 227 245 234;
+  --color-tone-danger: 158 28 20;
+  --color-tone-danger-container: 251 229 228;
+  --color-tone-brand: var(--color-nav-active-fg);
+  --color-tone-brand-container: var(--color-nav-active-bg);
   color-scheme: light;
 }
 
+/*
+ * Paletas de destaque prontas (JON-266, parte J). GERADO por `npm run design:accents` a partir de
+ * features/theme/accent.ts; não edite à mão (tests/unit/accent-palettes.test.ts compara com o gerador).
+ * O atributo `data-accent` fica num invólucro do painel/master; `:has` o leva ao `<html>`, então diálogos e menus
+ * que abrem fora do invólucro também mudam. O vermelho padrão é o valor base acima.
+ */
+/* accent-presets:begin */
+/* blue */
+:root:has([data-accent="blue"])[data-theme="light"]{--color-accent:37 99 235;--color-accent-hover:20 81 216;--color-on-accent:255 255 255;--color-accent-fg:32 96 235;--color-focus:37 99 235;--color-nav-active-bg:233 239 251;--color-nav-active-fg:32 96 235}
+:root:has([data-accent="blue"])[data-theme="dark"],:root:has([data-accent="blue"]):not([data-theme]){--color-accent:37 99 235;--color-accent-hover:20 81 216;--color-on-accent:255 255 255;--color-accent-fg:93 139 240;--color-focus:42 102 235;--color-nav-active-bg:18 26 43;--color-nav-active-fg:74 126 238}
+:root:has([data-accent="blue"]){--color-accent-fixed:233 239 251;--color-accent-fixed-dim:199 215 250;--color-accent-on-fixed:25 37 61;--color-accent-on-fixed-variant:13 53 140}
+/* green */
+:root:has([data-accent="green"])[data-theme="light"]{--color-accent:21 128 61;--color-accent-hover:16 97 46;--color-on-accent:255 255 255;--color-accent-fg:20 124 59;--color-focus:21 128 61;--color-nav-active-bg:234 250 240;--color-nav-active-fg:21 128 61}
+:root:has([data-accent="green"])[data-theme="dark"],:root:has([data-accent="green"]):not([data-theme]){--color-accent:21 128 61;--color-accent-hover:16 97 46;--color-on-accent:255 255 255;--color-accent-fg:27 163 78;--color-focus:21 128 61;--color-nav-active-bg:20 42 28;--color-nav-active-fg:27 163 78}
+:root:has([data-accent="green"]){--color-accent-fixed:234 250 240;--color-accent-fixed-dim:202 246 219;--color-accent-on-fixed:28 59 39;--color-accent-on-fixed-variant:21 127 61}
+/* orange */
+:root:has([data-accent="orange"])[data-theme="light"]{--color-accent:194 65 12;--color-accent-hover:160 54 10;--color-on-accent:255 255 255;--color-accent-fg:189 63 12;--color-focus:194 65 12;--color-nav-active-bg:252 238 233;--color-nav-active-fg:194 65 12}
+:root:has([data-accent="orange"])[data-theme="dark"],:root:has([data-accent="orange"]):not([data-theme]){--color-accent:194 65 12;--color-accent-hover:160 54 10;--color-on-accent:255 255 255;--color-accent-fg:241 92 31;--color-focus:199 67 12;--color-nav-active-bg:44 25 17;--color-nav-active-fg:237 79 15}
+:root:has([data-accent="orange"]){--color-accent-fixed:252 238 233;--color-accent-fixed-dim:251 213 197;--color-accent-on-fixed:62 35 24;--color-accent-on-fixed-variant:144 48 9}
+/* graphite */
+:root:has([data-accent="graphite"])[data-theme="light"]{--color-accent:23 23 23;--color-accent-hover:5 5 5;--color-on-accent:255 255 255;--color-accent-fg:23 23 23;--color-focus:23 23 23;--color-nav-active-bg:242 242 242;--color-nav-active-fg:23 23 23}
+:root:has([data-accent="graphite"])[data-theme="dark"],:root:has([data-accent="graphite"]):not([data-theme]){--color-accent:250 250 250;--color-accent-hover:255 255 255;--color-on-accent:10 10 10;--color-accent-fg:250 250 250;--color-focus:250 250 250;--color-nav-active-bg:31 31 31;--color-nav-active-fg:250 250 250}
+:root:has([data-accent="graphite"]){--color-accent-fixed:242 242 242;--color-accent-fixed-dim:224 224 224;--color-accent-on-fixed:43 43 43;--color-accent-on-fixed-variant:77 77 77}
+/* pink */
+:root:has([data-accent="pink"])[data-theme="light"]{--color-accent:219 39 119;--color-accent-hover:191 32 102;--color-on-accent:255 255 255;--color-accent-fg:204 34 109;--color-focus:219 39 119;--color-nav-active-bg:250 235 241;--color-nav-active-fg:204 34 109}
+:root:has([data-accent="pink"])[data-theme="dark"],:root:has([data-accent="pink"]):not([data-theme]){--color-accent:219 39 119;--color-accent-hover:191 32 102;--color-on-accent:255 255 255;--color-accent-fg:228 91 152;--color-focus:219 39 119;--color-nav-active-bg:42 20 29;--color-nav-active-fg:225 74 141}
+:root:has([data-accent="pink"]){--color-accent-fixed:250 235 241;--color-accent-fixed-dim:246 203 222;--color-accent-on-fixed:59 28 42;--color-accent-on-fixed-variant:131 22 70}
+/* red: fundo com toque leve */
+:root:has([data-accent="red"][data-bg-tint="soft"])[data-theme="light"]{--bg:#FEF8F7;--border:#E5E0DF;--color-app:254 248 247;--color-background:254 248 247;--color-surface:254 248 247;--color-surface-dim:254 248 247;--color-surface-container-low:249 243 242;--color-surface-container:244 238 238;--color-line:229 224 223}
+:root:has([data-accent="red"][data-bg-tint="soft"])[data-theme="dark"],:root:has([data-accent="red"][data-bg-tint="soft"]):not([data-theme]){--bg:#0D0302;--border:#2D2626;--color-app:13 3 2;--color-background:13 3 2;--color-surface:13 3 2;--color-surface-dim:13 3 2;--color-surface-container-low:29 19 18;--color-surface-container:35 24 24;--color-line:45 38 38}
+/* blue: fundo com toque leve */
+:root:has([data-accent="blue"][data-bg-tint="soft"])[data-theme="light"]{--bg:#F7FAFE;--border:#DFE1E5;--color-app:247 250 254;--color-background:247 250 254;--color-surface:247 250 254;--color-surface-dim:247 250 254;--color-surface-container-low:243 245 249;--color-surface-container:238 240 245;--color-line:223 225 229}
+:root:has([data-accent="blue"][data-bg-tint="soft"])[data-theme="dark"],:root:has([data-accent="blue"][data-bg-tint="soft"]):not([data-theme]){--bg:#02060E;--border:#26282E;--color-app:2 6 14;--color-background:2 6 14;--color-surface:2 6 14;--color-surface-dim:2 6 14;--color-surface-container-low:18 22 30;--color-surface-container:24 28 36;--color-line:38 40 46}
+/* green: fundo com toque leve */
+:root:has([data-accent="green"][data-bg-tint="soft"])[data-theme="light"]{--bg:#F7FBF8;--border:#DFE2E0;--color-app:247 251 248;--color-background:247 251 248;--color-surface:247 251 248;--color-surface-dim:247 251 248;--color-surface-container-low:242 246 243;--color-surface-container:237 241 239;--color-line:223 226 224}
+:root:has([data-accent="green"][data-bg-tint="soft"])[data-theme="dark"],:root:has([data-accent="green"][data-bg-tint="soft"]):not([data-theme]){--bg:#010804;--border:#252A27;--color-app:1 8 4;--color-background:1 8 4;--color-surface:1 8 4;--color-surface-dim:1 8 4;--color-surface-container-low:17 24 20;--color-surface-container:23 29 25;--color-line:37 42 39}
+/* orange: fundo com toque leve */
+:root:has([data-accent="orange"][data-bg-tint="soft"])[data-theme="light"]{--bg:#FDF8F6;--border:#E4E0DE;--color-app:253 248 246;--color-background:253 248 246;--color-surface:253 248 246;--color-surface-dim:253 248 246;--color-surface-container-low:248 244 242;--color-surface-container:243 239 237;--color-line:228 224 222}
+:root:has([data-accent="orange"][data-bg-tint="soft"])[data-theme="dark"],:root:has([data-accent="orange"][data-bg-tint="soft"]):not([data-theme]){--bg:#0C0401;--border:#2C2725;--color-app:12 4 1;--color-background:12 4 1;--color-surface:12 4 1;--color-surface-dim:12 4 1;--color-surface-container-low:28 20 17;--color-surface-container:33 26 22;--color-line:44 39 37}
+/* graphite: fundo com toque leve */
+:root:has([data-accent="graphite"][data-bg-tint="soft"])[data-theme="light"]{--bg:#F7F7F7;--border:#DFDFDF;--color-app:247 247 247;--color-background:247 247 247;--color-surface:247 247 247;--color-surface-dim:247 247 247;--color-surface-container-low:242 242 242;--color-surface-container:237 237 237;--color-line:223 223 223}
+:root:has([data-accent="graphite"][data-bg-tint="soft"])[data-theme="dark"],:root:has([data-accent="graphite"][data-bg-tint="soft"]):not([data-theme]){--bg:#0F0F0F;--border:#2E2E2E;--color-app:15 15 15;--color-background:15 15 15;--color-surface:15 15 15;--color-surface-dim:15 15 15;--color-surface-container-low:31 31 31;--color-surface-container:37 37 37;--color-line:46 46 46}
+/* pink: fundo com toque leve */
+:root:has([data-accent="pink"][data-bg-tint="soft"])[data-theme="light"]{--bg:#FEF7FA;--border:#E5DFE2;--color-app:254 247 250;--color-background:254 247 250;--color-surface:254 247 250;--color-surface-dim:254 247 250;--color-surface-container-low:249 243 245;--color-surface-container:244 238 241;--color-line:229 223 226}
+:root:has([data-accent="pink"][data-bg-tint="soft"])[data-theme="dark"],:root:has([data-accent="pink"][data-bg-tint="soft"]):not([data-theme]){--bg:#0D0207;--border:#2D2629;--color-app:13 2 7;--color-background:13 2 7;--color-surface:13 2 7;--color-surface-dim:13 2 7;--color-surface-container-low:29 18 23;--color-surface-container:35 24 29;--color-line:45 38 41}
+/* accent-presets:end */
+
 body {
-  transition: background-color 180ms cubic-bezier(0.23, 1, 0.32, 1), color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: background-color var(--dur-enter) var(--ease-out), color var(--dur-enter) var(--ease-out);
 }
 
-/* Matches the Stitch reference's own <style> block for icon rendering
-   (e.g. criar_conta_e_elegibilidade_trial/code.html) — kept as plain CSS
-   since font-variation-settings isn't something Tailwind utilities cover. */
-.material-symbols-outlined {
-  font-variation-settings:
-    "FILL" 0,
-    "wght" 400,
-    "GRAD" 0,
-    "opsz" 24;
+
+/* Foco dos campos (JON-265): contorno sólido na cor de foco, nunca brilho. */
+.field-focus:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  border-color: var(--focus);
 }
 
-/* Also from the Stitch reference's <style> block — the focus glow on
-   form inputs across every (auth) screen. */
-.input-focus-glow:focus {
-  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
-  border-color: #7c3aed;
+/* JON-197 — movimento do painel MASTER: só opacity/transform, curto e
+   sem atrasar a navegação (animação de entrada, nunca de saída). */
+@keyframes master-fade-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes master-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Caixas e botões de opção nativos (formulários simples) usam a cor da marca, não o azul do navegador. */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--accent);
 }
 
-.ai-glow {
-  box-shadow: 0 0 20px rgba(124, 58, 237, 0.15);
+.master-results-in {
+  animation: master-fade-in var(--dur-press) var(--ease-out) both;
+}
+.master-page-in {
+  animation: master-page-in var(--dur-state) var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   body {
     transition: none;
+  }
+  /* Sem deslocamento nem esmaecimento; foco, carregamento, sucesso e erro
+     continuam visíveis porque são texto e borda, não animação. */
+  .master-results-in,
+  .master-page-in {
+    animation: none;
+  }
+}
+
+/*
+ * JON-265 — tipografia e rótulos do painel. Geist em toda a interface (Geist Mono só em SKU, código e
+ * números de tabela). Dentro do painel: título de página 29 px/730/−0,045 em, módulo 18 px/730, texto 14 px,
+ * rótulo 12 px com peso 600, e nada fica em caixa alta nem com espaçamento largo. Por `:has`, vale também nos diálogos e menus que abrem
+ * fora da árvore do painel (portais no fim do body). A vitrine e o site não mudam de tamanho.
+ * Fora de camada de propósito: vence os utilitários do Tailwind sem `!important`.
+ */
+:root:has([data-panel]) .text-headline-md {
+  font-size: 29px;
+  line-height: 36px;
+  letter-spacing: -0.045em;
+  font-weight: 730;
+}
+:root:has([data-panel]) .text-headline-sm {
+  font-size: 18px;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+  font-weight: 730;
+}
+:root:has([data-panel]) .text-body-md {
+  font-size: 14px;
+  line-height: 22px;
+}
+:root:has([data-panel]) .text-body-lg {
+  font-size: 16px;
+  line-height: 24px;
+}
+:root:has([data-panel]) .text-label-md,
+:root:has([data-panel]) .text-label-sm {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+:root:has([data-panel]) .uppercase {
+  text-transform: none;
+}
+:root:has([data-panel]) .tracking-wide,
+:root:has([data-panel]) .tracking-wider,
+:root:has([data-panel]) .tracking-widest {
+  letter-spacing: normal;
+}
+
+/* JON-222 visual 1 — texto de exemplo dos campos legível na loja pública
+   (4,83:1 no tema claro, 6,06:1 no escuro), bem mais claro que o valor
+   digitado (on-surface), para não parecer campo preenchido. Fora de
+   camada de propósito: vence o `placeholder:text-outline-variant` dos
+   campos compartilhados só dentro da vitrine; painel e Master não mudam. */
+[data-storefront] input::placeholder,
+[data-storefront] textarea::placeholder {
+  color: rgb(var(--color-outline));
+  opacity: 1;
+}
+
+/*
+ * JON-265 — vidro fosco só em barras fixas, menus e diálogos. Parte de um fundo sólido (sem
+ * `backdrop-filter` ou com `prefers-reduced-transparency` o fundo continua sólido e legível) e só então
+ * acrescenta transparência e desfoque de 14 px.
+ */
+.surface-glass {
+  background-color: rgb(var(--color-app));
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    .surface-glass {
+      background-color: rgb(var(--color-app) / 0.86);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+    .surface-glass-raised {
+      background-color: rgb(var(--color-raised) / 0.9);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+  }
+}
+.surface-glass-raised {
+  background-color: rgb(var(--color-raised));
+}
+
+/* Resposta ao toque: botões encolhem para 0,975 em 140 ms; diálogos entram em 170 ms. */
+.os-press {
+  transition:
+    scale var(--dur-press) var(--ease-out),
+    background-color var(--dur-press) var(--ease-out),
+    border-color var(--dur-press) var(--ease-out),
+    color var(--dur-press) var(--ease-out);
+}
+.os-press:active:not(:disabled):not([aria-disabled="true"]) {
+  scale: 0.975;
+}
+@keyframes os-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.os-dialog-in {
+  animation: os-dialog-in var(--dur-dialog) var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-press {
+    transition: none;
+  }
+  .os-press:active:not(:disabled):not([aria-disabled="true"]) {
+    scale: 1;
+  }
+  .os-dialog-in {
+    animation: none;
+  }
+}
+
+/*
+ * Gaveta (vaul) e aviso (sonner): as duas bibliotecas trazem tempo próprio (0,5 s e 0,4 s). Aqui voltam para os tokens do
+ * produto: gaveta entra em --dur-enter e sai em --dur-exit; arrastar com o dedo continua sem transição (a classe
+ * `vaul-dragging` é do próprio vaul e fica de fora).
+ */
+[data-vaul-drawer]:not(.vaul-dragging),
+[data-vaul-overlay] {
+  transition-duration: var(--dur-enter) !important;
+  transition-timing-function: var(--ease-out) !important;
+  animation-duration: var(--dur-enter) !important;
+  animation-timing-function: var(--ease-out) !important;
+}
+[data-vaul-drawer][data-state="closed"],
+[data-vaul-overlay][data-state="closed"] {
+  transition-duration: var(--dur-exit) !important;
+  animation-duration: var(--dur-exit) !important;
+}
+[data-sonner-toast] {
+  transition-duration: var(--dur-enter) !important;
+  transition-timing-function: var(--ease-out) !important;
+}
+
+/* Movimento reduzido (JON-266): nenhuma transição anima; o estado muda na hora. Carregamento girando segue visível. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  /* Mesma especificidade das regras da gaveta e do aviso acima (e depois delas), para o movimento reduzido vencer. */
+  [data-vaul-drawer]:not(.vaul-dragging),
+  [data-vaul-drawer][data-state="closed"],
+  [data-vaul-overlay],
+  [data-vaul-overlay][data-state="closed"],
+  [data-sonner-toast] {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

@@ -54,7 +54,7 @@ describe("lib/vercel/domains.ts", () => {
       const result = await addVercelDomain("loja.com.br");
       expect(result).toEqual({
         ok: true,
-        domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+        domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
         alreadyRegistered: false,
       });
       expect(vi.mocked(global.fetch).mock.calls[0]![0]).toContain("/v10/projects/prj_test/domains");
@@ -81,7 +81,7 @@ describe("lib/vercel/domains.ts", () => {
       const result = await addVercelDomain("loja.com.br");
       expect(result).toEqual({
         ok: true,
-        domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+        domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
         alreadyRegistered: true,
       });
     });
@@ -176,7 +176,7 @@ describe("lib/vercel/domains.ts", () => {
       vi.mocked(global.fetch).mockResolvedValue(jsonResponse(200, { misconfigured: false }));
 
       const result = await getVercelDomainConfig("loja.com.br");
-      expect(result).toEqual({ ok: true, config: { misconfigured: false } });
+      expect(result).toEqual({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
     });
 
     it("misconfigured=true → ok, config reflete", async () => {
@@ -184,7 +184,7 @@ describe("lib/vercel/domains.ts", () => {
       vi.mocked(global.fetch).mockResolvedValue(jsonResponse(200, { misconfigured: true }));
 
       const result = await getVercelDomainConfig("loja.com.br");
-      expect(result).toEqual({ ok: true, config: { misconfigured: true } });
+      expect(result).toEqual({ ok: true, config: { misconfigured: true, recommendedCname: null, recommendedIpv4: null } });
     });
 
     it("erro de rede → network_error", async () => {
@@ -228,6 +228,70 @@ describe("lib/vercel/domains.ts", () => {
 
       const result = await removeVercelDomain("loja.com.br");
       expect(result).toEqual({ ok: false, code: "conflict" });
+    });
+  });
+  describe("apontamento recomendado, redirect e ambiente sem credencial (Parte H)", () => {
+    it("lê CNAME e IPv4 recomendados pela Vercel pelo menor rank, nunca valores fixos", async () => {
+      const { getVercelDomainConfig } = await importModule();
+      vi.mocked(global.fetch).mockResolvedValue(
+        jsonResponse(200, {
+          misconfigured: true,
+          recommendedCNAME: [
+            { rank: 2, value: "segundo.vercel-dns.test." },
+            { rank: 1, value: "primeiro.vercel-dns.test." },
+          ],
+          recommendedIPv4: [
+            { rank: 2, value: ["203.0.113.2"] },
+            { rank: 1, value: ["203.0.113.1", "203.0.113.9"] },
+          ],
+        }),
+      );
+
+      const result = await getVercelDomainConfig("loja.com.br");
+      expect(result).toEqual({ ok: true, config: { misconfigured: true, recommendedCname: "primeiro.vercel-dns.test.", recommendedIpv4: "203.0.113.1" } });
+      const url = String(vi.mocked(global.fetch).mock.calls[0]![0]);
+      expect(url).toContain("projectIdOrName=prj_test");
+    });
+
+    it("resposta sem recomendação vira null, sem quebrar", async () => {
+      const { getVercelDomainConfig } = await importModule();
+      vi.mocked(global.fetch).mockResolvedValue(jsonResponse(200, { misconfigured: false, recommendedCNAME: "x", recommendedIPv4: [{ rank: 1 }] }));
+      expect(await getVercelDomainConfig("loja.com.br")).toEqual({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
+    });
+
+    it("registro do endereço alternativo manda redirect + 308", async () => {
+      const { addVercelDomain } = await importModule();
+      vi.mocked(global.fetch).mockResolvedValue(jsonResponse(200, { name: "www.loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: "loja.com.br" }));
+
+      const result = await addVercelDomain("www.loja.com.br", { redirectTo: "loja.com.br" });
+      expect(result).toMatchObject({ ok: true, domain: { redirect: "loja.com.br" } });
+      const init = vi.mocked(global.fetch).mock.calls[0]![1] as RequestInit;
+      expect(JSON.parse(String(init.body))).toEqual({ name: "www.loja.com.br", redirect: "loja.com.br", redirectStatusCode: 308 });
+    });
+
+    it("sem VERCEL_API_TOKEN/PROJECT_ID/TEAM_ID a resposta é not_configured (nunca exceção nem chamada de rede)", async () => {
+      delete process.env.VERCEL_API_TOKEN;
+      delete process.env.VERCEL_PROJECT_ID;
+      delete process.env.VERCEL_TEAM_ID;
+      vi.resetModules();
+      const lib = await importModule();
+      expect(await lib.getVercelDomain("loja.com.br")).toEqual({ ok: false, code: "not_configured" });
+      expect(await lib.getVercelDomainConfig("loja.com.br")).toEqual({ ok: false, code: "not_configured" });
+      expect(await lib.addVercelDomain("loja.com.br")).toEqual({ ok: false, code: "not_configured" });
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("E2E_DOMAIN_STUB_URL só desvia a API dentro dos serviços descartáveis", async () => {
+      const { getVercelDomain } = await importModule();
+      vi.mocked(global.fetch).mockResolvedValue(jsonResponse(404, {}));
+      process.env.E2E_DOMAIN_STUB_URL = "http://127.0.0.1:3198";
+      delete process.env.E2E_ISOLATED_SUPABASE;
+      await getVercelDomain("loja.com.br");
+      expect(String(vi.mocked(global.fetch).mock.calls[0]![0])).toMatch(/^https:\/\/api\.vercel\.com\//);
+
+      process.env.E2E_ISOLATED_SUPABASE = "1";
+      await getVercelDomain("loja.com.br");
+      expect(String(vi.mocked(global.fetch).mock.calls[1]![0])).toMatch(/^http:\/\/127\.0\.0\.1:3198\/vercel\/v9\//);
     });
   });
 });

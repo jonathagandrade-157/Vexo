@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * Error boundary padrão do Next.js (App Router) para `/master/auditoria` —
@@ -11,7 +12,7 @@
 export default function MasterAuditoriaError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-xl border border-error/30 bg-error-container/10 px-6 py-16 text-center">
-      <span className="material-symbols-outlined text-3xl text-error">error</span>
+      <Icon name="error" size={32} className="text-error" />
       <div className="flex max-w-md flex-col gap-1">
         <h2 className="font-headline text-headline-sm text-on-surface">Não foi possível carregar a auditoria</h2>
         <p className="font-body text-body-md text-on-surface-variant">Tente novamente em instantes.</p>

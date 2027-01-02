@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
+import { Icon } from "@/components/ui/icon";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/features/notifications/actions";
 import { notificationTargetHref, type NotificationRow } from "@/features/notifications/schema";
 
@@ -40,14 +41,15 @@ export function NotificationBell({
     <div className="relative">
       <button
         aria-expanded={open}
-        aria-label={initialUnreadCount > 0 ? `Notificações — ${initialUnreadCount} não lida(s)` : "Notificações"}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+        // O nome acessível contém o texto visível do selo ("9+"): WCAG 2.5.3 (rótulo no nome).
+        aria-label={initialUnreadCount > 0 ? `Notificações — ${initialUnreadCount > 9 ? "9+" : initialUnreadCount} não lida(s)` : "Notificações"}
+        className="relative flex h-9 w-9 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-raised hover:text-fg"
         onClick={() => setOpen((v) => !v)}
         type="button"
       >
-        <span className="material-symbols-outlined text-[22px]">notifications</span>
+        <Icon name="notifications" size={20} />
         {initialUnreadCount > 0 ? (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 font-label text-[10px] leading-none text-on-error">
+          <span aria-hidden="true" className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-label text-[10px] leading-none text-on-accent">
             {initialUnreadCount > 9 ? "9+" : initialUnreadCount}
           </span>
         ) : null}
@@ -57,8 +59,8 @@ export function NotificationBell({
         <>
           {/* Fecha ao clicar fora — mesmo padrão simples já usado em menus do painel (sem lib nova). */}
           <button aria-hidden className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} tabIndex={-1} type="button" />
-          <div className="absolute right-0 z-50 mt-2 flex w-80 flex-col overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-xl">
-            <div className="flex items-center justify-between border-b border-outline-variant/20 px-4 py-3">
+          <div className="absolute right-0 z-50 mt-2 flex w-80 flex-col overflow-hidden surface-glass-raised os-dialog-in rounded-panel border border-line shadow-xl">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <span className="font-label text-label-md text-on-surface">Notificações</span>
               {initialUnreadCount > 0 ? (
                 <button
@@ -83,14 +85,14 @@ export function NotificationBell({
                     <>
                       <span className="flex items-start justify-between gap-2">
                         <span className="font-label text-label-sm text-on-surface">{notification.title}</span>
-                        {unread ? <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" /> : null}
+                        {unread ? <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-accent" /> : null}
                       </span>
                       <span className="font-body text-body-sm text-on-surface-variant">{notification.message}</span>
-                      <span className="font-body text-body-sm text-outline">{timeAgo(notification.created_at)}</span>
+                      <span className="font-body text-body-sm text-fg-muted">{timeAgo(notification.created_at)}</span>
                     </>
                   );
 
-                  const rowClassName = "flex flex-col gap-1 border-b border-outline-variant/10 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-container-low";
+                  const rowClassName = "flex flex-col gap-1 border-b border-line/10 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-raised";
 
                   if (!href) {
                     return (

@@ -26,6 +26,7 @@ const baseOrder: WhatsappOrderData = {
   ],
   subtotal: 113.9,
   shippingTotal: 10,
+  shippingMethod: "Motoboy",
   total: 123.9,
   delivery: { kind: "address", address: baseAddress },
   requestedPaymentMethod: "pix",
@@ -123,5 +124,21 @@ describe("buildOrderWhatsappMessage", () => {
     expect(() =>
       buildOrderWhatsappMessage({ ...baseOrder, items: [{ productName: "Produto único", quantity: 1, unitPrice: 10, subtotal: 10 }] }),
     ).not.toThrow();
+  });
+
+  it("cupom percentual: linha de desconto com o código, total gravado sem recálculo", () => {
+    const message = buildOrderWhatsappMessage({ ...baseOrder, discountTotal: 11.39, couponCode: "VERAO10", total: 112.51 });
+    expect(message).toContain("Subtotal: R$\u00a0113,90\nDesconto (cupom VERAO10): −R$\u00a011,39\nEntrega: R$\u00a010,00");
+    expect(message).toContain("TOTAL: R$\u00a0112,51");
+  });
+
+  it("frete grátis do cupom: entrega Grátis com o código e nenhuma linha de desconto nos produtos", () => {
+    const message = buildOrderWhatsappMessage({ ...baseOrder, shippingTotal: 0, couponShippingDiscount: 10, couponCode: "FRETE", total: 113.9 });
+    expect(message).toContain("Entrega: Grátis (cupom FRETE)");
+    expect(message).not.toContain("Desconto");
+  });
+
+  it("sem cupom: mensagem igual à de antes", () => {
+    expect(buildOrderWhatsappMessage(baseOrder)).not.toContain("cupom");
   });
 });

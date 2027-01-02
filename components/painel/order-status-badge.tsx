@@ -1,19 +1,20 @@
+import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/features/orders/schema";
 
-const STATUS_STYLES: Record<OrderStatus, string> = {
-  PENDING: "bg-surface-container-highest text-on-surface-variant",
-  PAID: "bg-primary/10 text-primary",
-  PREPARING: "bg-amber-500/10 text-amber-400",
-  SHIPPED: "bg-blue-500/10 text-blue-400",
-  DELIVERED: "bg-emerald-500/10 text-emerald-400",
-  CANCELLED: "bg-error-container/20 text-error",
+const STATUS_TONES: Record<OrderStatus, StatusTone> = {
+  PENDING: "neutral",
+  PAID: "brand",
+  PREPARING: "warning",
+  SHIPPED: "neutral",
+  DELIVERED: "success",
+  CANCELLED: "critical",
 };
 
-/** Mesmo padrão visual de "Ativo"/"Inativo" (category-row.tsx) — badge de status, uma cor por estado da máquina de estados (migration 20260817220051). */
+/** Badge de status do pedido — uma cor por estado da máquina de estados (migration 20260817220051); o texto sempre diz o estado. */
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[status]}`}>
+    <StatusBadge badge="status" tone={STATUS_TONES[status]}>
       {ORDER_STATUS_LABELS[status]}
-    </span>
+    </StatusBadge>
   );
 }

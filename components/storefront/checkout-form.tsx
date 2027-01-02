@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { type FormEvent, startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 
-import { OrderSummary, type OrderSummaryLine } from "@/components/storefront/order-summary";
+import { CouponFieldBody, useCartCouponAction } from "@/components/storefront/coupon-field";
+import { OrderSummary, OrderSummaryItems, type OrderSummaryLine } from "@/components/storefront/order-summary";
+import type { CouponFieldError } from "@/features/coupons/coupon-link";
+import type { AppliedCouponView } from "@/features/coupons/coupon-view";
 import { createOrderAction } from "@/features/checkout/actions";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
+import { withConnectionRecovery } from "@/features/checkout/connection-recovery";
 import { BRAZILIAN_STATES, initialCheckoutState } from "@/features/checkout/schema";
 import type { StorePixSettings } from "@/features/checkout/pix-settings";
 import type { StoreAddress } from "@/features/checkout/store-address";
@@ -15,8 +19,17 @@ import { initialCheckoutWhatsappState } from "@/features/checkout/whatsapp-schem
 import type { CheckoutMode } from "@/features/settings/checkout-schema";
 import { PIX_KEY_TYPE_LABELS } from "@/features/settings/pix-schema";
 import { REQUESTED_PAYMENT_METHODS, REQUESTED_PAYMENT_METHOD_LABELS, type RequestedPaymentMethod } from "@/lib/whatsapp/message";
+import { buttonClassName } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { SelectField } from "@/components/ui/select-field";
+import { PhaseLabels } from "@/components/ui/phase-labels";
 import { TextField } from "@/components/ui/text-field";
+import { AbandonedCartConsent } from "@/components/storefront/abandoned-cart-consent";
+import { businessDaysLabel } from "@/lib/br/business-days";
+import { formatPrice } from "@/features/products/format-price";
+import { checkoutShippingSummary, type CheckoutShippingStatus } from "@/features/storefront/checkout-shipping-summary";
+import { checkoutItemCount, itemCountLabel } from "@/features/storefront/checkout-mini-summary";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 const STATE_OPTIONS = BRAZILIAN_STATES.map((uf) => ({ value: uf, label: uf }));
 
@@ -44,6 +57,17 @@ type ShippingQuoteState =
   | { kind: "error" }
   | { kind: "loaded"; result: ShippingQuoteResponse };
 
+function checkoutShippingStatus(shippingConfigured: boolean, quote: ShippingQuoteState, selected: ShippingOption | null): CheckoutShippingStatus {
+  if (!shippingConfigured) return { kind: "not_configured" };
+  if (quote.kind === "idle") return { kind: "no_zip" };
+  if (quote.kind === "loading") return { kind: "calculating" };
+  if (quote.kind === "error") return { kind: "unavailable" };
+  const { result } = quote;
+  if (result.status === "disabled") return { kind: "not_configured" };
+  if (result.status !== "ok" || result.options.length === 0) return { kind: "unavailable" };
+  return selected ? { kind: "chosen", price: selected.price } : { kind: "needs_choice" };
+}
+
 /**
  * D3.2-A — espelha a resposta de `/api/address/cep` (que só repassa
  * `CepLookupResult` de lib/address/cep-lookup.ts). D15-S.2: `rate_limited`
@@ -61,18 +85,33 @@ type CepAutofillResponse =
  * "error" só liga um aviso amigável, os campos continuam exatamente como
  * estavam (edição manual sempre possível, em qualquer estado).
  */
+const subscribeNever = () => () => {};
+
 type CepAutofillState = "idle" | "loading" | "error" | "done";
 
-function SubmitButton({ disabled, label }: { disabled: boolean; label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ disabled, label, submitting }: { disabled: boolean; label: string; submitting: boolean }) {
+  // `useFormStatus` cobre o envio nativo (antes de hidratar); `submitting`
+  // cobre o envio direto à Action feito depois da hidratação (JON-222).
+  const { pending: nativePending } = useFormStatus();
+  const pending = submitting || nativePending;
   return (
-    <button
-      className="w-full rounded-lg bg-primary-container px-6 py-3.5 text-center font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={disabled || pending}
-      type="submit"
-    >
-      {pending ? "Finalizando…" : label}
-    </button>
+    <>
+      {/* JON-222 visual 6 — botão base da loja; trabalhando com spinner, largura fixa entre os rótulos. */}
+      <button
+        className={buttonClassName({ surface: "store", fullWidth: true, className: "min-h-12" })}
+        data-phase={pending ? "working" : "ready"}
+        data-testid="checkout-submit"
+        disabled={disabled || pending}
+        type="submit"
+      >
+        <PhaseLabels pendingLabel="Finalizando…" phase={pending ? "working" : "ready"}>
+          {label}
+        </PhaseLabels>
+      </button>
+      <span aria-live="polite" className="sr-only" role="status">
+        {pending ? "Finalizando…" : ""}
+      </span>
+    </>
   );
 }
 
@@ -145,14 +184,14 @@ function ShippingSection({
       {result.options.map((option) => (
         <label
           className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors ${
-            selectedId === option.id ? "border-primary/50 bg-primary/10" : "border-outline-variant/40 bg-surface-container-lowest"
+            selectedId === option.id ? "border-[var(--store-primary)]/50 bg-[var(--store-primary)]/10" : "border-outline-variant/40 bg-surface-container-lowest"
           }`}
           key={option.id}
         >
           <span className="flex items-center gap-3">
             <input
               checked={selectedId === option.id}
-              className="h-4 w-4 accent-primary"
+              className="h-4 w-4 accent-[var(--store-primary)]"
               name="shippingOption"
               onChange={() => onSelect(option)}
               type="radio"
@@ -164,7 +203,7 @@ function ShippingSection({
               {option.type === "pickup" ? (
                 <span className="font-body text-body-sm text-on-surface-variant">Retirada em: endereço da loja</span>
               ) : option.estimatedDays ? (
-                <span className="font-body text-body-sm text-on-surface-variant">Até {option.estimatedDays} dia(s) útil(eis)</span>
+                <span className="font-body text-body-sm text-on-surface-variant">Até {businessDaysLabel(option.estimatedDays)}</span>
               ) : null}
             </span>
           </span>
@@ -193,29 +232,6 @@ const PAYMENT_METHOD_ICON: Record<RequestedPaymentMethod, string> = {
 };
 
 /** Copia a chave PIX para a área de transferência — nenhum dado sai do navegador, é só um utilitário de UX. */
-function CopyPixKeyButton({ pixKey }: { pixKey: string }) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <button
-      className="flex items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
-      onClick={() => {
-        navigator.clipboard
-          .writeText(pixKey)
-          .then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          })
-          .catch(() => undefined);
-      }}
-      type="button"
-    >
-      <span className="material-symbols-outlined text-[18px]">{copied ? "check" : "content_copy"}</span>
-      {copied ? "Chave copiada!" : "Copiar chave PIX"}
-    </button>
-  );
-}
-
 /**
  * Fase D2-B (revisão final). Bloco exibido quando PIX é escolhido — a
  * chave/nome do recebedor vêm sempre de `pixSettings` (prop resolvida no
@@ -227,27 +243,35 @@ function PixInstructions({ pixSettings, total }: { pixSettings: StorePixSettings
   if (!pixSettings) {
     return (
       <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error">
-        Esta loja ainda não configurou uma chave PIX. Escolha outra forma de pagamento.
+        Esta loja ainda não configurou uma chave Pix. Escolha outra forma de pagamento.
       </p>
     );
   }
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-4">
-      <p className="font-label text-label-md text-on-surface">💠 Pagamento via PIX</p>
+      <p className="font-label text-label-md text-on-surface">💠 Pagamento via Pix</p>
       <div>
         <p className="font-body text-body-sm text-on-surface-variant">Total do pedido</p>
         <p className="font-headline text-headline-sm text-on-surface">{formatBRL(total)}</p>
       </div>
       <div>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Chave PIX da loja ({PIX_KEY_TYPE_LABELS[pixSettings.pixKeyType]}) — {pixSettings.recipientName}
+          Chave Pix da loja ({PIX_KEY_TYPE_LABELS[pixSettings.pixKeyType]}) — {pixSettings.recipientName}
         </p>
         <p className="break-all font-label text-label-md text-on-surface">{pixSettings.pixKey}</p>
       </div>
-      <CopyPixKeyButton pixKey={pixSettings.pixKey} />
+      <CopyButton
+        copiedAnnouncement="Chave Pix copiada."
+        copiedLabel="Chave copiada"
+        data-testid="checkout-pix-copy"
+        failedNotice="Não deu para copiar. Selecione a chave acima e copie."
+        label="Copiar chave Pix"
+        surface="store"
+        value={pixSettings.pixKey}
+      />
       <ol className="list-decimal space-y-1 pl-5 font-body text-body-sm text-on-surface-variant">
-        <li>Copie a chave PIX.</li>
+        <li>Copie a chave Pix.</li>
         <li>Faça o pagamento pelo aplicativo do seu banco.</li>
         <li>Clique em finalizar para enviar o pedido pelo WhatsApp.</li>
         <li>Anexe o comprovante diretamente na conversa do WhatsApp.</li>
@@ -275,7 +299,7 @@ function CashChangeSection({ total, error }: { total: number; error?: string }) 
         <label className="flex items-center gap-2">
           <input
             checked={wantsChange === "no"}
-            className="h-4 w-4 accent-primary"
+            className="h-4 w-4 accent-[var(--store-primary)]"
             onChange={() => setWantsChange("no")}
             type="radio"
           />
@@ -284,7 +308,7 @@ function CashChangeSection({ total, error }: { total: number; error?: string }) 
         <label className="flex items-center gap-2">
           <input
             checked={wantsChange === "yes"}
-            className="h-4 w-4 accent-primary"
+            className="h-4 w-4 accent-[var(--store-primary)]"
             onChange={() => setWantsChange("yes")}
             type="radio"
           />
@@ -341,23 +365,23 @@ function PaymentPreferenceSection({
   return (
     <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
       <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-        <span className="material-symbols-outlined text-primary">payments</span>
+        <Icon name="payments" size={24} className="text-[var(--store-primary-text)]" />
         Como deseja pagar?
       </h2>
       <div className="flex flex-col gap-2">
         {REQUESTED_PAYMENT_METHODS.map((method) => (
           <label
-            className="flex cursor-pointer items-center gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 transition-colors has-[:checked]:border-primary/50 has-[:checked]:bg-primary/10"
+            className="flex cursor-pointer items-center gap-3 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 transition-colors has-[:checked]:border-[var(--store-primary)]/50 has-[:checked]:bg-[var(--store-primary)]/10"
             key={method}
           >
             <input
-              className="h-4 w-4 accent-primary"
+              className="h-4 w-4 accent-[var(--store-primary)]"
               name="paymentPreference"
               onChange={() => setSelected(method)}
               type="radio"
               value={method}
             />
-            <span className="material-symbols-outlined text-[20px] text-primary">{PAYMENT_METHOD_ICON[method]}</span>
+            <Icon name={PAYMENT_METHOD_ICON[method]} size={20} className="text-[var(--store-primary-text)]" />
             <span className="font-body text-body-sm text-on-surface">{REQUESTED_PAYMENT_METHOD_LABELS[method]}</span>
           </label>
         ))}
@@ -398,14 +422,14 @@ function PathToggle({ selected, onSelect }: { selected: "online" | "whatsapp"; o
       ).map((option) => (
         <button
           className={`flex flex-col items-start gap-1 rounded-xl border px-4 py-3 text-left transition-colors ${
-            selected === option.path ? "border-primary/50 bg-primary/10" : "border-outline-variant/40 bg-surface-container-lowest"
+            selected === option.path ? "border-[var(--store-primary)]/50 bg-[var(--store-primary)]/10" : "border-outline-variant/40 bg-surface-container-lowest"
           }`}
           key={option.path}
           onClick={() => onSelect(option.path)}
           type="button"
         >
           <span className="flex items-center gap-2 font-label text-label-md text-on-surface">
-            <span className="material-symbols-outlined text-[20px] text-primary">{option.icon}</span>
+            <Icon name={option.icon} size={20} className="text-[var(--store-primary-text)]" />
             {option.title}
           </span>
           <span className="font-body text-body-sm text-on-surface-variant">{option.description}</span>
@@ -426,6 +450,10 @@ export function CheckoutForm({
   pixSettings,
   storeAddress,
   whatsappPhone,
+  shippingConfigured,
+  coupon = null,
+  couponFieldError = null,
+  abandonedCartRecovery = false,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -437,7 +465,17 @@ export function CheckoutForm({
   storeAddress: StoreAddress | null;
   /** D14.1 — mesmo dado já público no rodapé da loja (link de contato `wa.me`), usado aqui só para decidir, junto com `resolveCheckoutAvailability`, se o fallback WhatsApp existe. */
   whatsappPhone: string | null;
+  /** Frete ligado no checkout (`shipping_settings.enabled`); desligado = "A combinar com a loja" no resumo. */
+  shippingConfigured: boolean;
+  /** Cupom gravado no carrinho, conferido contra o subtotal atual (o pedido confere de novo). */
+  coupon?: AppliedCouponView | null;
+  /** Erro do campo do cupom num envio sem JavaScript, trazido pelo redirect. */
+  couponFieldError?: CouponFieldError | null;
+  /** K5 — o plano da loja inclui o lembrete de carrinho: mostra a caixa de aceite (começa desmarcada). */
+  abandonedCartRecovery?: boolean;
 }) {
+  const couponFormId = useId();
+  const [couponState, couponFormAction, couponPending] = useCartCouponAction(storeSlug);
   // D14.1 — o que a loja realmente oferece AGORA, sempre pela mesma
   // função pura da página de checkout (features/checkout/
   // checkout-availability.ts) — nunca uma segunda conta feita aqui à
@@ -453,14 +491,38 @@ export function CheckoutForm({
 
   const [selectedPath, setSelectedPath] = useState<"online" | "whatsapp">(onlineAllowed ? "online" : "whatsapp");
 
-  const onlineAction = createOrderAction.bind(null, storeSlug);
-  const [onlineState, onlineFormAction] = useActionState(onlineAction, initialCheckoutState);
+  // JON-222 — o HTML do servidor mantém a Server Action pura (o formulário
+  // continua enviando sem JavaScript); depois de hidratar, a mesma Action
+  // passa por `withConnectionRecovery`, que troca a tela genérica de erro
+  // por um aviso em linha quando a resposta se perde, mantendo os dados.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
 
-  const whatsappAction = createOrderForWhatsappAction.bind(null, storeSlug);
-  const [whatsappState, whatsappFormAction] = useActionState(whatsappAction, initialCheckoutWhatsappState);
+  const onlineAction = useMemo(() => createOrderAction.bind(null, storeSlug), [storeSlug]);
+  const guardedOnlineAction = useMemo(() => withConnectionRecovery(onlineAction), [onlineAction]);
+  const [onlineState, onlineFormAction, onlinePending] = useActionState(hydrated ? guardedOnlineAction : onlineAction, initialCheckoutState);
+
+  const whatsappAction = useMemo(() => createOrderForWhatsappAction.bind(null, storeSlug), [storeSlug]);
+  const guardedWhatsappAction = useMemo(() => withConnectionRecovery(whatsappAction), [whatsappAction]);
+  const [whatsappState, whatsappFormAction, whatsappPending] = useActionState(
+    hydrated ? guardedWhatsappAction : whatsappAction,
+    initialCheckoutWhatsappState,
+  );
 
   const activeState = selectedPath === "online" ? onlineState : whatsappState;
   const activeFormAction = selectedPath === "online" ? onlineFormAction : whatsappFormAction;
+  const submitting = selectedPath === "online" ? onlinePending : whatsappPending;
+
+  // JON-222 — com JavaScript, o envio chama a Action direto numa transição
+  // em vez de passar pela Action de formulário do React 19, que limpa os
+  // campos não controlados ao terminar. Assim, num erro (estoque, validação
+  // ou resposta perdida) o comprador mantém tudo o que digitou e pode
+  // reenviar. Sem JavaScript, o `<form action>` nativo segue igual.
+  function handleHydratedSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => activeFormAction(formData));
+  }
 
   const [quote, setQuote] = useState<ShippingQuoteState>({ kind: "idle" });
   const [selectedOption, setSelectedOption] = useState<ShippingOption | null>(null);
@@ -539,12 +601,64 @@ export function CheckoutForm({
     quote.kind === "loading" ||
     (quote.kind === "loaded" &&
       (quote.result.status === "unavailable" || (quote.result.status === "ok" && !selectedOption)));
-  const shippingTotal = selectedOption?.price ?? 0;
-  const total = subtotal + shippingTotal;
+  // JON-222 visual 1: o resumo só afirma o frete que se sabe (ver checkout-shipping-summary.ts).
+  const shippingStatus = checkoutShippingStatus(shippingConfigured, quote, selectedOption);
+  const baseShippingSummary = checkoutShippingSummary(shippingStatus, formatPrice);
+  // Cupom: a mesma conta do pedido (checkout_cart_secure_v2). Desconto nos
+  // produtos; frete grátis zera o frete escolhido. O servidor é quem decide.
+  // Frete grátis com retirada ou entrega sem custo: não há frete a zerar, e o
+  // pedido recusaria o cupom (coupon_no_shipping). Avisa antes do envio e não
+  // manda o código; o pedido segue sem ele.
+  const freeShippingUnusable = coupon?.ok === true && coupon.kind === "free_shipping" && shippingStatus.kind === "chosen" && shippingStatus.price <= 0;
+  const appliedCoupon = coupon?.ok && !freeShippingUnusable ? coupon : null;
+  const couponView =
+    coupon && freeShippingUnusable
+      ? { ...coupon, ok: false, tone: "error" as const, warning: `O cupom ${coupon.code} é de frete grátis, e a entrega escolhida não tem frete a pagar. O pedido segue sem o cupom.` }
+      : coupon;
+  const discountTotal = appliedCoupon && appliedCoupon.kind !== "free_shipping" ? appliedCoupon.discount : 0;
+  const shippingSummary =
+    appliedCoupon?.kind === "free_shipping" && shippingStatus.kind === "chosen" && shippingStatus.price > 0
+      ? { ...baseShippingSummary, shippingText: `Grátis (cupom ${appliedCoupon.code})`, shippingTotal: 0 }
+      : baseShippingSummary;
+  const total = subtotal - discountTotal + shippingSummary.shippingTotal;
   const submitDisabled = hasUnavailableItems || shippingBlocksSubmit;
+  const itemCount = checkoutItemCount(items);
 
   return (
-    <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+    <>
+    <form action={activeFormAction} className="grid grid-cols-1 gap-8 lg:grid-cols-3" onSubmit={hydrated ? handleHydratedSubmit : undefined}>
+      {appliedCoupon ? <input name="couponCode" type="hidden" value={appliedCoupon.code} /> : null}
+      {/*
+        JON-222 ordem visual 2 (C) — no celular o comprador vê o que compra e
+        quanto custa desde o topo. <details> nativo: abre sem JavaScript e o
+        leitor de tela anuncia aberto/fechado. Total e rótulo são os mesmos
+        valores do resumo completo do fim (uma conta só, logo acima).
+      */}
+      <details className="group rounded-xl border border-outline-variant/20 bg-surface-container-low lg:hidden" data-testid="checkout-mini-summary">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--store-primary)] [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 items-center gap-2 font-body text-body-sm text-on-surface">
+            <Icon name="expand_more" size={22} className="text-on-surface-variant transition-transform group-open:rotate-180" />
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate">Resumo do pedido</span>
+              <span className="text-on-surface-variant" data-testid="checkout-mini-summary-count">
+                {itemCountLabel(itemCount)}
+              </span>
+            </span>
+          </span>
+          <span className="flex flex-shrink-0 flex-col items-end leading-tight">
+            <span className="whitespace-nowrap font-body text-body-sm text-on-surface-variant" data-testid="checkout-mini-summary-total-label">
+              {shippingSummary.totalLabel}
+            </span>
+            <span className="whitespace-nowrap font-label text-label-lg text-on-surface" data-testid="checkout-mini-summary-total">
+              {formatPrice(total)}
+            </span>
+          </span>
+        </summary>
+        <div className="border-t border-outline-variant/20 px-4 py-3">
+          <OrderSummaryItems items={items} showThumbnails />
+        </div>
+      </details>
+
       <div className="flex flex-col gap-6 lg:col-span-2">
         {/*
           D14.1 — só aparece quando o WhatsApp está sendo oferecido como
@@ -565,7 +679,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">person</span>
+            <Icon name="person" size={24} className="text-[var(--store-primary-text)]" />
             Identificação
           </h2>
           <div className="flex flex-col gap-4">
@@ -598,12 +712,13 @@ export function CheckoutForm({
               placeholder="(11) 91234-5678"
               type="tel"
             />
+            {abandonedCartRecovery ? <AbandonedCartConsent storeSlug={storeSlug} /> : null}
           </div>
         </section>
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">local_shipping</span>
+            <Icon name="local_shipping" size={24} className="text-[var(--store-primary-text)]" />
             {isPickupSelected ? "Endereço de retirada" : "Endereço de entrega"}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -731,7 +846,7 @@ export function CheckoutForm({
 
         <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
           <h2 className="mb-4 flex items-center gap-2 font-headline text-headline-sm text-on-surface">
-            <span className="material-symbols-outlined text-primary">local_shipping</span>
+            <Icon name="local_shipping" size={24} className="text-[var(--store-primary-text)]" />
             Entrega
           </h2>
           <ShippingSection onSelect={setSelectedOption} quote={quote} selectedId={selectedOption?.id ?? null} />
@@ -760,8 +875,27 @@ export function CheckoutForm({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-4">
-        <OrderSummary discountTotal={0} items={items} shippingTotal={shippingTotal} subtotal={subtotal} total={total} />
+      {/*
+        JON-222 ordem visual 2 (B) — a partir de lg, resumo e botão acompanham a
+        rolagem abaixo do cabeçalho fixo; se forem mais altos que a tela, a
+        coluna rola sozinha e o botão continua alcançável.
+      */}
+      <div
+        className="flex flex-col gap-4 lg:sticky lg:top-28 lg:-mx-1 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto lg:px-1 lg:pb-1"
+        data-testid="checkout-summary-column"
+      >
+        <OrderSummary
+          discountLabel={appliedCoupon ? `Desconto (${appliedCoupon.code})` : undefined}
+          discountTotal={discountTotal}
+          items={items}
+          showThumbnails
+          shippingText={shippingSummary.shippingText}
+          shippingTotal={shippingSummary.shippingTotal}
+          subtotal={subtotal}
+          total={total}
+          totalLabel={shippingSummary.totalLabel}
+          footer={<CouponFieldBody applied={couponView} formId={couponFormId} initialError={couponFieldError} pending={couponPending} state={couponState} />}
+        />
 
         {hasUnavailableItems ? (
           <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error">
@@ -773,8 +907,11 @@ export function CheckoutForm({
           </p>
         ) : null}
 
-        <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} />
+        <SubmitButton disabled={submitDisabled} label={selectedPath === "whatsapp" ? "Continuar no WhatsApp" : "Finalizar pedido"} submitting={submitting} />
       </div>
     </form>
+    {/* Formulário do cupom, fora do formulário do pedido; os controles apontam para ele por `form`. */}
+    <form action={couponFormAction} hidden id={couponFormId} />
+    </>
   );
 }

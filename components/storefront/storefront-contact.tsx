@@ -1,4 +1,5 @@
 import { emailLink, instagramLink, whatsappLink } from "@/features/storefront/contact-links";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Cada link só aparece se o campo correspondente (Etapa 4) estiver
@@ -10,7 +11,7 @@ export function StorefrontContact({
   instagramHandle,
   whatsappPhone,
   contactEmail,
-  linkClassName = "text-on-surface-variant hover:text-primary",
+  linkClassName = "text-on-surface-variant hover:text-[var(--store-primary-text)]",
 }: {
   instagramHandle: string | null;
   whatsappPhone: string | null;
@@ -40,7 +41,7 @@ export function StorefrontContact({
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span className="material-symbols-outlined text-[18px]">{link.icon}</span>
+            <Icon name={link.icon} size={18} />
             {link.label}
           </a>
         </li>

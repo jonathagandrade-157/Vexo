@@ -1,3 +1,4 @@
+import { IconCore as Icon } from "@/components/ui/icon-core";
 /**
  * JON-17 — "Dia 10+: bloquear também a loja pública". Deliberadamente
  * distinto de `StorefrontNotFound`: aqui o slug existe e a loja é real
@@ -9,7 +10,7 @@
 export function StorefrontUnavailable() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-margin-mobile text-center md:p-margin-desktop">
-      <span className="material-symbols-outlined text-4xl text-on-surface-variant">storefront</span>
+      <Icon name="storefront" size={40} className="text-on-surface-variant" />
       <div className="flex max-w-[440px] flex-col gap-2">
         <h1 className="font-headline text-headline-md text-on-surface">Loja temporariamente indisponível</h1>
         <p className="font-body text-body-md text-on-surface-variant">

@@ -1,0 +1,10 @@
+# Lista de exclusão do placar (JON-236). EXEMPLO VAZIO.
+#
+# Copie este arquivo para FORA do repositório, por exemplo
+#   ~/placar/lojas-internas.txt
+# e escreva um ID de loja (UUID da tabela tenants) por linha. Linhas com # são comentário.
+# Não se adivinha conta interna pelo nome: só entra quem estiver listado aqui.
+#
+# Nunca coloque IDs reais neste arquivo de exemplo nem em nenhum arquivo do repositório.
+#
+# 00000000-0000-0000-0000-000000000000   <- formato esperado (este ID é só ilustração)

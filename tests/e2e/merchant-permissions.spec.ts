@@ -31,9 +31,9 @@ test.describe("matriz real de permissões da equipe", () => {
       expect((await query("select price from public.products where id=$1",[productId])).rows[0].price).toBe(entry.product?"96.00":"95.00");
       if(!entry.product) expect(await replay.text()).toContain("permiss");
       await page.goto("/painel/pedidos");
-      if(entry.orders) await expect(page.getByLabel("Buscar",{exact:true})).toBeVisible();
+      if(entry.orders) await expect(page.getByRole("main").getByLabel("Buscar",{exact:true})).toBeVisible();
       else {
-        await expect(page.getByText("Sua função não tem acesso à visualização de pedidos.",{exact:true})).toBeVisible();
+        await expect(page.getByRole("main").getByText("Sua função não tem acesso à visualização de pedidos.",{exact:true})).toBeVisible();
         await expect(page.getByLabel("Buscar",{exact:true})).toHaveCount(0);
       }
       await page.goto("/painel/equipe");
@@ -50,6 +50,9 @@ test.describe("matriz real de permissões da equipe", () => {
       await page.goto("/painel/aparencia");
       const color=page.getByLabel("Cor primária",{exact:true});
       if(entry.settings) await expect(color).toBeEnabled(); else await expect(color).toBeDisabled();
+      // JON-222 visual 3: formatos prontos seguem a mesma permissão de Aparência.
+      const format=page.getByRole("button",{name:"Ver Sola na prévia",exact:true});
+      if(entry.settings) await expect(format).toBeEnabled(); else await expect(format).toBeDisabled();
       const identity=page.locator("section").filter({has:page.getByRole("heading",{name:"Identidade visual",exact:true})});
       await expect(identity.locator('input[type="file"]')).toHaveCount(entry.settings?1:0);
       expect(errors).toEqual([]);

@@ -58,10 +58,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! supabase start --exclude studio,realtime,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit \
-            >"$RUNNER_TEMP/source-start.log" 2>&1; then
-            echo "Source stack failed to start; credential-bearing output withheld."; exit 1
-          fi
+          node scripts/operations/supabase-start.mjs --label recovery-source --log "$RUNNER_TEMP/source-start.log" -- \
+            --exclude studio,realtime,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit
 
       - name: Seed synthetic users, stores, catalog, order and Storage files
         run: node tests/operations/supabase-recovery-rehearsal.mjs seed
@@ -82,10 +80,13 @@ jobs:
           target="$RUNNER_TEMP/restore-target"
           mkdir -p "$target/supabase"
           sed -e 's/^project_id = .*/project_id = "vexo-recovery-target"/' -e 's/= 543\([0-9][0-9]\)/= 553\1/' supabase/config.toml > "$target/supabase/config.toml"
-          if ! supabase start --workdir "$target" --exclude studio,realtime,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit \
-            >"$RUNNER_TEMP/target-start.log" 2>&1; then
-            echo "Target stack failed to start; credential-bearing output withheld."; exit 1
-          fi
+          # Modelos de e-mail do Auth vão junto; as migrations não (o destino nasce vazio).
+          if [ -d supabase/templates ]; then cp -R supabase/templates "$target/supabase/templates"; fi
+          grep -E '^[[:space:]]*content_path[[:space:]]*=' "$target/supabase/config.toml" | sed -E 's/.*"\.\/([^"]+)".*/\1/' | while read -r file; do
+            [ -f "$target/$file" ] || { echo "::error::config.toml cita $file, que não foi copiado para o destino"; exit 1; }
+          done
+          node scripts/operations/supabase-start.mjs --label recovery-target --log "$RUNNER_TEMP/target-start.log" --workdir "$target" -- \
+            --exclude studio,realtime,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor,mailpit
           echo "SUPABASE_WORKDIR=$target" >> "$GITHUB_ENV"
 
       - name: Restore database into the empty target (restore-lab.mjs)

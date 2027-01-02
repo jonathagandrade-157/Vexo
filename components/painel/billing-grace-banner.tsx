@@ -1,4 +1,5 @@
 import type { BillingGraceStatus } from "@/features/billing/grace-status";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * JON-17 — feedback visual do modelo de carência: dias 0-3 (`warning`) só
@@ -19,16 +20,14 @@ export function BillingGraceBanner({ status, daysElapsed }: { status: BillingGra
     <div
       className={
         isBlocked
-          ? "mb-6 flex items-start gap-3 rounded-lg border border-error/30 bg-error-container/10 px-4 py-3"
-          : "mb-6 flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3"
+          ? "mb-6 flex items-start gap-3 rounded-panel border border-critical/40 bg-critical-bg px-4 py-3"
+          : "mb-6 flex items-start gap-3 rounded-panel border border-warning/40 bg-warning-bg px-4 py-3"
       }
       role="alert"
     >
-      <span className={`material-symbols-outlined text-xl ${isBlocked ? "text-error" : "text-amber-400"}`}>
-        {isBlocked ? "block" : "warning"}
-      </span>
+      <Icon name={isBlocked ? "block" : "warning"} size={20} className={`${isBlocked ? "text-critical" : "text-warning"}`} />
       <div className="flex flex-col gap-1">
-        <p className={`font-label text-label-md ${isBlocked ? "text-error" : "text-amber-400"}`}>
+        <p className={`font-label text-label-md ${isBlocked ? "text-critical" : "text-warning"}`}>
           {isBlocked
             ? `Edição bloqueada — pagamento pendente há ${daysElapsed} dia${daysElapsed === 1 ? "" : "s"}`
             : `Pagamento pendente há ${daysElapsed} dia${daysElapsed === 1 ? "" : "s"}`}

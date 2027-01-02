@@ -1,18 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ColorInput } from "@/components/painel/color-input";
 import { updateStoreAppearanceAction } from "@/features/settings/appearance-actions";
-import { initialStoreAppearanceState, type StorefrontTemplate } from "@/features/settings/appearance-schema";
+import { initialStoreAppearanceState, type StorefrontTemplate, STOREFRONT_TEMPLATE_LABELS } from "@/features/settings/appearance-schema";
 import type { StaffBanner } from "@/features/settings/banner-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
+import type { StoreFormat } from "@/features/settings/store-formats";
 import type { PublicBanner } from "@/features/storefront/banners";
 import type { PublicCategory, PublicProductSummary } from "@/features/storefront/catalog";
 import { DEFAULT_STORE_PRIMARY_COLOR, DEFAULT_STORE_SECONDARY_COLOR } from "@/lib/color/store-theme";
 import { BannerManager } from "./banner-manager";
+import { FormatCatalog } from "./format-catalog";
 import { LivePreviewFrame } from "./live-preview-frame";
+import { LogoColorSuggestions } from "./logo-color-suggestions";
 import { LogoUploader } from "./logo-uploader";
+import type { LogoColorResult } from "@/lib/color/logo-colors";
+import { SAMPLE_CATEGORIES, SAMPLE_PRODUCTS } from "@/features/storefront/sample-catalog";
 import { TemplateSelector } from "./template-selector";
 
 interface TenantIdentity {
@@ -65,8 +70,11 @@ export function AppearanceEditor({
   initialPrimaryColor,
   initialSecondaryColor,
   initialTemplate,
+  logoColorAllowed,
 }: {
   canEdit: boolean;
+  /** J-3: o plano libera "cor sugerida pelo logo" (o MASTER liga/desliga). */
+  logoColorAllowed: boolean;
   tenant: TenantIdentity;
   categories: PublicCategory[];
   products: PublicProductSummary[];
@@ -82,18 +90,31 @@ export function AppearanceEditor({
   const [primaryColor, setPrimaryColor] = useState(initialPrimaryColor ?? DEFAULT_STORE_PRIMARY_COLOR);
   const [secondaryColor, setSecondaryColor] = useState(initialSecondaryColor ?? DEFAULT_STORE_SECONDARY_COLOR);
   const [template, setTemplate] = useState<StorefrontTemplate>(initialTemplate);
-  const [suggestedPalette, setSuggestedPalette] = useState<string[]>([]);
+  // Modelo publicado: trocar o card só muda a prévia até "Aplicar modelo" (ou "Salvar alterações").
+  const [savedTemplate, setSavedTemplate] = useState<StorefrontTemplate>(initialTemplate);
+  const [logoColors, setLogoColors] = useState<LogoColorResult | null>(null);
+  // JON-222 visual 3 — formato na prévia e o que estava antes dele (para "Desfazer").
+  const [pendingFormat, setPendingFormat] = useState<{ format: StoreFormat; previous: { primaryColor: string; secondaryColor: string; template: StorefrontTemplate } } | null>(null);
   const [saveState, setSaveState] = useState<{ status: "idle" | "saving" | "success" | "error"; message?: string }>({
     status: "idle",
   });
 
-  function applyPalette() {
-    if (suggestedPalette.length === 0) return;
-    if (suggestedPalette[0]) setPrimaryColor(suggestedPalette[0]);
-    if (suggestedPalette[1]) setSecondaryColor(suggestedPalette[1]);
+
+  // Abaixo de xl a prévia fica no fim da página: ao tocar num modelo, o aviso com "Aplicar modelo" e "Ver prévia" vem para a tela.
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const revealConfirm = useRef(false);
+  useEffect(() => {
+    if (!revealConfirm.current) return;
+    revealConfirm.current = false;
+    confirmRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [template]);
+
+  function selectTemplate(next: StorefrontTemplate) {
+    revealConfirm.current = next !== savedTemplate && window.matchMedia("(max-width: 1279px)").matches;
+    setTemplate(next);
   }
 
-  async function handleSave() {
+  async function handleSave(successMessage = "Alterações salvas.") {
     setSaveState({ status: "saving" });
 
     const appearanceForm = new FormData();
@@ -103,11 +124,60 @@ export function AppearanceEditor({
     const appearanceResult = await updateStoreAppearanceAction(initialStoreAppearanceState, appearanceForm);
     if (appearanceResult.status === "error") {
       setSaveState({ status: "error", message: appearanceResult.message ?? "Não foi possível salvar a aparência." });
-      return;
+      return false;
     }
 
-    setSaveState({ status: "success", message: "Alterações salvas." });
+    setSaveState({ status: "success", message: successMessage });
+    setPendingFormat(null);
+    setSavedTemplate(template);
+    return true;
   }
+
+  function previewFormat(format: StoreFormat) {
+    // Guarda o estado de antes só na primeira prévia; trocar de formato na prévia não perde o original.
+    setPendingFormat((current) => ({ format, previous: current?.previous ?? { primaryColor, secondaryColor, template } }));
+    setPrimaryColor(format.primaryColor);
+    setSecondaryColor(format.secondaryColor);
+    setTemplate(format.template);
+    setSaveState({ status: "idle" });
+  }
+
+  function cancelFormat() {
+    if (!pendingFormat) return;
+    setPrimaryColor(pendingFormat.previous.primaryColor);
+    setSecondaryColor(pendingFormat.previous.secondaryColor);
+    setTemplate(pendingFormat.previous.template);
+    setPendingFormat(null);
+  }
+
+  async function confirmFormat() {
+    if (!pendingFormat) return;
+    await handleSave(`Formato ${pendingFormat.format.name} aplicado.`);
+  }
+
+  const templateActions = (
+    <>
+      <button
+        className="inline-flex min-h-11 items-center rounded-lg bg-primary-container px-5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90 disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={!canEdit || saveState.status === "saving"}
+        onClick={() => void handleSave(`Modelo ${STOREFRONT_TEMPLATE_LABELS[template]} aplicado.`)}
+        type="button"
+      >
+        {saveState.status === "saving" ? "Aplicando…" : "Aplicar modelo"}
+      </button>
+      <button
+        className="inline-flex min-h-11 items-center rounded-lg border border-surface-container-highest px-5 font-label text-label-md text-on-surface"
+        disabled={saveState.status === "saving"}
+        onClick={() => setTemplate(savedTemplate)}
+        type="button"
+      >
+        Desfazer
+      </button>
+    </>
+  );
+  const templatePending = template !== savedTemplate && !pendingFormat;
+
+  const usingSamples = products.length === 0;
 
   const previewPayload = useMemo(
     () => ({
@@ -129,12 +199,13 @@ export function AppearanceEditor({
         // só para satisfazer o shape de PublicTenant, sem significado.
         checkout_mode: "vexo" as const,
       },
-      categories,
-      products,
-      promotions,
+      // Loja sem produto: a prévia usa exemplos (só aqui, nunca na loja publicada) para o lojista ver cada modelo preenchido.
+      categories: usingSamples ? SAMPLE_CATEGORIES : categories,
+      products: usingSamples ? SAMPLE_PRODUCTS : products,
+      promotions: usingSamples ? SAMPLE_PRODUCTS.filter((product) => product.promotional_price !== null) : promotions,
       banners,
     }),
-    [tenant, logoUrl, primaryColor, secondaryColor, template, categories, products, promotions, banners],
+    [tenant, logoUrl, primaryColor, secondaryColor, template, categories, products, promotions, banners, usingSamples],
   );
 
   return (
@@ -153,7 +224,7 @@ export function AppearanceEditor({
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
             Nome e descrição são editados em Configurações — aqui você cuida só da logo.
           </p>
-          <LogoUploader canEdit={canEdit} initialLogoPath={initialLogoPath} onDisplayUrlChange={setLogoUrl} onPaletteExtracted={setSuggestedPalette} />
+          <LogoUploader canEdit={canEdit} initialLogoPath={initialLogoPath} onDisplayUrlChange={setLogoUrl} onColorsSuggested={logoColorAllowed ? setLogoColors : null} />
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
@@ -161,30 +232,8 @@ export function AppearanceEditor({
             Cores
           </h2>
           <div className="flex flex-col gap-4">
-            {suggestedPalette.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                <p className="font-label text-label-md uppercase text-on-surface-variant">Paleta sugerida pela sua logo</p>
-                <div className="flex items-center gap-3">
-                  <div className="flex gap-2">
-                    {suggestedPalette.map((color) => (
-                      <span
-                        className="h-8 w-8 rounded-full border border-surface-container-highest"
-                        key={color}
-                        style={{ backgroundColor: color }}
-                        title={color}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    className="rounded-lg bg-primary-container px-4 py-2 font-label text-label-sm text-on-primary-container transition-colors hover:bg-primary-container/90"
-                    disabled={!canEdit}
-                    onClick={applyPalette}
-                    type="button"
-                  >
-                    Aplicar paleta
-                  </button>
-                </div>
-              </div>
+            {logoColorAllowed ? (
+              <LogoColorSuggestions canEdit={canEdit} currentColor={primaryColor} onApplied={setPrimaryColor} result={logoColors} />
             ) : null}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -201,11 +250,40 @@ export function AppearanceEditor({
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
-          <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Modelos</h2>
+          <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Qual é o estilo da sua loja?</h2>
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
             Escolha o estilo que melhor representa sua marca.
           </p>
-          <TemplateSelector disabled={!canEdit} onChange={setTemplate} value={template} />
+          {templatePending ? (
+            <div aria-label="Confirmar modelo" className="mb-4 flex scroll-mt-24 flex-col gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4" data-testid="template-confirm" ref={confirmRef} role="region">
+              <p className="font-body text-body-sm text-on-surface">
+                Na prévia: <strong>{STOREFRONT_TEMPLATE_LABELS[template]}</strong>, {usingSamples ? "com produtos de exemplo" : "com os produtos da sua loja"}. A loja publicada continua no{" "}
+                <strong>{STOREFRONT_TEMPLATE_LABELS[savedTemplate]}</strong> até você aplicar. Logo, cores, banners e produtos não mudam.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {templateActions}
+                <a className="inline-flex min-h-11 items-center rounded-lg px-3 font-label text-label-md text-primary underline underline-offset-4 xl:hidden" href="#previa">
+                  Ver prévia
+                </a>
+              </div>
+            </div>
+          ) : null}
+          <TemplateSelector disabled={!canEdit} onChange={selectTemplate} primaryColor={primaryColor} secondaryColor={secondaryColor} segment={tenant.segment} usingSamples={usingSamples} value={template} />
+        </section>
+
+        <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
+          <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Formatos prontos</h2>
+          <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
+            Combinações dos modelos acima com cores pensadas para cada segmento. Veja na prévia e só aplique se gostar: nada muda na loja antes de você confirmar.
+          </p>
+          <FormatCatalog
+            canEdit={canEdit}
+            onCancel={cancelFormat}
+            onConfirm={confirmFormat}
+            onPreview={previewFormat}
+            pending={pendingFormat?.format ?? null}
+            saving={saveState.status === "saving"}
+          />
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
@@ -222,18 +300,31 @@ export function AppearanceEditor({
           </p>
         ) : null}
         {saveState.status === "success" ? (
-          <p className="rounded-lg border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2 text-body-sm text-[#10B981]" role="status">
+          <p className="rounded-lg border border-success/30 bg-success-bg px-4 py-2 text-body-sm text-success" role="status">
             {saveState.message}
           </p>
         ) : null}
 
         <div>
-          <SaveButton canEdit={canEdit} onClick={handleSave} saving={saveState.status === "saving"} />
+          <SaveButton canEdit={canEdit} onClick={() => void handleSave()} saving={saveState.status === "saving"} />
         </div>
       </div>
 
       <div className="min-w-0 xl:h-full">
-        <LivePreviewFrame payload={previewPayload} publicStoreHref={`/loja/${tenant.slug}`} />
+        <LivePreviewFrame
+          pendingBar={
+            templatePending ? (
+              <div aria-label="Aplicar modelo na loja" className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-3 xl:hidden" data-testid="preview-template-actions" role="region">
+                <p className="w-full font-body text-body-sm text-on-surface">
+                  Prévia: <strong>{STOREFRONT_TEMPLATE_LABELS[template]}</strong>. A loja publicada segue no <strong>{STOREFRONT_TEMPLATE_LABELS[savedTemplate]}</strong>.
+                </p>
+                {templateActions}
+              </div>
+            ) : null
+          }
+          payload={previewPayload}
+          publicStoreHref={`/loja/${tenant.slug}`}
+        />
       </div>
     </div>
   );

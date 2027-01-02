@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   APPEARANCE_PREVIEW_MESSAGE_TYPE,
   isAppearancePreviewReadyMessage,
   type AppearancePreviewMessage,
 } from "@/features/storefront/preview-message";
+import { Icon } from "@/components/ui/icon";
 
 const PREVIEW_URL = "/painel-preview/aparencia";
 
@@ -25,6 +26,25 @@ const VIEWPORT = {
  * área disponível de verdade.
  */
 const MAX_MOBILE_SCALE = 3;
+
+/**
+ * Abaixo de xl a prévia fica empilhada e a coluna não tem altura definida: escalar pelo menor entre largura e altura
+ * dava ~90 px de largura no celular. Ali a escala vem só da largura, com teto de tamanho real (390 px) em tablet.
+ */
+const MAX_STACKED_MOBILE_SCALE = 1;
+
+const PHONE_QUERY = "(max-width: 767px)";
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+function readPhone() {
+  return window.matchMedia(PHONE_QUERY).matches;
+}
+
+/** Piso da altura do viewport no computador quando ela acompanha a coluna (janela muito baixa). */
+const MIN_DESKTOP_HEIGHT = 480;
 
 /**
  * Sprint 1 — Fase B3 — ajuste final. Host do `<iframe>` que mostra a loja
@@ -49,34 +69,57 @@ const MAX_MOBILE_SCALE = 3;
  * escalar só pela largura sem olhar a altura poderia gerar um quadro
  * mais alto que o próprio painel). Os dois ficam centralizados.
  */
-export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<AppearancePreviewMessage, "type">; publicStoreHref: string }) {
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+export function LivePreviewFrame({
+  payload,
+  publicStoreHref,
+  pendingBar = null,
+}: {
+  payload: Omit<AppearancePreviewMessage, "type">;
+  publicStoreHref: string;
+  /** Abaixo de xl, ações do modelo em prévia ("Aplicar modelo", "Desfazer") logo acima do quadro. */
+  pendingBar?: React.ReactNode;
+}) {
+  // No celular, a prévia já abre no modo celular; a escolha do lojista nos botões vale depois disso.
+  const isPhone = useSyncExternalStore(subscribePhone, readPhone, () => false);
+  const [chosenDevice, setDevice] = useState<"desktop" | "mobile" | null>(null);
+  const device = chosenDevice ?? (isPhone ? "mobile" : "desktop");
   const [ready, setReady] = useState(false);
   const [scale, setScale] = useState(1);
+  // Altura do viewport do iframe no computador: acompanha a coluna (altura disponível ÷ escala) quando ela tem altura fixa (xl).
+  const [desktopHeight, setDesktopHeight] = useState<number>(VIEWPORT.desktop.height);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const viewport = VIEWPORT[device];
+  const viewport = device === "desktop" ? { width: VIEWPORT.desktop.width, height: desktopHeight } : VIEWPORT.mobile;
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     function recomputeScale() {
-      const availableWidth = container!.clientWidth;
-      const availableHeight = container!.clientHeight;
+      // clientWidth/Height incluem o padding do contêiner: sem descontar, o quadro saía 32 px mais largo e cortava a borda direita.
+      const style = getComputedStyle(container!);
+      const availableWidth = container!.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const availableHeight = container!.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
 
       if (device === "desktop") {
-        // Nunca amplia além do tamanho real — só evita que o quadro fique maior que a coluna.
-        setScale(Math.min(1, availableWidth / viewport.width));
+        // Nunca amplia além do tamanho real — só evita que o quadro fique maior que a coluna. A largura real de 1280 fica.
+        const desktopScale = Math.min(1, availableWidth / VIEWPORT.desktop.width);
+        setScale(desktopScale);
+        // Na coluna de altura fixa (xl), a prévia preenche a altura; empilhada (abaixo de xl), a coluna cresce com o conteúdo e fica 900.
+        const fillsHeight = window.matchMedia("(min-width: 1280px)").matches && availableHeight > 0;
+        setDesktopHeight(fillsHeight ? Math.max(MIN_DESKTOP_HEIGHT, Math.floor(availableHeight / desktopScale)) : VIEWPORT.desktop.height);
         return;
       }
 
-      // Mobile: preenche o espaço disponível (largura E altura, o menor
-      // dos dois manda — mesma lógica de "object-fit: contain"), sem o
-      // teto de 1 — é isso que elimina a moldura preta desproporcional.
-      const scaleToFitWidth = availableWidth / viewport.width;
-      const scaleToFitHeight = availableHeight / viewport.height;
+      const scaleToFitWidth = availableWidth / VIEWPORT.mobile.width;
+      if (!window.matchMedia("(min-width: 1280px)").matches) {
+        // Empilhada (abaixo de xl): só a largura manda; a altura vem da escala.
+        setScale(Math.min(scaleToFitWidth, MAX_STACKED_MOBILE_SCALE));
+        return;
+      }
+      // xl, coluna de altura fixa: preenche largura E altura (o menor manda, como "object-fit: contain"), sem o teto de 1.
+      const scaleToFitHeight = availableHeight / VIEWPORT.mobile.height;
       setScale(Math.min(scaleToFitWidth, scaleToFitHeight, MAX_MOBILE_SCALE));
     }
 
@@ -84,7 +127,7 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
     const observer = new ResizeObserver(recomputeScale);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [device, viewport.width, viewport.height]);
+  }, [device]);
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
@@ -106,51 +149,60 @@ export function LivePreviewFrame({ payload, publicStoreHref }: { payload: Omit<A
   const footprintHeight = viewport.height * scale;
 
   return (
-    <div className="flex h-full min-w-0 flex-col gap-4">
+    <div className="flex h-full min-w-0 scroll-mt-24 flex-col gap-4" data-testid="live-preview" id="previa">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-headline text-headline-sm text-on-surface">Pré-visualização</h2>
-        <div className="flex items-center gap-3">
-          <div className="flex overflow-hidden rounded-lg border border-surface-container-highest">
+        <div className="flex flex-wrap items-center gap-3">
+          <div aria-label="Tamanho da prévia" className="flex overflow-hidden rounded-lg border border-surface-container-highest" role="group">
             <button
               className={
                 device === "desktop"
-                  ? "flex items-center gap-1.5 bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
-                  : "flex items-center gap-1.5 px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
+                  ? "flex min-h-11 items-center gap-1.5 whitespace-nowrap bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
+                  : "flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
               }
+              aria-pressed={device === "desktop"}
               onClick={() => setDevice("desktop")}
               type="button"
             >
-              <span className="material-symbols-outlined text-[16px]">desktop_windows</span>
-              Desktop
+              <Icon name="desktop_windows" size={16} />
+              Computador
             </button>
             <button
               className={
                 device === "mobile"
-                  ? "flex items-center gap-1.5 bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
-                  : "flex items-center gap-1.5 px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
+                  ? "flex min-h-11 items-center gap-1.5 whitespace-nowrap bg-primary-container px-3 py-1.5 font-label text-label-sm text-on-primary-container"
+                  : "flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:text-on-surface"
               }
+              aria-pressed={device === "mobile"}
               onClick={() => setDevice("mobile")}
               type="button"
             >
-              <span className="material-symbols-outlined text-[16px]">smartphone</span>
-              Mobile
+              <Icon name="smartphone" size={16} />
+              Celular
             </button>
           </div>
           <a
-            className="flex items-center gap-1.5 rounded-lg border border-surface-container-highest px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:border-primary/50 hover:text-on-surface"
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-surface-container-highest px-3 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors hover:border-primary/50 hover:text-on-surface"
             href={publicStoreHref}
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+            <Icon name="open_in_new" size={16} />
             Abrir loja
           </a>
         </div>
       </div>
 
+      {pendingBar}
+
+      {/* Região que rola: precisa de foco por teclado (axe: scrollable-region-focusable) e de nome, para quem não usa o mouse. */}
       <div
-        className="w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4"
+        aria-label="Prévia da loja"
+        className="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4"
+        data-testid="preview-container"
         ref={containerRef}
+        role="region"
+        tabIndex={0}
       >
         <div
           style={{

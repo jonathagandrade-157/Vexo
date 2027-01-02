@@ -2,7 +2,7 @@
  * D20.6 Fase 3.4 — lógica pura (sem I/O, sem React) de resolução da
  * variante selecionada pelo cliente no storefront. Mesmo princípio de
  * features/products/gallery-logic.ts/variant-combinations.ts:
- * `ProductVariantSelector` só orquestra estado/UI em cima destas funções,
+ * `ProductBuyBox` só orquestra estado/UI em cima destas funções,
  * nunca decide "qual variante é essa?"/"pode comprar?" inline — o que
  * torna a regra testável sem DOM (este projeto roda vitest em
  * `environment: "node"`, sem jsdom/@testing-library/react).
@@ -83,4 +83,47 @@ export function resolveAddToCartOutcome(params: {
     return { disabled: false, inStock: false };
   }
   return { disabled: false, inStock: true };
+}
+
+/**
+ * JON-222 visual 3 (correção) — valor ESGOTADO DE VEZ: todas as variantes
+ * ativas que têm esse valor estão sem estoque, qualquer que seja a seleção das
+ * outras opções. Só este fica desativado. Valor sem nenhuma variante não entra
+ * (combinação que nunca existiu continua com o aviso de indisponível).
+ */
+export function unavailableValueIds(
+  options: readonly { id: string; values: readonly { id: string }[] }[],
+  variants: readonly SelectableVariant[],
+): Set<string> {
+  const unavailable = new Set<string>();
+  for (const option of options) {
+    for (const value of option.values) {
+      const withValue = variants.filter((v) => v.optionValueIds.includes(value.id));
+      if (withValue.length > 0 && withValue.every((v) => !v.inStock)) unavailable.add(value.id);
+    }
+  }
+  return unavailable;
+}
+
+/**
+ * Valor esgotado SÓ NA COMBINAÇÃO atual: com as outras opções já escolhidas,
+ * as variantes que o contêm estão sem estoque. Fica riscado mas CLICÁVEL — o
+ * comprador pode trocar dele para outra combinação com estoque (ex.: de
+ * Preto+M para Azul+P); ao escolher, o botão principal mostra "Indisponível" e
+ * o servidor segue validando. Usado em ProductBuyBox.
+ */
+export function soldOutValueIds(
+  options: readonly { id: string; values: readonly { id: string }[] }[],
+  variants: readonly SelectableVariant[],
+  selected: Readonly<Record<string, string>>,
+): Set<string> {
+  const soldOut = new Set<string>();
+  for (const option of options) {
+    const others = options.filter((o) => o.id !== option.id && selected[o.id]).map((o) => selected[o.id]!);
+    for (const value of option.values) {
+      const candidates = variants.filter((v) => v.optionValueIds.includes(value.id) && others.every((id) => v.optionValueIds.includes(id)));
+      if (candidates.length > 0 && candidates.every((v) => !v.inStock)) soldOut.add(value.id);
+    }
+  }
+  return soldOut;
 }

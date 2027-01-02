@@ -1,8 +1,9 @@
 import type { HistoryLogRow as HistoryLogRowData } from "@/features/history/data";
 import { buildHistoryEventDescription, resolveHistoryActionLabel, resolveHistoryActorLabel, resolveHistoryEntityLabel } from "@/features/history/messages";
+import { formatBrasilia } from "@/lib/date/brasilia";
 
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return formatBrasilia(iso, "dateTime");
 }
 
 /**

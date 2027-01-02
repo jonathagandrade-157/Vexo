@@ -8,10 +8,16 @@ import { OrderStatusBadge } from "@/components/painel/order-status-badge";
 import { OrderStatusForm } from "@/components/painel/order-status-form";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PaymentStatusBadge } from "@/components/painel/payment-status-badge";
+import { SaleProfitBlock } from "@/components/painel/sale-profit";
 import { getStoreAddress } from "@/features/checkout/store-address";
+import { getOrderPackages } from "@/features/fulfillment/fulfillment-data";
+import { PaidAfterCancelAlert } from "@/components/painel/paid-after-cancel";
+import { isPaidAfterCancel, paidAfterCancelTiming } from "@/features/orders/paid-after-cancel";
+import { FULFILLMENT_STATUS_LABELS, METHOD_LABELS, ORDER_HISTORY_LABELS, PACKAGE_STATUS_LABELS } from "@/features/fulfillment/fulfillment-schema";
+import { getSaleProfit } from "@/features/margin/sale-profit";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getCustomerWhatsappLink } from "@/features/orders/customer-whatsapp-link";
-import { getOrderDetail } from "@/features/orders/data";
+import { getOrderDetail, getSiteOrderFinanceState } from "@/features/orders/data";
 import {
   getPaymentMethodLabel,
   ORDER_SOURCE_LABELS,
@@ -20,8 +26,12 @@ import {
 } from "@/features/orders/schema";
 import { formatPrice } from "@/features/products/format-price";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatBrasilia } from "@/lib/date/brasilia";
+import { upToBusinessDays } from "@/lib/br/business-days";
+import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
+import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Detalhe do pedido — VEXO" };
+export const metadata: Metadata = { title: "Detalhe do pedido" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -31,6 +41,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   ORDER_CREATED: "Pedido criado",
   ORDER_STATUS_CHANGED: "Status alterado",
   ORDER_PAYMENT_CONFIRMED: "Pagamento confirmado",
+  ...ORDER_HISTORY_LABELS,
 };
 
 /**
@@ -56,10 +67,16 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   if (!membership) redirect("/sem-loja");
   const { tenant } = membership;
 
-  const [{ data: canView }, { data: canUpdate }, { data: canViewPayment }] = await Promise.all([
+  const [{ data: canView }, { data: canUpdate }, { data: canViewPayment }, { data: canViewMargin }, { data: canManageMargin }, { data: canViewFiscal }, { data: canViewCustomers }] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "orders.view" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "orders.update" }),
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "payments.view" }),
+    // JON-259: o lucro da venda só aparece para quem vê a margem.
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.view" }),
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "margin.manage" }),
+    // JON-266 F: links de contexto (nota fiscal e cliente) só para quem pode abrir o destino.
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "fiscal.view" }),
+    supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "customers.view" }),
   ]);
 
   if (!canView) {
@@ -77,16 +94,52 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   const order = await getOrderDetail(tenant.id, id);
   if (!order) notFound();
 
-  let payment: { provider: string; status: string; method: string | null; paid_at: string | null } | null = null;
-  if (canViewPayment && order.payment_channel === "gateway") {
-    const { data } = await supabase
-      .from("payments")
-      .select("provider, status, method, paid_at")
-      .eq("tenant_id", tenant.id)
-      .eq("order_id", id)
-      .maybeSingle();
-    payment = data;
-  }
+  type PaymentRow = { provider: string; status: string; method: string | null; paid_at: string | null };
+  // D3.1 §10: modalidade snapshotada no pedido decide o que mostrar —
+  // nunca reconstruído a partir da configuração atual da loja.
+  const isPickupOrder = order.shipping_provider === "pickup";
+  // JON-222 rev4 (vercel react-best-practices, async-parallel): pagamento,
+  // endereço da loja e pacotes não dependem um do outro; antes eram três
+  // esperas em série.
+  const paidAfterCancel = isPaidAfterCancel(order);
+  const shippingDisplay = recordedShippingDisplay({ shippingTotal: order.shipping_total, shippingMethod: order.shipping_method }, "merchant", formatPrice);
+  const [payment, storeAddress, shipment, financeState, saleProfit, fiscalDocId, customerId] = await Promise.all([
+    canViewPayment && order.payment_channel === "gateway"
+      ? supabase
+          .from("payments")
+          .select("provider, status, method, paid_at")
+          .eq("tenant_id", tenant.id)
+          .eq("order_id", id)
+          .maybeSingle()
+          .then(({ data }) => data as PaymentRow | null)
+      : Promise.resolve(null),
+    isPickupOrder ? getStoreAddress(tenant.id) : Promise.resolve(null),
+    getOrderPackages(tenant.id, id),
+    // JON-222 rev4b: o aviso diz o que está no financeiro pelo título real, não pela ordem dos fatos.
+    paidAfterCancel ? getSiteOrderFinanceState(tenant.id, id) : Promise.resolve(null),
+    canViewMargin ? getSaleProfit(tenant.id, { type: "site_order", id }) : Promise.resolve(null),
+    canViewFiscal
+      ? supabase
+          .from("fiscal_documents")
+          .select("id")
+          .eq("tenant_id", tenant.id)
+          .eq("source_type", "site_order")
+          .eq("source_id", id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+          .then(({ data }) => (data?.id as string | undefined) ?? null)
+      : Promise.resolve(null),
+    canViewCustomers
+      ? supabase
+          .from("orders")
+          .select("customer_id")
+          .eq("tenant_id", tenant.id)
+          .eq("id", id)
+          .maybeSingle()
+          .then(({ data }) => (data?.customer_id as string | null | undefined) ?? null)
+      : Promise.resolve(null),
+  ]);
 
   // Fase D2-B.3 §1 — decisão de produto: interseção orders.update E
   // payments.view, nunca uma OU outra sozinha. O botão só aparece quando
@@ -96,11 +149,6 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
   const showConfirmButton = order.payment_channel === "external" && order.payment_status === "EXTERNAL" && canConfirmPayment;
 
   const whatsappLink = getCustomerWhatsappLink(order.order_number, order.customer_name, order.customer_phone);
-
-  // D3.1 §10: modalidade snapshotada no pedido decide o que mostrar —
-  // nunca reconstruído a partir da configuração atual da loja.
-  const isPickupOrder = order.shipping_provider === "pickup";
-  const storeAddress = isPickupOrder ? await getStoreAddress(tenant.id) : null;
 
   return (
     <div className="mx-auto flex max-w-[960px] flex-col gap-8">
@@ -112,7 +160,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
           <div>
             <h1 className="font-headline text-headline-md text-on-surface">Pedido {order.order_number}</h1>
             <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-              {new Date(order.created_at).toLocaleString("pt-BR")}
+              {formatBrasilia(order.created_at, "dateTime")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -122,9 +170,18 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
         </div>
       </div>
 
+      {paidAfterCancel ? (
+        <PaidAfterCancelAlert
+          amountLabel={formatPrice(order.total)}
+          finance={financeState}
+          timing={paidAfterCancelTiming(order.history, payment?.paid_at)}
+          viaGateway={order.payment_channel === "gateway"}
+        />
+      ) : null}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
-          <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
+          <section className="rounded-panel border border-line bg-raised p-4 md:p-6">
             <h2 className="mb-4 font-headline text-headline-sm text-on-surface">Itens do pedido</h2>
             <div className="flex flex-col gap-3">
               {order.items.map((item) => (
@@ -142,14 +199,14 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex flex-col gap-1.5 border-t border-outline-variant/20 pt-4 font-body text-body-sm text-on-surface-variant">
+            <div className="mt-4 flex flex-col gap-1.5 border-t border-line pt-4 font-body text-body-sm text-on-surface-variant">
               <div className="flex items-center justify-between">
                 <span>Subtotal</span>
                 <span>{formatPrice(order.subtotal)}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span>Frete</span>
-                <span>{order.shipping_total === 0 ? "Grátis" : formatPrice(order.shipping_total)}</span>
+                <span data-testid="order-shipping-total">{shippingDisplay.shippingText}</span>
               </div>
               {order.discount_total > 0 ? (
                 <div className="flex items-center justify-between">
@@ -158,13 +215,22 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                 </div>
               ) : null}
               <div className="flex items-center justify-between pt-2 font-label text-label-lg text-on-surface">
-                <span>Total</span>
+                <span data-testid="order-total-label">{shippingDisplay.totalLabel}</span>
                 <span>{formatPrice(order.total)}</span>
               </div>
             </div>
           </section>
 
-          <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
+          {saleProfit ? (
+            <SaleProfitBlock
+              canManage={Boolean(canManageMargin)}
+              pendingHint={order.payment_status === "APPROVED" ? "Esta venda ainda não tem o lucro calculado." : "O lucro aparece quando o pagamento for confirmado."}
+              retryHref={`/painel/pedidos/${order.id}`}
+              view={saleProfit}
+            />
+          ) : null}
+
+          <section className="rounded-panel border border-line bg-raised p-4 md:p-6">
             <h2 className="mb-4 font-headline text-headline-sm text-on-surface">Cliente e entrega</h2>
             <dl className="grid grid-cols-1 gap-3 font-body text-body-sm sm:grid-cols-2">
               <div>
@@ -185,12 +251,12 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                   {order.customer_phone}
                   {whatsappLink ? (
                     <a
-                      className="inline-flex items-center gap-1 rounded-lg border border-outline-variant/50 px-2.5 py-1 font-label text-label-sm text-on-surface transition-colors hover:border-primary/50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 font-label text-label-sm text-on-surface transition-colors hover:border-fg-muted"
                       href={whatsappLink}
                       rel="noopener noreferrer"
                       target="_blank"
                     >
-                      <span className="material-symbols-outlined text-[16px]">chat</span>
+                      <Icon name="chat" size={16} />
                       Conversar no WhatsApp
                     </a>
                   ) : null}
@@ -200,7 +266,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                 <dt className="text-on-surface-variant">Modalidade de frete</dt>
                 <dd className="text-on-surface">
                   {order.shipping_method
-                    ? `${isPickupOrder ? "Retirada na loja" : "Entrega"}: ${order.shipping_method}${order.shipping_estimated_days ? ` — até ${order.shipping_estimated_days} dia(s)` : ""}`
+                    ? `${isPickupOrder ? "Retirada na loja" : "Entrega"}: ${order.shipping_method}${order.shipping_estimated_days ? ` — ${upToBusinessDays(order.shipping_estimated_days)}` : ""}`
                     : "Não informada"}
                 </dd>
               </div>
@@ -237,21 +303,63 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
             </dl>
           </section>
 
-          <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
+          {fiscalDocId || customerId ? (
+            <section aria-label="Relacionados a este pedido" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-panel border border-line bg-raised p-4 md:p-6" data-testid="order-related">
+              <h2 className="font-headline text-headline-sm text-on-surface">Relacionados</h2>
+              {fiscalDocId ? (
+                <Link className="font-label text-label-md text-primary hover:underline" href={`/painel/fiscal/${fiscalDocId}`}>
+                  Ver nota fiscal
+                </Link>
+              ) : null}
+              {customerId ? (
+                <Link className="font-label text-label-md text-primary hover:underline" href={`/painel/clientes/${customerId}`}>
+                  Ver cliente
+                </Link>
+              ) : null}
+            </section>
+          ) : null}
+
+          {shipment ? (
+            <section className="rounded-panel border border-line bg-raised p-4 md:p-6" data-testid="order-fulfillment">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-headline text-headline-sm text-on-surface">Expedição · {FULFILLMENT_STATUS_LABELS[shipment.status]}</h2>
+                <Link className="font-label text-label-md text-primary hover:underline" href={`/painel/expedicao/${shipment.id}`}>
+                  Abrir expedição
+                </Link>
+              </div>
+              <ul className="flex flex-col gap-1">
+                {shipment.packages.map((p) => (
+                  <li className="font-body text-body-sm text-on-surface" key={p.number}>
+                    Volume {p.number} · {METHOD_LABELS[p.method]} · {PACKAGE_STATUS_LABELS[p.status]}
+                    {p.tracking_code ? ` · ${p.carrier ?? ""} ${p.tracking_code}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <section className="rounded-panel border border-line bg-raised p-4 md:p-6">
             <h2 className="mb-4 font-headline text-headline-sm text-on-surface">Histórico</h2>
             {order.history.length === 0 ? (
               <p className="font-body text-body-sm text-on-surface-variant">Nenhum evento registrado ainda.</p>
             ) : (
               <ol className="flex flex-col gap-3">
                 {order.history.map((entry) => (
-                  <li className="flex flex-col gap-0.5 border-l-2 border-outline-variant/30 pl-3" key={entry.id}>
+                  <li className="flex flex-col gap-0.5 border-l-2 border-line pl-3" key={entry.id}>
                     <span className="font-label text-label-sm text-on-surface">
                       {AUDIT_ACTION_LABELS[entry.action] ?? entry.action}
                       {entry.after && typeof entry.after.status === "string" ? ` — ${entry.after.status}` : ""}
                     </span>
                     <span className="font-body text-body-sm text-on-surface-variant">
-                      {new Date(entry.created_at).toLocaleString("pt-BR")}
+                      {formatBrasilia(entry.created_at, "dateTime")}
                     </span>
+                    {entry.after && typeof entry.after.package === "number" ? (
+                      <span className="font-body text-body-sm text-on-surface-variant">
+                        Volume {entry.after.package}
+                        {typeof entry.after.tracking_code === "string" ? ` · ${entry.after.carrier ?? ""} ${entry.after.tracking_code}` : ""}
+                        {typeof entry.after.person === "string" ? ` · retirado por ${entry.after.person}` : ""}
+                      </span>
+                    ) : null}
                     {entry.after && typeof entry.after.note === "string" ? (
                       <span className="font-body text-body-sm text-on-surface-variant">Nota: {entry.after.note}</span>
                     ) : null}
@@ -266,7 +374,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
         </div>
 
         <div className="flex flex-col gap-6">
-          <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
+          <section className="rounded-panel border border-line bg-raised p-4 md:p-6">
             <h2 className="mb-4 font-headline text-headline-sm text-on-surface">Pagamento</h2>
             <dl className="flex flex-col gap-2 font-body text-body-sm">
               <div className="flex items-center justify-between">
@@ -283,7 +391,9 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                   <PaymentStatusBadge status={order.payment_status as PaymentStatus} />
                 </dd>
               </div>
+            </dl>
 
+            <div className="mt-2 flex flex-col gap-2 font-body text-body-sm">
               {order.payment_channel === "external" ? (
                 <p className="mt-1 font-body text-body-sm text-on-surface-variant">
                   {externalPaymentCopy(order.requested_payment_method, order.payment_status)}
@@ -291,7 +401,7 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
               ) : null}
 
               {order.requested_payment_method === "cash" ? (
-                <div className="mt-2 flex flex-col gap-1 rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-3">
+                <div className="mt-2 flex flex-col gap-1 rounded-lg border border-line bg-panel p-3">
                   <div className="flex items-center justify-between">
                     <span className="text-on-surface-variant">Total</span>
                     <span className="text-on-surface">{formatPrice(order.total)}</span>
@@ -315,13 +425,15 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
 
               {order.requested_payment_method === "card" && order.payment_channel === "external" ? (
                 <p className="mt-1 font-body text-body-sm text-on-surface-variant">
-                  Preferência informada: {REQUESTED_PAYMENT_METHOD_LABELS.card}. A VEXO não processa cartão neste fluxo.
+                  Preferência informada: {REQUESTED_PAYMENT_METHOD_LABELS.card}. Este painel não processa cartão neste fluxo.
                 </p>
               ) : null}
 
-              {payment ? (
-                <>
-                  <div className="mt-2 flex items-center justify-between border-t border-outline-variant/20 pt-2">
+            </div>
+
+            {payment ? (
+              <dl className="mt-2 flex flex-col gap-2 font-body text-body-sm">
+                  <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
                     <dt className="text-on-surface-variant">Provedor</dt>
                     <dd className="text-on-surface">{payment.provider}</dd>
                   </div>
@@ -334,12 +446,11 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
                   {payment.paid_at ? (
                     <div className="flex items-center justify-between">
                       <dt className="text-on-surface-variant">Pago em</dt>
-                      <dd className="text-on-surface">{new Date(payment.paid_at).toLocaleString("pt-BR")}</dd>
+                      <dd className="text-on-surface">{formatBrasilia(payment.paid_at, "dateTime")}</dd>
                     </div>
                   ) : null}
-                </>
-              ) : null}
-            </dl>
+              </dl>
+            ) : null}
 
             {showConfirmButton ? (
               <div className="mt-4">
@@ -349,17 +460,17 @@ export default async function PedidoDetalhePage({ params }: PageProps) {
           </section>
 
           {order.internal_note ? (
-            <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
+            <section className="rounded-panel border border-line bg-raised p-4 md:p-6">
               <h2 className="mb-2 font-headline text-headline-sm text-on-surface">Nota interna</h2>
               <p className="font-body text-body-sm text-on-surface-variant">{order.internal_note}</p>
-              <p className="mt-2 font-body text-body-sm text-outline-variant">Visível só para a equipe da loja.</p>
+              <p className="mt-2 font-body text-body-sm text-fg-muted">Visível só para a equipe da loja.</p>
             </section>
           ) : null}
 
           {canUpdate ? (
-            <section className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
+            <section className="rounded-panel border border-line bg-raised p-4 md:p-6">
               <h2 className="mb-4 font-headline text-headline-sm text-on-surface">Avançar status</h2>
-              <OrderStatusForm currentStatus={order.status} orderId={order.id} />
+              <OrderStatusForm currentStatus={order.status} orderId={order.id} secondary={showConfirmButton} />
             </section>
           ) : null}
         </div>

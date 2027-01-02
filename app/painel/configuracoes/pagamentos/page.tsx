@@ -7,7 +7,7 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { maskAccountId } from "@/features/payments/mask";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Pagamentos — VEXO" };
+export const metadata: Metadata = { title: "Pagamentos" };
 
 const ERROR_MESSAGES: Record<string, string> = {
   oauth_denied: "A conexão com o Mercado Pago foi cancelada.",
@@ -65,7 +65,7 @@ export default async function PagamentosPage({ searchParams }: PageProps) {
       </div>
 
       {connected ? (
-        <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 font-body text-body-sm text-emerald-400">
+        <p className="rounded-lg border border-success/30 bg-success-bg px-4 py-3 font-body text-body-sm text-success">
           Mercado Pago conectado com sucesso.
         </p>
       ) : null}

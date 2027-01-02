@@ -8,9 +8,10 @@ import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { getTenantCommercialContext, hasFeature } from "@/features/commercial/tenant-plan";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StoreProfileForm } from "./store-profile-form";
+import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
-  title: "Configurações — VEXO",
+  title: "Configurações",
 };
 
 /**
@@ -54,27 +55,34 @@ export default async function ConfiguracoesPage() {
       <div className="flex flex-wrap gap-3">
         <Link
           className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+          href="/painel/configuracoes/seguranca"
+        >
+          <Icon name="lock" size={20} className="text-primary" />
+          Segurança da conta
+        </Link>
+        <Link
+          className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
           href="/painel/configuracoes/pedidos"
         >
-          <span className="material-symbols-outlined text-[20px] text-primary">receipt_long</span>
+          <Icon name="receipt_long" size={20} className="text-primary" />
           Pedidos
         </Link>
         <Link
           className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
           href="/painel/configuracoes/pagamentos"
         >
-          <span className="material-symbols-outlined text-[20px] text-primary">account_balance_wallet</span>
+          <Icon name="account_balance_wallet" size={20} className="text-primary" />
           Pagamentos
         </Link>
         <Link
           className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
           href="/painel/configuracoes/entrega"
         >
-          <span className="material-symbols-outlined text-[20px] text-primary">local_shipping</span>
+          <Icon name="local_shipping" size={20} className="text-primary" />
           Entrega
           {hasShipping ? null : (
-            <span className="material-symbols-outlined text-[16px] text-on-surface-variant" title="Disponível em planos superiores">
-              lock
+            <span title="Disponível em planos superiores">
+              <Icon className="text-on-surface-variant" label="Disponível em planos superiores" name="lock" size={16} />
             </span>
           )}
         </Link>
@@ -82,8 +90,23 @@ export default async function ConfiguracoesPage() {
           className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
           href="/painel/configuracoes/dominio"
         >
-          <span className="material-symbols-outlined text-[20px] text-primary">language</span>
+          <Icon name="language" size={20} className="text-primary" />
           Domínio
+        </Link>
+        <Link
+          className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+          href="/painel/configuracoes/erp"
+        >
+          <Icon name="hub" size={20} className="text-primary" />
+          Sistema de gestão
+        </Link>
+        <Link
+          className="flex w-fit items-center gap-2 rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:border-primary/50"
+          data-testid="settings-branches-link"
+          href="/painel/configuracoes/filiais"
+        >
+          <Icon name="store" size={20} className="text-primary" />
+          Filiais e caixas
         </Link>
       </div>
 

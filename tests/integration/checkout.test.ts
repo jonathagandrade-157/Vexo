@@ -261,14 +261,37 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Checkout (Etapa 10)", () =>
     const orderId = result.rows[0]!.create_order_from_cart;
 
     const logs = await withSuperuser((c) =>
-      c.query("select action, after from public.audit_logs where tenant_id = $1 and resource_id = $2", [fx.tenantA, orderId]),
+      c.query("select action, actor_type, after from public.audit_logs where tenant_id = $1 and resource_id = $2", [fx.tenantA, orderId]),
     );
     expect(logs.rows).toHaveLength(1);
     expect(logs.rows[0]?.action).toBe("ORDER_CREATED");
+    expect(logs.rows[0]?.actor_type).toBe("system");
     const after = logs.rows[0]?.after as Record<string, unknown>;
+    // Registrado no commit: o total é o final do pedido, não o 0 do INSERT.
+    const order = await withSuperuser((c) => c.query<{ total: string }>("select total::text from public.orders where id = $1", [orderId]));
+    expect(Number(after.total)).toBe(Number(order.rows[0]!.total));
+    expect(Number(after.total)).toBeGreaterThan(0);
+    expect(after.status).toBe("PENDING");
     expect(after).not.toHaveProperty("customer_name");
     expect(after).not.toHaveProperty("customer_email");
     expect(after).not.toHaveProperty("shipping_address");
+  });
+
+  it("ORDER_CREATED só existe se o pedido for confirmado: transação desfeita não deixa registro", async () => {
+    const cartId = await createCartWithItem(fx.tenantA, productA, 1);
+    let orderId = "";
+    await asActor({ role: "service_role" }, async (c) => {
+      const r = await c.query<{ id: string }>(
+        "select create_order_from_cart($1, $2, 'Cliente Desfeito', 'desfeito@example.com', '11999999999', $3) as id",
+        [fx.tenantA, cartId, JSON.stringify(address)],
+      );
+      orderId = r.rows[0]!.id;
+    });
+    const logs = await withSuperuser((c) =>
+      c.query("select 1 from public.audit_logs where tenant_id = $1 and resource_id = $2", [fx.tenantA, orderId]),
+    );
+    expect(orderId).not.toBe("");
+    expect(logs.rows).toHaveLength(0);
   });
 
   // 15/29/31 — pedido não pode ser acessado por outro tenant (IDOR / manipulação de order_id).

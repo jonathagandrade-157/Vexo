@@ -53,7 +53,7 @@ test.describe("mídia e aparência com Storage real isolado", () => {
     await page.goto("/painel/aparencia");
     await page.getByLabel("Cor primária", { exact: true }).fill("#336699");
     await page.getByLabel("Cor secundária", { exact: true }).fill("#996633");
-    await page.getByRole("button", { name: /VEXO Minimal/i }).click();
+    await page.getByRole("button", { name: /Minimal/i }).click();
     await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Alterações salvas.");
     await page.reload();
@@ -65,7 +65,7 @@ test.describe("mídia e aparência com Storage real isolado", () => {
     await page.goto("/painel/aparencia");
     await page.getByLabel("Cor primária", { exact: true }).fill(original.primary_color ?? "");
     await page.getByLabel("Cor secundária", { exact: true }).fill(original.secondary_color ?? "");
-    await page.getByRole("button", { name: new RegExp("VEXO " + original.storefront_template, "i") }).click();
+    await page.getByRole("button", { name: new RegExp(original.storefront_template, "i") }).click();
     await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Alterações salvas.");
     expect((await query("select primary_color,secondary_color,storefront_template from public.tenants where id=$1", [tid])).rows[0]).toEqual(original);

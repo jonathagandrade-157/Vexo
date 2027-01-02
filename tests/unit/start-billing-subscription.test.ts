@@ -113,6 +113,29 @@ describe("startBillingSubscription", () => {
     );
   });
 
+  it("às 22h de Brasília o primeiro vencimento é hoje em Brasília, não amanhã (data UTC)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-24T01:00:00Z")); // 22h de 23/12 em Brasília
+    try {
+      const supabase = createSupabaseMock({
+        plan: { data: ACTIVE_PLAN },
+        subscription: { data: TRIALING_SUBSCRIPTION },
+        rpcResults: {
+          set_billing_gateway_identifiers: { error: null },
+          create_billing_invoice: { data: { id: "inv-br", gateway_invoice_id: "pay_1", amount: 49.9, due_at: "2026-12-23T00:00:00.000Z", payment_method: "pix", status: "PENDING" } },
+        },
+      });
+      const gateway = createGatewayMock();
+      await startBillingSubscription(
+        { supabase, gateway, tenantId: TENANT_ID, requesterName: "Dono", requesterEmail: "dono@x.com" },
+        { planId: PLAN_ID, cycle: "monthly", paymentMethod: "pix" },
+      );
+      expect(gateway.createSubscription).toHaveBeenCalledWith(expect.objectContaining({ nextDueDate: "2026-12-23" }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("plano anual válido: usa yearly_price como snapshot", async () => {
     const supabase = createSupabaseMock({
       plan: { data: ACTIVE_PLAN },

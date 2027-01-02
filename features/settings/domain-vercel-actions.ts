@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { checkBillingWriteAccess } from "@/features/billing/access-guard";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
+import { customDomainDeniedMessage, getCustomDomainAccess } from "@/features/settings/domain-plan";
 import {
   addVercelDomain,
   getVercelDomain,
@@ -141,9 +142,10 @@ function mapErrorCodeToMessage(code: VercelDomainErrorCode): string {
     case "timeout":
     case "network_error":
       return "Não foi possível falar com a Vercel agora. Tente novamente em alguns instantes.";
+    case "not_configured":
     case "unauthorized":
     case "forbidden":
-      return "Não foi possível concluir a configuração na Vercel agora. Tente novamente mais tarde.";
+      return "A conexão automática está sendo configurada pela equipe; seu domínio fica salvo.";
     default:
       return "Não foi possível concluir a configuração na Vercel agora. Tente novamente.";
   }
@@ -187,6 +189,9 @@ export async function registerDomainOnVercel(domainId: string): Promise<Register
   const resolved = await resolveTenantAndPermission();
   if ("error" in resolved) return { success: false, error: resolved.error };
   const { tenantId } = resolved;
+
+  const access = await getCustomDomainAccess(tenantId);
+  if (!access.allowed) return { success: false, error: customDomainDeniedMessage(access.reason) };
 
   const supabase = domainsClient();
 

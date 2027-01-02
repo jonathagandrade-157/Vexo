@@ -1,33 +1,34 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useEffect, useRef, useState } from "react";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { addToCartAction } from "@/features/cart/actions";
+import { ADD_CONNECTION_ERROR } from "@/features/cart/connection-guard";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+import { ActionErrorBoundary } from "./action-error-boundary";
+import { IconCore as Icon } from "@/components/ui/icon-core";
+
+/** Formulário real (prompt Etapa 9 §9: "não criar botões meramente visuais") — quantidade + submit, confirmação inline, sem navegar (o contador do header atualiza via revalidatePath da própria action). */
+/** JON-222 etapa 9 — falha de conexão vira mensagem com nova tentativa, sem derrubar a página. */
+export function AddToCartButton(props: React.ComponentProps<typeof AddToCartForm>) {
   return (
-    <button
-      className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      <span className="material-symbols-outlined text-[18px]">shopping_cart</span>
-      {pending ? "Adicionando…" : "Adicionar ao carrinho"}
-    </button>
+    <ActionErrorBoundary message={ADD_CONNECTION_ERROR}>
+      <AddToCartForm {...props} />
+    </ActionErrorBoundary>
   );
 }
 
-/** Formulário real (prompt Etapa 9 §9: "não criar botões meramente visuais") — quantidade + submit, confirmação inline, sem navegar (o contador do header atualiza via revalidatePath da própria action). */
-export function AddToCartButton({
+function AddToCartForm({
   productId,
   storeSlug,
   inStock = true,
   variantId,
   disabled = false,
   disabledLabel,
+  formId,
+  onResult,
 }: {
   productId: string;
   storeSlug: string;
@@ -35,7 +36,7 @@ export function AddToCartButton({
   inStock?: boolean;
   /**
    * D20.6 Fase 3.4 — variante já resolvida pela seleção do cliente
-   * (ProductVariantSelector). `undefined`/omitido preserva 100% o
+   * (ProductBuyBox). `undefined`/omitido preserva 100% o
    * comportamento de produto simples (Etapa 9/D20.4) — nenhum input
    * `variantId` é renderizado no form, exatamente como antes desta fase.
    * Nunca confiado como está: `addToCartAction` (D20.4) já revalida que a
@@ -50,16 +51,26 @@ export function AddToCartButton({
    */
   disabled?: boolean;
   disabledLabel?: string;
+  /** JON-222 visual 3 — id do formulário, para a barra de compra do celular enviar este mesmo formulário (atributo `form`, sem JavaScript). */
+  formId?: string;
+  /** Avisa quem está fora do formulário (a barra de compra) do resultado do envio. */
+  onResult?: (state: { status: string; message?: string }) => void;
 }) {
   const action = addToCartAction.bind(null, storeSlug);
   const [state, formAction] = useActionState(action, initialCartActionState);
   const [quantity, setQuantity] = useState(1);
+  // JON-222 etapa 9 — a Action enfileira envios: um segundo toque antes de o botão desabilitar somaria a quantidade de novo.
+  const busy = useRef(false);
+  useEffect(() => {
+    busy.current = false;
+    if (state.status !== "idle") onResult?.(state);
+  }, [state, onResult]);
 
   if (!inStock || disabled) {
     return (
       <div className="flex flex-col gap-2">
         <button
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-surface-container-highest px-6 py-3 font-label text-label-md text-on-surface-variant"
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-surface-container-highest px-6 py-3 font-label text-label-md text-on-surface-variant"
           disabled
           type="button"
         >
@@ -70,23 +81,31 @@ export function AddToCartButton({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form
+      action={formAction}
+      className="flex flex-col gap-3"
+      id={formId}
+      onSubmit={(event) => {
+        if (busy.current) event.preventDefault();
+        busy.current = true;
+      }}
+    >
       <input name="productId" type="hidden" value={productId} />
       {variantId ? <input name="variantId" type="hidden" value={variantId} /> : null}
       <div className="flex items-center gap-3">
         <div className="flex items-center rounded-lg border border-outline-variant/50">
           <button
             aria-label="Diminuir quantidade"
-            className="px-3 py-2 text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
             disabled={quantity <= 1}
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
             type="button"
           >
-            <span className="material-symbols-outlined text-[18px]">remove</span>
+            <Icon name="remove" size={18} />
           </button>
           <input
             aria-label="Quantidade"
-            className="w-12 border-x border-outline-variant/50 bg-transparent py-2 text-center font-label text-label-md text-on-surface focus:outline-none"
+            className="min-h-11 w-12 border-x border-outline-variant/50 bg-transparent py-2 text-center font-label text-label-md text-on-surface focus:outline-none"
             max={CART_ITEM_MAX_QUANTITY}
             min={1}
             name="quantity"
@@ -99,18 +118,32 @@ export function AddToCartButton({
           />
           <button
             aria-label="Aumentar quantidade"
-            className="px-3 py-2 text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
             disabled={quantity >= CART_ITEM_MAX_QUANTITY}
             onClick={() => setQuantity((q) => Math.min(CART_ITEM_MAX_QUANTITY, q + 1))}
             type="button"
           >
-            <span className="material-symbols-outlined text-[18px]">add</span>
+            <Icon name="add" size={18} />
           </button>
         </div>
-        <SubmitButton />
+        {/* JON-222 visual 6 — botão base da loja: "Adicionado" só depois da confirmação do servidor; numa linha só a 360 px (o nome acessível continua "Adicionar ao carrinho"). */}
+        <SubmitButton
+          className="min-w-0 flex-1"
+          data-testid="add-to-cart-submit"
+          failedAnnouncement="Não foi possível adicionar. Veja o aviso e tente de novo."
+          icon="shopping_cart"
+          pendingLabel="Adicionando…"
+          result={state}
+          successLabel="Adicionado"
+          surface="store"
+        >
+          <span>
+            Adicionar<span className="sr-only sm:not-sr-only"> ao carrinho</span>
+          </span>
+        </SubmitButton>
       </div>
       {state.status === "success" ? (
-        <p className="font-body text-body-sm text-primary" role="status">
+        <p className="font-body text-body-sm text-[var(--store-primary-text)]" role="status">
           {state.message}
         </p>
       ) : null}

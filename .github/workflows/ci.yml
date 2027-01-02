@@ -112,6 +112,11 @@ jobs:
       - name: PostgreSQL integration tests
         run: npx vitest run tests/integration
 
+      # Rascunhos de SQL da janela (docs/drafts) aplicados em transação desfeita. O DDL pega lock exclusivo em tabelas
+      # compartilhadas (tenants), então roda DEPOIS e separado da suíte acima, que é paralela (deadlock se junto).
+      - name: PostgreSQL integration tests (drafts)
+        run: npx vitest run tests/sql-drafts
+
       - name: Unit tests
         run: npx vitest run tests/unit
 
@@ -148,9 +153,26 @@ jobs:
       - name: Public smoke tests
         run: npm run test:e2e
 
-  supabase-http:
+  supabase-http-shard:
+    # Um perfil de navegador por execução, em paralelo (JON-222), e cada perfil em partes (`--shard`): a etapa do
+    # navegador já levava 17-23 min no chromium, 14-20 no mobile-chromium e 12-17 no mobile-360, num limite de 25.
+    # Com 3 partes no chromium e 2 nos celulares, cada execução fica perto de 10-13 min (meta: abaixo de 60% do
+    # limite, 15 min). Nenhum caso sai: as partes de um perfil juntas rodam a suíte inteira. O check `supabase-http
+    # (<perfil>)` continua existindo com o mesmo nome, no agregador abaixo.
+    name: supabase-http-shard (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.of }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, shard: 1, of: 3 }
+          - { project: chromium, shard: 2, of: 3 }
+          - { project: chromium, shard: 3, of: 3 }
+          - { project: mobile-chromium, shard: 1, of: 2 }
+          - { project: mobile-chromium, shard: 2, of: 2 }
+          - { project: mobile-360, shard: 1, of: 2 }
+          - { project: mobile-360, shard: 2, of: 2 }
     env:
       E2E_BROWSER_CHANNEL: chrome
     steps:
@@ -178,12 +200,9 @@ jobs:
         run: |
           set -euo pipefail
           node tests/e2e/configure-local-auth.mjs
-          if ! supabase start \
-            --exclude studio,realtime,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor \
-            >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
-            echo "The isolated Supabase stack failed to start. Output was withheld because the CLI includes local API keys."
-            exit 1
-          fi
+          # Uma nova tentativa + diagnóstico sem credenciais (scripts/operations/supabase-start.mjs); a saída do CLI fica em arquivo.
+          node scripts/operations/supabase-start.mjs --label supabase-http --log "$RUNNER_TEMP/supabase-start.log" -- \
+            --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
           echo "Isolated Supabase Auth and PostgREST started; credential-bearing CLI output was withheld."
 
       - name: Real HTTP Auth, PostgREST and checkout tests
@@ -207,8 +226,11 @@ jobs:
             cat "$file"
           done
 
-      - name: Browser to database commerce tests (desktop, Pixel 7, 360 px)
-        run: npm run test:e2e:supabase
+      - name: Browser to database commerce tests (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.of }})
+        # Banco novo (todas as migrations): aqui os rascunhos da janela entram, para o e2e exercitá-los. Nunca no homologation.yml.
+        env:
+          E2E_APPLY_SQL_DRAFTS: "1"
+        run: npm run test:e2e:supabase -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.of }}
 
       # Only disposable loopback fixtures are used by this job. Do not
       # include environment files, CLI credential output or production data.
@@ -216,7 +238,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: isolated-browser-evidence
+          name: isolated-browser-evidence-${{ matrix.project }}-${{ matrix.shard }}of${{ matrix.of }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
@@ -224,3 +246,35 @@ jobs:
       - name: Stop isolated Supabase stack
         if: always()
         run: supabase stop --no-backup
+
+  # Agregador: `supabase-http (<perfil>)` continua existindo com o mesmo nome de antes da divisão. Passa só se TODAS as
+  # partes do perfil passaram; parte ausente, cancelada ou ignorada conta como falha.
+  supabase-http:
+    name: supabase-http (${{ matrix.project }})
+    if: always()
+    needs: [supabase-http-shard]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, parts: 3 }
+          - { project: mobile-chromium, parts: 2 }
+          - { project: mobile-360, parts: 2 }
+    steps:
+      - name: Every part of this profile must have succeeded
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT: ${{ matrix.project }}
+          PARTS: ${{ matrix.parts }}
+        run: |
+          set -euo pipefail
+          results=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100" \
+            --jq "[.jobs[] | select(.name | startswith(\"supabase-http-shard (${PROJECT} \")) | .conclusion] | join(\" \")")
+          echo "${PROJECT}: esperadas ${PARTS} partes; resultados: ${results:-nenhum}"
+          passed=$(printf '%s\n' $results | grep -c '^success$' || true)
+          test "$passed" = "$PARTS"

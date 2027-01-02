@@ -1,0 +1,7 @@
+<!-- Modelo de recuperação de senha (K0). O código de 6 dígitos vale por otp_expiry (10 min no ambiente local) e vai na tela /recuperar-senha; o link padrão do Auth (ConfirmationURL) fica como alternativa e é o único que o código anterior (a volta da janela) também entende; vale no navegador onde o pedido foi feito, e em outro navegador vale o código. Nunca inclui a senha. -->
+<h2>Código para redefinir sua senha</h2>
+<p>Digite este código na tela de recuperação de senha:</p>
+<p><strong style="font-size:22px;letter-spacing:4px;">{{ .Token }}</strong></p>
+<p>Ele vale por 10 minutos e só pode ser usado uma vez. Depois de 3 códigos errados ele é invalidado e é preciso pedir outro.</p>
+<p>Se preferir, use o link: <a href="{{ .ConfirmationURL }}">Redefinir senha</a></p>
+<p>Se você não pediu para trocar a senha, ignore este e-mail: sua senha continua a mesma.</p>

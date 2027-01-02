@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 /**
  * Sprint 1 — Fase B2 — correção final. Botão hambúrguer + painel de
@@ -34,11 +35,11 @@ export function StorefrontMobileNav({
         aria-controls={panelId}
         aria-expanded={open}
         aria-label={open ? "Fechar menu" : "Abrir menu"}
-        className={`rounded-full p-2 transition-opacity hover:opacity-70 md:hidden ${iconClassName}`}
+        className={`inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-70 md:hidden ${iconClassName}`}
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
-        <span className="material-symbols-outlined text-2xl">{open ? "close" : "menu"}</span>
+        <Icon name={open ? "close" : "menu"} size={24} />
       </button>
 
       {open ? (

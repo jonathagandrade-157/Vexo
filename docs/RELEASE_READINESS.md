@@ -1,9 +1,1189 @@
 # VEXO — relatório de prontidão comercial
 
-Atualizado em 2026-11-08. **Sem liberação de produção, beta com dados reais
+Atualizado em 2026-12-27. **Sem liberação de produção, beta com dados reais
 ou operação comercial.** Nenhum merge, migration de produção, deploy,
 revogação, exportação real, carga ou mutação de teste em produção foi
 executado nas rodadas abaixo.
+
+## Integração JON-222: `claude/jon-222-integracao`, 27/12 (PR em rascunho com base na candidata; sem merge, deploy nem migration remota)
+
+A partir da candidata `efff0a2`, por merge, sem rebase: vendas 1
+(`3b249e7`), visual 5 (`673bdd6`, com as fontes do painel) e comprador 1
+(`c96f319`, "Meus pedidos"); depois, comprador 1 `d747fec` (índice do
+limiter) e visual 5 `38457fb` (parte D: início, Pedidos, loja suspensa,
+estoque contado no banco). A candidata e a PR #31 ficam intactas. **11
+migrations além da candidata, 167 no total**, última `20261227140000`; lista
+e ordem em `docs/runbooks/controlled-release.md`. Nenhuma foi aplicada fora
+do laboratório local. Testes automatizados **não** declaram o VEXO pronto.
+
+## Vendas 1, cupom de desconto: `claude/jon-222-vendas-1` (JON-222), 27/12 (sem PR, merge, deploy nem migration remota)
+
+Branch a partir da visual 4 (`7b5adac`), com o financeiro do checkout
+(`26761c4`) trazido por merge, sem rebase. A candidata e a PR #31 ficam
+intactas. O código testado é o de **`e18f66c`**; o commit seguinte muda só
+este documento. `main` e produção seguem em `1630a29`. Testes automatizados
+**não** declaram o VEXO pronto: faltam homologação hospedada (JON-181),
+aparelho físico e piloto (JON-150).
+
+**O que entra**
+- Cupom percentual, fixo ou de frete grátis, com pedido mínimo, validade, limite total e por cliente, pausa e contagem de usos.
+- Campo do cupom no carrinho e no checkout, com o pedido do site e do WhatsApp; o desconto vai para a nota, o ERP, o reembolso e a confirmação.
+- Link do cupom: guarda o cupom no navegador (cookie httpOnly) e leva ao início, a um produto ou a uma categoria. O GET não grava no banco.
+- Abaixo do pedido mínimo, aviso neutro: "Faltam R$ 80,00 em produtos para usar o cupom VERAO10." O vermelho fica para cupom inválido, vencido ou esgotado.
+- Painel: aviso quando um cupom de frete grátis não serve. Isso acontece com o frete desligado ou com todas as formas ativas a R$ 0. O frete calculado pela transportadora conta como pago.
+- "Copiar link" de cupom pausado, vencido, esgotado ou agendado avisa que o link não dá desconto agora.
+- Destino do link:
+  - listas de até 200 produtos e 200 categorias ativos;
+  - acima disso, busca no servidor, aplicando só a resposta da última busca;
+  - sem resultado, o link não é gerado e a cópia fica desligada.
+- Domínio próprio: link, cookie, redirect e desconto no mesmo host; o painel copia o link já no domínio.
+- `ORDER_CREATED` grava o total final do pedido (antes gravava 0 quando o total era calculado depois da inserção).
+
+**Migrations além da candidata: 6, todas aditivas, 162 no total.** Nenhuma foi aplicada fora do laboratório local.
+
+| Migration | O que faz |
+| --- | --- |
+| `20261225100000` a `20261225120000` | as 3 da visual 4 (seção abaixo) |
+| `20261226100000_coupons` | tabelas de cupom e de uso, RLS e validação/reserva no checkout |
+| `20261226110000_coupon_readers` | desconto do cupom para nota, ERP, reembolso e confirmação |
+| `20261226120000_audit_order_created_on_commit` | `ORDER_CREATED` adiado para o commit, relendo `orders`: um registro por pedido, ator mantido; registros antigos não são alterados |
+
+**Financeiro com cupom:** testes Postgres com cupom percentual, fixo e de frete grátis no gateway e no externo. Em todos, o título tem o valor de `orders.total` e o `ORDER_CREATED`, o mesmo total. Uma transação desfeita não deixa registro de auditoria.
+
+**Validação completa no SHA congelado `e18f66c`** (27/12, horário UTC, banco novo, build novo)
+
+| Suíte | Resultado |
+| --- | --- |
+| tsc | 0 erros |
+| eslint | 0 erros (1 aviso em arquivo local fora do Git) |
+| Unitários | 2.074/2.074 |
+| PostgreSQL | 992/992 (82 arquivos) |
+| E2E, 3 perfis (desktop, Pixel 7, 360 px) | **298 aprovados, 0 falhas**, 92 pulados pelos perfis (24,0 min) |
+
+**Limitação registrada**
+- Sem JavaScript, aplicar ou remover o cupom no checkout recarrega a página e apaga os dados já preenchidos. Um aviso aparece antes (`<noscript>`): "Use o cupom antes de preencher." No carrinho não há dado a perder.
+- O teste de domínio próprio roda em http local, com o Chromium tratando a origem como segura (o cookie de `next start` é `Secure`). Em produção o domínio é https.
+
+**Dependem de autorização do dono**
+- As 6 migrations acima, em janela própria depois do passo 5 do runbook, com `--dry-run` mostrando exatamente estas.
+- Qualquer PR, merge, deploy ou migration remota.
+
+## Ordem visual 4 — `claude/jon-222-visual-4` (JON-222) — 26/12 (sem PR, merge, deploy nem migration remota)
+
+Branch a partir da candidata `3de91bd`, que fica intacta, assim como a PR
+#31. O código testado é o de **`7b5adac`**; o commit seguinte muda só este
+documento. `main` e produção seguem em `1630a29`. Testes automatizados
+**não** declaram o VEXO pronto: faltam homologação hospedada (JON-181),
+aparelho físico e piloto (JON-150).
+
+**O que entra**
+- Resultados de busca e categoria, com caminho e botão no celular.
+- Três modelos novos de vitrine (Mercado, Tecnologia, Beleza), escolhidos em Aparência.
+- Lista paginada no servidor (24 por página).
+- Busca sem diferença de acento e de caixa.
+- Cadastro do lojista em duas etapas (link `token_hash`, aceite dos termos na etapa 2).
+- Prévia Computador/Celular em Aparência.
+- Cabeçalho do celular nos 8 modelos.
+- 21 capturas.
+
+**Migrations novas: 3, todas aditivas, 159 no total.** Nenhuma foi aplicada fora do laboratório local.
+
+| Migration | O que faz |
+| --- | --- |
+| `20261225100000_storefront_templates_mercado_tecnologia_beleza` | amplia a lista aceita em `tenants.storefront_template` (NOT VALID, validada em seguida); default segue `commerce` |
+| `20261225110000_products_effective_price` | coluna gerada com o preço pago (promocional ou preço), para ordenar antes do corte de página |
+| `20261225120000_products_search_name` | coluna gerada com o nome normalizado (minúsculas, sem acento) para a busca |
+
+**Validação completa no SHA congelado `7b5adac`** (26/12, hora de Brasília, banco novo, build novo)
+
+| Suíte | Início → fim | Resultado |
+| --- | --- | --- |
+| tsc | 14:42 → 14:43 | 0 erros |
+| eslint | 14:43 → 14:43 | 0 erros (1 aviso em arquivo local fora do Git) |
+| Unitários | 14:43 → 14:43 | 2.019/2.019 |
+| PostgreSQL | 14:44 → 14:44 | 949/949 |
+| E2E, 3 perfis (desktop, Pixel 7, 360 px) | 14:44 → 15:10 | **263 aprovados, 0 falhas**, 70 pulados por perfil (26,0 min) |
+
+O E2E anterior, em `2b127a4`, terminou com 2 falhas e não conta. Os dois testes estavam desatualizados; nenhum era defeito de tela.
+
+- **signup-two-steps**
+  - O teste esperava o PKCE (link inválido em outro navegador e login manual).
+  - A pilha local só passou a usar o modelo `token_hash` de `0f6b674` ao reiniciar com o `config.toml`.
+  - Agora o link confirma e abre a sessão no outro navegador, direto em `/cadastro?confirmed=1`.
+- **master-motion**
+  - O botão duplicado nunca fica visível para a pessoa. Medido com observador de DOM e amostragem por quadro: no máximo 1 linha visível.
+  - A cópia existe por cerca de 1 ms dentro dos segmentos ocultos de streaming do React (`<div hidden id="S:n">`).
+  - O modo estrito do Playwright conta elementos ocultos. O teste agora espera a lista assentar (uma linha) antes de agir.
+
+**Aceite dos termos: proposta, não implementada**
+- Hoje o aceite da etapa 1 vive só no cookie selado de 24 h. Não há registro no banco de qual versão foi aceita, por quem nem quando.
+- Proposta: tabela só de inserção `public.terms_acceptances (id, user_id → auth.users, terms_version text, accepted_at timestamptz default now())`.
+  - RLS: cada usuário lê só as próprias linhas; ninguém altera nem apaga.
+  - Gravada na etapa 1, logo depois de a conta ser criada, com a versão vigente dos termos.
+- Depende de decisão do dono: versão dos termos e texto jurídico.
+
+**Dependem de autorização do dono**
+- Modelo de e-mail do Auth hospedado com `token_hash` (sem ele, o link do cadastro não confirma em produção).
+- As 3 migrations acima.
+- Qualquer PR, merge, deploy ou migration remota.
+
+## Correção do financeiro do checkout — `claude/jon-222-financeiro-checkout` (JON-222) — 26/12 (sem PR, merge, deploy nem migration remota)
+
+**`3de91bd` não deve ser publicada sem esta correção.** O aceite da
+candidata está suspenso até a revisão.
+
+**Defeito.** `create_order_from_cart` insere o pedido com total 0 e grava o
+total (e o frete) depois, na mesma transação. O título a receber era criado
+no INSERT com esse 0, e `finance_upsert_title` ignora valor <= 0. Resultado:
+nenhum pedido criado pelo checkout tinha conta a receber, nem depois de
+pago. Os testes anteriores criavam o pedido por INSERT direto, já com o
+total, e não pegavam o caso.
+
+**Correção**, no próprio `20261222420000_finance_site_order_paid_after_retry.sql`
+(ainda não aplicada em produção; a lista continua com 28 migrations):
+
+- o título nasce num trigger adiado para o commit
+  (`finance_site_order_on_commit`), que relê o pedido e usa o total final,
+  com frete. Se o pedido for pago, recusado ou cancelado na mesma
+  transação, esse estado já é aplicado;
+- APPROVED sem título cria o título e o liquida. Isso cobre o pedido criado
+  antes da migration e pago depois;
+- pedido cancelado sem pagamento (`update_order_status` muda só
+  `orders.status`) cancela o título, no gateway e no external. O trigger do
+  financeiro passa a ouvir também `status`. A coluna nova
+  `finance_titles.cancelled_by_order` marca esse caso: só ele reabre e
+  liquida se o pagamento chegar depois, porque o dinheiro entrou na loja
+  (comportamento de `paid-after-cancel`). Recusado, cancelado e aprovado
+  depois continua como antes: título cancelado, sem liquidação.
+
+**Limitação.** Pedidos do checkout já pagos antes da migration continuam
+sem título; não há carga retroativa. Um levantamento em produção (só
+leitura, com autorização) diria quantos são.
+
+**Testes.** `tests/integration/finance-checkout.test.ts`, 12 casos, todos
+pelo checkout real:
+
+- com frete e sem frete;
+- gateway: criado, pago e estornado;
+- external: criado e confirmado pelo lojista;
+- recusado, nova tentativa e pago;
+- criado e aprovado na mesma transação;
+- cancelado sem pagar, nos dois canais;
+- cancelado e confirmado depois;
+- pago e depois cancelado;
+- pedido sem título pago depois;
+- notificação e confirmação repetidas não duplicam;
+- um título por pedido, com valor igual a `orders.total`.
+
+Sobre a migration antiga, 11 dos 12 falham. Em `paid-after-cancel`, um caso
+muda: o pedido cancelado pelo painel agora tem o título cancelado já no
+cancelamento (antes ficava aberto), e a aprovação depois o reabre e
+liquida.
+
+**Navegador (3 perfis)**, com as specs de financeiro, pedidos e checkout:
+`merchant-finance`, `merchant-orders`, `storefront-smoke`,
+`buyer-resilience`, `isolated-commerce` e `action-feedback`.
+
+- **87 aprovados.** Na primeira rodada, 84 passaram.
+- Os 3 que falharam foram o mesmo caso de cadastro, nos 3 perfis: o
+  Supabase local ainda usava o modelo de e-mail do visual 4. Depois de
+  recriado com a configuração desta branch, `isolated-commerce` passou
+  inteiro (30).
+
+**Aviso "Cancelado com pagamento" do painel.** O texto lê o título real
+(`paid_cents`), então conta a mesma história do financeiro:
+
+| Caso | Título | Aviso |
+| --- | --- | --- |
+| Pago e depois cancelado | liquidado | "registrado como recebido" |
+| Cancelado sem pagar, aprovado depois | fecha no cancelamento, reabre e liquida na aprovação | "registrado como recebido" |
+| Recusado, cancelado e aprovado depois | cancelado, sem liquidação | "não está registrado como recebido" |
+| Pedido pago antes desta correção, sem título | nenhum | não fala do financeiro |
+
+Antes desta correção, os pedidos do checkout não tinham título, e o aviso
+não falava do financeiro.
+
+**Outros triggers de INSERT em `orders`:**
+
+| Trigger | Lê total? | Resultado |
+| --- | --- | --- |
+| `audit_order_created` | sim, `new.total` | **Grava total 0** no `ORDER_CREATED` dos pedidos do checkout (conferido no banco de teste). Não afeta dinheiro. Não corrigido aqui: exige decisão (migration 29 ou outro arquivo) |
+| `erp_enqueue_site_order` | não | Só enfileira o id quando o pagamento é aprovado. O documento é montado depois, lendo o pedido |
+| `margin_on_site_order` | relê no commit | Já é adiado e relê `orders`. Correto |
+| `notify_new_order` | não | Só número e nome |
+| `orders_live_signal_insert` | não | Só o tópico |
+
+## Release candidata `claude/vexo-candidate` (JON-222) — 24/12 (sem PR, merge, deploy nem migration remota)
+
+Branch `claude/vexo-candidate`, avançada por fast-forward de `ea8da78` até
+a ponta de `claude/jon-222-visual-1` (revisão 4b + ordem visual 1, abaixo).
+O código testado é o de `e1245ce`; o commit seguinte muda só este
+documento. `main` e produção seguem em `1630a29`
+(`dpl_Pu5KqkScEJQG6K4bCBWKtqQcMeH8`). Banco de produção: 128 migrations
+(catálogo lido em 24/12). A release segue com **28 migrations novas, 156
+no total**: nenhuma migration nova desde `ea8da78`. Roteiro, ordem e
+recuperação: [controlled-release.md](runbooks/controlled-release.md),
+seção "Release atual". **Testes automatizados não declaram o VEXO pronto**:
+faltam homologação hospedada (JON-181), aparelho físico e piloto (JON-150).
+
+### Etapa 10 — cenários de negócio em `3e6f5daa02d7914337ef58c5c374e098b0a39fa6`
+
+| Cenário | Onde | Resultado |
+| --- | --- | --- |
+| Última unidade com 5 compradores simultâneos | PostgreSQL (`checkout-concurrency`) | 1 pedido, estoque zero, 4 recusas sem resíduo |
+| Última unidade entre canal, site e PDV | PostgreSQL (`multichannel-journey`) | o canal leva, o evento repetido não baixa, site e PDV recusam, todos os anúncios vão a zero |
+| Última unidade vendida em dois canais | PostgreSQL (`multichannel-journey`) | uma baixa; o outro pedido fica visível, sem saldo negativo |
+| Convergência de saldo nos canais | PostgreSQL (`sales-channel-stock-publish`) | 10 → 9 → 8 com envio velho concluindo por último termina em 8; ajuste para 12 converge em todos os canais uma única vez |
+| Separação e expedição | PostgreSQL (`fulfillment`) | aprovados |
+| Devolução parcial | PostgreSQL (`after-sales`) | reembolso único; peça avariada não volta ao estoque |
+| Rentabilidade do PDV | PostgreSQL (`profitability`) | aprovado |
+| PENDING no meio e nova tentativa paga | PostgreSQL (`payments-late-notification`, `finance`) | título reabre e liquida uma vez |
+| Número de série e garantia | PostgreSQL (`serials-warranty`) | aprovado |
+| Produto com opções e só variantes inativas | PostgreSQL (`cart`) + navegador | carrinho recusa (23514); vitrine mostra "Esgotado" |
+| Total dos arquivos de cenário | PostgreSQL, banco novo | **118/118** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **204 aprovados, 0 falhas** (17,1 min) |
+| `main` `1630a29` sobre o banco com 155 migrations | HTTP + navegador local | 17/17 e 108/108 |
+| CI do SHA | GitHub Actions | unitários 1.843 + PostgreSQL 927; e2e; supabase-http (3 perfis, 68/68 cada); rehearsal; recovery-lab; rollout-replica — todos verdes |
+
+### Revisão 3 — PR #27 e release de 28 migrations
+
+Branch de trabalho `claude/jon-222-rev3`, a partir de `3e6f5da`. O código
+testado é o de `e425cfc`; os commits seguintes mudam só documentação
+(`docs/`, `AGENTS.md`). O SHA final da candidata é a ponta de
+`claude/vexo-candidate`.
+
+- **PR #27 incorporada** (`9bbbdf6`): webhooks Mercado Pago e Asaas sem
+  segredo configurado respondem **503** (com segredo, nada muda); migration
+  `20261214120000`: anon e usuários de outra loja não listam
+  `storage.objects` de `product-media`/`tenant-media`; os buckets seguem
+  públicos (vitrine abre as imagens pela URL) e a equipe da loja continua
+  lendo, substituindo e apagando a própria mídia. Conflito só na réplica de
+  rollout (mantida a conferência por sequência, com as verificações de
+  mídia da PR).
+- **Release: 28 migrations, 156 no total**, `20261214120000` antes das 27.
+  `release-migrations.mjs` deriva a lista dos arquivos (28 pendentes sobre
+  a base 128).
+
+| Verificação | Ambiente | Resultado |
+| --- | --- | --- |
+| tsc / lint | local | 0 erros / 0 erros |
+| Unitários + PostgreSQL, banco novo com 156 migrations | local | **2.776 aprovados**, 17 ignorados, 0 falhas |
+| Acesso à mídia (sem sessão, outra loja, equipe, bucket público) | PostgreSQL | sem sessão: nada; dona da loja B não lista a mídia da A; equipe da A lê; bucket público |
+| Webhook sem segredo / com segredo | unitário | 503 / fluxo de antes |
+| Réplica de rollout 128 → 156 | Supabase local, dados sintéticos | antes: reproduz a listagem anônima da mídia; `migration up` aplicou 28; depois: **25/25**, 156 versões na ordem dos arquivos, 0 policies anônimas de SELECT em `storage.objects`, dados sintéticos idênticos |
+| E2E completo da candidata sobre 156 | navegador local (3 perfis) | **204 aprovados, 0 falhas** (12,4 min) |
+| `main` `1630a29` sobre 156 | HTTP + navegador local | 17/17 e **108/108** |
+| Rollback com dados novos: `main` sobre o banco **depois** de o E2E da candidata gravar | HTTP + navegador local | 17/17 e **108/108**. O banco tinha 30 vendas de PDV, 21 movimentos de caixa, 21 operações de estoque, 72 títulos e 51 baixas, 18 pedidos de canal e 297 movimentos de estoque com `available_delta` |
+| Rollback com dados novos na réplica hospedada | — | **não verificado** (depende de JON-181) |
+
+### Pendências registradas (sem correção nesta rodada)
+
+1. **Aprovação que chega para pedido já cancelado pelo lojista.** O
+   pagamento fica `APPROVED` (o pedido mostra "Pago"), o pedido continua
+   `CANCELLED` e o título financeiro continua cancelado, sem baixa
+   (teste `payments-late-notification`: "pedido cancelado pelo lojista não
+   reabre o título…"). O dinheiro entrou no provedor, mas não aparece no
+   financeiro nem no resumo de vendas (cancelado sai). O lojista só vê a
+   combinação na página do pedido (`/painel/pedidos/[id]`): selo
+   "Cancelado" ao lado do selo de pagamento "Pago", **sem aviso** e sem
+   filtro na lista de pedidos. Pendente: aviso na lista e no pedido
+   ("pago após cancelamento — estornar ou reativar") e decisão do
+   proprietário sobre o tratamento (estorno automático, reativação ou
+   título de crédito).
+2. **Produto com opções e nenhuma variante ativa.** A vitrine já mostra
+   "Esgotado" e o carrinho recusa, mas o painel de produtos **não avisa** o
+   lojista de que o produto, embora ativo, não pode ser vendido. Pendente:
+   aviso no card/edição do produto ("ative ao menos uma variante").
+
+### Revisão 4 — avisos ao lojista (branch `claude/jon-222-rev4`, na candidata pela ordem visual 1)
+
+Resolve no painel as duas pendências acima, **sem migration** e sem mudar
+o que o banco faz (o pedido não reabre e não há estorno automático):
+
+1. **Pagamento recebido em pedido cancelado.** Regra única em
+   `features/orders/paid-after-cancel.ts`: `status = CANCELLED` e
+   `payment_status = APPROVED` (cobre a aprovação que chega depois do
+   cancelamento e o cancelamento de um pedido já pago). A lista filtrada
+   (`/painel/pedidos?alerta=cancelado-com-pagamento`) e o item no resumo do
+   painel usam a mesma função (`withPaidAfterCancel` em
+   `features/orders/data.ts`). O pedido mostra um aviso no topo que diz o
+   que fazer (conferir e devolver o valor ou combinar com o cliente); a
+   lista mostra a marcação "Cancelado com pagamento" em texto e ícone
+   (filtro "Só cancelados com pagamento"). O reembolso confirmado pelo
+   provedor (`REFUNDED`, final) tira o aviso.
+   Limite conhecido: pagamento externo/manual confirmado pelo lojista não
+   tem caminho de estorno no VEXO, então o aviso dele só some com uma
+   decisão do proprietário sobre como registrar a devolução (exigiria
+   gravar algo novo).
+2. **Produto com opções e nenhuma variante ativa.** Regra em
+   `features/products/variant-coverage.ts`, com dois casos: "Sem
+   variantes" (gerar) e "Variantes inativas" (ativar). Aviso no card do
+   catálogo e no topo da edição, com link para a seção `#variacoes`; na
+   edição o aviso acompanha a tabela (some ao ativar, sem recarregar).
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Unitários + integração (banco novo, 156 migrations) | Postgres local | **2797 aprovados**, 17 pulados, 0 falhas (21 novos) |
+| Integração nova (`paid-after-cancel`) | Postgres local, sessão do lojista sob RLS | cancelado → aprovado; notificação repetida; reembolso posterior; isolamento entre lojas; pedido pago normal e cancelado sem pagamento sem aviso; pago e depois cancelado também avisa: **6/6** |
+| E2E focado (aviso de pagamento + variantes) | navegador local, 3 perfis | **6/6**, sem rolagem horizontal em 360 px |
+| E2E completo | navegador local, 3 perfis | **210 aprovados, 0 falhas** (13,0 min) |
+
+Capturas antes/depois: [docs/visual/jon-222-rev4](visual/jon-222-rev4/README.md).
+
+#### Revisão 4b — texto fiel ao banco, datas de Brasília, erro registrado
+
+1. **O aviso só afirma o que o banco faz.** O texto anterior dizia que o
+   estoque não tinha sido baixado e que o valor não tinha entrado no
+   financeiro; os dois estavam errados. O que acontece de fato:
+   `update_order_status` devolve ao estoque, no cancelamento, as unidades
+   reservadas pelo pedido (nos dois caminhos); `finance_from_site_order`
+   liquida o título aberto quando o pagamento é aprovado, **antes ou
+   depois** do cancelamento, e só estorna em `REFUNDED`. O título só fica
+   sem liquidação quando um pagamento recusado ou cancelado já o tinha
+   cancelado. Por isso a frase do financeiro vem do título real
+   (`getSiteOrderFinanceState`, com a sessão do lojista: sem
+   `finance.view` a RLS não devolve a linha e o aviso não fala do
+   financeiro). Quando a ordem dos fatos é desconhecida, o aviso diz só
+   "o pagamento está aprovado e o pedido está cancelado". A marcação virou
+   "Cancelado com pagamento", que vale para os dois caminhos.
+2. **Datas em Brasília em todo o produto.** O servidor roda em UTC e 39
+   pontos em 31 telas e componentes formatavam data sem fuso: a hora saía
+   3 h adiantada e, das 21 h à meia-noite, no dia seguinte. Todos, inclusive os 18
+   que já usavam o fuso, passam agora por um formatador único
+   (`formatBrasilia` em `lib/date/brasilia.ts`; `dateTime` = "24/12/2026
+   às 22:30"). Datas puras (vencimento, validade) não mudam de dia. Os
+   filtros "Hoje / 7 dias / 30 dias" de pedidos, histórico e auditoria
+   começam à meia-noite de Brasília (`brasiliaPeriodStartISO`, mesma janela
+   do `sales_summary`). Uma regra do lint e o teste
+   `brasilia-date-guard` impedem data formatada fora do formatador.
+3. **Erro não some em silêncio.** Se a contagem de pedidos cancelados com
+   pagamento falhar, o erro é registrado no log do servidor (mesmo padrão
+   `console.error` das outras leituras) e o painel continua sem o item.
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint (com a regra nova) | local | 0 erros |
+| Unitários + integração (banco novo) | Postgres local | **2815 aprovados**, 17 pulados, 0 falhas |
+| Integração nova | Postgres local | pago e depois cancelado pelo painel: estoque volta de 8 para 10 e o título continua liquidado; cancelado pelo painel e aprovado depois: estoque volta no cancelamento e a aprovação liquida o título aberto: **8/8** no arquivo |
+| E2E completo | navegador local, 3 perfis | **210 aprovados, 0 falhas** (13,9 min) |
+| Datas com o processo em UTC | unitário | `2026-12-25T01:30:00Z` → "24/12/2026 às 22:30"; "hoje" às 22:30 de 24/12 começa em 24/12 00:00 de Brasília |
+
+### Ordem visual 1 — identidade da loja na compra (branch `claude/jon-222-visual-1`, na candidata)
+
+Sem migration. Parte de `8ba31d0` (revisão 4).
+
+1. **Tema pelo modelo, num lugar só.** `features/storefront/store-identity.ts`:
+   commerce, editorial, minimal e premium são claros; fashion é escuro. O
+   `StorefrontShell` recebe a loja resolvida (`store`) como prop
+   obrigatória e põe `data-theme` e `data-storefront-template` na moldura;
+   home, produto, carrinho, checkout, pedido e a prévia da aparência usam o
+   mesmo `storefrontStoreFromTenant`. Antes, produto, checkout e pedido
+   não recebiam o modelo e caíam no tema escuro do VEXO.
+2. **Cor da loja legível.** `--store-primary-text` (em
+   `lib/color/store-theme.ts`) é a cor da loja usada como texto, escurecida
+   ou clareada só o necessário para 4,5:1 sobre os fundos do tema;
+   `--store-primary` e `--store-on-primary` não mudam. Nas páginas da
+   compra o roxo fixo do VEXO deu lugar à cor da loja. Aviso do Pix e
+   botão do WhatsApp do pedido ficaram legíveis nos dois temas.
+3. **Entrega e pagamento no produto.** Bloco junto do botão de comprar,
+   só com dado cadastrado: modalidades ativas de `shipping_methods` (com
+   frete ligado), no texto do checkout; pagamento pela mesma
+   `resolveCheckoutAvailability` do checkout (Mercado Pago conectado e/ou
+   WhatsApp com PIX, dinheiro ou cartão). Sem dado, sem linha. Não há
+   linha de troca/devolução porque o VEXO não guarda essa política.
+4. **Seções vazias e primeira tela.** Sem categoria ativa, a seção de
+   categorias some das homes (commerce, editorial, fashion, premium) e o
+   menu (desktop e gaveta) deixa de oferecer "Categorias"
+   (`StorefrontStore.hasCategories`, obrigatório). No commerce sem banner,
+   o hero fica mais baixo no celular e o primeiro produto começa em 360×800.
+5. **Fonte de texto na vitrine.** Uma regra em `app/globals.css` limitada a
+   `[data-storefront]` troca a monoespaçada de `font-label` pela Inter; o
+   painel e o Master não mudam.
+6. **Prazo com plural certo.** `lib/br/business-days.ts` é a função única
+   do prazo ("até 1 dia útil", "até 5 dias úteis"): produto, checkout,
+   pedido do comprador, pedido no painel e lista de formas de entrega.
+7. **Revisão 4b incorporada** (merge de `bf23b54`): a validação abaixo
+   "no SHA final" já inclui o aviso de pedido cancelado com pagamento e as
+   datas de Brasília.
+8. **Resumo do checkout não promete frete.** Antes, `selectedOption?.price
+   ?? 0` mostrava "Frete: Grátis" e um total sem frete antes do CEP, numa
+   loja que cobra frete. Agora o frete vem do estado
+   (`features/storefront/checkout-shipping-summary.ts`): "Informe o CEP",
+   "Calculando…", "Escolha a entrega", "Indisponível" (sem preço), "A
+   combinar com a loja" (frete desligado, lido no servidor já antes do
+   CEP) e "Grátis" só para opção escolhida de preço zero. Enquanto o frete
+   não é conhecido a linha final é "Total sem frete". `OrderSummary` sem
+   os textos novos (pedido gravado) continua mostrando o valor gravado.
+   Valor cobrado e validação no servidor não mudam.
+9. **Texto de exemplo dos campos legível.** Na loja pública o placeholder
+   usa `--color-outline`: 4,83:1 no tema claro e 6,06:1 no escuro, bem
+   abaixo do valor digitado (17,7:1 e 14,9:1); painel e Master não mudam.
+10. **Respiro do destaque.** Commerce: espaço entre o hero e "Destaques da
+    Coleção" no celular e no desktop; o primeiro produto continua na
+    primeira tela a 360×800.
+11. **Pedido gravado diz o mesmo que o checkout.** Com frete desligado o
+    pedido grava `shipping_total` 0 sem modalidade, e confirmação, painel,
+    e-mail e mensagem do WhatsApp mostravam "Grátis" (ou "R$ 0,00"). Agora
+    uma função única (`lib/orders/recorded-shipping.ts`) decide: valor > 0
+    mostra o preço; 0 com modalidade gravada, "Grátis"; sem modalidade, "A
+    combinar com a loja" (no painel, "A combinar com o cliente") e a linha
+    final "Total sem frete". O total é sempre o valor gravado; nenhum dado
+    muda. Testes dos três casos nas quatro saídas e E2E de um pedido real
+    da loja sem frete (confirmação e painel).
+12. **E2E: localizadores visíveis.** No E2E completo de `965fd62`, 223
+    aprovados e 2 falhas por cópia oculta momentânea do mesmo nó
+    (`paid-after-cancel-alert` no desktop, `master-row-trial` a 360 px);
+    os dois localizadores agora filtram só o visível.
+
+**No SHA final `e1245ce`** (visual 1 + revisão 4b + itens 6 a 12):
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Build de produção (`next build`) | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2866 aprovados** (1931 unitários + 935 integração), 17 pulados, 0 falhas |
+| E2E de identidade (`storefront-identity.spec.ts`) | navegador local, 3 perfis | **15/15**; loja com frete de R$ 19,90 (sem CEP "Informe o CEP" e "Total sem frete"; com CEP R$ 19,90 e "Total"; retirada "Grátis"; frete desligado "A combinar com a loja", e o pedido gravado diz o mesmo na confirmação e no painel), contraste do placeholder ≥ 4,5:1 e respiro ≥ 32 px abaixo do hero |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **225 aprovados, 0 falhas** (22,2 min) |
+
+Risco conhecido, sem relação com esta rodada: rodando só a integração,
+`tenant-domains-verification` falhou uma vez porque conta domínios
+`active` na tabela inteira enquanto `audit-pix-and-domain-changes` cria e
+apaga um em paralelo. Os dois arquivos e as migrations não mudaram desde
+`ea8da78`; duas novas rodadas em banco novo deram 935/935.
+
+Em `965fd62`: unitários + integração 2858 aprovados; E2E completo 223
+aprovados e 2 falhas de localizador (item 12).
+
+Antes do merge (em `e678a03`):
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Unitários | local | **1894 aprovados** (30 novos: tema por modelo, loja resolvida, contraste 5 modelos × cor padrão/clara/escura, entrega e pagamento) |
+| Unitários + integração (banco novo) | Postgres local | **2827 aprovados**, 17 pulados, 0 falhas |
+| E2E focado (identidade, vitrine, comprador, ações) | navegador local, 3 perfis | **78/78** |
+| E2E completo | navegador local, 3 perfis | **222 aprovados, 0 falhas** (16,2 min) |
+| E2E novo (`storefront-identity.spec.ts`) | navegador local, 3 perfis | tema em home → produto → carrinho → checkout → pedido (commerce claro, fashion escuro), sem rolagem lateral, fonte de texto, foco visível; entrega e pagamento só com dado; bloco não refeito no cliente; categorias somem nos 5 modelos; primeiro produto na primeira tela em 360×800 |
+
+Capturas antes/depois: [docs/visual/jon-222-visual-1](visual/jon-222-visual-1/README.md).
+
+### Ordem visual 2 — hero, checkout e cabeçalho (branch `claude/jon-222-visual-2`, fora da candidata)
+
+Base `3de91bd`; a candidata e o PR #31 não mudaram. Sem migration,
+biblioteca nova, merge, deploy ou gasto.
+
+- **A. Hero compacto sem banner** (fashion, editorial, premium e commerce;
+  minimal já era): a 360×800 foto e preço do primeiro produto inteiros na
+  primeira tela (commerce: uma coluna, o produto começa na primeira tela);
+  a 1280×720 a primeira fileira aparece em mais da metade. Com banner, a
+  altura de antes. "Sale Season" → "Temporada de ofertas", "Sale
+  Exclusiva" → "Ofertas exclusivas", aba "Checkout" → "Finalizar compra".
+- **B. Checkout no computador:** resumo e botão acompanham a rolagem
+  abaixo do cabeçalho, com rolagem própria se forem mais altos que a tela;
+  miniatura por linha com a foto que o carrinho já lê (sem consulta a
+  mais), alt vazio porque o nome está ao lado, substituto sem foto.
+- **C. Checkout no celular:** resumo recolhido no topo (`<details>`, sem
+  JavaScript, alvo de 44 px, foco visível) com quantidade, rótulo e total
+  da mesma conta do resumo completo do fim.
+- **D. `tenant-domains-verification`:** confere só os próprios registros e
+  o SQL da migration (nenhum `update`/`insert`/gatilho/`status`); três
+  rodadas de integração em banco novo, 935/935.
+- **Revisão: cabeçalho.** Era `fixed` com 64 px reservados para todos os
+  modelos; o Premium no celular (cerca de 190 px) cobria o nome da loja,
+  o botão do hero e o título do checkout. Agora `sticky`, ocupando a
+  própria altura; Premium em uma linha no celular com nome longo
+  truncado; menu e carrinho com 44 px; lupa da busca fora do texto em
+  editorial e minimal. O E2E novo mede com `boundingBox` e falhava em
+  `f602dc0` (título em 104 px, cabeçalho até 193 px).
+
+**No SHA final `c215453`:**
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros |
+| Build de produção | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2872 aprovados**, 17 pulados, 0 falhas |
+| Integração isolada (banco novo) | Postgres local | **935/935** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **229 aprovados, 0 falhas** (21,7 min) |
+
+Em `f602dc0` (antes da revisão do cabeçalho): unitários + integração 2872
+aprovados; E2E completo 228 aprovados, 0 falhas.
+
+Capturas antes/depois: [docs/visual/jon-222-visual-2](visual/jon-222-visual-2/README.md).
+
+### Ordem visual 3 — página do produto, lista e formatos prontos (branch `claude/jon-222-visual-3`, fora da candidata)
+
+Base `4995e33` (ponta validada da visual 2); a candidata `3de91bd` e o
+PR #31 não mudaram. Sem migration, biblioteca nova, merge, deploy ou
+gasto. Um commit por item.
+
+- **1. Página do produto** (`6981f4f`): no celular, carrossel deslizável
+  nativo (funciona sem JavaScript) com contador e barra fixa (opção,
+  preço, botão) só quando o botão principal sai da tela por cima, com
+  recuo e `scroll-padding` do mesmo tamanho para não cobrir conteúdo nem
+  foco; no computador, coluna de compra sticky abaixo do cabeçalho. Opção
+  esgotada riscada e desativada (combinação que nunca existiu mantém o
+  aviso de antes); quantidade ao lado do botão. Descrição e entrega em
+  `<details>` nativos, só com conteúdo real (não há campo de troca).
+  Caminho Início > Categoria > Produto. Economia só com promoção real.
+  A loja não tem configuração de parcelas nem de desconto no Pix, então
+  nenhum dos dois aparece.
+- **Correção do item 1** (`63e8b96`, pedida na revisão): opção
+  desativada só quando esgotada em todas as variantes ativas; esgotada
+  só na combinação atual fica riscada e clicável (matriz 2x2: de
+  Preto+M chega-se a Azul+P e adiciona). Âncora `#comprar`: sem margem o
+  preço ficava em y=0 sob o cabeçalho (69–77 px) nos 5 modelos; agora
+  abaixo. Barra: mensagem do envio presa à seleção, recuo acompanha a
+  altura; e, achado no teste, a barra não aparecia quando o botão
+  começava abaixo da primeira tela e era pulado de uma vez (End, âncora).
+  Foto principal: uma com prioridade por largura e a versão oculta não é
+  pedida (medido em contexto novo a 390 e 1280 px).
+- **2. Relacionados** (`3c91f3f`): mesma categoria, uma consulta no mesmo
+  `Promise.all`, sem o atual e sem esgotados, até 4; a seção some sem
+  categoria ou sem disponíveis.
+- **3. Dados estruturados** (`a904f45`): `Product` com `Offer` (ou
+  `AggregateOffer` com variantes) e `BreadcrumbList`, só com nome,
+  descrição, fotos, preço cobrado, BRL e estoque reais, sem avaliação.
+  JSON com `<`, `>`, `&`, U+2028 e U+2029 escapados (E2E com nome contendo
+  `</script>`). `og:image` e cartão grande com a primeira foto real.
+- **4. Lista** (`7b6e1c1`): duas colunas no celular também no commerce
+  (substitui a uma coluna aceita na visual 1); total de produtos e
+  "Ordenar por" (recentes, menor e maior preço, nome) por `?ordem=` no
+  servidor, mantendo categoria e busca; sem JavaScript, botão "Ordenar".
+- **5. Produto por modelo** (`12ef509`): tabela única por modelo —
+  commerce com miniaturas embaixo; premium com foto grande e texto
+  centralizado; minimal com carrossel e contador também no computador;
+  editorial com foto larga em paisagem e descrição em destaque na largura
+  toda; fashion com fotos duas a duas (uma foto ocupa a largura).
+- **6. Formatos prontos** (`050cd4a`, `b6714bc`): 50 combinações dos 5
+  modelos com cores por segmento, catálogo no código, filtro por
+  segmento, prévia real sem salvar, "Desfazer" e "Aplicar formato" com
+  confirmação, pela mesma ação e permissão de Aparência. Loja que não
+  escolhe formato não muda. Contraste AA (4,5:1) da primária contra o
+  texto do botão e contra todos os fundos do tema do modelo: os 50
+  passaram sem ajuste. **Cor secundária:** hoje só aparece no hero do
+  commerce sem banner (tom leve no degradê); nos outros 4 modelos é salva
+  e não aparece. Nenhum efeito novo foi criado.
+
+**Para a fase 2 (precisam de migration, não feitos):** fundo da loja,
+fonte, arredondamento dos botões e ordem das seções por formato.
+
+Capturas antes/depois em `docs/visual/jon-222-visual-3/` (20).
+
+**No SHA final `db05139`:**
+
+| Verificação | Onde | Resultado |
+| --- | --- | --- |
+| `tsc` e lint | local | 0 erros (1 aviso antigo) |
+| Build de produção | local, dentro do E2E | compilado sem erro |
+| Unitários + integração (banco novo) | Postgres local | **2903 aprovados**, 17 pulados, 0 falhas |
+| Integração isolada (banco novo) | Postgres local | **935/935** |
+| E2E completo, build novo no SHA exato | navegador local (desktop, Pixel 7, 360 px) | **242 aprovados, 0 falhas, 34 pulados** (21,5 min) |
+
+Os 34 pulados são 17 testes que só rodam no perfil desktop, porque
+definem as próprias larguras (página do produto 10, hero 3, lista 2,
+formatos 1, resumo do checkout 1), pulados nos outros 2 perfis. Na
+visual 2 eram 8 (4 testes). Unitários, integração, `tsc` e lint rodaram em
+`63e8b96`: de lá para `db05139` só mudou um arquivo de teste, com `tsc`
+e lint repetidos em `db05139`.
+
+Em `63e8b96` o E2E completo deu 239 aprovados e 3 falhas, o mesmo
+teste nos 3 perfis. O teste dos cards contava 8 em vez de 4 na busca: a
+seção de ofertas da página inicial não segue a busca e mostrava produtos
+em promoção que os testes novos deixam na mesma loja de teste. Corrigido
+o teste em `db05139`. O defeito de tela (a busca mostra ofertas que não
+têm a ver com ela) entra no primeiro commit da visual 4.
+
+### Ordem visual 4 — migrations (branch `claude/jon-222-visual-4`, fora da candidata; seção completa no fechamento)
+
+Três migrations aditivas, aplicadas só no banco local. Nenhuma foi aplicada
+no banco remoto: isso depende de autorização própria.
+
+| Ordem | Migration | O que faz | Custo ao aplicar |
+| --- | --- | --- | --- |
+| 1 | `20261225100000_storefront_templates_mercado_tecnologia_beleza` | aceita os modelos Mercado, Tecnologia e Beleza | só troca a restrição de valores |
+| 2 | `20261225110000_products_effective_price` | coluna gerada `effective_price` e 2 índices parciais (ordem por preço e recentes na lista paginada) | coluna STORED: reescreve `products` com bloqueio enquanto é criada |
+| 3 | `20261225120000_products_search_name` | função `search_normalize` e coluna gerada `search_name` (busca sem acento nem caixa) | coluna STORED: reescreve `products` com bloqueio enquanto é criada |
+
+- As três vão ao banco **antes** do código da visual 4: a vitrine pede
+  `effective_price` e `search_name` ao PostgREST, e sem as colunas a lista e a
+  busca respondem com erro.
+- Cada coluna STORED reescreve a tabela `products` inteira uma vez, e as
+  escritas na tabela esperam até o fim. Com o catálogo do piloto é coisa de
+  segundos, mas a aplicação deve ser feita fora do horário de venda.
+- `search_normalize` e `searchNormalize` (em
+  `features/storefront/listing-page.ts`) usam as mesmas duas listas de
+  letras; mudar uma exige mudar a outra e reaplicar a coluna.
+
+## Distribuição de estoque aos canais (JON-178) — 22/12 (branch `claude/channel-stock-publish`, sem PR nem merge, DESLIGADA)
+
+- Criada a partir de `claude/tiktokshop-channel`. Migration
+  `20261222220000_channel_stock_publish.sql` (135ª): fila "último valor
+  vence" por anúncio vinculado, zeros primeiro, reenvio com espera e
+  bloqueio de recusas definitivas; opção por conexão, desligada.
+- Escrita em Mercado Livre (`available_quantity`, preservando variações),
+  Shopee (`update_stock`) e TikTok Shop (Update Inventory). Nada foi enviado
+  a nenhuma loja: só mocks e Postgres. Duas travas: variável
+  `SALES_CHANNEL_STOCK_PUBLISH=enabled` e opção do lojista por canal.
+- Testes: 13 unitários e 5 no Postgres (inclui venda no Mercado Livre
+  enfileirando o novo saldo para a Shopee); suítes completas verdes (1668
+  unitários, 815 de integração).
+- **Limite conhecido:** a API do TikTok Shop não aceita quantidade 0; o zero
+  fica bloqueado e visível no painel até uma decisão (desativar SKU).
+- Reforço: envio de reserva antiga nunca deixa valor velho no canal
+  (10→9→8 fora de ordem termina em 8); prévia antes de ligar.
+- JON-179 (migration 136, `20261222230000`): conferência de saldo por
+  anúncio; o retrato do canal nunca muda o saldo central; o gestor decide
+  (reenviar saldo VEXO ou adotar o número do canal), com auditoria e
+  recusa de decisão sobre retrato velho.
+- JON-177 (migration 137, `20261222240000`): publicar anúncio da Shopee/TikTok
+  na loja com prévia; sem duplicar página entre canais; ambíguo vai para
+  revisão; pausar no canal respeita outro anúncio ativo e a decisão do
+  lojista; adesão aos anúncios novos por loja e canal (cron atrás de
+  `SALES_CHANNEL_LISTING_IMPORT=enabled`, desligado por padrão). Navegador:
+  publicar, cliente escolhe M e põe no carrinho certo, TikTok vincula à mesma
+  página, isolamento (3 tamanhos de tela).
+- JON-180 — jornada multicanal integrada (`tests/integration/multichannel-journey.test.ts`):
+  camiseta 10 M / 4 G; uma venda M por Mercado Livre, Shopee, TikTok Shop,
+  site (checkout seguro) e PDV: 10→9→8→7→6→5; todos os anúncios M
+  confirmados em 5 e G em 4; conferência sem divergência; página pública
+  única. Também: venda antes da ativação, evento repetido, retrato fora de
+  ordem, cancelamento antes do envio, devolução física por revisão, ajuste
+  manual, canal indisponível (retry com espera), última unidade em dois
+  canais e isolamento. APIs dos canais simuladas pelos pontos de entrada da
+  leitura (`sales_channel_upsert_order`/`_listings`) e pela fila de envio
+  (claim/finish), sem rede. Navegador (Supabase local descartável, build de
+  produção): JON-177, PDV, checkout, pedidos, carrinho e vitrine (21/21).
+- JON-181 — homologação real por canal **pendente de acesso externo**; matriz,
+  roteiro e ações manuais em [channel-homologation.md](runbooks/channel-homologation.md).
+- JON-185 — modos ERP (migration `20261222250000_erp_modes.sql`, 138 no
+  total; branch `claude/erp-modes`): quem controla catálogo, preço,
+  estoque, fiscal e financeiro; no conectado a venda baixa na hora, vira
+  evento para o ERP e a confirmação (versão crescente + eventos absorvidos)
+  nunca baixa de novo; troca com prévia, divergência exige `keep_vexo` ou
+  `use_erp`, histórico e auditoria. Contratos em
+  [erp-modes.md](architecture/erp-modes.md). Testes:
+  `tests/integration/erp-modes.test.ts` (6) e
+  `tests/e2e/merchant-erp-modes.spec.ts` (3 tamanhos de tela).
+- JON-186 — compras (migration `20261222260000_purchases.sql`, 139 no total;
+  branch `claude/erp-purchases`): fornecedores, pedido com frete rateado em
+  centavos, recebimento parcial idempotente com recusa, devolução,
+  histórico `inventory_movements`, custo médio e eventos de contas a pagar.
+  Runbook [purchases.md](runbooks/purchases.md). Testes:
+  `tests/integration/purchases.test.ts` (6), `tests/unit/purchases-schema.test.ts`
+  e `tests/e2e/merchant-purchases.spec.ts` (3 tamanhos de tela). Também
+  corrige a corrida do formulário de produto que às vezes não levava à
+  edição depois de "Produto salvo".
+- JON-187 — inventário (migration `20261222270000_inventory_control.sql`, 140
+  no total; branch `claude/erp-inventory`): físico por depósito, reservas,
+  disponível (= o que os canais publicam), contagem por código com revisão,
+  perdas, avarias e transferências idempotentes, cada movimento explicado.
+  Runbook [inventory.md](runbooks/inventory.md). Testes:
+  `tests/integration/inventory-control.test.ts` (5, inclui contagem
+  concorrente com venda), `tests/unit/inventory-schema.test.ts` e
+  `tests/e2e/merchant-inventory.spec.ts` (3 tamanhos de tela).
+- JON-188 — pós-venda (migration `20261222280000_after_sales.sql`, 141 no
+  total; branch `claude/erp-after-sales`): atendimento com protocolo a partir
+  da venda do balcão, troca com diferença, vale ou reembolso único,
+  recebimento físico e inspeção separados (só aptas voltam, no depósito
+  escolhido), gaveta do caixa e histórico. Runbook
+  [after-sales.md](runbooks/after-sales.md). Testes:
+  `tests/integration/after-sales.test.ts` (4), `tests/unit/after-sales-schema.test.ts`
+  e `tests/e2e/merchant-after-sales.spec.ts` (3 tamanhos de tela).
+- JON-189 — financeiro do lojista (migration `20261222290000_finance.sql`,
+  142 no total; branch `claude/erp-finance`): títulos a pagar e a receber por
+  parcela, nascidos de compras, devoluções a fornecedor, PDV (cartão em D+30),
+  pós-venda, pedidos do site e marketplaces; liquidação parcial, estorno único,
+  previsão x realizado; importação de repasse ou extrato identificado com hash
+  (o mesmo arquivo não duplica), diferença rastreável (R$ 80 esperado, R$ 77
+  recebido → R$ 3 a revisar como taxa, frete ou ajuste) e reprocessamento.
+  Assinatura SaaS fora. Runbook [finance.md](runbooks/finance.md). Testes:
+  `tests/integration/finance.test.ts` (5), `tests/unit/finance-schema.test.ts`
+  e `tests/e2e/merchant-finance.spec.ts` (3 tamanhos de tela).
+- JON-190 — fiscal e exportações contábeis (migration `20261222300000_fiscal.sql`,
+  143 no total; branch `claude/erp-fiscal`): núcleo neutro de emissor com
+  **emissor simulado, sem valor fiscal**. NFC-e do balcão, NF-e do site, NF-e
+  de devolução ligada à original; número reservado uma vez; rejeição →
+  correção → reenvio com o mesmo número; resposta perdida → reconsulta sem
+  emissão duplicada; cancelamento justificado; contador com acesso restrito e
+  com prazo; exportação por competência; credencial só por referência.
+  Homologação real bloqueada por constraint até a decisão fiscal (UF,
+  operação, emissor) e o adaptador do emissor. Também corrige a rolagem
+  horizontal no celular dos formulários de Financeiro/Conciliação. Runbook
+  [fiscal.md](runbooks/fiscal.md). Testes: `tests/integration/fiscal.test.ts`
+  (5), `tests/unit/fiscal-flow.test.ts` e `tests/e2e/merchant-fiscal.spec.ts`
+  (3 tamanhos de tela).
+- JON-191 — expedição, entrega parcial e retirada na loja (migration
+  `20261222310000_fulfillment.sql`, 144 no total; branch `claude/erp-fulfillment`):
+  fila por pedido e canal (site e marketplaces), separação por variação com
+  leitura de código de barras ou SKU (código fora do pedido e unidade a mais
+  viram erro visível e registrado), volumes de envio (conferência, etiqueta com
+  transportadora e rastreio, despacho, entrega) e de retirada (código de 6
+  dígitos, quem retirou). Toda confirmação é idempotente: repetir não despacha
+  nem baixa duas vezes. A expedição consome a reserva feita na venda (não baixa
+  estoque de novo); pedido com volume que já saiu não pode mais ser cancelado.
+  O pedido do site anda sozinho (Em preparo → Enviado → Entregue) e o histórico
+  mostra cada volume. Sem integração com transportadora: o rastreio vem da
+  etiqueta comprada fora. Runbook [fulfillment.md](runbooks/fulfillment.md).
+  Testes: `tests/integration/fulfillment.test.ts` (6),
+  `tests/unit/fulfillment-schema.test.ts` e
+  `tests/e2e/merchant-fulfillment.spec.ts` (3 tamanhos de tela).
+- JON-192 — conector de ERP: API, callbacks e primeiro conector (migration
+  `20261222320000_erp_connector.sql`, 145 no total; branch `claude/erp-connector`):
+  contrato único de provedor (catálogo com variações, envio de venda, saldo
+  oficial, movimento de estoque) com **ERP simulado** enquanto o ERP do piloto
+  não é escolhido. Fila por registro com chave de idempotência, lease
+  (`skip locked`), nova tentativa com espera crescente (1/5/15/60/240 min,
+  parada após 6), falha e motivo visíveis por registro e botão Reprocessar.
+  Importação vincula o produto existente por SKU (sem duplicar); item que a
+  loja não tem vai para revisão no modo VEXO principal e é criado quando o
+  catálogo é do ERP. Com catálogo/preço controlados pelo ERP, o banco recusa
+  edição local desses campos. Vendas do PDV e do site vão com `moves_stock:false`
+  (o estoque chega ao ERP só pelos movimentos: sem baixa dupla). Callback por
+  conexão com HMAC-SHA256 (janela de 5 min, segredo exibido uma vez, guardado
+  fora do alcance do painel) e deduplicação pelo id do evento. Cron
+  `/api/cron/sync-erp` criado, **não agendado** em `vercel.json` (agendar é
+  decisão de deploy). Nenhum ERP real declarado compatível: falta conta de
+  teste. Doc [erp-connector.md](architecture/erp-connector.md), runbook
+  [erp-connector.md](runbooks/erp-connector.md). Testes:
+  `tests/integration/erp-connector.test.ts` (8), `tests/unit/erp-connector.test.ts`
+  (7) e `tests/e2e/merchant-erp-connector.spec.ts` (3 tamanhos de tela).
+- JON-193 — margem e rentabilidade (migration `20261222330000_profitability.sql`,
+  146 no total; branch `claude/erp-margin`): margem de contribuição antes de
+  impostos e despesas fixas, com custo médio e taxas **vigentes na venda**
+  (fotografados no fim da transação que confirma a venda; mudar depois não
+  reescreve). Regras de taxa por canal versionadas (comissão, taxa fixa, frete
+  assumido, retido no repasse, estorno de comissão na devolução). Visão por
+  canal, produto (taxas e frete rateados) e pedido, com filtro de período e
+  canal; repasse previsto × recebido × diferença sem contar a mesma taxa duas
+  vezes. Custo ausente explícito e informável uma vez; devolução parcial do
+  pós-venda reduz receita, recupera o custo do apto e registra a perda do
+  avariado. Aceite: R$ 100 − 45 − 14 − 6 = R$ 35; previsto R$ 80, recebido
+  R$ 77. Runbook [margin.md](runbooks/margin.md). Testes:
+  `tests/integration/profitability.test.ts` (8), `tests/unit/margin-schema.test.ts`
+  (5) e `tests/e2e/merchant-margin.spec.ts` (3 tamanhos de tela).
+- JON-194 — clientes, equipe comercial, múltiplos caixas e filiais (migration
+  `20261222340000_branches_sales_team.sql`, 147 no total; branch
+  `claude/erp-sales-team`): filial = unidade com depósito próprio; caixas por
+  filial com **um caixa aberto por caixa físico** (antes: um por loja) e
+  fechamento independente; venda no balcão baixa primeiro o depósito da filial
+  do caixa. Acesso por filial (sem atribuição = todas; dono/admin sempre todas).
+  Cadastro e histórico de clientes (balcão cadastra, só `customers.update`
+  edita). Orçamento com preço congelado, convertido **uma vez só** (concorrência
+  testada) e recusado se o preço mudou. Vendedor por venda com comissão
+  versionada (padrão e individual), ajustada quando o pós-venda é resolvido.
+  Venda numa filial com retirada em outra: baixa o disponível, reserva o
+  físico, transferência e entrega com código de 6 dígitos. Visão por filial.
+  O pós-venda usa o caixa de quem atende. Runbook
+  [sales-team.md](runbooks/sales-team.md). Testes:
+  `tests/integration/branches-sales-team.test.ts` (6),
+  `tests/unit/sales-team-schema.test.ts` (7) e
+  `tests/e2e/merchant-sales-team.spec.ts` (3 tamanhos de tela).
+  **Correção de produção encontrada no caminho**: `getTenantCommercialContext`
+  embutia `plans(...)` sem nomear a FK; com `plan_id` e `pending_plan_id` o
+  PostgREST recusa (PGRST201) e o painel mostrava todo recurso do plano como
+  travado (cadeado em Clientes, Vexo AI e Entrega) mesmo no plano Pro. Corrigido
+  com `plans!subscriptions_plan_id_fkey` e teste
+  `tests/unit/tenant-plan.test.ts`. Também: `tests/integration/pdv-balcao.test.ts`
+  fechava os caixas de **todas** as lojas do banco de teste (corrida com outros
+  arquivos); agora só os das lojas dele.
+- JON-195 — ensaio local dos dois pilotos (branch `claude/erp-pilots`, sem
+  migration nova): `tests/integration/pilot-rehearsal.test.ts` roda a jornada
+  inteira em duas lojas sintéticas — A com a VEXO como ERP (livro e garrafa
+  por capacidade) e B com ERP externo simulado (cabo e secador por voltagem):
+  compra parcial, inventário, publicação, venda no PDV/site/canal, troca,
+  expedição, fechamento, repasse, margem, isolamento e permissões. Saldo sem
+  divergência nos dois perfis; ERP com 0 pendências. Lacunas registradas:
+  repasse de marketplace sempre pede resolução manual da linha (título pelo
+  bruto) e catálogo do ERP sem custo médio. GO/NO-GO em
+  [pilot-rehearsal.md](runbooks/pilot-rehearsal.md): A **GO** para piloto
+  acompanhado após release e JON-150; B **NO-GO** com ERP real até haver conta
+  de teste e adaptador homologado.
+- JON-196 — extensões por segmento (branch `claude/erp-serials`). Migration
+  `20261222350000_serials_warranty.sql`, 148 no total. Eletrônicos
+  implementado: produto com número de série e garantia em meses, entrada das
+  séries limitada ao estoque físico, venda no PDV com a série na mesma
+  transação, pendências do site, consulta pela série com histórico, garantia
+  (abrir, diagnosticar, reparar, trocar dentro do prazo ou recusar com
+  motivo) e devolução ao fornecedor. Telas em Estoque → Números de série.
+  Mercado (peso/lote) e móveis (encomenda/entrega agendada) ficam com roteiro,
+  impacto no núcleo e issues em
+  [segment-extensions.md](runbooks/segment-extensions.md). Também tirou três
+  testes de integração instáveis por disputa entre arquivos paralelos (fila
+  global de publicação nos canais e contagem global do vault).
+- Revisão de exposição ao anon (branch `claude/erp-serials`). Migration
+  `20261222360000_anon_inventory_columns.sql`, 149 no total. A 260000
+  (compras) criou `product_inventory.average_cost_cents`, e o grant de tabela
+  do anon (policy pública de estoque) o tornava legível pela API para todo
+  produto ativo. Agora anon lê só id, tenant_id, product_id, variant_id e
+  stock_quantity; `low_stock_threshold` saiu junto. Produção não tinha a
+  coluna de custo. `tests/integration/anon-column-exposure.test.ts` falha se
+  surgir coluna sensível legível pelo anon. Fica para decisão:
+  `shipping_settings.origin_zip`, legível pelo anon desde antes.
+- Origem de cada movimento do estoque (JON-222, etapa 3, branch
+  `claude/erp-serials`). Migration `20261222370000_inventory_movement_sources.sql`,
+  150 no total. Antes, a venda no PDV, no site e nos canais entrava no
+  histórico como `external`, sem documento, e a troca ou reposição do
+  pós-venda só tinha o protocolo na nota. Agora:
+  - a venda vira `sale` (o estorno no canal, `sale_reversal`), com a venda do
+    PDV, o pedido do site ou o pedido do canal;
+  - o pós-venda aponta para o atendimento;
+  - a tela do item mostra "Origem: …".
+
+  A ligação acontece na mesma transação da baixa, por gatilho na linha do
+  documento, e não altera o que já foi confirmado.
+
+  Prova: `tests/integration/erp-purchase-return-margin.test.ts` faz a compra
+  em 6 + 4, vende 3 e devolve 1, conferindo:
+  - estoque 10 → 7 → 8;
+  - custo médio de R$ 10,10 com o frete;
+  - restituição de R$ 50;
+  - na margem, custo de 2 unidades depois da devolução;
+  - documento de cada movimento.
+
+  A jornada multicanal confere o documento das cinco vendas e dos dois
+  estornos.
+
+  Continuam como `external`, sem documento: cancelamento de pedido do site,
+  edição manual do saldo e reposição de troca em garantia.
+- Conectores e pagamentos com resposta perdida (JON-222, etapa 5, branch
+  `claude/erp-serials`). Migration
+  `20261222380000_payment_paid_at_first_confirmation.sql`, 151 no total.
+
+  **Pagamento online:** quando o cliente reenvia o checkout depois de perder
+  a resposta, o resultado é 1 pedido, 1 baixa, a mesma chave
+  `vexo-order-<id>` e 1 cobrança. O teste
+  `tests/unit/checkout-online-payment-resend.test.ts` usa gateway simulado e
+  cobre três casos: o redirecionamento perdido, a resposta do gateway
+  perdida depois de criar a cobrança, e dois reenvios ao mesmo tempo.
+
+  **Estoque no canal, resposta perdida depois de o canal aplicar:** o
+  envio volta à fila e o reenvio manda o mesmo saldo absoluto pelo mesmo
+  vínculo, sem somar. A conferência agora mostra ao lojista o motivo de
+  cada envio falho ou recusado.
+
+  **Zero no TikTok Shop:** continua bloqueado sem chamar a API, porque a
+  documentação não confirma desativar ou reativar o SKU. O lojista vê o que
+  fazer, e a reposição volta a enviar sozinha.
+
+  **Conciliação do Mercado Pago com notificação atrasada:** depois da
+  conciliação, a aprovação repetida, a notificação antiga "pendente" e a
+  recusa de outra tentativa não duplicam nem regridem. A auditoria registra
+  uma aprovação. Corrigido: a aprovação atrasada regravava `paid_at`, que
+  agora guarda a primeira confirmação.
+
+  **Asaas (JON-145):** inalterado; os testes do gateway e do webhook passam
+  (50/50).
+
+  **Deadlock entre PDV e pedido externo na última unidade** (achado na
+  validação da candidata, preexistente). A corrida falhava em cerca de
+  metade das execuções: o canal numerava o título financeiro antes de
+  baixar o saldo, e o PDV fazia o contrário. O estoque ficava certo, mas o
+  pedido terminava 'error' (`db_40P01`). A migration
+  `20261222390000_channel_order_finance_after_stock.sql` (152) adia esse
+  gatilho para o commit. Um teste determinístico com duas conexões falhava
+  3/3 antes e passa depois; a corrida original passou de 13/25 para 0/25
+  falhas.
+
+  **"Pagar agora" no pedido online pendente** (branch
+  `claude/jon-222-pay-now`). A página do pedido, que já exige a prova
+  assinada, mostra o botão só para pedido do checkout com pagamento
+  pendente ou recusado. Aprovado, reembolsado, cancelado e pedido do
+  WhatsApp não mostram. A Action confere a prova e o limite de taxa do
+  checkout. Nunca cria pedido, baixa ou cobrança nova:
+  - sem cobrança gravada, repete a criação com a mesma chave
+    `vexo-order-<id>`;
+  - com cobrança, consulta antes no Mercado Pago todas as tentativas do
+    pedido. Aprovada ou reembolsada: avisa que já foi recebido. Pix ou
+    boleto em processamento: avisa e não abre outra tentativa. Falha na
+    consulta: não redireciona;
+  - só então reabre a MESMA preference, guardada em
+    `payments.preference_id` (migration
+    `20261222410000_payment_preference_id.sql`, 154, aditiva). O webhook
+    sobrescreve `external_id` com o id do pagamento, mas não essa coluna.
+    Linhas antigas, sem a coluna preenchida, tentam `external_id`
+    conferindo `external_reference`; se não bater, orientam o cliente;
+  - com 409 e sem link, orienta o cliente e mostra o contato da loja, sem
+    trocar a chave.
+  Testes: `tests/unit/checkout-pay-now.test.ts` (inclui recusa notificada
+  pelo webhook → mesma preference) e
+  `tests/integration/payments-late-notification.test.ts` (a preference
+  sobrevive ao webhook e ao reenvio do checkout).
+
+  O botão também aparece quando o pagamento foi cancelado (Pix ou boleto
+  vencido) e o pedido continua aberto, com o texto "Seu pedido continua
+  aberto: você pode pagar de novo abaixo". Pedido cancelado nunca mostra.
+  A regra fica num lugar só (`features/checkout/pay-now-eligibility.ts`),
+  usada pela página e pelo servidor.
+
+  **Venda paga depois de recusa entra no financeiro** (migration
+  `20261222420000_finance_site_order_paid_after_retry.sql`, 155). A recusa
+  cancela o título a receber; uma aprovação posterior agora reabre só o
+  título cancelado por falta de pagamento e liquida o valor uma vez.
+  Pedido cancelado e reembolsado não reabrem, e a repetição da notificação
+  não duplica. Antes, o pedido ficava PAID com o título cancelado e sem
+  recebimento. A margem e o resumo de vendas já contavam a venda nesse
+  caminho; o teste confere a margem ativa.
+
+  **Reembolso é final** (migration
+  `20261222400000_payment_refund_is_final.sql`, 153). Uma aprovação antiga
+  que chegava depois do reembolso voltava pedido e pagamento para pago.
+  Agora nada sucede o REFUNDED, e a linha do pagamento é lida com
+  `for update`: notificações simultâneas são aplicadas uma de cada vez.
+  Ordem de travas: payments e depois orders; nenhuma função trava orders
+  antes de payments. Recusado ou cancelado seguem podendo ser aprovados
+  depois. Teste com duas conexões reais nos dois sentidos (falhava antes da
+  trava) e sequencial.
+
+  **Dependem de conta sandbox ou homologação (não validado):**
+  - se `/checkout/preferences` do Mercado Pago devolve a mesma preference
+    para a chave repetida ou responde 409. Com 409, nada duplica; o
+    "Pagar agora" orienta o cliente e mostra o contato da loja;
+  - a resposta real dos canais a reenvios;
+  - zerar ou desativar um SKU no TikTok Shop.
+
+- Catálogo do lojista em cards multicanal com ações em lote (JON-222,
+  etapa 6, branch `claude/jon-222-product-cards`). Sem migration.
+
+  A página de produtos troca a tabela e os cards móveis por uma grade de
+  cards (React Aria GridList). Cada card mostra foto, SKU, preço, situação,
+  saldo disponível ("sem estoque" quando zerado, "Sem controle" sem
+  estoque), reservado e o estado de cada canal conectado, só com dados que
+  já existem: em dia, enviando, saldo diferente (com os dois números),
+  envio falhou ou recusado (com o motivo), saldo não informado pelo canal,
+  envio desligado, sem anúncio, reconectar e sem acesso. Lista de um canal
+  cortada em 200 anúncios é avisada.
+
+  A ação em destaque resolve a pendência mais grave ("Revisar pendência da
+  Shopee", leva à seção do canal); sem pendência, "Abrir". Editar,
+  histórico do estoque, ativar/desativar e excluir (com confirmação) ficam
+  no menu secundário. Abrir (clique ou Enter no card), selecionar (caixa ou
+  Espaço) e executar (barra de lote) são separados. O lote envia uma vez só
+  (toque duplo não repete), informa falha parcial com o nome de cada
+  produto e deixa só os que falharam selecionados para "Tentar de novo".
+  Permissões: products.update para lote e status, products.delete para
+  excluir; sem products.view a página não mostra o catálogo e o servidor
+  recusa o lote.
+
+  Testes: `tests/unit/catalog-cards-logic.test.ts` (15) e
+  `tests/e2e/merchant-catalog-cards.spec.ts` (desktop, Pixel 7 e 360 px:
+  teclado, toque, lote com falha parcial, exclusão com foco devolvido,
+  permissões).
+
+- Cards da vitrine (JON-222, etapa 7, branch
+  `claude/jon-222-storefront-cards`). Sem migration.
+
+  A listagem pública passa a ler estoque e variantes ativas, pela mesma
+  RLS anon da página do produto. Abrir o produto (foto e nome) e a ação do
+  card ficam separados:
+  - produto simples disponível: "Adicionar" (1 unidade, mesma Action da
+    página do produto, que revalida produto e variante). Toque duplo vira
+    1 unidade; sem JavaScript, o envio termina no carrinho;
+  - produto com variantes: "Escolher opções", que leva à página do
+    produto, onde a opção continua obrigatória;
+  - esgotado (simples, ou todas as variantes zeradas): selo e botão
+    "Esgotado", sem compra; tem prioridade sobre o selo de oferta.
+
+  Sem foto mostra "Sem foto"; nome longo fica em 2 linhas com o nome
+  completo no título. Ações de 44 px nos 5 temas, inclusive o escuro. A
+  quantidade no carrinho ganhou rótulo para leitor de tela.
+
+  Testes: `tests/unit/storefront-card.test.tsx` (10) e
+  `tests/e2e/storefront-product-cards.spec.ts` (desktop, Pixel 7 e 360
+  px; estados e layout a 360 e 390 px; item, variante e quantidade no
+  carrinho e no banco). O isolamento do E2E também zera, por cenário, a
+  janela do limitador de frete: a buyer-resilience terminava em 429 de
+  `/api/shipping/quote` quando os três perfis somavam mais de 10 cotações
+  por minuto. O limitador continua ativo e coberto em
+  `tests/unit/shipping-quote-route.test.ts`.
+
+- Cards e indicadores do MASTER (JON-222, etapa 8, branch
+  `claude/jon-222-master-cards`). Sem migration.
+
+  Achado: nada grava `trial_records.status = 'expired'`. O trial vencido
+  continuava 'active' com o prazo passado, então "Trials ativos" contava
+  trials vencidos e o filtro "Expirados" vinha vazio. O acesso da loja já
+  tratava certo (`status = 'active' and ends_at > now()`). Indicadores,
+  filtros e linhas agora usam essa mesma situação efetiva
+  (`features/master/trial-status.ts`).
+
+  - Cada indicador do dashboard abre a lista já filtrada.
+  - "Trials expirados" e "Lojas pendentes" são novos e ganham destaque
+    quando há algum.
+  - Na linha da loja, "Abrir loja" é a ação em destaque (o detalhe, com
+    volta à mesma lista, busca, filtro e foco).
+  - "Ver vitrine" e Ativar/Suspender/Reativar ficam no menu secundário
+    (React Aria), por teclado e toque. A confirmação, ao fechar, devolve o
+    foco ao botão do menu.
+  - SUPPORT_AGENT não vê a ação de status.
+  - A gaveta do celular continua igual; a barra lateral recolhível no
+    desktop segue como pendência à parte.
+
+  Testes: `tests/unit/master-trial-status.test.ts`,
+  `tests/unit/master-tenants-data.test.ts` (situação efetiva e filtros) e
+  `tests/e2e/master-cards.spec.ts` (desktop, Pixel 7 e 360 px). A
+  `master-motion.spec.ts` passa a mudar o status pelo menu.
+
+- Feedback das ações (JON-222, etapa 9, branch
+  `claude/jon-222-action-feedback`, sobre a etapa 8). Sem migration.
+
+  Achados corrigidos:
+  1. Falha de conexão ao adicionar ao carrinho, mudar a quantidade ou
+     remover derrubava a página inteira na tela "Ops! Tivemos um
+     problema.". Agora um limite de erro local (`ActionErrorBoundary`)
+     remonta só o formulário e mostra a mensagem com nova tentativa. A
+     Action continua passada direto ao formulário, então o envio sem
+     JavaScript segue funcionando (buyer-resilience 27/27).
+     - Adicionar soma unidades: a mensagem manda conferir o carrinho
+       antes de tocar de novo, porque a resposta pode ter se perdido
+       depois de gravar.
+     - Quantidade e remoção enviam o valor final, então repetir é
+       seguro.
+  2. Na página do produto, um segundo toque antes de o botão desabilitar
+     enfileirava outro envio e somava a quantidade de novo. Agora há uma
+     trava até a resposta, como já existia no card da vitrine.
+  3. O texto sobre a cor principal da loja era branco fixo: num amarelo
+     ou verde-claro escolhido pelo lojista ficava ilegível. Agora
+     `--store-on-primary` é branco ou quase preto, o que contrastar mais
+     (≥ 4,5:1 nas cores testadas), nos botões, selos e chamadas dos
+     modelos.
+
+  Já cobertos pelas etapas 7 e 8 e conferidos de novo:
+  - processando com o botão desabilitado e sucesso só depois da
+    resposta;
+  - confirmação do MASTER com "Aguarde…", erro com "Você pode tentar de
+    novo." e foco de volta ao botão do menu;
+  - toque sem hover; movimento reduzido sem deslocamento.
+
+  Testes:
+  - `tests/e2e/action-feedback.spec.ts`: resposta segurada; conexão
+    cortada; nova tentativa; um envio só; contraste nos modelos claro
+    (commerce, minimal) e escuro (fashion) com a cor padrão e com
+    amarelo; MASTER com movimento reduzido.
+  - Unit `tests/unit/action-feedback.test.ts`.
+  - Roda em desktop, Pixel 7 e 360 px emulados.
+  - O teste em aparelho físico continua pendente e depende de
+    autorização.
+
+## TikTok Shop (JON-176) — 22/12 (branch `claude/tiktokshop-channel`, sem PR nem merge)
+
+- Criada a partir de `claude/mercadolivre-webhook`. Migration
+  `20261222210000_tiktokshop_channel.sql` (134ª): regras de estoque do TikTok
+  Shop (baixa a partir de ON_HOLD; pedido de cancelamento vai para revisão),
+  `shop_cipher` e cursor do catálogo na conexão.
+- Conexão (só loja LOCAL do Brasil), pedidos, webhook assinado, catálogo e
+  estoque local, somente leitura. Testes: 30 unitários (incluindo o vetor de
+  assinatura oficial) e 10 no Postgres real; suítes completas verdes
+  (1655 unitários, 810 de integração).
+- **Não validado com Development Shop nem loja real.** Dependem do dono: app
+  de parceiro aprovado, credenciais no cofre, Development Shop BR e cadastro
+  das URLs de retorno e de webhook no Partner Center.
+
+## Mercado Livre: notificações de pedidos — 22/12 (branch `claude/mercadolivre-webhook`, sem PR nem merge)
+
+- Criada a partir de `claude/sales-dashboard`. Sem migration nova (usa
+  `sales_channel_push_events`). Rota `/api/webhooks/mercadolivre`
+  (orders_v2) com 200 imediato e releitura do pedido depois da resposta;
+  cron recupera `missed_feeds`. Venda do Mercado Livre passa a chegar ao
+  painel em segundos, não em até 30 min.
+- Validado com o exemplo oficial da documentação e mocks (unitários).
+  **Não validado com conta real.**
+- Ação manual do dono: cadastrar a URL de notificação e o tópico orders_v2
+  no DevCenter do aplicativo depois do deploy.
+
+## Painel: vendas de todos os canais em tempo real — 22/12 (branch `claude/sales-dashboard`, sem PR nem merge)
+
+- Criada a partir de `claude/shopee-channel` (PR #30). Nova migration
+  `20261222200000_sales_summary` (133ª; 134ª se o PR #27 entrar antes):
+  função `sales_summary(tenant, período)` (reports.view), tabela
+  `live_signals` (só loja, tópico e instante; sem valores nem dados de
+  cliente), triggers em `sales_channel_orders`, `orders`, `pos_sales` e
+  `product_inventory`, função `prune_live_signals` (service_role) e índice
+  em `sales_channel_orders`. Publica `live_signals` no `supabase_realtime`.
+  Aguarda GO específico.
+- Card "Vendas — todos os canais" no topo do painel: total pago de loja
+  online, PDV, Mercado Livre, Shopee e TikTok Shop (hoje, 7 dias, mês, fuso
+  de São Paulo). Cancelado sai; revisão e moeda estrangeira à parte.
+- Tempo real: o painel, a lista de produtos e a de pedidos dos canais
+  assinam `live_signals` (Realtime, com RLS e token do usuário) e
+  recarregam em menos de 1 s depois da gravação. Reserva de 30 s se o
+  Realtime cair. O sinal é só inserção, para não criar trava única por loja
+  no checkout concorrente; o cron de 15 min apaga sinais com mais de 15 min.
+- Limite: o "instante" depende de a venda chegar na VEXO. Shopee chega por
+  notificação; Mercado Livre pelo webhook da branch
+  `claude/mercadolivre-webhook` (sem ela, pelo cron de 30 min).
+- Validado: integração 800/800 (Postgres real), unitários 1607/1607, tsc,
+  eslint, navegador (Realtime ligado no Supabase local; venda aparece em
+  menos de 10 s sem recarregar; cancelada sai; com WebSocket derrubado,
+  aparece em 30 s) em desktop, celular e 360 px.
+- Em produção, conferir antes do GO: Realtime habilitado no projeto e a
+  tabela na publicação (a migration faz isso se a publicação existir).
+
+## Shopee — 22/12 (branch `claude/shopee-channel`, sem PR nem merge)
+
+- Criada a partir de `claude/marketplace-stock-links` (PR #29). Nova
+  migration `20261222190000_shopee_channel` (132ª; 133ª se o PR #27 entrar
+  antes). Ela redefine `private.sales_channel_process_order_stock` e
+  `sales_channel_resolve_stock_review` com regras por canal (Mercado Livre
+  sem mudança de comportamento), adiciona colunas de catálogo em
+  `sales_channel_connections`, as tabelas `sales_channel_push_events` e
+  `sales_channel_listings` e cinco funções. Aguarda GO específico.
+- Conexão OAuth, pedidos, notificações assinadas, recuperação de
+  notificações perdidas, catálogo por variação e vínculo antes da venda.
+  Somente leitura na Shopee.
+- Validado com mocks dos contratos oficiais, Postgres real e navegador
+  contra Supabase local descartável. **Não validado com o sandbox nem com
+  loja real**: depende do app ISV aprovado e das credenciais. Detalhes em
+  [runbooks/sales-channels.md](runbooks/sales-channels.md#shopee-conexão-pedidos-notificações-e-catálogo).
+
+## Estoque local pelos pedidos do Mercado Livre — 22/12 (branch `claude/marketplace-stock-links`, sem merge)
+
+- Criada a partir de `claude/pdv-balcao` (`55e8e28`). Nova migration
+  `20261222180000_sales_channel_stock` (131ª; 132ª se o PR #27 entrar
+  antes). Ela adiciona colunas a `sales_channel_orders`, cinco tabelas novas
+  (ativações, vínculos, linhas, movimentos e eventos), redefine
+  `sales_channel_upsert_order` e adiciona um trigger em
+  `sales_channel_connections`. Aguarda GO específico.
+- Desligada por padrão; o lojista ativa por conexão. Baixa uma vez por linha
+  de pedido pago e vinculado, estorna uma vez no cancelamento integral antes
+  do envio, e manda para revisão tudo o que for duvidoso.
+- Validado com Postgres real (cenário das 10 camisetas, concorrência,
+  pausa/reativação, desconexão, identidade de linhas, permissões) e no
+  navegador contra Supabase local descartável. **Não validado com conta do
+  Mercado Livre**: o contrato de `/shipments/{id}` e os campos
+  `date_closed`/`shipping.id` dependem da homologação. Detalhes em
+  [runbooks/sales-channels.md](runbooks/sales-channels.md#estoque-local-pelos-pedidos-do-mercado-livre).
+
+## PDV de balcão — 22/12 (branch `claude/pdv-balcao`, sem merge)
+
+- Criada a partir de `claude/sales-channels`, cujos commits preserva. Nova
+  migration `20261222150000_pdv_balcao` (130ª): permissão `pos.operate`,
+  código de barras opcional em produtos/variantes, caixa, vendas, itens,
+  pagamento e movimentos de caixa. É aditiva: não altera `orders`, o
+  checkout online nem as funções existentes. Aguarda GO específico; a
+  réplica de homologação passa a esperar 130 migrations. Se o PR #27
+  (`20261214120000`) entrar antes, a contagem vira 131 na PR que mesclar por
+  último.
+- Validado com Postgres real (abertura, troco, esperado na gaveta,
+  idempotência, última unidade concorrente, isolamento entre lojas, caixa
+  fechado) e no navegador contra Supabase local descartável. **Não validado
+  em produção nem com dados reais.** Sangria/suprimento, estorno de venda,
+  pagamento dividido e documento fiscal não fazem parte desta entrega.
+  Detalhes em [runbooks/pdv-balcao.md](runbooks/pdv-balcao.md).
+
+## Canais de venda — 22/12 (branch `claude/sales-channels`, sem merge)
+
+- Nova migration `20261222120000_sales_channels` (129ª). Ela cria tabelas e
+  funções novas, sem alterar as existentes, e aguarda GO específico como as
+  demais. (Com o PDV de balcão, a réplica passa a esperar 130.) Se o
+  PR #27 (`20261214120000`) entrar antes, a contagem e a última versão
+  devem ser ajustadas na PR que mesclar por último.
+- Mercado Livre implementado e testado com mocks e Postgres real.
+  **Não validado com conta real**: faltam o app aprovado e as credenciais
+  de homologação. Shopee e TikTok Shop estão só preparados. Detalhes,
+  dependências e URLs de callback em
+  [runbooks/sales-channels.md](runbooks/sales-channels.md).
 
 ## Release candidato pronto para decisão — 08/11
 
@@ -206,6 +1386,19 @@ homologação não existe.
   sucesso, com replace para não empilhar alterações de quantidade no histórico.
   Esse ajuste ainda precisa passar no CI. Erros da ação continuam exibidos no
   fluxo com JavaScript; não declarar validados todos os erros sem JavaScript.
+- **JON-222 — adicionar sem JavaScript e resposta perdida no checkout:**
+  o POST nativo de "Adicionar ao carrinho" gravava o item, mas a resposta
+  (página do produto renderizada de novo) nunca chegava ao navegador; o mesmo
+  vale para qualquer ação de formulário da vitrine que devolva só estado,
+  inclusive erros sem JavaScript. O envio nativo agora termina em 303 para o
+  carrinho. No checkout, uma resposta perdida depois de o servidor gravar o
+  pedido levava à tela genérica de erro; agora o formulário fica na tela com
+  aviso em linha, sem o reset automático do React 19 (que também apagava nome,
+  e-mail e telefone em qualquer erro do servidor), e o reenvio abre o mesmo
+  pedido com uma única baixa. Testes em `buyer-resilience.spec.ts` e
+  `tests/unit/checkout-resend-resilience.test.ts`. A causa do travamento da
+  renderização após a ação continua sem diagnóstico; os erros sem JavaScript
+  seguem não validados.
 - A concorrência da última unidade está comprovada no laboratório em f53da03:
   dois carrinhos reais bloqueados na entrada da RPC, liberação conjunta,
   apenas um pedido, estoque zero e negativa para o segundo comprador.

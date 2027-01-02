@@ -23,8 +23,13 @@ vi.mock("@/lib/vercel/domains", () => ({
   getVercelDomainConfig: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/features/settings/domain-plan", () => ({
+  getCustomDomainAccess: vi.fn().mockResolvedValue({ allowed: true }),
+  customDomainDeniedMessage: (reason: string) => (reason === "trial" ? "Domínio próprio fica disponível após a assinatura. Assine em Assinatura para liberar." : "O seu plano não inclui domínio próprio. Veja os planos em Assinatura para liberar."),
+}));
 
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
+import { getCustomDomainAccess } from "@/features/settings/domain-plan";
 import { checkVercelDomainStatus, registerDomainOnVercel } from "@/features/settings/domain-vercel-actions";
 import { addVercelDomain, getVercelDomain, getVercelDomainConfig } from "@/lib/vercel/domains";
 import { createSupabaseServerClient, createSupabaseServiceRoleClient } from "@/lib/supabase/server";
@@ -97,6 +102,32 @@ describe("registerDomainOnVercel", () => {
     expect(addVercelDomain).not.toHaveBeenCalled();
   });
 
+  it("plano sem a chave custom_domain → bloqueado, nunca lê o domínio nem chama a Vercel", async () => {
+    mockSession(true);
+    vi.mocked(getCustomDomainAccess).mockResolvedValueOnce({ allowed: false, reason: "not_in_plan" });
+    const client = makeServiceRoleClient([{ data: activeCustomDomainRow(), error: null }]);
+    vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(client as never);
+
+    const result = await registerDomainOnVercel(DOMAIN_ID);
+
+    expect(result).toEqual({ success: false, error: "O seu plano não inclui domínio próprio. Veja os planos em Assinatura para liberar." });
+    expect(client.callCount()).toBe(0);
+    expect(addVercelDomain).not.toHaveBeenCalled();
+  });
+
+  it("ambiente sem credencial da Vercel → mensagem honesta, sem erro técnico", async () => {
+    mockSession(true);
+    const client = makeServiceRoleClient([{ data: activeCustomDomainRow(), error: null }, { data: null, error: null }]);
+    vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(client as never);
+    vi.mocked(addVercelDomain).mockResolvedValue({ ok: false, code: "not_configured" });
+
+    const result = await registerDomainOnVercel(DOMAIN_ID);
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("A conexão automática está sendo configurada pela equipe; seu domínio fica salvo.");
+    expect(result.error).not.toMatch(/vercel|token|api/i);
+  });
+
   it("1b) domínio VEXO verifying → bloqueado, nunca chama a Vercel", async () => {
     mockSession(true);
     const client = makeServiceRoleClient([{ data: activeCustomDomainRow({ status: "verifying" }), error: null }]);
@@ -115,9 +146,9 @@ describe("registerDomainOnVercel", () => {
     vi.mocked(addVercelDomain).mockResolvedValue({
       ok: true,
       alreadyRegistered: false,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
 
     const result = await registerDomainOnVercel(DOMAIN_ID);
 
@@ -135,7 +166,7 @@ describe("registerDomainOnVercel", () => {
     vi.mocked(addVercelDomain).mockResolvedValue({
       ok: true,
       alreadyRegistered: false,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: false },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: false, redirect: null },
     });
 
     const result = await registerDomainOnVercel(DOMAIN_ID);
@@ -151,9 +182,9 @@ describe("registerDomainOnVercel", () => {
     vi.mocked(addVercelDomain).mockResolvedValue({
       ok: true,
       alreadyRegistered: true,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
 
     const result = await registerDomainOnVercel(DOMAIN_ID);
     expect(result).toEqual({ success: true, vercelDomainStatus: "registered" });
@@ -169,9 +200,9 @@ describe("registerDomainOnVercel", () => {
     vi.mocked(addVercelDomain).mockResolvedValue({
       ok: true,
       alreadyRegistered: true,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
 
     await registerDomainOnVercel(DOMAIN_ID);
     expect(client.updatePayloads[0]).not.toHaveProperty("vercel_registered_at");
@@ -266,9 +297,9 @@ describe("registerDomainOnVercel", () => {
     vi.mocked(addVercelDomain).mockResolvedValue({
       ok: true,
       alreadyRegistered: false,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
 
     const result = await registerDomainOnVercel(DOMAIN_ID);
     expect(JSON.stringify(result)).not.toMatch(/vca_|token|Authorization/i);
@@ -281,9 +312,9 @@ describe("registerDomainOnVercel", () => {
     vi.mocked(addVercelDomain).mockResolvedValue({
       ok: true,
       alreadyRegistered: false,
-      domain: { name: "loja-b.com.br", apexName: "loja-b.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja-b.com.br", apexName: "loja-b.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
 
     await registerDomainOnVercel(DOMAIN_ID);
     expect(addVercelDomain).toHaveBeenCalledWith("loja-b.com.br");
@@ -331,9 +362,9 @@ describe("checkVercelDomainStatus", () => {
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(client as never);
     vi.mocked(getVercelDomain).mockResolvedValue({
       ok: true,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: true } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: true, recommendedCname: null, recommendedIpv4: null } });
 
     const result = await checkVercelDomainStatus(DOMAIN_ID);
     expect(result).toEqual({ success: true, vercelDomainStatus: "configuration_error" });
@@ -345,9 +376,9 @@ describe("checkVercelDomainStatus", () => {
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(client as never);
     vi.mocked(getVercelDomain).mockResolvedValue({
       ok: true,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
 
     const result = await checkVercelDomainStatus(DOMAIN_ID);
     expect(result).toEqual({ success: true, vercelDomainStatus: "registered" });
@@ -359,7 +390,7 @@ describe("checkVercelDomainStatus", () => {
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(client as never);
     vi.mocked(getVercelDomain).mockResolvedValue({
       ok: true,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
     vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: false, code: "network_error" });
 
@@ -393,9 +424,9 @@ describe("checkVercelDomainStatus", () => {
     vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(client as never);
     vi.mocked(getVercelDomain).mockResolvedValue({
       ok: true,
-      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true },
+      domain: { name: "loja.com.br", apexName: "loja.com.br", projectId: "prj_test", verified: true, redirect: null },
     });
-    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false } });
+    vi.mocked(getVercelDomainConfig).mockResolvedValue({ ok: true, config: { misconfigured: false, recommendedCname: null, recommendedIpv4: null } });
 
     const result = await checkVercelDomainStatus(DOMAIN_ID);
     expect(JSON.stringify(result)).not.toMatch(/vca_|token|Authorization/i);

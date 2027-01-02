@@ -186,7 +186,7 @@ describe("sendOrderConfirmationEmail", () => {
     expect(getOrderConfirmation).toHaveBeenCalledWith(INPUT.tenantId, INPUT.orderId);
     expect(sendMock).toHaveBeenCalledTimes(1);
     const payload = sendMock.mock.calls[0]![0];
-    expect(payload.from).toBe("onboarding@resend.dev");
+    expect(payload.from).toBe('"Loja Teste" <onboarding@resend.dev>');
     expect(payload.to).toBe(INPUT.customerEmail);
     expect(payload.subject).toBe("Recebemos seu pedido #1001 — Loja Teste");
     expect(payload.html).toContain("Recebemos seu pedido");
@@ -198,6 +198,23 @@ describe("sendOrderConfirmationEmail", () => {
     expect(url.pathname).toBe(`/loja/loja-teste/pedido/${INPUT.orderId}`);
     expect(url.searchParams.get("acesso")).toMatch(/^[0-9a-z]+\.[A-Za-z0-9_-]{43}$/);
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Vexo <pedidos@vexo.test>", '"Loja Vexo" <pedidos@vexo.test>'],
+    ['"VEXO" <pedidos@vexo.test>', '"Loja Vexo" <pedidos@vexo.test>'],
+    ["pedidos@vexo.test", '"Loja Vexo" <pedidos@vexo.test>'],
+  ])("o remetente leva o nome da loja e mantém o endereço da plataforma (%s)", async (from, expected) => {
+    vi.mocked(getEmailEnv).mockReturnValue({ RESEND_API_KEY: "re_test", EMAIL_FROM: from });
+    vi.mocked(getOrderConfirmation).mockResolvedValue(ORDER);
+    sendMock.mockResolvedValue({ data: { id: "email-1" }, error: null });
+
+    await sendOrderConfirmationEmail({ ...INPUT, storeName: "Loja Vexo" });
+
+    const payload = sendMock.mock.calls[0]![0] as { from: string; subject: string };
+    expect(payload.from).toBe(expected);
+    expect(payload.from).not.toMatch(/Only Seller/);
+    expect(payload.subject).toBe("Recebemos seu pedido #1001 — Loja Vexo");
   });
 
   it("Resend devolve {error}: captura via Sentry.captureException, nunca lança", async () => {

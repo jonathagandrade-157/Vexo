@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ComingSoon } from "@/components/painel/coming-soon";
 
-export const metadata: Metadata = { title: "Suporte — VEXO" };
+export const metadata: Metadata = { title: "Suporte" };
 
 export default function SuportePage() {
   return (

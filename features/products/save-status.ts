@@ -48,7 +48,7 @@ export function saveButtonLabel(status: SaveStatus): string {
       return "Salvando produto…";
     case "idle":
     default:
-      return "Salvar produto";
+      return "Publicar produto";
   }
 }
 

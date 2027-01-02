@@ -1,17 +1,18 @@
 import "server-only";
 
-import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { getCurrentPlatformAdminIdentity } from "@/features/master/current-admin";
+import { getMfaSession } from "@/features/mfa/state";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type PostLoginDestination = "/master" | "/painel" | "/onboarding" | "/cadastro";
+export type PostLoginDestination = "/master" | "/painel" | "/onboarding" | "/cadastro" | "/2fa/verificar";
 
 /**
  * Etapa 19 — único ponto que decide para onde um usuário autenticado deve
  * ir (após login, ou ao revisitar /login ou /cadastro já logado). Reaproveita
  * exatamente as mesmas fontes que já protegem as rotas — nunca decide
  * autorização por conta própria:
- *   - getCurrentPlatformAdmin() (Etapa 14, features/master/current-admin.ts)
+ *   - getCurrentPlatformAdminIdentity() (Etapa 14, features/master/current-admin.ts)
  *     — a mesma checagem que app/master/layout.tsx usa.
  *   - getCurrentMembership() (Etapa 5, features/painel/current-tenant.ts,
  *     que por sua vez usa resolveActiveTenantForUser de
@@ -29,7 +30,12 @@ export type PostLoginDestination = "/master" | "/painel" | "/onboarding" | "/cad
  * mesmo que este destino "feliz" esteja errado por algum motivo.
  */
 export async function resolvePostLoginDestination(): Promise<PostLoginDestination> {
-  const admin = await getCurrentPlatformAdmin();
+  // K2 — 2FA ativo e código ainda não digitado nesta sessão: o passo seguinte é sempre a verificação (nunca /cadastro).
+  const mfa = await getMfaSession();
+  if (mfa?.hasVerifiedFactor && mfa.currentLevel !== "aal2") return "/2fa/verificar";
+
+  // K2 — a identidade decide o destino; o passo do 2FA (/2fa/verificar, /2fa/ativar) é do layout de /master.
+  const admin = await getCurrentPlatformAdminIdentity();
   if (admin) return "/master";
 
   const membership = await getCurrentMembership();

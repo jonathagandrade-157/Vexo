@@ -8,10 +8,24 @@ import { removeCartItemFormAction, updateCartItemQuantityFormAction } from "@/fe
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { effectivePrice } from "@/features/cart/pricing";
+import { UPDATE_CONNECTION_ERROR } from "@/features/cart/connection-guard";
+import type { CartStyle } from "@/features/storefront/templates/model-style";
 import { CART_ITEM_MAX_QUANTITY, initialCartActionState } from "@/features/cart/schema";
 
+import { ActionErrorBoundary } from "./action-error-boundary";
+import { IconCore as Icon } from "@/components/ui/icon-core";
+
 /** Mobile uses two grid rows so the image, quantity and subtotal cannot shrink the product name to zero width. Desktop keeps the same single row. */
-export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug: string }) {
+export function CartItemRow(props: { item: CartItemView; storeSlug: string; style?: CartStyle }) {
+  // JON-222 etapa 9 — quantidade e remoção enviam o valor final: repetir depois de uma falha de conexão é seguro.
+  return (
+    <ActionErrorBoundary message={UPDATE_CONNECTION_ERROR}>
+      <CartItemRowForm {...props} />
+    </ActionErrorBoundary>
+  );
+}
+
+function CartItemRowForm({ item, storeSlug, style }: { item: CartItemView; storeSlug: string; style?: CartStyle }) {
   const [quantityState, quantityAction, quantityPending] = useActionState(
     updateCartItemQuantityFormAction.bind(null, storeSlug, item.id), initialCartActionState,
   );
@@ -22,19 +36,19 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
   const error = quantityState.status === "error" ? quantityState.message : removeState.status === "error" ? removeState.message : null;
 
   return (
-    <div className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-outline-variant/20 py-4 last:border-b-0 md:flex md:gap-4">
-      <div className="relative row-span-2 h-16 w-16 flex-shrink-0 self-start overflow-hidden rounded-lg border border-outline-variant/20 bg-surface-container-low md:self-auto">
+    <div data-testid="cart-item" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-outline-variant/20 py-4 last:border-b-0 md:flex md:gap-4">
+      <div className={`relative row-span-2 ${style?.thumbSize ?? "h-16 w-16"} flex-shrink-0 self-start overflow-hidden ${style?.thumb ?? "rounded-lg"} border border-outline-variant/20 bg-surface-container-low md:self-auto`}>
         {item.product.main_image ? (
           <Image alt={item.product.name} className="object-cover" fill sizes="64px" src={getProductImagePublicUrl(item.product.main_image)} />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <span className="material-symbols-outlined text-xl text-outline">image</span>
+            <Icon name="image" size={22} className="text-outline" />
           </div>
         )}
       </div>
 
       <div className="col-start-2 row-start-1 min-w-0 flex-1">
-        <p className="break-words font-label text-label-md text-on-surface md:truncate">{item.product.name}</p>
+        <p className={`break-words md:truncate ${style?.name ?? "font-label text-label-md text-on-surface"}`}>{item.product.name}</p>
         {/* D20.6 Fase 3.5 — rótulo da variante ("Preto / M"), mesmo padrão já usado em order-summary.tsx (D20.5) para checkout/confirmação. */}
         {item.variant?.label ? <p className="break-words font-body text-body-sm text-on-surface-variant md:truncate">{item.variant.label}</p> : null}
         {item.available ? (
@@ -54,9 +68,12 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
             value={item.quantity - 1}
             type="submit"
           >
-            <span aria-hidden className="material-symbols-outlined text-[16px]">remove</span>
+            <Icon name="remove" size={16} />
           </button>
-          <span className="w-8 shrink-0 text-center font-label text-label-sm text-on-surface">{item.quantity}</span>
+          <span className="w-8 shrink-0 text-center font-label text-label-sm text-on-surface" data-testid="cart-item-quantity">
+            <span className="sr-only">Quantidade: </span>
+            {item.quantity}
+          </span>
           <button
             aria-label="Aumentar quantidade"
             className="flex h-9 w-8 shrink-0 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-40"
@@ -65,7 +82,7 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
             value={item.quantity + 1}
             type="submit"
           >
-            <span aria-hidden className="material-symbols-outlined text-[16px]">add</span>
+            <Icon name="add" size={16} />
           </button>
         </form>
       ) : null}
@@ -81,7 +98,7 @@ export function CartItemRow({ item, storeSlug }: { item: CartItemView; storeSlug
           disabled={isPending}
           type="submit"
         >
-          <span aria-hidden className="material-symbols-outlined text-[20px]">delete</span>
+          <Icon name="delete" size={20} />
         </button>
       </form>
       {error ? <p className="col-span-3 text-body-sm text-error" role="alert">{error}</p> : null}

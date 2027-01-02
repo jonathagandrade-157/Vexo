@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
 import type { PublicBanner } from "@/features/storefront/banners";
+import { IconCore as Icon } from "@/components/ui/icon-core";
 
 const AUTOPLAY_MS = 5000;
 
@@ -60,7 +61,7 @@ export function StorefrontHeroCarousel({ banners }: { banners: PublicBanner[] })
         return (
           <div
             aria-hidden={!active}
-            className={`absolute inset-0 transition-opacity duration-700 ${active ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            className={`absolute inset-0 transition-opacity duration-(--dur-slow) ${active ? "opacity-100" : "pointer-events-none opacity-0"}`}
             key={banner.id}
           >
             {banner.linkUrl ? (
@@ -83,7 +84,7 @@ export function StorefrontHeroCarousel({ banners }: { banners: PublicBanner[] })
             onClick={() => setIndex((current) => (current - 1 + banners.length) % banners.length)}
             type="button"
           >
-            <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+            <Icon name="chevron_left" size={20} />
           </button>
           <button
             aria-label="Próximo banner"
@@ -91,7 +92,7 @@ export function StorefrontHeroCarousel({ banners }: { banners: PublicBanner[] })
             onClick={() => setIndex((current) => (current + 1) % banners.length)}
             type="button"
           >
-            <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+            <Icon name="chevron_right" size={20} />
           </button>
           <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2">
             {banners.map((banner, position) => (

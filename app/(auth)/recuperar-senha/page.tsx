@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = {
-  title: "Recuperar senha — VEXO",
+  title: "Recuperar senha — Only Seller",
 };
 
 /**
@@ -29,18 +29,12 @@ export default async function RecuperarSenhaPage() {
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-container-max flex-grow items-center justify-center p-margin-mobile md:p-margin-desktop">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden opacity-30 mix-blend-screen"
-        >
-          <div className="h-[800px] w-[800px] -translate-y-1/4 transform rounded-full bg-primary-container opacity-20 blur-[150px]" />
-        </div>
 
-        <div className="relative z-10 w-full max-w-[480px]">
+        <div className="relative z-10 w-full max-w-[420px]">
           <div className="mb-10 text-center lg:text-left">
             <h1 className="mb-2 font-headline text-headline-md text-on-surface">Recuperar senha</h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              Informe seu e-mail para receber um link de redefinição.
+              Informe seu e-mail para receber um código de 6 dígitos.
             </p>
           </div>
 

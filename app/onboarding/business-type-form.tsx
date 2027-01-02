@@ -6,17 +6,18 @@ import { useFormStatus } from "react-dom";
 import { BUSINESS_TYPE_CHOICES } from "@/features/onboarding/business-type-choices";
 import { saveBusinessTypeAction } from "@/features/onboarding/actions";
 import { initialBusinessTypeState } from "@/features/onboarding/schema";
+import { Icon } from "@/components/ui/icon";
 
 function ContinueButton() {
   const { pending } = useFormStatus();
   return (
     <button
-      className="flex items-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex items-center gap-2 rounded-lg bg-primary-container px-6 py-3 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={pending}
       type="submit"
     >
       {pending ? "Salvando…" : "Continuar"}
-      {pending ? null : <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
+      {pending ? null : <Icon name="arrow_forward" size={18} />}
     </button>
   );
 }
@@ -55,7 +56,7 @@ export function BusinessTypeForm() {
             <span className="font-body text-body-sm text-on-surface-variant">
               Catálogo, pedidos e checkout em uma única loja online.
             </span>
-            {!choice.enabled ? <span className="text-[10px] uppercase tracking-wider">Em breve</span> : null}
+            {!choice.enabled ? <span className="text-[10px]">Em breve</span> : null}
           </label>
         ))}
       </div>

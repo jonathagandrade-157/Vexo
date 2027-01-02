@@ -24,12 +24,13 @@ export type BusinessType = (typeof BUSINESS_TYPES)[number];
 
 /**
  * "data": a própria página do step tem um formulário que grava dado real
- *   ("segmento" grava business_type; "seu-negocio" grava os dados da marca).
- * "review": mostra uma pré-visualização real da loja (reaproveita
- *   `LivePreviewFrame`, mesmo mecanismo de `/painel/aparencia`) — funciona
- *   mesmo com zero produtos/categorias/pagamento/entrega configurados
- *   (D12.2.1: nenhuma dessas é pré-requisito).
- * "publish": etapa final — confirmar aqui é o que, junto com todas as
+ *   ("segmento" grava business_type).
+ * "review": mostra só uma pré-visualização real da loja, com "Continuar"
+ *   (hoje nenhuma etapa usa; o tipo continua válido para a definição).
+ * "publish": etapa final — mostra a prévia real da loja (reaproveita
+ *   `LivePreviewFrame`, mesmo mecanismo de `/painel/aparencia`; funciona com
+ *   zero produtos/categorias/pagamento/entrega, D12.2.1) e o botão que
+ *   publica. Confirmar aqui é o que, junto com todas as
  *   etapas anteriores resolvidas (`completed` ou `skipped`, quando a
  *   definição permitir), faz
  *   `recomputeOnboardingCompletion` preencher `onboarding_completed_at`.
@@ -59,31 +60,19 @@ const ECOMMERCE_STEPS: readonly OnboardingStepDefinition[] = [
     // o dado que seleciona a própria definição do wizard.
     key: "segmento",
     title: "Loja online",
-    description: "Confirme a criação do seu e-commerce na VEXO.",
+    description: "Confirme a criação do seu e-commerce na Only Seller.",
     required: true,
     skippable: false,
     kind: "data",
   },
   {
-    key: "seu-negocio",
-    title: "Seu negócio",
-    description: "Conte um pouco sobre a sua marca.",
-    required: true,
-    skippable: true,
-    kind: "data",
-  },
-  {
-    key: "revisar",
-    title: "Revisar loja",
-    description: "Veja como sua loja vai ficar antes de publicar.",
-    required: true,
-    skippable: true,
-    kind: "review",
-  },
-  {
+    // JON-275 — "Revisar loja" e "Publicar" viraram uma tela só: a prévia da loja com o botão "Publicar minha loja".
+    // "Seu negócio" saiu do caminho: os mesmos campos (todos opcionais) ficam em Configurações → Minha loja e o checklist
+    // do painel sugere completá-los depois. As linhas antigas de `onboarding_progress` ("seu-negocio", "revisar") ficam no
+    // banco e passam a ser ignoradas: o progresso só olha as etapas da definição.
     key: "publicar",
-    title: "Publicar",
-    description: "Deixe sua loja visível para os clientes.",
+    title: "Publicar sua loja",
+    description: "Veja como ela vai ficar. Ao publicar, você já cadastra o primeiro produto.",
     required: true,
     skippable: false,
     kind: "publish",

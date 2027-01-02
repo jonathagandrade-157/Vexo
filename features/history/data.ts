@@ -4,6 +4,7 @@ import { redactSensitiveJson } from "@/features/master/audit-data";
 import { resolveActiveTenantForUser } from "@/features/onboarding/resolve-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { HISTORY_ACTIONS, HISTORY_ENTITY_TYPES, HISTORY_PAGE_SIZE, HISTORY_PERIOD_FILTERS, type HistoryFilters } from "./schema";
+import { brasiliaPeriodStartISO } from "@/lib/date/brasilia";
 
 export interface HistoryLogRow {
   id: string;
@@ -39,7 +40,7 @@ interface RawHistoryRow {
   metadata: unknown;
 }
 
-const PERIOD_TO_DAYS: Record<(typeof HISTORY_PERIOD_FILTERS)[number], number> = { today: 0, "7d": 7, "30d": 30 };
+const PERIOD_TO_DAYS: Record<(typeof HISTORY_PERIOD_FILTERS)[number], number> = { today: 1, "7d": 7, "30d": 30 };
 
 /**
  * D18.4 §3 — mesmo padrão de `resolveTenantWithTeamManage`
@@ -131,10 +132,8 @@ export async function listHistoryForTenant(filters: HistoryFilters): Promise<His
 
   if (filters.period && filters.period in PERIOD_TO_DAYS) {
     const days = PERIOD_TO_DAYS[filters.period];
-    const since = new Date();
-    since.setHours(0, 0, 0, 0);
-    since.setDate(since.getDate() - days);
-    query = query.gte("created_at", since.toISOString());
+    // Início em 00:00 de Brasília (o servidor roda em UTC); mesma janela do sales_summary.
+    query = query.gte("created_at", brasiliaPeriodStartISO(days));
   }
 
   const { data, count, error } = await query;

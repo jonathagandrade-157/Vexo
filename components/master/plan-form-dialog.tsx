@@ -7,6 +7,7 @@ import { TextField } from "@/components/ui/text-field";
 import { createPlanAction, updatePlanAction } from "@/features/commercial/actions";
 import { initialPlanState } from "@/features/commercial/schema";
 import type { PlanRowWithCounts } from "@/features/commercial/data";
+import { formatPrice } from "@/features/products/format-price";
 
 function SaveButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -65,11 +66,11 @@ export function PlanFormDialog({ trigger, plan }: { trigger: React.ReactNode; pl
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="description">
+            <label className="font-label text-label-md text-on-surface-variant" htmlFor="description">
               Descrição (opcional)
             </label>
             <textarea
-              className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+              className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
               defaultValue={plan?.description ?? undefined}
               id="description"
               maxLength={500}
@@ -78,45 +79,14 @@ export function PlanFormDialog({ trigger, plan }: { trigger: React.ReactNode; pl
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="monthlyPrice">
-                Preço mensal (opcional)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-label text-label-md text-on-surface-variant">R$</span>
-                <input
-                  className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
-                  defaultValue={plan?.monthly_price ?? undefined}
-                  id="monthlyPrice"
-                  min="0"
-                  name="monthlyPrice"
-                  placeholder="A definir"
-                  step="0.01"
-                  type="number"
-                />
-              </div>
-              {state.fieldErrors?.monthlyPrice ? <p className="text-label-sm text-error">{state.fieldErrors.monthlyPrice}</p> : null}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor="yearlyPrice">
-                Preço anual (opcional)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-label text-label-md text-on-surface-variant">R$</span>
-                <input
-                  className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest py-2.5 pl-10 pr-3 font-body text-body-sm text-on-surface focus:outline-none"
-                  defaultValue={plan?.yearly_price ?? undefined}
-                  id="yearlyPrice"
-                  min="0"
-                  name="yearlyPrice"
-                  placeholder="A definir"
-                  step="0.01"
-                  type="number"
-                />
-              </div>
-              {state.fieldErrors?.yearlyPrice ? <p className="text-label-sm text-error">{state.fieldErrors.yearlyPrice}</p> : null}
-            </div>
+          <div className="flex flex-col gap-1 rounded-lg border border-outline-variant/40 bg-surface-container-lowest px-4 py-3" data-testid="plan-price-readonly">
+            <span className="font-label text-label-md text-on-surface-variant">Preço</span>
+            <span className="font-body text-body-sm text-on-surface">
+              {plan?.monthly_price != null ? `${formatPrice(plan.monthly_price)}/mês` : "Mensal a definir"}
+              {" · "}
+              {plan?.yearly_price != null ? `${formatPrice(plan.yearly_price)}/ano` : "Anual a definir"}
+            </span>
+            <span className="font-body text-body-sm text-on-surface-variant">Definido na cobrança: o preço final liga a cobrança real e não se edita aqui.</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

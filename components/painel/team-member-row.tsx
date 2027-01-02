@@ -5,10 +5,11 @@ import { useState, useTransition } from "react";
 import { changeTeamMemberRoleAction, removeTeamMemberAction, type TeamMemberRow as TeamMemberRowData } from "@/features/team/actions";
 import { resolveRoleLabel, resolveStatusLabel } from "@/features/team/messages";
 import { ROLE_KEYS } from "@/features/team/schema";
+import { Icon } from "@/components/ui/icon";
 
 const STATUS_STYLES: Record<string, string> = {
-  invited: "bg-amber-500/10 text-amber-400",
-  active: "bg-emerald-500/10 text-emerald-400",
+  invited: "bg-warning-bg text-warning",
+  active: "bg-success-bg text-success",
 };
 
 /**
@@ -70,13 +71,13 @@ export function TeamMemberRow({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm uppercase ${STATUS_STYLES[member.status] ?? ""}`}>
+          <span className={`inline-flex items-center rounded-full px-2 py-1 font-label text-label-sm  ${STATUS_STYLES[member.status] ?? ""}`}>
             {resolveStatusLabel(member.status)}
           </span>
 
           {canEditThisRow ? (
             <select
-              className="input-focus-glow rounded-lg border border-surface-container-highest bg-surface-container-lowest px-2 py-1.5 font-body text-body-sm text-on-surface focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="field-focus rounded-lg border border-surface-container-highest bg-surface-container-lowest px-2 py-1.5 font-body text-body-sm text-on-surface focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               defaultValue={member.roleKey}
               disabled={isPending}
               onChange={(e) => handleRoleChange(e.target.value)}
@@ -119,7 +120,7 @@ export function TeamMemberRow({
                 onClick={() => setConfirmingRemove(true)}
                 type="button"
               >
-                <span className="material-symbols-outlined text-[20px]">delete</span>
+                <Icon name="delete" size={20} />
               </button>
             )
           ) : null}

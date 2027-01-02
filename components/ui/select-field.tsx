@@ -1,9 +1,8 @@
+import { IconCore as Icon } from "@/components/ui/icon-core";
+
 /**
- * Mesmo padrão visual de TextField (label uppercase, glow de foco), para
- * o `<select>` de segmento em onboarding_sobre_sua_marca — reaproveita
- * `.input-focus-glow` (Etapa 3) em vez da classe `.input-glow` que o CSS
- * do Stitch para esta tela declara com o mesmo efeito, para não manter
- * duas implementações do mesmo glow.
+ * Mesmo padrão visual de TextField (rótulo 12 px/600, foco com contorno
+ * sólido), para o `<select>` de segmento e UF.
  */
 export function SelectField({
   id,
@@ -31,12 +30,12 @@ export function SelectField({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md uppercase text-on-surface-variant" htmlFor={id}>
+      <label className="font-label text-label-md text-fg-muted" htmlFor={id}>
         {label}
       </label>
       <div className="relative">
         <select
-          className="input-focus-glow w-full appearance-none rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface transition-all focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="field-focus w-full appearance-none rounded-field border border-line bg-field px-3 py-2.5 pr-9 font-body text-body-sm text-fg transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           id={id}
           name={name}
           {...(value !== undefined ? { value } : { defaultValue: defaultValue ?? "" })}
@@ -55,8 +54,8 @@ export function SelectField({
             </option>
           ))}
         </select>
-        <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">
-          expand_more
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted">
+          <Icon name="keyboard_arrow_down" size={16} />
         </span>
       </div>
       {error ? (

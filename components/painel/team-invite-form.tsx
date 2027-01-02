@@ -1,26 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { inviteTeamMemberAction } from "@/features/team/actions";
 import { resolveRoleLabel } from "@/features/team/messages";
 import { ROLE_KEYS } from "@/features/team/schema";
 import { initialTeamActionState } from "@/features/team/schema";
-
-function InviteButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Enviando…" : "Enviar convite"}
-    </button>
-  );
-}
 
 /**
  * D18.3 — convite por e-mail (`supabase.auth.admin.inviteUserByEmail`,
@@ -55,11 +42,11 @@ export function TeamInviteForm() {
         </div>
 
         <div className="sm:w-52">
-          <label className="mb-1.5 block font-label text-label-md uppercase text-on-surface-variant" htmlFor="roleKey">
+          <label className="mb-1.5 block font-label text-label-md text-on-surface-variant" htmlFor="roleKey">
             Função
           </label>
           <select
-            className="input-focus-glow w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
+            className="field-focus w-full rounded-lg border border-surface-container-highest bg-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-on-surface focus:outline-none"
             defaultValue="OPERATOR"
             id="roleKey"
             name="roleKey"
@@ -72,7 +59,7 @@ export function TeamInviteForm() {
           </select>
         </div>
 
-        <InviteButton />
+        <SubmitButton pendingLabel="Enviando…" result={state}>Enviar convite</SubmitButton>
       </form>
 
       {state.status === "error" && state.message ? (
@@ -80,7 +67,7 @@ export function TeamInviteForm() {
           {state.message}
         </p>
       ) : null}
-      {state.status === "success" ? <p className="font-body text-body-sm text-emerald-400">{state.message}</p> : null}
+      {state.status === "success" ? <p className="font-body text-body-sm text-tone-success" role="status">{state.message}</p> : null}
     </div>
   );
 }

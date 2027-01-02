@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getCronEnv } from "@/lib/env";
 import { reconcileStalePendingPayments } from "@/lib/payments/reconcile";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 
 // Plano Pro na Vercel — até 50 chamadas sequenciais ao Mercado Pago
 // (MAX_ORDERS_PER_RUN, lib/payments/reconcile.ts) numa única execução do
@@ -24,5 +25,22 @@ export async function GET(request: NextRequest) {
   }
 
   const result = await reconcileStalePendingPayments();
+
+  // Faxina dos sinais de tempo real do painel (public.live_signals): só
+  // servem nos primeiros segundos. Falha aqui não afeta a reconciliação.
+  try {
+    await createSupabaseServiceRoleClient().rpc("prune_live_signals");
+  } catch {
+    // Fica para a próxima execução.
+  }
+
+  // K5: dados de carrinho abandonado param de existir 30 dias depois da última atividade (LGPD). A função vem do rascunho
+  // SQL da janela; sem ela o Supabase devolve erro (não exceção) e seguimos.
+  try {
+    await createSupabaseServiceRoleClient().rpc("abandoned_carts_purge", { p_days: 30 });
+  } catch {
+    // Fica para a próxima execução.
+  }
+
   return NextResponse.json(result);
 }

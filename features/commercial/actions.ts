@@ -27,7 +27,7 @@ import {
  */
 async function requireMaster(): Promise<{ ok: true } | { ok: false; error: string }> {
   const admin = await getCurrentPlatformAdmin();
-  if (!admin) return { ok: false, error: "Acesso restrito à equipe VEXO." };
+  if (!admin) return { ok: false, error: "Acesso restrito à equipe Only Seller." };
   if (admin.role !== "MASTER") {
     return { ok: false, error: "Apenas administradores MASTER podem alterar planos e recursos." };
   }
@@ -71,8 +71,9 @@ export async function createPlanAction(_prevState: PlanActionState, formData: Fo
     slug: parsed.data.slug,
     name: parsed.data.name,
     description: parsed.data.description ?? null,
-    monthly_price: parsed.data.monthlyPrice ?? null,
-    yearly_price: parsed.data.yearlyPrice ?? null,
+    // O preço final é decisão do dono e liga a cobrança real: não se define por aqui (fica "a definir" até a cobrança).
+    monthly_price: null,
+    yearly_price: null,
     trial_days: parsed.data.trialDays,
     sort_order: parsed.data.sortOrder,
     is_featured: parsed.data.isFeatured,
@@ -114,8 +115,6 @@ export async function updatePlanAction(
         slug: parsed.data.slug,
         name: parsed.data.name,
         description: parsed.data.description ?? null,
-        monthly_price: parsed.data.monthlyPrice ?? null,
-        yearly_price: parsed.data.yearlyPrice ?? null,
         trial_days: parsed.data.trialDays,
         sort_order: parsed.data.sortOrder,
         is_featured: parsed.data.isFeatured,

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { confirmProductImageUploadAction, prepareProductImageUploadAction, removeProductImageAction } from "@/features/products/actions";
 import { resolveProductImagePreview } from "@/features/products/image-storage";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { Icon } from "@/components/ui/icon";
 
 /** D11.8 — bytes suficientes para `sniffImageMime` reconhecer qualquer uma das 3 assinaturas reais (WebP, a maior, usa os primeiros 12). Só este prefixo é enviado a `prepareProductImageUploadAction` — o arquivo inteiro nunca atravessa a Server Action. */
 const MIME_SNIFF_PREFIX_BYTES = 32;
@@ -15,7 +16,7 @@ function UploadStatus({ pending }: { pending: boolean }) {
   if (!pending) return null;
   return (
     <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/60">
-      <span className="material-symbols-outlined animate-spin text-3xl text-on-surface">progress_activity</span>
+      <Icon name="progress_activity" size={32} spin className="text-on-surface" />
     </div>
   );
 }
@@ -217,7 +218,7 @@ export function ProductImageUploader({
           <Image alt="" className="object-cover" fill sizes="220px" src={displayUrl} unoptimized={isBlobPreview} />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <span className="material-symbols-outlined text-4xl text-outline">image</span>
+            <Icon name="image" size={40} className="text-outline" />
           </div>
         )}
         <UploadStatus pending={isUploading} />

@@ -6,6 +6,12 @@ name: Homologation (isolated rollout replica)
 # EXATO da produção (somente as migrations já aplicadas lá), recebe dados,
 # e só então as migrations pendentes são aplicadas na ordem do release.
 #
+# O job é dividido para caber no tempo (as jornadas de navegador sozinhas passaram de 44 min em um job só, num limite
+# de 55): `rollout-replica-shard` roda as jornadas do código novo em 4 partes e `rollout-replica-way-back` roda a volta
+# (código de produção sobre o banco migrado). Cada job tem a própria réplica descartável e, dentro dela, os 3 perfis
+# (desktop, Pixel 7, 360 px) rodam em SEQUÊNCIA no mesmo banco. `rollout-replica` é só o agregador: mantém o nome do
+# check e falha se qualquer parte falhar.
+#
 # Nenhum segredo do repositório, token Supabase, projeto vinculado, chave
 # de produção ou credencial de provedor externo é exposto a este job.
 on:
@@ -20,88 +26,34 @@ permissions:
   contents: read
 
 jobs:
-  rollout-replica:
+  rollout-replica-shard:
+    name: rollout-replica-shard (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       E2E_BROWSER_CHANNEL: chrome
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+      - uses: ./.github/actions/rollout-replica-setup
 
-      - name: Install dependencies
-        run: npm ci
-
-      - uses: supabase/setup-cli@9f97a8880aff8507123eac41a95501b846a3976f
-        with:
-          version: 2.115.0
-
-      - name: Isolation guard (no production endpoints, keys or providers)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Fail if anything production-shaped reaches this job.
-          if env | grep -Eiq 'vqbiurnfqkjkrenigxzv|vexoecommerce\.vercel\.app|\.supabase\.co|SUPABASE_ACCESS_TOKEN|MERCADO_PAGO_|ASAAS_|RESEND_|VERCEL_API_TOKEN|SENTRY_AUTH_TOKEN'; then
-            echo "Production-shaped variable present; refusing to run homologation."; exit 1
-          fi
-          if [ -e supabase/.temp/project-ref ]; then echo "A linked Supabase project is present; refusing."; exit 1; fi
-          grep -q '^site_url = "http://127.0.0.1:3000"' supabase/config.toml
-          echo "Isolation guard passed: no production references, no linked project, loopback Auth site URL."
-
-      - name: Stage the production migration baseline
-        run: |
-          node scripts/operations/release-migrations.mjs list
-          node scripts/operations/release-migrations.mjs stage-production "$RUNNER_TEMP/pending-migrations"
-
-      - name: Start isolated Supabase at the production schema
-        shell: bash
-        env:
-          VEXO_SYNTHETIC_AUTH_ONLY: "1"
-        run: |
-          set -euo pipefail
-          node tests/e2e/configure-local-auth.mjs
-          if ! supabase start \
-            --exclude studio,realtime,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor \
-            >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
-            echo "The isolated Supabase stack failed to start. Output was withheld because the CLI includes local API keys."
-            exit 1
-          fi
-          echo "Isolated stack started at the production migration baseline; credential-bearing output withheld."
-
-      - name: Seed synthetic store, order and open cart through the real APIs
-        run: node tests/homologation/production-replica.mjs seed
-
-      - name: Prove the replica reproduces the production defects
-        run: node tests/homologation/production-replica.mjs assert-before
-
-      - name: Apply pending migrations in release order
-        shell: bash
-        run: |
-          set -euo pipefail
-          node scripts/operations/release-migrations.mjs restore "$RUNNER_TEMP/pending-migrations"
-          if ! supabase migration up --local >"$RUNNER_TEMP/migration-up.log" 2>&1; then
-            echo "Pending migrations failed on the production replica."; tail -n 40 "$RUNNER_TEMP/migration-up.log"; exit 1
-          fi
-          grep -E "Applying migration|Local database is up to date" "$RUNNER_TEMP/migration-up.log" || true
-
-      - name: Prove fixes, public-key denials and untouched synthetic data
-        run: node tests/homologation/production-replica.mjs assert-after
-
+      # Os testes HTTP não dependem de perfil nem de navegador: rodam uma vez, na parte 1.
       - name: Real HTTP Auth, PostgREST and checkout tests on the migrated replica
+        if: matrix.shard == 1
         run: npm run test:http:supabase
 
-      - name: Browser journeys on the migrated replica (desktop, Pixel 7, 360 px)
-        run: npm run test:e2e:supabase
+      - name: Browser journeys on the migrated replica (desktop, Pixel 7, 360 px; part ${{ matrix.shard }}/4)
+        run: npm run test:e2e:supabase -- --shard=${{ matrix.shard }}/4
 
       - name: Save homologation evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: homologation-evidence
+          name: homologation-evidence-shard-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14
@@ -109,3 +61,103 @@ jobs:
       - name: Stop isolated Supabase stack
         if: always()
         run: supabase stop --no-backup
+
+  # A volta (JON-237). O banco é migrado ANTES do código e a volta do código
+  # não mexe no banco: o código que está em produção hoje precisa continuar
+  # funcionando sobre o banco já migrado, com as 39 migrations aplicadas.
+  # Fixe aqui o SHA do deployment de produção (hoje main 1630a29) e troque-o
+  # junto com o runbook quando a produção mudar.
+  rollout-replica-way-back:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      E2E_BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/rollout-replica-setup
+
+      - name: Check out the production code (main 1630a29) to prove the way back
+        uses: actions/checkout@v7
+        with:
+          ref: 1630a293f2291e9570a22ed586b38a817471c19a
+          path: production-code
+
+      # O modelo de e-mail de confirmação é configuração do Auth, aplicada à parte
+      # das migrations (no projeto hospedado, pelo painel). Durante a janela da
+      # volta ele ainda é o da produção: o link padrão do Auth, sem /auth/confirm,
+      # rota que só o código novo tem. Por isso a pilha reinicia sem o modelo novo
+      # (o banco migrado fica no volume do `supabase stop`).
+      - name: Auth e-mail template as in production (the new one ships with the code)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase stop
+          python3 -I - <<'PY'
+          import re
+          path = "supabase/config.toml"
+          text = open(path, encoding="utf8").read()
+          stripped = re.sub(r"\[auth\.email\.template\.confirmation\]\n(?:[^\[\n][^\n]*\n)*", "", text)
+          assert stripped != text, "confirmation template section not found"
+          open(path, "w", encoding="utf8").write(stripped)
+          PY
+          # --keep-data: a nova tentativa não pode apagar o volume, é nele que mora o banco já migrado.
+          node scripts/operations/supabase-start.mjs --label way-back-restart --keep-data --log "$RUNNER_TEMP/supabase-restart.log" -- \
+            --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
+          expected=$(ls supabase/migrations | wc -l)
+          applied=$(docker exec supabase_db_Vexo psql -U postgres -At -c "select count(*) from supabase_migrations.schema_migrations")
+          echo "Migrations kept after restart: $applied of $expected."
+          test "$applied" = "$expected"
+
+      # A volta só vale se rodar o código de produção COMO produção (`next build` + `next start`), nunca em `next dev`
+      # (o modo dev serve as páginas em streaming de outro jeito e já mascarou/produziu falhas que a produção não tem).
+      # O runner e o config fixados em 1630a29 já fazem isso; esta trava impede que uma troca do SHA fixado mude o modo
+      # sem ninguém ver: confere os arquivos e, depois, o log da execução.
+      - name: Way-back must run the production build, not next dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'npm run start' production-code/playwright.supabase.config.ts
+          ! grep -q 'npm run dev' production-code/playwright.supabase.config.ts
+          grep -Eq 'next"?, *\["build"\]' production-code/tests/e2e/run-local-supabase-e2e.mjs
+          echo "Way-back runner builds with next build and serves with next start."
+
+      - name: Production code on the migrated database (HTTP, then desktop and mobile journeys)
+        working-directory: production-code
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          npm ci
+          npm run test:http:supabase
+          npm run test:e2e:supabase 2>&1 | tee "$RUNNER_TEMP/way-back-e2e.log"
+          grep -q "Creating an optimized production build" "$RUNNER_TEMP/way-back-e2e.log"
+
+      - name: Save homologation evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homologation-evidence-way-back
+          path: production-code/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop isolated Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
+  # Agregador: o check `rollout-replica` continua existindo com o mesmo nome e só passa se as quatro partes das
+  # jornadas e a volta passarem (cancelada ou ignorada conta como falha).
+  rollout-replica:
+    if: always()
+    needs: [rollout-replica-shard, rollout-replica-way-back]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All parts must have succeeded
+        shell: bash
+        env:
+          SHARDS: ${{ needs.rollout-replica-shard.result }}
+          WAY_BACK: ${{ needs.rollout-replica-way-back.result }}
+        run: |
+          echo "jornadas (4 partes): $SHARDS; volta: $WAY_BACK"
+          test "$SHARDS" = "success" && test "$WAY_BACK" = "success"

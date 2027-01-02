@@ -20,6 +20,7 @@ import {
 } from "@/features/products/image-storage";
 import type { ProductGalleryImage } from "@/features/products/schema";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { Icon } from "@/components/ui/icon";
 
 /** D13.1 — mesmo prefixo de bytes de `ProductImageUploader` (D11.8) — suficiente para `sniffImageMime` reconhecer as 3 assinaturas reais. */
 const MIME_SNIFF_PREFIX_BYTES = 32;
@@ -66,9 +67,12 @@ export function ProductGalleryUploader({
   productId,
   initialImages,
   onUploadsSettled,
+  compact = false,
 }: {
   productId?: string;
   initialImages: ProductGalleryImage[];
+  /** JON-272 — criação em uma tela: ajuda em uma linha curta (a regra completa de formato e limite continua valendo e aparece no erro). */
+  compact?: boolean;
   /** D20.7 — chamado toda vez que uma rodada de envio dos arquivos pendentes termina (automática, ao ganhar productId, ou por um clique em "Tentar novamente"). `hasPending: true` quando ao menos um arquivo ficou em erro. Quem decide o que fazer com isso (ex.: navegar para a tela de edição) é `ProductForm`, nunca este componente. */
   onUploadsSettled?: (result: { hasPending: boolean }) => void;
 }) {
@@ -358,13 +362,13 @@ export function ProductGalleryUploader({
             >
               <Image alt="" className="object-cover" fill sizes="96px" src={getProductImagePublicUrl(image.path)} />
               {isPrimary ? (
-                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] uppercase text-on-primary-container">
+                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] text-on-primary-container">
                   Principal
                 </span>
               ) : null}
               {isPending ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-                  <span className="material-symbols-outlined animate-spin text-xl text-on-surface">progress_activity</span>
+                  <Icon name="progress_activity" size={22} spin className="text-on-surface" />
                 </div>
               ) : (
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-0.5 bg-black/70 px-1 py-1">
@@ -375,7 +379,7 @@ export function ProductGalleryUploader({
                     onClick={() => handleMovePersisted(image.id, -1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_left</span>
+                    <Icon name="chevron_left" size={16} />
                   </button>
                   {!isPrimary ? (
                     <button
@@ -385,7 +389,7 @@ export function ProductGalleryUploader({
                       title="Definir como principal"
                       type="button"
                     >
-                      <span className="material-symbols-outlined text-sm">star</span>
+                      <Icon name="star" size={16} />
                     </button>
                   ) : null}
                   <ConfirmDialog
@@ -395,7 +399,7 @@ export function ProductGalleryUploader({
                     title="Excluir imagem"
                     trigger={
                       <span aria-label="Excluir" className="block rounded p-0.5 text-white" title="Excluir">
-                        <span className="material-symbols-outlined text-sm">delete</span>
+                        <Icon name="delete" size={16} />
                       </span>
                     }
                   />
@@ -406,7 +410,7 @@ export function ProductGalleryUploader({
                     onClick={() => handleMovePersisted(image.id, 1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_right</span>
+                    <Icon name="chevron_right" size={16} />
                   </button>
                 </div>
               )}
@@ -429,13 +433,13 @@ export function ProductGalleryUploader({
             >
               <Image alt="" className="object-cover" fill sizes="96px" src={item.previewUrl} unoptimized />
               {isPrimary ? (
-                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] uppercase text-on-primary-container">
+                <span className="absolute left-1 top-1 rounded bg-primary-container px-1.5 py-0.5 font-label text-[10px] text-on-primary-container">
                   Principal
                 </span>
               ) : null}
               {isUploading ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-                  <span className="material-symbols-outlined animate-spin text-xl text-on-surface">progress_activity</span>
+                  <Icon name="progress_activity" size={22} spin className="text-on-surface" />
                 </div>
               ) : (
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-0.5 bg-black/70 px-1 py-1">
@@ -446,7 +450,7 @@ export function ProductGalleryUploader({
                     onClick={() => handleMoveStaged(item.localId, -1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_left</span>
+                    <Icon name="chevron_left" size={16} />
                   </button>
                   {!isPrimary && canSetStagedPrimary ? (
                     <button
@@ -457,7 +461,7 @@ export function ProductGalleryUploader({
                       title="Definir como principal"
                       type="button"
                     >
-                      <span className="material-symbols-outlined text-sm">star</span>
+                      <Icon name="star" size={16} />
                     </button>
                   ) : null}
                   <button
@@ -468,7 +472,7 @@ export function ProductGalleryUploader({
                     title="Remover"
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">delete</span>
+                    <Icon name="delete" size={16} />
                   </button>
                   <button
                     aria-label="Mover para a direita"
@@ -477,13 +481,13 @@ export function ProductGalleryUploader({
                     onClick={() => handleMoveStaged(item.localId, 1)}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-sm">chevron_right</span>
+                    <Icon name="chevron_right" size={16} />
                   </button>
                 </div>
               )}
               {isError ? (
                 <span
-                  className="absolute bottom-0 left-0 right-0 truncate bg-error px-1 py-0.5 text-center font-label text-[9px] uppercase text-on-error"
+                  className="absolute bottom-0 left-0 right-0 truncate bg-error px-1 py-0.5 text-center font-label text-[9px] text-on-error"
                   title={item.errorMessage}
                 >
                   Falhou
@@ -501,11 +505,11 @@ export function ProductGalleryUploader({
           }
         >
           {isUploadingStaged ? (
-            <span className="material-symbols-outlined animate-spin text-xl">progress_activity</span>
+            <Icon name="progress_activity" size={22} spin />
           ) : (
             <>
-              <span className="material-symbols-outlined text-xl">add_photo_alternate</span>
-              <span className="font-label text-[10px] uppercase">Adicionar</span>
+              <Icon name="add_photo_alternate" size={22} />
+              <span className="font-label text-[10px]">Adicionar</span>
             </>
           )}
           <input
@@ -521,8 +525,14 @@ export function ProductGalleryUploader({
       </div>
 
       <p className="font-body text-body-sm text-on-surface-variant">
-        JPEG, PNG ou WebP — até 5MB cada, até {PRODUCT_GALLERY_MAX_IMAGES} imagens. A primeira é sempre a principal.
-        {!productId ? " As imagens são enviadas assim que o produto for salvo." : null}
+        {compact ? (
+          "Tire a foto agora ou escolha da galeria. A primeira é a principal."
+        ) : (
+          <>
+            JPEG, PNG ou WebP — até 5MB cada, até {PRODUCT_GALLERY_MAX_IMAGES} imagens. A primeira é sempre a principal.
+            {!productId ? " As imagens são enviadas assim que o produto for salvo." : null}
+          </>
+        )}
       </p>
 
       {hasFailedStaged ? (

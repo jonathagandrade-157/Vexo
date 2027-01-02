@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { IntegrationNotConfiguredError } from "@/lib/env";
 import { getGateway } from "@/lib/payments/registry";
 import { getPaymentCredentials } from "@/lib/payments/vault";
 import { getClientIp } from "@/lib/security/rate-limit";
@@ -33,7 +34,15 @@ class PaymentIdentityError extends Error {}
  */
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
-  const gateway = getGateway("mercadopago");
+  let gateway: ReturnType<typeof getGateway>;
+  try {
+    gateway = getGateway("mercadopago");
+  } catch (err) {
+    // Sem credenciais neste ambiente: nada a verificar nem processar. 503
+    // em vez de 500, para requisição anônima não gerar erro de servidor.
+    if (err instanceof IntegrationNotConfiguredError) return new NextResponse(null, { status: 503 });
+    throw err;
+  }
   const notificationDataId = new URL(request.url).searchParams.get("data.id");
 
   // Assinatura verificada ANTES de qualquer parsing de negócio (§12.1) —

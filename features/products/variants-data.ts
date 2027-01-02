@@ -118,6 +118,8 @@ export async function getOptionValues(
 export interface ProductVariantRow {
   id: string;
   sku: string | null;
+  /** PDV — código de barras da variante (opcional, único por loja). */
+  barcode?: string | null;
   price: number;
   promotionalPrice: number | null;
   isActive: boolean;
@@ -156,7 +158,7 @@ export async function getProductVariants(
 ): Promise<ProductVariantRow[]> {
   const { data } = await supabase
     .from("product_variants")
-    .select("id, sku, price, promotional_price, is_active, option_value_ids")
+    .select("id, sku, barcode, price, promotional_price, is_active, option_value_ids")
     .eq("tenant_id", tenantId)
     .eq("product_id", productId);
 
@@ -164,6 +166,7 @@ export async function getProductVariants(
     (data ?? []) as {
       id: string;
       sku: string | null;
+      barcode: string | null;
       price: number;
       promotional_price: number | null;
       is_active: boolean;
@@ -172,6 +175,7 @@ export async function getProductVariants(
   ).map((row) => ({
     id: row.id,
     sku: row.sku,
+    barcode: row.barcode,
     price: row.price,
     promotionalPrice: row.promotional_price,
     isActive: row.is_active,

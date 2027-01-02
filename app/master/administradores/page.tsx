@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 
+import { UnlockAccessButton } from "@/components/master/unlock-access-button";
 import { countMasters, listPlatformAdmins } from "@/features/master/admins-data";
+import { getCurrentPlatformAdmin } from "@/features/master/current-admin";
+import { unlockPlatformAdminAction } from "@/features/master/lockout-actions";
+import { lockedUntilByEmail, lockedUntilFor } from "@/features/master/lockout-data";
+import { formatBrasilia } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
-export const metadata: Metadata = { title: "Administradores — VEXO Master" };
+export const metadata: Metadata = { title: "Administradores — Only Seller Master" };
 
 const ROLE_LABELS: Record<string, string> = { MASTER: "MASTER", SUPPORT_AGENT: "Suporte" };
 const ROLE_STYLES: Record<string, string> = {
@@ -11,7 +17,7 @@ const ROLE_STYLES: Record<string, string> = {
 };
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+  return formatBrasilia(iso, "dateLong");
 }
 
 /**
@@ -25,7 +31,9 @@ function formatDate(iso: string): string {
  * nenhuma ação que precisasse ser restrita só a MASTER).
  */
 export default async function MasterAdministradoresPage() {
-  const admins = await listPlatformAdmins();
+  const [admins, viewer] = await Promise.all([listPlatformAdmins(), getCurrentPlatformAdmin()]);
+  const lockedUntil = await lockedUntilByEmail(admins.map((admin) => admin.email));
+  const canUnlock = viewer?.role === "MASTER";
   const masterCount = countMasters(admins);
 
   return (
@@ -33,7 +41,7 @@ export default async function MasterAdministradoresPage() {
       <div>
         <h1 className="font-headline text-headline-md text-on-surface">Administradores</h1>
         <p className="mt-1 font-body text-body-md text-on-surface-variant">
-          Usuários com acesso administrativo à plataforma VEXO (papéis MASTER e Suporte) — {admins.length} no total,{" "}
+          Usuários com acesso administrativo à plataforma Only Seller (papéis MASTER e Suporte) — {admins.length} no total,{" "}
           {masterCount} MASTER.
         </p>
       </div>
@@ -41,25 +49,23 @@ export default async function MasterAdministradoresPage() {
       <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-6">
         <p className="font-body text-body-sm text-on-surface-variant">
           Por decisão de segurança da plataforma (Etapa 2), a gestão de administradores — adicionar, remover ou
-          alterar o papel de alguém — não é feita por nenhuma tela do sistema, nem pelo código do próprio VEXO: é
+          alterar o papel de alguém — não é feita por nenhuma tela do sistema, nem pelo código da própria Only Seller: é
           feita fora do fluxo normal da aplicação, diretamente no banco de dados. Esta página é só de consulta.
         </p>
       </div>
 
       {admins.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-[#121212] px-6 py-20 text-center">
-          <span className="material-symbols-outlined text-3xl text-on-surface-variant opacity-60">
-            admin_panel_settings
-          </span>
+        <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest px-6 py-20 text-center">
+          <Icon name="admin_panel_settings" size={32} className="text-on-surface-variant opacity-60" />
           <p className="font-body text-body-md text-on-surface-variant">Nenhum administrador encontrado.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-[#121212]">
+        <div className="overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest">
           <div className="hidden grid-cols-12 gap-4 border-b border-surface-container-highest bg-surface-container-low/50 px-6 py-4 sm:grid">
-            <div className="col-span-5 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Administrador</div>
-            <div className="col-span-4 font-label text-label-sm uppercase tracking-wider text-on-surface-variant">E-mail</div>
-            <div className="col-span-1 text-center font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Papel</div>
-            <div className="col-span-2 text-right font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Desde</div>
+            <div className="col-span-5 font-label text-label-sm text-on-surface-variant">Administrador</div>
+            <div className="col-span-4 font-label text-label-sm text-on-surface-variant">E-mail</div>
+            <div className="col-span-1 text-center font-label text-label-sm text-on-surface-variant">Papel</div>
+            <div className="col-span-2 text-right font-label text-label-sm text-on-surface-variant">Desde</div>
           </div>
           <div className="divide-y divide-surface-container-highest/50">
             {admins.map((admin) => (
@@ -70,10 +76,18 @@ export default async function MasterAdministradoresPage() {
                 </div>
                 <div className="col-span-6 sm:col-span-4 font-body text-body-sm text-on-surface-variant">
                   {admin.email ?? "—"}
+                  {lockedUntilFor(lockedUntil, admin.email) ? (
+                    <div className="mt-2 flex flex-col items-start gap-2" data-testid="admin-access-locked">
+                      <span className="rounded-full bg-warning-bg px-3 py-1 font-label text-label-sm text-warning">
+                        Bloqueada até {formatBrasilia(lockedUntilFor(lockedUntil, admin.email)!, "dateTime")} por senhas erradas
+                      </span>
+                      {canUnlock ? <UnlockAccessButton action={unlockPlatformAdminAction.bind(null, admin.userId)} label={admin.fullName ?? "este administrador"} testId="unlock-admin-access" /> : null}
+                    </div>
+                  ) : null}
                 </div>
                 <div className="col-span-3 sm:col-span-1 flex justify-center">
                   <span
-                    className={`rounded-full px-2 py-1 font-label text-label-sm uppercase ${ROLE_STYLES[admin.role] ?? "bg-surface-container-highest text-on-surface-variant"}`}
+                    className={`rounded-full px-2 py-1 font-label text-label-sm  ${ROLE_STYLES[admin.role] ?? "bg-surface-container-highest text-on-surface-variant"}`}
                   >
                     {ROLE_LABELS[admin.role] ?? admin.role}
                   </span>

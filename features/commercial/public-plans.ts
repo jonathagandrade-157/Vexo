@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { displayCatalogDescription } from "@/features/commercial/catalog-copy";
 import { visiblePublicFeatureNames } from "@/features/commercial/public-feature-visibility";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 
@@ -52,7 +53,7 @@ export const listPublicPlans = cache(async (): Promise<PublicPlan[]> => {
     id: plan.slug,
     slug: plan.slug,
     name: plan.name,
-    description: plan.description,
+    description: displayCatalogDescription(plan.description),
     monthly_price: plan.monthly_price,
     trial_days: plan.trial_days,
     is_featured: plan.is_featured,

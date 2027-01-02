@@ -6,12 +6,14 @@ import { useFormStatus } from "react-dom";
 import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { connectMelhorEnvioAction, disconnectMelhorEnvioAction } from "@/features/shipping-connections/actions";
 import { initialShippingConnectionState } from "@/features/shipping-connections/schema";
+import { formatBrasilia } from "@/lib/date/brasilia";
+import { Icon } from "@/components/ui/icon";
 
 function ConnectButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
+      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={disabled || pending}
       type="submit"
     >
@@ -45,11 +47,11 @@ export function ShippingConnectionCard({
     return (
       <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6">
         <div className="flex items-center gap-3">
-          <span className="material-symbols-outlined text-2xl text-primary">local_shipping</span>
+          <Icon name="local_shipping" size={24} className="text-primary" />
           <div>
             <p className="font-label text-label-md text-on-surface">Melhor Envio</p>
-            <p className="flex items-center gap-1.5 font-body text-body-sm text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <p className="flex items-center gap-1.5 font-body text-body-sm text-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
               Conectado
             </p>
           </div>
@@ -60,7 +62,7 @@ export function ShippingConnectionCard({
           {connectedAt ? (
             <>
               <dt>Conectado em</dt>
-              <dd className="text-right text-on-surface">{new Date(connectedAt).toLocaleDateString("pt-BR")}</dd>
+              <dd className="text-right text-on-surface">{formatBrasilia(connectedAt, "date")}</dd>
             </>
           ) : null}
         </dl>
@@ -84,14 +86,14 @@ export function ShippingConnectionCard({
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6">
       <div className="flex items-center gap-3">
-        <span className="material-symbols-outlined text-2xl text-on-surface-variant">local_shipping</span>
+        <Icon name="local_shipping" size={24} className="text-on-surface-variant" />
         <div>
           <p className="font-label text-label-md text-on-surface">Melhor Envio</p>
           <p className="font-body text-body-sm text-on-surface-variant">Não conectado</p>
         </div>
       </div>
       <p className="font-body text-body-sm text-on-surface-variant">
-        Conecte sua conta do Melhor Envio pela autorização oficial — a VEXO nunca solicita ou armazena sua senha.
+        Conecte sua conta do Melhor Envio pela autorização oficial — o painel nunca solicita ou armazena sua senha.
       </p>
       <form action={formAction} className="w-fit">
         <ConnectButton disabled={!canManage} />

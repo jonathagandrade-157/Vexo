@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 
 import type { PublicPlan } from "@/features/commercial/public-plans";
 import { formatPrice } from "@/features/products/format-price";
@@ -21,56 +22,46 @@ export function PricingSection({ plans }: { plans: PublicPlan[] }) {
   if (plans.length === 0) return null;
 
   return (
-    <section className="bg-surface-container-lowest px-margin-mobile py-24 md:px-margin-desktop" id="planos">
-      <div className="mx-auto max-w-container-max">
-        <div className="mb-16 space-y-4 text-center">
-          <h2 className="font-display text-headline-md text-on-surface">Planos que crescem com você</h2>
-          <p className="mx-auto max-w-2xl font-body text-body-md text-on-surface-variant">
-            Escolha o plano ideal para o momento da sua empresa. Experimente a VEXO por{" "}
-            {plans[0]?.trial_days ?? 30} dias sem pagar.
-          </p>
-        </div>
-        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 md:grid-cols-3">
+    <section aria-labelledby="planos-titulo" className="bg-brand-ink px-5 py-16 text-brand-ink-fg md:px-10 md:py-24" data-tone="ink" id="planos">
+      <div className="mx-auto max-w-6xl">
+        <h2 className="max-w-3xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl" id="planos-titulo">
+          Planos
+        </h2>
+        <p className="mt-4 max-w-2xl text-lg font-medium text-brand-ink-muted">
+          Teste a Only Seller por {plans[0]?.trial_days ?? 30} dias sem pagar. O valor de cada plano aparece aqui antes da assinatura.
+        </p>
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
           {plans.map((plan) => (
             <div
               className={
                 plan.is_featured
-                  ? "relative z-10 flex flex-col rounded-xl border-2 border-primary-container bg-surface-container-lowest p-8 shadow-xl shadow-primary-container/10"
-                  : "flex flex-col rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-8"
+                  ? "flex flex-col rounded-xl border-2 border-brand-red bg-brand-ink-raised p-6 sm:p-8"
+                  : "flex flex-col rounded-xl border border-brand-ink-line bg-brand-ink-raised p-6 sm:p-8"
               }
+              data-testid="plan-card"
               key={plan.slug}
             >
-              {plan.is_featured ? (
-                <div className="absolute right-1/2 top-0 translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-container px-3 py-1 font-label text-label-sm uppercase tracking-wider text-on-primary-container">
-                  Recomendado
-                </div>
-              ) : null}
-              <h3
-                className="mb-2 font-display text-headline-sm text-on-surface"
-              >
+              <h3 className="text-2xl font-bold">
                 {plan.name}
+                {plan.is_featured ? <span className="ml-2 text-sm font-semibold text-brand-ink-muted">(recomendado)</span> : null}
               </h3>
-              <p
-                className="mb-6 font-body text-body-sm text-on-surface-variant"
-              >
+              <p className="mt-2 text-base text-brand-ink-muted">
                 {PUBLIC_PLAN_SUMMARIES[plan.slug] ?? plan.description ?? "Para o momento atual da sua loja."}
               </p>
-              <div
-                className="mb-6 font-display text-4xl font-bold text-on-surface"
-              >
+              <div className="mt-6 text-4xl font-bold tabular-nums">
                 {plan.monthly_price !== null ? (
                   <>
                     {formatPrice(plan.monthly_price)}
-                    <span className="font-body text-lg font-normal">/mês</span>
+                    <span className="text-lg font-medium text-brand-ink-muted">/mês</span>
                   </>
                 ) : (
                   <span className="text-2xl">A definir</span>
                 )}
               </div>
-              <ul className="mb-8 flex-1 space-y-3 text-on-surface">
+              <ul className="my-6 flex-1 space-y-3">
                 {(plan.featureNames.length > 0 ? plan.featureNames.slice(0, 5) : ["Loja online"]).map((name) => (
-                  <li className="flex items-center gap-2 font-body text-body-sm" key={name}>
-                    <span className="material-symbols-outlined text-sm text-primary">check</span>
+                  <li className="flex items-start gap-2 text-base" key={name}>
+                    <Check absoluteStrokeWidth aria-hidden="true" className="mt-1 shrink-0" size={16} strokeWidth={2} />
                     {name}
                   </li>
                 ))}
@@ -78,8 +69,8 @@ export function PricingSection({ plans }: { plans: PublicPlan[] }) {
               <Link
                 className={
                   plan.is_featured
-                    ? "w-full rounded-lg bg-primary-container py-3 text-center font-label text-label-md text-on-primary-container transition-[background-color,transform] duration-150 hover:bg-primary-container/90 active:scale-[0.97]"
-                    : "w-full rounded-lg border border-primary py-3 text-center font-label text-label-md text-primary transition-[background-color,transform] duration-150 hover:bg-primary/10 active:scale-[0.97]"
+                    ? "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-red px-5 text-base font-semibold text-brand-paper transition-[background-color,transform] duration-(--dur-state) hover:bg-brand-red-deep active:scale-[0.97]"
+                    : "inline-flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-brand-ink-fg px-5 text-base font-semibold text-brand-ink-fg transition-[background-color,transform] duration-(--dur-state) hover:bg-brand-ink-line active:scale-[0.97]"
                 }
                 href="/cadastro"
               >

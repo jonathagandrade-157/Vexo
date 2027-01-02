@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { brasiliaPeriodStartISO } from "@/lib/date/brasilia";
 
 export const AUDIT_PAGE_SIZE = 20;
 
@@ -100,9 +101,11 @@ export const AUDIT_ACTIONS = [
 
 export const AUDIT_PERIOD_FILTERS = ["today", "7d", "30d"] as const;
 export type AuditPeriodFilter = (typeof AUDIT_PERIOD_FILTERS)[number];
-const PERIOD_TO_DAYS: Record<AuditPeriodFilter, number> = { today: 0, "7d": 7, "30d": 30 };
+const PERIOD_TO_DAYS: Record<AuditPeriodFilter, number> = { today: 1, "7d": 7, "30d": 30 };
 
 export interface ListAuditLogsOptions {
+  /** JON-266 D — só os eventos de uma loja (histórico no detalhe). */
+  tenantId?: string;
   action?: string;
   period?: AuditPeriodFilter;
   q?: string;
@@ -235,16 +238,18 @@ export async function listAuditLogsForMaster(opts: ListAuditLogsOptions): Promis
     .order("created_at", { ascending: false })
     .range(from, to);
 
+  if (opts.tenantId) {
+    query = query.eq("tenant_id", opts.tenantId);
+  }
+
   if (opts.action && (AUDIT_ACTIONS as readonly string[]).includes(opts.action)) {
     query = query.eq("action", opts.action);
   }
 
   if (opts.period) {
     const days = PERIOD_TO_DAYS[opts.period];
-    const since = new Date();
-    since.setHours(0, 0, 0, 0);
-    since.setDate(since.getDate() - days);
-    query = query.gte("created_at", since.toISOString());
+    // Início em 00:00 de Brasília (o servidor roda em UTC); mesma janela do sales_summary.
+    query = query.gte("created_at", brasiliaPeriodStartISO(days));
   }
 
   const search = opts.q?.trim();

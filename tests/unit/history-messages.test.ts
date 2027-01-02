@@ -65,8 +65,8 @@ describe("resolveHistoryActorLabel — Fase 2 item 10", () => {
     expect(resolveHistoryActorLabel({ actorType: "system", actorName: "deveria ser ignorado" })).toBe("Sistema");
   });
 
-  it("actor_type='master' sempre mostra 'Equipe VEXO', nunca tenta um nome", () => {
-    expect(resolveHistoryActorLabel({ actorType: "master", actorName: "deveria ser ignorado" })).toBe("Equipe VEXO");
+  it("actor_type='master' sempre mostra 'Equipe Only Seller', nunca tenta um nome", () => {
+    expect(resolveHistoryActorLabel({ actorType: "master", actorName: "deveria ser ignorado" })).toBe("Equipe Only Seller");
   });
 
   it("actor_type='user' com nome resolvido mostra o nome", () => {

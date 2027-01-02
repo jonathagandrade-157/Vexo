@@ -6,6 +6,9 @@ if (process.env.E2E_ISOLATED_SUPABASE !== "1") {
   throw new Error("Use npm run test:e2e:supabase to configure the disposable Supabase stack.");
 }
 
+// Este arquivo sempre sobe `next start` (build de produção): vale por cima do que o arquivo base declarou.
+process.env.E2E_SERVER_MODE = "production";
+
 // defineConfig(baseConfig, overrides) concatenates webServer definitions.
 // Replace the dev server here so only the production build is exercised.
 export default defineConfig({

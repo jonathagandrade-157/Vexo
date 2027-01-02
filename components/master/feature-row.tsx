@@ -5,12 +5,13 @@ import { useTransition } from "react";
 import { FeatureFormDialog } from "@/components/master/feature-form-dialog";
 import { toggleFeatureActiveAction } from "@/features/commercial/actions";
 import type { FeatureRow as FeatureRowData } from "@/features/commercial/data";
+import { Icon } from "@/components/ui/icon";
 
 export function FeatureRow({ feature }: { feature: FeatureRowData }) {
   const [isToggling, startToggle] = useTransition();
 
   return (
-    <div className="grid grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-[#1E1E1E]">
+    <div className="grid grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-surface-container-low">
       <div className="col-span-4">
         <div className="font-body text-body-md font-medium text-on-surface">{feature.name}</div>
         <div className="font-body text-body-sm text-on-surface-variant">{feature.key}</div>
@@ -21,8 +22,8 @@ export function FeatureRow({ feature }: { feature: FeatureRowData }) {
         <span
           className={
             feature.is_active
-              ? "rounded-full bg-emerald-500/10 px-2 py-1 font-label text-label-sm uppercase text-emerald-400"
-              : "rounded-full bg-surface-container-highest px-2 py-1 font-label text-label-sm uppercase text-on-surface-variant"
+              ? "rounded-full bg-success-bg px-2 py-1 font-label text-label-sm  text-success"
+              : "rounded-full bg-surface-container-highest px-2 py-1 font-label text-label-sm  text-on-surface-variant"
           }
         >
           {feature.is_active ? "Ativo" : "Inativo"}
@@ -36,7 +37,7 @@ export function FeatureRow({ feature }: { feature: FeatureRowData }) {
               className="block rounded p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-highest hover:text-tertiary"
               title="Editar"
             >
-              <span className="material-symbols-outlined text-[20px]">edit</span>
+              <Icon name="edit" size={20} />
             </span>
           }
         />
@@ -51,7 +52,7 @@ export function FeatureRow({ feature }: { feature: FeatureRowData }) {
           title={feature.is_active ? "Desativar" : "Ativar"}
           type="button"
         >
-          <span className="material-symbols-outlined text-[20px]">power_settings_new</span>
+          <Icon name="power_settings_new" size={20} />
         </button>
       </div>
     </div>

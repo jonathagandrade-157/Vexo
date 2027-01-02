@@ -14,6 +14,8 @@ import { verifyMelhorEnvioShippingFresh } from "@/features/shipping/melhor-envio
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { sendOrderConfirmationEmail } from "@/lib/email/send-order-confirmation";
 import { checkCheckoutRateLimit } from "./rate-limit";
+import { checkCouponRateLimit } from "@/features/coupons/check";
+import { couponCodeFromForm, couponSubmitRefusal } from "@/features/coupons/coupon-rules";
 import { createOwnedOrder, type CheckoutShippingSelection } from "./create-owned-order";
 import { orderConfirmationPath } from "./order-access";
 import { friendlyCheckoutError, isAddressComplete } from "./schema";
@@ -118,7 +120,7 @@ export async function createOrderForWhatsappAction(
   if (paymentPreference === "pix") {
     const pixSettings = await getStorePixSettings(resolution.tenant.id);
     if (!pixSettings) {
-      return { status: "error", message: "Esta loja ainda não configurou uma chave PIX. Escolha outra forma de pagamento." };
+      return { status: "error", message: "Esta loja ainda não configurou uma chave Pix. Escolha outra forma de pagamento." };
     }
   }
 
@@ -196,6 +198,13 @@ export async function createOrderForWhatsappAction(
       ? { kind: "method", methodId: shippingMethodId, expectedPrice: shippingPrice }
       : { kind: "none" };
 
+  // Mesmo limite de tentativas de cupom do checkout online (ver actions.ts).
+  const couponCode = couponCodeFromForm(formData);
+  if (couponCode) {
+    const couponLimit = await checkCouponRateLimit(resolution.tenant.id, cartOwnership.id);
+    if (couponLimit.limited) return { status: "error", message: couponLimit.message };
+  }
+
   const checkout = await createOwnedOrder({
     tenantId: resolution.tenant.id,
     cartId: cartOwnership.id,
@@ -209,9 +218,13 @@ export async function createOrderForWhatsappAction(
     requestedPaymentMethod: paymentPreference,
     cashChangeFor,
     shipping,
+    couponCode,
   });
 
   if (!checkout.ok) {
+    // Cupom recusado no envio (esgotou, venceu...): relê o checkout para o
+    // resumo perder o desconto e o próximo envio ir sem o cupom.
+    if (couponSubmitRefusal(checkout.error)?.refreshPreview) revalidatePath(`/loja/${storeSlug}/checkout`);
     return { status: "error", message: friendlyCheckoutError(checkout.error) };
   }
   const { orderId } = checkout;

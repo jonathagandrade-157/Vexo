@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandMark } from "@/components/ui/brand-mark";
+import { Icon } from "@/components/ui/icon";
 
 export interface OnboardingStepNavigationItem {
   key: string;
@@ -46,14 +47,14 @@ export function OnboardingWizardShell({
     <div className="flex min-h-dvh flex-col">
       <div className="h-1 w-full border-b border-outline-variant/20 bg-surface-container-lowest">
         <div
-          className="h-full bg-primary-container transition-all duration-500"
+          className="h-full bg-primary-container transition-[width] duration-(--dur-slow)"
           style={{ width: `${percentage}%` }}
         />
       </div>
 
       <header className="flex items-center justify-between px-margin-mobile py-6 md:px-margin-desktop">
-        <BrandMark icon="auto_awesome" />
-        <span className="font-label text-label-sm uppercase tracking-widest text-on-surface-variant">
+        <BrandMark />
+        <span className="font-label text-label-sm text-on-surface-variant">
           Etapa {currentStepNumber} de {totalSteps}
         </span>
       </header>
@@ -66,23 +67,21 @@ export function OnboardingWizardShell({
                 {stepNavigation.map((item, index) => {
                   const content = (
                     <>
-                      <span
-                        className={
-                          item.status === "current"
-                            ? "flex h-7 w-7 items-center justify-center rounded-full bg-primary-container font-label text-label-sm text-on-primary-container"
-                            : item.status === "completed"
-                              ? "material-symbols-outlined text-xl text-[#10B981]"
-                              : item.status === "skipped"
-                                ? "material-symbols-outlined text-xl text-tertiary"
-                                : "flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant font-label text-label-sm text-on-surface-variant"
-                        }
-                      >
-                        {item.status === "completed"
-                          ? "check_circle"
-                          : item.status === "skipped"
-                            ? "schedule"
-                            : index + 1}
-                      </span>
+                      {item.status === "completed" ? (
+                        <Icon className="text-success" name="check_circle" size={20} />
+                      ) : item.status === "skipped" ? (
+                        <Icon className="text-tertiary" name="schedule" size={20} />
+                      ) : (
+                        <span
+                          className={
+                            item.status === "current"
+                              ? "flex h-7 w-7 items-center justify-center rounded-full bg-primary-container font-label text-label-sm text-on-primary-container"
+                              : "flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant font-label text-label-sm text-on-surface-variant"
+                          }
+                        >
+                          {index + 1}
+                        </span>
+                      )}
                       <span className="mt-2 font-label text-label-sm text-on-surface-variant">{item.title}</span>
                     </>
                   );
@@ -91,7 +90,7 @@ export function OnboardingWizardShell({
                     <li className="min-w-0" key={item.key}>
                       {item.href ? (
                         <Link
-                          className="flex min-h-[68px] flex-col items-center rounded-lg px-2 py-2 text-center transition-[transform,background-color] duration-150 hover:bg-surface-container-low active:scale-[0.98]"
+                          className="flex min-h-[68px] flex-col items-center rounded-lg px-2 py-2 text-center transition-[transform,background-color] duration-(--dur-state) hover:bg-surface-container-low active:scale-[0.98]"
                           href={item.href}
                         >
                           {content}
@@ -113,7 +112,7 @@ export function OnboardingWizardShell({
                 className="flex w-fit items-center gap-1 font-label text-label-sm text-on-surface-variant transition-colors hover:text-primary"
                 href={backHref}
               >
-                <span className="material-symbols-outlined text-lg">arrow_back</span>
+                <Icon name="arrow_back" size={20} />
                 Voltar
               </Link>
             ) : null}

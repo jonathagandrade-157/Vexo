@@ -57,6 +57,9 @@ export async function updateOrderStatusAction(
     if (error.message.includes("invalid order status transition")) {
       return { status: "error", message: "Essa transição de status não é permitida a partir do status atual." };
     }
+    if (error.message.includes("order has packages that already left the store")) {
+      return { status: "error", message: "Há volumes deste pedido que já foram despachados ou retirados: o pedido não pode ser cancelado. Use o pós-venda para devolução." };
+    }
     if (error.message.includes("order not found")) {
       return { status: "error", message: "Pedido não encontrado." };
     }

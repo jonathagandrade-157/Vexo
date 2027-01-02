@@ -121,6 +121,7 @@ export async function persistStagedProductConfiguration(params: {
 
       const updateResult = await updateProductVariantAction(realVariantId, {
         sku: stagedVariant.sku ?? undefined,
+        ...(stagedVariant.barcode ? { barcode: stagedVariant.barcode } : {}),
         price: stagedVariant.price,
         promotionalPrice: stagedVariant.promotionalPrice ?? undefined,
       });

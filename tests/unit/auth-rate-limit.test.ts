@@ -20,14 +20,14 @@ beforeEach(() => {
 describe("auth rate limit", () => {
   it("conta por IP do visitante e por HMAC do e-mail, nunca o e-mail em claro", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue(allowed);
-    expect(await isAuthAttemptLimited("sign_in", "  Pessoa@Example.com ")).toBe(false);
+    expect(await isAuthAttemptLimited("password_reset", "  Pessoa@Example.com ")).toBe(false);
     const keys = vi.mocked(checkRateLimit).mock.calls.map(([key]) => key);
-    expect(keys).toContain("auth:sign_in:ip:203.0.113.7");
-    const emailKey = keys.find((key) => key.startsWith("auth:sign_in:email:"))!;
+    expect(keys).toContain("auth:password_reset:ip:203.0.113.7");
+    const emailKey = keys.find((key) => key.startsWith("auth:password_reset:email:"))!;
     expect(emailKey).not.toMatch(/pessoa|example/i);
     // Normalização: mesma conta, mesma chave.
     vi.mocked(checkRateLimit).mockClear();
-    await isAuthAttemptLimited("sign_in", "pessoa@example.com");
+    await isAuthAttemptLimited("password_reset", "pessoa@example.com");
     expect(vi.mocked(checkRateLimit).mock.calls.map(([key]) => key)).toContain(emailKey);
   });
 
@@ -39,9 +39,8 @@ describe("auth rate limit", () => {
     expect(await isAuthAttemptLimited("password_reset", "a@b.co")).toBe(true);
   });
 
-  it("login falha aberto quando o contador está indisponível; cadastro, reenvio e recuperação falham fechados", async () => {
+  it("cadastro, reenvio e recuperação falham fechados quando o contador está indisponível", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue(null);
-    expect(await isAuthAttemptLimited("sign_in", "a@b.co")).toBe(false);
     expect(await isAuthAttemptLimited("sign_up", "a@b.co")).toBe(true);
     expect(await isAuthAttemptLimited("resend_confirmation", "a@b.co")).toBe(true);
     expect(await isAuthAttemptLimited("password_reset", "a@b.co")).toBe(true);
@@ -50,11 +49,9 @@ describe("auth rate limit", () => {
     vi.mocked(checkRateLimit).mockImplementation(() => {
       throw new Error("network");
     });
-    expect(await isAuthAttemptLimited("sign_in", "a@b.co")).toBe(false);
     expect(await isAuthAttemptLimited("sign_up", "a@b.co")).toBe(true);
 
     vi.mocked(checkRateLimit).mockRejectedValue(new Error("timeout"));
-    expect(await isAuthAttemptLimited("sign_in", "a@b.co")).toBe(false);
     expect(await isAuthAttemptLimited("password_reset", "a@b.co")).toBe(true);
   });
 

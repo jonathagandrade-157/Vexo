@@ -21,7 +21,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Fundação Comercial (Etapa
   let basicPlanId: string;
   let intermediatePlanId: string;
   let proPlanId: string;
-  let couponsFeatureId: string;
   let vexoAiFeatureId: string;
 
   async function insertPlan(slug: string): Promise<string> {
@@ -76,7 +75,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Fundação Comercial (Etapa
     const { rows: featureRows } = await withSuperuser((c) =>
       c.query<{ id: string; key: string }>("select id, key from public.features where key in ('coupons', 'vexo_ai')"),
     );
-    couponsFeatureId = featureRows.find((f) => f.key === "coupons")!.id;
     vexoAiFeatureId = featureRows.find((f) => f.key === "vexo_ai")!.id;
   });
 
@@ -305,18 +303,28 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Fundação Comercial (Etapa
   });
 
   // E3 — recurso desativado globalmente pelo MASTER deixa de ser liberado, mesmo continuando associado ao plano.
+  // JON-270: usa um recurso e um plano PRÓPRIOS. Desativar o recurso semeado `coupons` (linha global, commitada) abria
+  // uma janela em que o checkout de cupom de outro arquivo, rodando em paralelo, era recusado como `coupon_invalid`.
   it("a globally deactivated feature is never granted, even if still associated with the plan", async () => {
-    await setSubscription(fx.tenantA, proPlanId, "active");
+    const planId = await insertPlan("e3");
+    const featureId = await insertFeature("e3");
+    await withSuperuser((c) => c.query("insert into public.plan_features (plan_id, feature_id) values ($1, $2)", [planId, featureId]));
+    const featureKey = (await withSuperuser((c) => c.query<{ key: string }>("select key from public.features where id = $1", [featureId]))).rows[0]!.key;
+    await setSubscription(fx.tenantA, planId, "active");
+    const granted = await asActor({ role: "authenticated", userId: fx.userAOwner }, (c) =>
+      c.query<{ tenant_has_feature: boolean }>("select tenant_has_feature($1, $2)", [fx.tenantA, featureKey]),
+    );
+    expect(granted.rows[0]!.tenant_has_feature).toBe(true);
+
     await asActor(
       { role: "authenticated", userId: fx.userMaster },
-      (c) => c.query("update public.features set is_active = false where id = $1", [couponsFeatureId]),
+      (c) => c.query("update public.features set is_active = false where id = $1", [featureId]),
       { commit: true },
     );
     const result = await asActor({ role: "authenticated", userId: fx.userAOwner }, (c) =>
-      c.query<{ tenant_has_feature: boolean }>("select tenant_has_feature($1, 'coupons')", [fx.tenantA]),
+      c.query<{ tenant_has_feature: boolean }>("select tenant_has_feature($1, $2)", [fx.tenantA, featureKey]),
     );
     expect(result.rows[0]!.tenant_has_feature).toBe(false);
-    await withSuperuser((c) => c.query("update public.features set is_active = true where id = $1", [couponsFeatureId]));
   });
 
   // E4/E5 — tenant_has_feature retorna false para tenant SUSPENDED e EXPIRED, mesmo com um plano PRO de verdade associado.

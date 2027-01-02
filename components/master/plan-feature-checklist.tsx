@@ -1,89 +1,65 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/painel/confirm-dialog";
 import { togglePlanFeatureAction } from "@/features/commercial/actions";
 import type { FeatureRow } from "@/features/commercial/data";
-
-/** Rótulo de exibição por `features.category` (Etapa 20 §4) — só apresentação, nunca renomeia a coluna/valor real gravado no banco. Categoria sem tradução conhecida cai no próprio valor bruto. */
-const CATEGORY_LABELS: Record<string, string> = {
-  catalog: "Catálogo",
-  payments: "Pagamentos",
-  customization: "Personalização",
-  analytics: "Análises",
-  marketing: "Marketing",
-  reports: "Relatórios",
-  shipping: "Frete e entrega",
-  ai: "Inteligência artificial",
-  api: "API",
-  domain: "Domínio",
-  support: "Suporte",
-};
+import { categoryLabel, toggleConfirmCopy } from "@/features/commercial/matrix-view";
 
 /**
- * A tela central do prompt §19 — checkbox por recurso, agrupado por
- * categoria. Cada toggle chama `togglePlanFeatureAction` diretamente
- * (INSERT/DELETE em `plan_features`) — otimista na UI (`useState` local),
- * mas a fonte de verdade é sempre o banco: se a Server Action falhar, o
- * checkbox volta ao estado anterior.
+ * Recursos de UM plano, agrupados por categoria. Cada mudança pede confirmação dizendo quantas lojas do plano sentem e só
+ * então chama `togglePlanFeatureAction` (INSERT/DELETE em `plan_features`); a fonte de verdade é sempre o banco, a tela
+ * recarrega depois de gravar. Só o MASTER altera; o suporte vê as caixas travadas.
  */
 export function PlanFeatureChecklist({
   planId,
+  planName,
+  storeCount,
   features,
   initialFeatureIds,
+  canEdit,
 }: {
   planId: string;
+  planName: string;
+  storeCount: number;
   features: FeatureRow[];
   initialFeatureIds: string[];
+  canEdit: boolean;
 }) {
-  const [enabledIds, setEnabledIds] = useState(new Set(initialFeatureIds));
-  const [pendingId, startTransition] = useTransition();
+  const router = useRouter();
+  const enabledIds = new Set(initialFeatureIds);
+  const [pending, setPending] = useState<{ feature: FeatureRow; enable: boolean } | null>(null);
+  const copy = pending ? toggleConfirmCopy({ planName, featureName: pending.feature.name, enable: pending.enable, stores: storeCount }) : null;
 
   const byCategory = new Map<string, FeatureRow[]>();
   for (const feature of features) {
-    const category = feature.category ?? "Outros";
+    const category = categoryLabel(feature.category);
     byCategory.set(category, [...(byCategory.get(category) ?? []), feature]);
-  }
-
-  function handleToggle(feature: FeatureRow, nextEnabled: boolean) {
-    const previous = new Set(enabledIds);
-    setEnabledIds((current) => {
-      const next = new Set(current);
-      if (nextEnabled) next.add(feature.id);
-      else next.delete(feature.id);
-      return next;
-    });
-
-    startTransition(async () => {
-      const result = await togglePlanFeatureAction(planId, feature.id, nextEnabled);
-      if (result.status === "error") {
-        setEnabledIds(previous);
-      }
-    });
   }
 
   return (
     <div className="flex flex-col gap-6">
       {Array.from(byCategory.entries()).map(([category, categoryFeatures]) => (
         <div className="flex flex-col gap-2" key={category}>
-          <h3 className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-            {CATEGORY_LABELS[category] ?? category}
-          </h3>
+          <h3 className="font-label text-label-sm text-on-surface-variant">{category}</h3>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {categoryFeatures.map((feature) => {
               const checked = enabledIds.has(feature.id);
               return (
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition-colors ${
+                  className={`flex items-center gap-3 rounded-lg border px-4 py-3 transition-colors ${canEdit ? "cursor-pointer" : "cursor-not-allowed"} ${
                     checked ? "border-tertiary/50 bg-tertiary-container/10" : "border-outline-variant/40 bg-surface-container-lowest"
                   } ${!feature.is_active ? "opacity-50" : ""}`}
+                  data-feature={feature.key}
                   key={feature.id}
                 >
                   <input
                     checked={checked}
                     className="h-4 w-4 accent-tertiary"
-                    disabled={pendingId}
-                    onChange={(e) => handleToggle(feature, e.target.checked)}
+                    disabled={!canEdit}
+                    onChange={(event) => setPending({ feature, enable: event.target.checked })}
                     type="checkbox"
                   />
                   <span className="flex flex-col">
@@ -99,6 +75,22 @@ export function PlanFeatureChecklist({
           </div>
         </div>
       ))}
+
+      {!canEdit ? (
+        <p className="font-body text-body-sm text-on-surface-variant" data-testid="plan-readonly">
+          Somente leitura: só administradores MASTER alteram os recursos do plano.
+        </p>
+      ) : null}
+
+      <ConfirmDialog
+        confirmLabel={copy?.confirmLabel}
+        description={copy?.description ?? ""}
+        onClose={() => setPending(null)}
+        onConfirm={() => (pending ? togglePlanFeatureAction(planId, pending.feature.id, pending.enable) : Promise.resolve({ status: "error", message: "Nada a fazer." }))}
+        onConfirmed={() => router.refresh()}
+        open={pending !== null}
+        title={copy?.title ?? ""}
+      />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { resolveOnboardingTenant } from "@/features/onboarding/resolve-tenant";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Configurar minha loja — VEXO",
+  title: "Configurar minha loja — Only Seller",
 };
 
 /**

@@ -193,6 +193,29 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Carrinho (Etapa 9)", () => 
     expect(err.message).toMatch(/inactive product/i);
   });
 
+  // JON-222 — produto com variantes todas inativas: o público não vê as variantes, mas o banco exige a escolha.
+  it("add_to_cart sem variante num produto só com variantes inativas é recusado e não grava item", async () => {
+    const productId = await withSuperuser(async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        `insert into public.products (tenant_id, name, slug, price, status) values ($1, 'Regata só inativa', $2, 39, 'active') returning id`,
+        [fx.tenantA, `regata-so-inativa-${randomUUID()}`],
+      );
+      const id = rows[0]!.id;
+      const opt = await client.query<{ id: string }>("insert into public.product_options (tenant_id, product_id, name, position) values ($1, $2, 'Tamanho', 0) returning id", [fx.tenantA, id]);
+      const val = await client.query<{ id: string }>("insert into public.product_option_values (tenant_id, product_option_id, value, position) values ($1, $2, 'M', 0) returning id", [fx.tenantA, opt.rows[0]!.id]);
+      await client.query("insert into public.product_variants (tenant_id, product_id, price, option_value_ids, is_active) values ($1, $2, 39, array[$3]::uuid[], false)", [fx.tenantA, id, val.rows[0]!.id]);
+      return id;
+    });
+    const cartId = await createCart(fx.tenantA);
+    const failure = await asActor({ role: "service_role" }, (c) => c.query("select add_to_cart($1, $2, $3, $4)", [fx.tenantA, cartId, productId, 1]), { commit: true }).then(
+      () => null,
+      (error: { code?: string; message?: string }) => error,
+    );
+    expect(failure).toMatchObject({ code: "23514", message: expect.stringContaining("requires selecting a variant") });
+    const rows = await withSuperuser((c) => c.query("select 1 from public.cart_items where cart_id = $1", [cartId]));
+    expect(rows.rows).toHaveLength(0);
+  });
+
   // 5/16 — RPC add_to_cart soma quantidade em vez de duplicar linha.
   it("add_to_cart increments quantity on the same product instead of creating a duplicate row", async () => {
     const cartId = await createCart(fx.tenantA);

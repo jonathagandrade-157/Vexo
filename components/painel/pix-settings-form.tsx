@@ -1,24 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
 import { updatePixSettingsAction } from "@/features/settings/pix-actions";
 import { initialPixSettingsState, PIX_KEY_TYPE_LABELS, PIX_KEY_TYPES, type PixKeyType } from "@/features/settings/pix-schema";
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      className="rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-[#8B5CF6] disabled:cursor-not-allowed disabled:opacity-60"
-      disabled={pending}
-      type="submit"
-    >
-      {pending ? "Salvando…" : "Salvar"}
-    </button>
-  );
-}
 
 /** Liga/desliga o PIX direto — mesmo padrão visual do toggle de entrega (`ShippingSettingsForm`), mas aqui é só um `<input type="checkbox">` dentro do próprio form (não precisa de uma Action separada — salva junto com o resto). */
 function EnabledToggle({ enabled, onToggle, canEdit }: { enabled: boolean; onToggle: (next: boolean) => void; canEdit: boolean }) {
@@ -129,8 +116,8 @@ export function PixSettingsForm({
         </div>
       </div>
 
-      <p className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3 font-body text-body-sm text-amber-200">
-        Confira cuidadosamente sua chave PIX antes de salvar. A VEXO não confirma automaticamente pagamentos realizados
+      <p className="rounded-lg border border-warning/30 bg-warning-bg px-4 py-3 font-body text-body-sm text-warning">
+        Confira cuidadosamente sua chave PIX antes de salvar. O painel não confirma automaticamente pagamentos realizados
         diretamente nessa chave.
       </p>
 
@@ -139,11 +126,11 @@ export function PixSettingsForm({
           {state.message}
         </p>
       ) : null}
-      {state.status === "success" ? <p className="font-body text-body-sm text-emerald-400">{state.message}</p> : null}
+      {state.status === "success" ? <p className="font-body text-body-sm text-tone-success" role="status">{state.message}</p> : null}
 
       {canEdit ? (
         <div>
-          <SaveButton />
+          <SubmitButton pendingLabel="Salvando…" result={state}>Salvar</SubmitButton>
         </div>
       ) : null}
     </form>

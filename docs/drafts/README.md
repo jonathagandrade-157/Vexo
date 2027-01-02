@@ -1,0 +1,88 @@
+# Rascunhos para a janela de migration
+
+SQL e desenhos que **não foram aplicados** e **não estão em `supabase/migrations/`**. Cada arquivo diz o que
+destrava, o que o código faz hoje sem ele e o que conferir antes de virar migration (ordem em
+`docs/runbooks/controlled-release.md`: migration primeiro, código depois). Nada aqui roda em produção. Só roda em teste o que o próprio arquivo disser (ex.: `platform-settings.sql`, aplicado num banco descartável só quando o runner do e2e é ligado com `E2E_APPLY_SQL_DRAFTS=1`, o que só o job `supabase-http` faz; a réplica de homologação nunca aplica rascunho, e `tests/unit/e2e-sql-drafts-guard.test.ts` trava isso).
+
+## `mfa.sql` — 2FA TOTP (K2/K11)
+
+> **Risco aceito até a janela (JON-235):** o 2FA do master é exigido pelo código da aplicação, não pelo banco. Até `is_platform_admin()` exigir `aal2`, uma sessão só de senha alcança a API do Supabase diretamente. O aviso do master sem fator é persistente, fica no topo e não tem como fechar.
+
+Tabela dos códigos de recuperação (só hash, só `service_role`), `list_my_sessions()` (sessões da própria conta, sem token) e
+`record_mfa_event()` (auditoria). **Sem ele**: o lojista vê "disponível depois da janela"; o master entra com aviso e a
+exigência do 2FA não liga (nunca tranca ninguém). **Para ligar o 2FA do master em produção**, nesta ordem: (1) migration
+deste rascunho na janela; (2) dono liga o MFA TOTP no projeto do Supabase (JON-235); (3) dono define `MFA_MASTER_REQUIRED=1`
+no ambiente e o master ativa o dele; só então o código passa a exigir. Quem já tem fator ativo é sempre obrigado a digitar
+o código, com ou sem a variável. Fora do rascunho e ainda para a janela: a versão no banco (`is_platform_admin()` exigir
+`aal2` quando há fator), que fecha a brecha de chamar a API do Supabase direto com uma sessão só de senha.
+
+## `logo-color.sql` — cor sugerida pelo logo e fundo com toque leve (J-3)
+
+Duas chaves em `features` (`logo_color_suggestion`, `soft_background`) ligadas em todos os planos. O MASTER desliga por
+plano em Master → Planos → Recursos liberados. **Sem ele**: as duas funções ficam desligadas (fail-closed) — a Aparência e
+o começo da loja não mostram "cor sugerida", e o painel desenha sempre o fundo neutro; nada quebra. Sem tabela nova, sem
+GRANT, sem mudança de função: só linhas de dados, idempotentes. O fundo do master não depende do plano (é do administrador).
+
+## `master-domains.sql` — domínios de todas as lojas no master (parte H)
+
+Uma policy de leitura de `tenant_domains` para administradores da plataforma e a função que registra o "Verificar de novo" em
+`audit_logs`. **Sem ele**: `/master/dominios` funciona, lendo e gravando com a chave de serviço depois de conferir quem pede
+(MASTER age, suporte só lê; o hash do desafio nunca é lido), e o registro de quem verificou fica no log e no Sentry, não na
+auditoria. Só leitura de linhas e uma função nova: nada que mude o que o lojista já usa.
+
+## `platform-vault.sql` — cofre das chaves da plataforma (I-2)
+
+Catálogo fechado de chaves, metadados sem valor, funções só-escrita para o MASTER (com senha confirmada) e leitura só pelo
+servidor, com a variável de ambiente como reserva. Desenho, modelo de ameaça e plano de volta em `platform-vault.md`.
+**Sem ele**: as chaves ficam nas variáveis de ambiente e `/master/configuracoes` só mostra "configurada / falta configurar";
+nada quebra. Exige o GO do dono para a janela.
+
+## `catalog-feed.sql` — feed de catálogo para Google e Instagram (K3)
+
+Uma chave em `features` (`catalog_feed`, categoria `catalog`) ligada em todos os planos e uma função `catalog_feed_enabled(tenant)`
+que responde só verdadeiro/falso para esta chave (o feed é público e a leitura do plano exige ser membro). O MASTER desliga por
+plano em Master → Planos → Recursos liberados. **Sem ele**: `/loja/<loja>/catalogo.xml` responde 404 e a tela "Google e
+Instagram" avisa que o recurso não está no plano (fail-closed); nada quebra. Sem tabela nova e sem GRANT em tabela: só o EXECUTE
+da função. Exige o GO do dono para a janela.
+
+## `price-calculator.sql` — calculadora de preço e lucro por canal (JON-273 B)
+
+Só uma chave em `features` (`price_calculator`, categoria `finance`) ligada em todos os planos. Sem tabela, função nem GRANT: a
+calculadora não grava nada no servidor (as cotações ficam no navegador) e lê só o que a pessoa já lê por RLS. O MASTER desliga por
+plano em Master → Planos → Recursos liberados. **Sem ele**: `/painel/financeiro/calculadora` avisa que o recurso não está no plano
+(fail-closed) e os links "Simular preço" somem; nada quebra. Exige o GO do dono para a janela.
+
+## `abandoned-carts.sql` — recuperação de carrinho abandonado (K5)
+
+Uma chave em `features` (`abandoned_cart_recovery`, categoria `sales`) ligada em todos os planos, a tabela `abandoned_carts`
+(RLS ligada e forçada; leitura só de quem tem `orders.view` na própria loja; escrita só pelo servidor), a função
+`abandoned_cart_recovery_enabled(tenant)` (verdadeiro/falso para esta chave, o checkout e o link são públicos) e
+`abandoned_carts_purge()` (30 dias, só `service_role`). Só existe linha com o aceite do cliente; ao virar pedido o contato é
+apagado. O MASTER desliga por plano em Master → Planos → Recursos liberados. **Sem ele**: o checkout não mostra o aceite, a tela
+avisa "não incluído no plano" e o link de retomada responde como inválido (fail-closed); nada quebra. GRANT: só o SELECT de
+`authenticated` (filtrado pela policy), o CRUD de `service_role` e o EXECUTE das duas funções. Desenho do e-mail automático
+(desligado, depende do Resend, pendente com o dono) em `abandoned-carts-email.md`. Exige o GO do dono para a janela.
+
+## `storefront-appearance.sql` — modelo `casa` e personalização ampliada da vitrine (parte E)
+
+O CHECK de `tenants.storefront_template` passa a aceitar `casa` e mais 5 ids da C-2 (`infantil`, `pets`, `joias`, `produto_unico`,
+`atacado`), e nasce `tenants.appearance_settings jsonb` (`{}` por padrão) validado no próprio CHECK: par de fontes (4 opções),
+formato do cartão (1:1, 3:4, 4:5), cantos, densidade e estilo do cabeçalho. Leitura pública só dessa coluna (`anon`), escrita pela
+policy `settings.update` que já existe, auditoria em trigger próprio. **Sem ele**: o seletor não mostra `casa` nem as escolhas
+novas e a vitrine usa o padrão de cada modelo; nada quebra. Desenho, ameaças e plano de volta em `storefront-appearance.md`.
+Exercitado em banco descartável por `tests/sql-drafts/storefront-appearance-draft.test.ts`. Exige o GO do dono para a janela.
+
+## `panel-accent.sql` — paleta de destaque por loja (J-2)
+
+Coluna `tenants.panel_accent` (nullable, só formato validado no banco; a lista de paletas é do código), escrita pela policy
+`settings.update` existente, não visível para `anon`, com auditoria própria. Entra na precedência: escolha da pessoa (cookie) >
+paleta da loja > padrão da plataforma (`platform-settings.sql`) > vermelho. **Sem ele**: o botão "Usar como padrão da loja" não
+aparece e o painel segue como hoje. Desenho e plano de volta em `panel-accent.md`. Exercitado, junto com `platform-settings.sql`,
+por `tests/sql-drafts/panel-accent-draft.test.ts` em banco descartável. Exige o GO do dono para a janela.
+
+## `platform-vault.sql` — cofre das chaves da plataforma (I-2)
+
+Exercitado em banco local descartável (`tests/sql-drafts/platform-vault-draft.test.ts`, com a réplica do CI e com o
+`supabase_vault` real): só o MASTER com senha recente grava, o valor nunca volta, só o `service_role` lê, auditoria sem valor.
+O teste achou dois erros do rascunho, já corrigidos (troca de chave que falharia por nome único no cofre; `service_role` com
+escrita no catálogo). Detalhes e o que ainda depende da janela em `platform-vault.md`.
