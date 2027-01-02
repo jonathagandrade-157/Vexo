@@ -101,3 +101,20 @@ Exercitado em banco local descartável (`tests/sql-drafts/platform-vault-draft.t
 `supabase_vault` real): só o MASTER com senha recente grava, o valor nunca volta, só o `service_role` lê, auditoria sem valor.
 O teste achou dois erros do rascunho, já corrigidos (troca de chave que falharia por nome único no cofre; `service_role` com
 escrita no catálogo). Detalhes e o que ainda depende da janela em `platform-vault.md`.
+
+## `own-delivery-scheduling.sql` — agendamento da entrega própria (F-1b)
+
+**Depende de `own-delivery-zones.sql` aplicado antes** (redefine `apply_shipping_to_order` e `get_order_confirmation` a partir da
+versão da F-1a). Uma chave em `features` (`own_delivery_scheduling`, ligada em todos os planos), a tabela `own_delivery_schedule`
+(uma linha por loja: ligado, antecedência, dias à frente, dias da semana, faixas de horário com limite de pedidos por faixa e dia),
+a linha única `own_delivery_platform_limits` (tetos que o lojista não passa e padrões para loja nova; só o MASTER grava, com motivo
+e auditoria sem loja), `orders.delivery_date/delivery_slot_id/delivery_slot_start/delivery_slot_end` e as funções
+`own_delivery_schedule_public` (o que a vitrine vê: faixas sem o limite exato e quais já lotaram), `save_own_delivery_schedule`
+(único caminho de gravação da loja, com a sessão de quem salva; MASTER exige motivo; auditoria `OWN_DELIVERY_SCHEDULE_UPDATED`),
+`save_own_delivery_platform_limits` e `own_delivery_schedule_adjustment`. `apply_shipping_to_order`, com a loja agendando,
+EXIGE dia e faixa (vêm no endereço congelado do pedido), confere dia da semana, janela, antecedência, horário passado e lotação
+(com trava por loja+dia+faixa), grava nas colunas e tira as chaves do endereço.
+**Sem ele**: nada muda (a loja não agenda). **Com ele**: a loja só agenda se ligar no painel (ou o MASTER ligar); pedidos antigos
+ficam sem dia/faixa; baixar um teto da plataforma vale na próxima gravação de cada loja. Testes em banco real:
+`tests/sql-drafts/own-delivery-scheduling-draft.test.ts` (11 mutantes no rascunho, todos mortos). Exige o GO do dono.
+
