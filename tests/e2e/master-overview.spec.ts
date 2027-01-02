@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { login, otherSlug, query, slug, visual, watchErrors } from "./local-commerce";
+import { login, otherSlug, query, settleColorTransitions, slug, visual, watchErrors } from "./local-commerce";
 
 /**
  * JON-266 D — painel MASTER: "o que precisa de atenção", indicadores com fonte, lista de lojas e detalhe (Supabase local descartável).
@@ -378,6 +378,7 @@ test.describe("MASTER: visão geral, lojas e detalhe (JON-266 D)", () => {
           await page.reload();
           await page.waitForLoadState("networkidle");
           await expect(page.getByRole("main")).toBeVisible();
+          await settleColorTransitions(page);
           const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
           for (const v of results.violations) found.push(`${scheme} ${path}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
           if (scheme === "dark" && path === "/master") await visual(page, info, "master-visao-geral-axe");

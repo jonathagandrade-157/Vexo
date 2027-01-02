@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { seedDesignStore } from "./design-seed";
-import { login, openMoreDetails } from "./local-commerce";
+import { login, openMoreDetails, settleColorTransitions } from "./local-commerce";
 
 /**
  * JON-265 — acessibilidade (axe, WCAG 2 A e AA) das telas-modelo da direção visual: Início, Pedidos (lista e
@@ -35,6 +35,7 @@ for (const scheme of ["dark", "light"] as const) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+      await settleColorTransitions(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       for (const v of results.violations) found.push(`${name}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
     }
@@ -43,6 +44,7 @@ for (const scheme of ["dark", "light"] as const) {
     await page.waitForLoadState("networkidle");
     for (const open of [false, true]) {
       if (open) await openMoreDetails(page);
+      await settleColorTransitions(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       for (const v of results.violations) found.push(`produto novo${open ? " (Mais detalhes aberto)" : ""}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
     }

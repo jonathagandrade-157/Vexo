@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { seedDesignStore } from "./design-seed";
-import { login, query } from "./local-commerce";
+import { login, query, settleColorTransitions } from "./local-commerce";
 
 /**
  * JON-266 (fase 2) — acessibilidade (axe, WCAG 2 A e AA) das telas migradas depois da fase 1: estoque, canais,
@@ -24,6 +24,7 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 async function scan(page: Page, name: string, path: string, found: string[]) {
   await page.goto(path);
   await page.waitForLoadState("networkidle");
+  await settleColorTransitions(page);
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   for (const v of results.violations) {
     found.push(`${name}: ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);

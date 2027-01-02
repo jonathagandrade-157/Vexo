@@ -141,7 +141,7 @@ export function SalesChannelCard({ channel, configured, canManage, connection, c
   const pill = !configured && !active ? "unavailable" : active ? active.status : "not_connected";
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6" data-channel={channel}>
+    <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/20 bg-surface-container-low p-6" data-channel={channel} data-testid="sales-channel-card">
       <div className="flex items-center gap-3">
         <Icon className={active?.status === "connected" ? "text-primary" : "text-on-surface-variant"} name="storefront" size={24} />
         <div>
