@@ -18,6 +18,7 @@ import { ACTION_LABELS, AUDIT_ACTOR_TYPE_LABELS } from "@/features/master/audit-
 import { subscriptionMrrCents } from "@/features/master/attention";
 import { DomainMasterActions } from "@/components/master/domain-master-actions";
 import { countFeedProducts, feedStoreBaseUrl, isCatalogFeedEnabled } from "@/features/catalog-feed/data";
+import { isPriceCalculatorEnabled } from "@/features/margin/calculator-data";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { listTenantDomainsForMaster, vercelCredentialConfigured } from "@/features/master/domains-data";
 import { canConnectToVercel, expectedRecordHints, masterDomainState } from "@/features/master/domains-view";
@@ -85,10 +86,11 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
   const domains = await listTenantDomainsForMaster(id);
   const vercelReady = vercelCredentialConfigured();
   const domainsNow = new Date();
-  const [catalogFeedOn, catalogFeedProducts, catalogFeedBase] = await Promise.all([
+  const [catalogFeedOn, catalogFeedProducts, catalogFeedBase, calculatorOn] = await Promise.all([
     isCatalogFeedEnabled(tenant.id),
     countFeedProducts(tenant.id),
     feedStoreBaseUrl(tenant.id, tenant.slug),
+    isPriceCalculatorEnabled(tenant.id),
   ]);
   const ownerLockedUntil = lockedUntilFor(await lockedUntilByEmail([tenant.ownerEmail]), tenant.ownerEmail);
   // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
@@ -314,6 +316,23 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
           </p>
           <p className="break-all font-label text-label-md text-on-surface" data-testid="store-catalog-feed-url">
             {catalogFeedBase}/catalogo.xml
+          </p>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {canManage ? "Para liberar ou retirar, use a matriz em Planos. A mudança fica na auditoria." : "Somente leitura: quem altera a matriz é o MASTER."}
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="loja-calculadora" className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-5" data-testid="store-price-calculator">
+        <h2 className="mb-1 font-label text-label-sm text-on-surface-variant" id="loja-calculadora">
+          Calculadora de preço e lucro
+        </h2>
+        <div className="flex flex-col items-start gap-1">
+          <StatusBadge badge={calculatorOn ? "on" : "off"} tone={calculatorOn ? "success" : "neutral"}>
+            {calculatorOn ? "Liberada pelo plano" : "Fora do plano"}
+          </StatusBadge>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {calculatorOn ? "A loja vê a calculadora em Financeiro e os atalhos «Simular preço»." : "A tela avisa que o recurso não está no plano e os atalhos não aparecem."} Só lê o custo e as taxas da própria loja; não grava nada.
           </p>
           <p className="font-body text-body-sm text-on-surface-variant">
             {canManage ? "Para liberar ou retirar, use a matriz em Planos. A mudança fica na auditoria." : "Somente leitura: quem altera a matriz é o MASTER."}

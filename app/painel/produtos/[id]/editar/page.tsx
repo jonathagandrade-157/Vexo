@@ -1,3 +1,4 @@
+import { canUsePriceCalculator } from "@/features/margin/calculator-data";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -78,7 +79,7 @@ export default async function EditarProdutoPage({ params, searchParams }: PagePr
     const { data } = await supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: key });
     return data === true;
   };
-  const [{ data: canCreate }, copySource, canInventory, canMargin, canChannels, canOrders, canPurchases] = await Promise.all([
+  const [{ data: canCreate }, copySource, canInventory, canMargin, canChannels, canOrders, canPurchases, canCalculator] = await Promise.all([
     supabase.rpc("has_permission", { p_tenant_id: tenant.id, p_permission_key: "products.create" }),
     copia && product.status === "inactive" && UUID.test(copia) && copia !== id ? loadCopySource(supabase, tenant.id, copia) : Promise.resolve(null),
     can("inventory.view"),
@@ -86,6 +87,7 @@ export default async function EditarProdutoPage({ params, searchParams }: PagePr
     can("sales_channels.view"),
     can("orders.view"),
     can("purchases.manage"),
+    canUsePriceCalculator(tenant.id),
   ]);
   // JON-266 F — resumo do produto nas outras telas (só conta e aponta; cada linha segue a permissão do destino).
   const elsewhere = await getProductElsewhere(tenant.id, id, { channels: canChannels, orders: canOrders });
@@ -110,6 +112,7 @@ export default async function EditarProdutoPage({ params, searchParams }: PagePr
         </p>
       ) : null}
       <ProductForm
+        calculatorHref={canCalculator ? `/painel/financeiro/calculadora?produto=${id}` : undefined}
         canDuplicate={Boolean(canCreate)}
         categories={categories ?? []}
         galleryImages={galleryImages}
@@ -120,7 +123,7 @@ export default async function EditarProdutoPage({ params, searchParams }: PagePr
       />
       <div className="mx-auto mt-8 max-w-[1024px]">
         <ProductElsewhereCard
-          can={{ inventory: canInventory, margin: canMargin, purchases: canPurchases }}
+          can={{ inventory: canInventory, margin: canMargin, purchases: canPurchases, calculator: canCalculator }}
           data={elsewhere}
           productId={id}
           stock={inventory ? { quantity: inventory.stock_quantity, threshold: inventory.low_stock_threshold } : null}

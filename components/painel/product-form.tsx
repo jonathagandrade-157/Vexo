@@ -93,12 +93,14 @@ interface ProductFormProps {
   initialVariants?: ProductVariantRow[];
   /** JON-272 parte B — só na edição: quem pode criar produto vê "Duplicar produto" na barra de cima. */
   canDuplicate?: boolean;
+  /** JON-273 B — atalho "Simular preço" (só com `margin.view` e o recurso no plano). Abre em outra aba para não perder o que foi digitado. */
+  calculatorHref?: string;
   /** JON-272 parte B — "Salvar e cadastrar outro": a categoria do produto que acabou de ser salvo, já escolhida no formulário novo. */
   initialCategoryId?: string;
 }
 
 /** Página dedicada (não modal) — igual ao padrão de `vexo_adicionar_produto_desktop` (Stitch), que mostra "Adicionar Produto" como página própria com "Voltar", diferente de categorias (modal inline). */
-export function ProductForm({ categories, product, galleryImages, inventory, initialOptions, initialVariants, canDuplicate, initialCategoryId }: ProductFormProps) {
+export function ProductForm({ categories, product, galleryImages, inventory, initialOptions, initialVariants, canDuplicate, initialCategoryId, calculatorHref }: ProductFormProps) {
   const router = useRouter();
   const action = product ? updateProductAction : createProductAction;
   const [state, formAction] = useActionState(action, initialProductState);
@@ -372,9 +374,17 @@ export function ProductForm({ categories, product, galleryImages, inventory, ini
 
   const priceField = (
     <div className="flex flex-col gap-1.5">
-      <label className="font-label text-label-md text-on-surface-variant" htmlFor="price">
-        Preço de venda
-      </label>
+      <div className="flex items-baseline justify-between gap-2">
+        <label className="font-label text-label-md text-on-surface-variant" htmlFor="price">
+          Preço de venda
+        </label>
+        {/* Na mesma linha do rótulo: não acrescenta altura, então o "Publicar produto" continua na primeira tela a 360×800 (JON-272). */}
+        {calculatorHref ? (
+          <a className="font-label text-label-sm text-primary underline-offset-2 hover:underline" data-testid="product-form-simulate-price" href={calculatorHref} rel="noopener" target="_blank">
+            Simular preço<span className="sr-only"> (abre em outra aba)</span>
+          </a>
+        ) : null}
+      </div>
       <div className="relative">
         <span className="absolute left-3 top-1/2 -translate-y-1/2 font-label text-label-md text-on-surface-variant">
           R$
