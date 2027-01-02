@@ -68,10 +68,10 @@ async function noSideScroll(page: Page) {
 }
 
 async function calculate(page: Page, zip: string) {
-  const box = page.getByTestId("shipping-calculator").getByLabel("CEP de entrega");
+  const box = page.getByRole("main").getByTestId("shipping-calculator").getByLabel("CEP de entrega");
   await hydrated(box);
   await box.fill(zip);
-  await expect(page.getByTestId("shipping-calculator-result")).not.toContainText("Calculando");
+  await expect(page.getByRole("main").getByTestId("shipping-calculator-result")).not.toContainText("Calculando");
 }
 
 async function addToCart(page: Page, storeSlug: string, productSlug: string) {
@@ -87,7 +87,7 @@ test.describe("entrega própria por região", () => {
     const store = await createStore();
     await page.goto(`/loja/${store.slug}/produto/${store.productSlug}`);
     await calculate(page, INSIDE);
-    const options = page.getByTestId("shipping-calculator").getByTestId("shipping-calculator-option");
+    const options = page.getByRole("main").getByTestId("shipping-calculator").getByTestId("shipping-calculator-option");
     await expect(options).toHaveCount(2);
     // Lado a lado, a mais barata primeiro: retirada (grátis) e depois o Motoboy com zona, prazo e quanto falta para o frete grátis.
     await expect(options.nth(0)).toContainText("Retirar na loja");
@@ -96,7 +96,11 @@ test.describe("entrega própria por região", () => {
     await expect(options.nth(1).getByTestId("shipping-option-price")).toHaveText(reais("R$ 8,50"));
     // Produto de R$ 120 + carrinho vazio: faltam R$ 80,00 para o frete grátis (200).
     await expect(options.nth(1).getByTestId("shipping-option-hint")).toHaveText(reais("Faltam R$ 80,00 para frete grátis"));
-    await expect(page.getByTestId("own-delivery-notice")).toHaveCount(0);
+    await expect(page.getByRole("main").getByTestId("own-delivery-notice")).toHaveCount(0);
+    // O bloco "Entrega e pagamento" não promete o preço fixo antigo (5,00): o preço da entrega própria depende do CEP.
+    const purchaseInfo = page.getByRole("main").getByTestId("product-purchase-delivery");
+    await expect(purchaseInfo).toContainText("Motoboy: preço e prazo pelo seu CEP");
+    await expect(purchaseInfo).not.toContainText("5,00");
     await visual(page, info, "produto-dentro-da-area");
     await noSideScroll(page);
 
@@ -124,7 +128,7 @@ test.describe("entrega própria por região", () => {
     await page.getByLabel("E-mail", { exact: true }).fill(`buyer-${unique()}@example.test`);
     await page.getByLabel("Telefone / WhatsApp", { exact: true }).fill("11999999999");
     await page.getByLabel("CEP", { exact: true }).fill("01310100");
-    const motoboy = page.getByRole("radio", { name: /Motoboy/ });
+    const motoboy = page.getByRole("main").getByRole("radio", { name: /Motoboy/ });
     await expect(motoboy).toBeVisible();
     await motoboy.check();
     await page.getByLabel("Endereço", { exact: true }).fill("Rua Sintética");
@@ -144,7 +148,7 @@ test.describe("entrega própria por região", () => {
     expect(order[0].shipping_method).toBe("Motoboy");
     expect(order[0].shipping_zone_name).toBe("Centro");
     expect(order[0].shipping_zone_id).not.toBeNull();
-    await expect(page.getByTestId("order-shipping-modality")).toHaveText("Motoboy · Centro");
+    await expect(page.getByRole("main").getByTestId("order-shipping-modality")).toHaveText("Motoboy · Centro");
     await visual(page, info, "pedido-modalidade-zona");
     await noSideScroll(page);
   });
@@ -159,10 +163,10 @@ test.describe("entrega própria por região", () => {
     await page.getByLabel("E-mail", { exact: true }).fill(`buyer-${unique()}@example.test`);
     await page.getByLabel("Telefone / WhatsApp", { exact: true }).fill("11999999999");
     await page.getByLabel("CEP", { exact: true }).fill("01310100");
-    const motoboy = page.getByRole("radio", { name: /Motoboy/ });
+    const motoboy = page.getByRole("main").getByRole("radio", { name: /Motoboy/ });
     await expect(motoboy).toBeVisible();
-    await expect(page.getByTestId("shipping-option-detail")).toHaveText("amanhã · Centro");
-    await expect(page.getByTestId("shipping-option-hint")).toHaveText(reais("Faltam R$ 80,00 para frete grátis"));
+    await expect(page.getByRole("main").getByTestId("shipping-option-detail")).toHaveText("amanhã · Centro");
+    await expect(page.getByRole("main").getByTestId("shipping-option-hint")).toHaveText(reais("Faltam R$ 80,00 para frete grátis"));
     await motoboy.check();
     await page.getByLabel("Endereço", { exact: true }).fill("Rua Sintética");
     await page.getByLabel("Número", { exact: true }).fill("10");
@@ -176,14 +180,14 @@ test.describe("entrega própria por região", () => {
     expect(Number(order.shipping_total)).toBe(8.5);
     expect(order.shipping_zone_name).toBe("Centro");
     expect(Number(order.total)).toBe(128.5);
-    await expect(page.getByTestId("order-shipping-modality")).toHaveText("Motoboy · Centro");
+    await expect(page.getByRole("main").getByTestId("order-shipping-modality")).toHaveText("Motoboy · Centro");
   });
 
   test("fora da área: só a linha neutra (sem botão, sem preço); formulário adulterado é recusado pelo servidor e nenhum pedido nasce", async ({ page }, info) => {
     const store = await createStore();
     await page.goto(`/loja/${store.slug}/produto/${store.productSlug}`);
     await calculate(page, OUTSIDE);
-    const calc = page.getByTestId("shipping-calculator");
+    const calc = page.getByRole("main").getByTestId("shipping-calculator");
     await expect(calc.getByTestId("own-delivery-notice")).toHaveText("Entrega própria não atende este CEP");
     await expect(calc.getByTestId("shipping-calculator-option")).toHaveCount(1); // só a retirada
     await expect(calc).not.toContainText("Motoboy");
@@ -203,7 +207,7 @@ test.describe("entrega própria por região", () => {
     await page.getByLabel("E-mail", { exact: true }).fill(`buyer-${unique()}@example.test`);
     await page.getByLabel("Telefone / WhatsApp", { exact: true }).fill("11999999999");
     await page.getByLabel("CEP", { exact: true }).fill("99999999");
-    await expect(page.getByRole("radio", { name: /Motoboy/ })).toBeChecked();
+    await expect(page.getByRole("main").getByRole("radio", { name: /Motoboy/ })).toBeChecked();
     await page.getByLabel("Endereço", { exact: true }).fill("Rua Sintética");
     await page.getByLabel("Número", { exact: true }).fill("10");
     await page.getByLabel("Bairro", { exact: true }).fill("Centro");
@@ -219,7 +223,7 @@ test.describe("entrega própria por região", () => {
     const store = await createStore();
     await login(page, store.owner.email);
     await page.goto("/painel/configuracoes/entrega");
-    const editor = page.getByTestId("own-delivery-zones");
+    const editor = page.getByRole("main").getByTestId("own-delivery-zones");
     await hydrated(editor.getByLabel("Nome da zona").first());
     await expect(editor.getByLabel("Nome da zona").first()).toHaveValue("Centro");
     await visual(page, info, "painel-zonas");
@@ -241,15 +245,15 @@ test.describe("entrega própria por região", () => {
     await editor.getByLabel("Faixas de CEP (uma por linha)").nth(1).fill("02000-000 a 02500-000");
     await editor.getByLabel("Preço do frete (R$)").first().fill("9,90");
     await editor.getByRole("button", { name: "Salvar zonas" }).click();
-    await expect(editor.getByRole("status")).toContainText("Zonas de entrega salvas");
+    await expect(editor.getByTestId("own-delivery-zones-saved")).toContainText("Zonas de entrega salvas");
     const zones = (await query("select name, price from public.own_delivery_zones where tenant_id = $1 order by sort_order", [store.tenant])).rows;
     expect(zones.map((z) => `${z.name}:${Number(z.price)}`)).toEqual(["Centro:9.9", "Sul:12"]);
-    const audit = (await query("select actor_type, reason, before_data, after_data from public.audit_logs where tenant_id = $1 and action = 'OWN_DELIVERY_ZONES_UPDATED' order by created_at desc limit 1", [store.tenant])).rows[0];
+    const audit = (await query("select actor_type, reason, before, after from public.audit_logs where tenant_id = $1 and action = 'OWN_DELIVERY_ZONES_UPDATED' order by created_at desc limit 1", [store.tenant])).rows[0];
     expect(audit.actor_type).toBe("user");
-    expect(JSON.stringify(audit.before_data)).toContain("Centro");
+    expect(JSON.stringify(audit.before)).toContain("Centro");
     await page.goto(`/loja/${store.slug}/produto/${store.productSlug}`);
     await calculate(page, INSIDE);
-    await expect(page.getByTestId("shipping-calculator-option").filter({ hasText: "Motoboy" }).getByTestId("shipping-option-price")).toHaveText(reais("R$ 9,90"));
+    await expect(page.getByRole("main").getByTestId("shipping-calculator-option").filter({ hasText: "Motoboy" }).getByTestId("shipping-option-price")).toHaveText(reais("R$ 9,90"));
   });
 
   test("MASTER edita pela ficha da loja (motivo obrigatório, auditoria 'master', lojista vê «ajustado pela plataforma»); suporte só lê; quem não é da plataforma sai", async ({ page, browser }, info) => {
@@ -270,8 +274,9 @@ test.describe("entrega própria por região", () => {
       await page.goto(`/master/lojas/${store.tenant}`);
       await expect(page).toHaveURL(/\/painel/);
 
-      await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [masterId]);
+      // Entra como lojista comum (o login leva ao painel) e só então vira MASTER, como nos outros specs do master.
       await login(masterPage, masterEmail);
+      await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [masterId]);
       await masterPage.goto(`/master/lojas/${store.tenant}`);
       const section = masterPage.getByTestId("store-own-delivery");
       const editor = section.getByTestId("master-own-delivery-zones");
@@ -286,23 +291,23 @@ test.describe("entrega própria por região", () => {
 
       await editor.getByLabel(/Motivo da alteração/).fill("Ajuste a pedido do lojista");
       await editor.getByRole("button", { name: "Salvar zonas" }).click();
-      await expect(editor.getByRole("status")).toContainText("Zonas de entrega salvas");
+      await expect(editor.getByTestId("master-own-delivery-zones-saved")).toContainText("Zonas de entrega salvas");
       expect(Number((await query("select price from public.own_delivery_zones where tenant_id = $1", [store.tenant])).rows[0].price)).toBe(7);
-      const audit = (await query("select actor_type, actor_id, reason, before_data, after_data from public.audit_logs where tenant_id = $1 and action = 'OWN_DELIVERY_ZONES_UPDATED' order by created_at desc limit 1", [store.tenant])).rows[0];
+      const audit = (await query("select actor_type, actor_user_id, reason, before, after from public.audit_logs where tenant_id = $1 and action = 'OWN_DELIVERY_ZONES_UPDATED' order by created_at desc limit 1", [store.tenant])).rows[0];
       expect(audit.actor_type).toBe("master");
-      expect(audit.actor_id).toBe(masterId);
+      expect(audit.actor_user_id).toBe(masterId);
       expect(audit.reason).toBe("Ajuste a pedido do lojista");
-      expect(JSON.stringify(audit.before_data)).toContain("8.5");
-      expect(JSON.stringify(audit.after_data)).toContain("7");
+      expect(JSON.stringify(audit.before)).toContain("8.5");
+      expect(JSON.stringify(audit.after)).toContain("7");
       expect(JSON.stringify(audit)).not.toContain("example.test"); // nenhum dado pessoal
 
       // O lojista vê que foi a plataforma.
       await page.goto("/painel/configuracoes/entrega");
-      await expect(page.getByTestId("own-delivery-zones-platform-note")).toContainText("Ajustado pela plataforma em");
+      await expect(page.getByRole("main").getByTestId("own-delivery-zones-platform-note")).toContainText("Ajustado pela plataforma em");
 
       // Suporte: vê a ficha, mas sem salvar.
-      await query("insert into public.platform_admins (user_id, role) values ($1, 'SUPPORT_AGENT') on conflict (user_id) do update set role = 'SUPPORT_AGENT'", [supportId]);
       await login(supportPage, supportEmail);
+      await query("insert into public.platform_admins (user_id, role) values ($1, 'SUPPORT_AGENT') on conflict (user_id) do update set role = 'SUPPORT_AGENT'", [supportId]);
       await supportPage.goto(`/master/lojas/${store.tenant}`);
       const supportEditor = supportPage.getByTestId("master-own-delivery-zones");
       await expect(supportEditor.getByLabel("Nome da zona").first()).toBeDisabled();
@@ -323,15 +328,15 @@ test.describe("entrega própria por região", () => {
     const context = await browser.newContext({ baseURL: String(info.project.use.baseURL) });
     const masterPage = await context.newPage();
     try {
-      await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [masterId]);
       await login(masterPage, masterEmail);
+      await query("insert into public.platform_admins (user_id, role) values ($1, 'MASTER') on conflict (user_id) do update set role = 'MASTER'", [masterId]);
       await masterSetPlanFeature(masterPage, planId, FEATURE_NAME, false);
       await page.goto(`/loja/${store.slug}/produto/${store.productSlug}`);
       await calculate(page, INSIDE);
-      await expect(page.getByTestId("shipping-calculator")).not.toContainText("Motoboy");
+      await expect(page.getByRole("main").getByTestId("shipping-calculator")).not.toContainText("Motoboy");
       await login(page, store.owner.email);
       await page.goto("/painel/configuracoes/entrega");
-      await expect(page.getByTestId("own-delivery-zones")).toHaveCount(0);
+      await expect(page.getByRole("main").getByTestId("own-delivery-zones")).toHaveCount(0);
       await masterPage.goto(`/master/lojas/${store.tenant}`);
       await expect(masterPage.getByTestId("store-own-delivery")).toContainText("Fora do plano");
       await visual(masterPage, info, "master-entrega-fora-do-plano");
@@ -339,9 +344,9 @@ test.describe("entrega própria por região", () => {
       await masterSetPlanFeature(masterPage, planId, FEATURE_NAME, true);
       await page.goto(`/loja/${store.slug}/produto/${store.productSlug}`);
       await calculate(page, INSIDE);
-      await expect(page.getByTestId("shipping-calculator")).toContainText("Motoboy");
+      await expect(page.getByRole("main").getByTestId("shipping-calculator")).toContainText("Motoboy");
       await page.goto("/painel/configuracoes/entrega");
-      await expect(page.getByTestId("own-delivery-zones")).toBeVisible();
+      await expect(page.getByRole("main").getByTestId("own-delivery-zones")).toBeVisible();
     } finally {
       await query("delete from public.platform_admins where user_id = $1", [masterId]);
       await context.close();

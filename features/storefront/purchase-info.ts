@@ -25,7 +25,7 @@ export async function isStorefrontShippingEnabled(tenantId: string): Promise<boo
  */
 export async function getStorefrontPurchaseInfo(tenant: Pick<PublicTenant, "id" | "checkout_mode" | "whatsapp_phone">): Promise<PurchaseInfo> {
   const supabase = createSupabasePublicClient();
-  const [{ data: settings }, { data: methods }, gatewayConnected] = await Promise.all([
+  const [{ data: settings }, { data: methods }, gatewayConnected, zonesEnabled] = await Promise.all([
     supabase.from("shipping_settings").select("enabled").eq("tenant_id", tenant.id).maybeSingle(),
     supabase
       .from("shipping_methods")
@@ -35,11 +35,13 @@ export async function getStorefrontPurchaseInfo(tenant: Pick<PublicTenant, "id" 
       .order("sort_order", { ascending: true })
       .order("price", { ascending: true }),
     isPaymentGatewayConnected(tenant.id),
+    // F-1a — com as zonas ligadas no plano, o preço da entrega própria depende do CEP (função ausente = falso: preço fixo de antes).
+    supabase.rpc("own_delivery_zones_enabled", { p_tenant_id: tenant.id }).then(({ data, error }) => !error && data === true),
   ]);
 
   return buildPurchaseInfo({
     shippingEnabled: Boolean(settings?.enabled),
-    shippingMethods: (methods ?? []).map((m) => ({ type: m.type, name: m.name, price: Number(m.price), estimatedDays: m.estimated_days })),
+    shippingMethods: (methods ?? []).map((m) => ({ type: m.type, name: m.name, price: Number(m.price), estimatedDays: m.estimated_days, byRegion: zonesEnabled && m.type === "own_delivery" })),
     checkoutMode: tenant.checkout_mode,
     gatewayConnected,
     whatsappPhone: tenant.whatsapp_phone,

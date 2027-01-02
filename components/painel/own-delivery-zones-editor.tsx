@@ -181,7 +181,7 @@ export function OwnDeliveryZonesEditor({
       {state.status === "error" && state.message && listIssues.length === 0 ? (
         <p className="rounded-lg border border-error/30 bg-error-container/10 px-3 py-2 font-body text-body-sm text-error" role="alert">{state.message}</p>
       ) : null}
-      {state.status === "success" ? <p className="font-body text-body-sm text-tone-success" role="status">{state.message}</p> : null}
+      {state.status === "success" ? <p className="font-body text-body-sm text-tone-success" data-testid={`${testId}-saved`} role="status">{state.message}</p> : null}
 
       {canManage ? (
         <div>
