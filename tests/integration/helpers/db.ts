@@ -26,6 +26,25 @@ export async function holdStockPublicationQueue(): Promise<() => Promise<void>> 
   };
 }
 
+/**
+ * Os testes dos rascunhos de SQL (docs/drafts) aplicam DDL em `public.tenants` e em tabelas novas DENTRO de uma transação que
+ * depois é desfeita. O DDL pega lock exclusivo até o rollback, então dois arquivos desses em paralelo (ou o `buildFixtures` de
+ * um contra o DDL de outro) travam um ao outro: "deadlock detected" após 1 s. Esses arquivos moram em `tests/sql-drafts/` e rodam
+ * num passo próprio do CI, DEPOIS de `tests/integration` (nunca ao lado dele). Dentro da pasta eles ainda rodam em paralelo, então
+ * seguram esta trava do `beforeAll` ao `afterAll`, como `holdStockPublicationQueue`.
+ */
+export async function holdDraftDdl(): Promise<() => Promise<void>> {
+  const client = await pool.connect();
+  await client.query("select pg_advisory_lock(hashtext('vexo-tests:draft-ddl'))");
+  return async () => {
+    try {
+      await client.query("select pg_advisory_unlock(hashtext('vexo-tests:draft-ddl'))");
+    } finally {
+      client.release();
+    }
+  };
+}
+
 export type SimulatedActor =
   | { role: "anon" }
   | { role: "authenticated"; userId: string }

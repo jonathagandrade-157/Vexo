@@ -31,8 +31,8 @@ insert into public.platform_secret_keys (key, integration, description) values
 
 alter table public.platform_secret_keys enable row level security;
 create policy "platform admins read secret key catalog"
-  on public.platform_secret_keys for select to authenticated using (public.is_platform_admin());
-revoke all on public.platform_secret_keys from anon, authenticated;
+  on public.platform_secret_keys for select to authenticated using (private.is_platform_admin());
+revoke all on public.platform_secret_keys from anon, authenticated, service_role;
 grant select on public.platform_secret_keys to authenticated;
 
 -- 2) O que está guardado: SÓ metadados. O valor mora em vault.secrets; nenhum pedaço do valor (nem os últimos caracteres,
@@ -47,10 +47,10 @@ create table public.platform_secrets (
 
 alter table public.platform_secrets enable row level security;
 create policy "platform admins read secret metadata"
-  on public.platform_secrets for select to authenticated using (public.is_platform_admin());
+  on public.platform_secrets for select to authenticated using (private.is_platform_admin());
 revoke all on public.platform_secrets from anon, authenticated, service_role;
 grant select on public.platform_secrets to authenticated;
--- Sem INSERT/UPDATE/DELETE para ninguém: a escrita só passa pelas funções abaixo.
+-- Sem INSERT/UPDATE/DELETE para ninguém (nem service_role): a escrita só passa pelas funções abaixo. O catálogo também só muda por migration.
 
 -- 3) Reautenticação: a sessão precisa ter feito login (senha) nos últimos 5 minutos. Por isso a tela pede a senha de novo
 --    antes de gravar; o banco confere o carimbo no JWT e não confia só na tela.
@@ -96,6 +96,11 @@ begin
 
   select vault_secret_id into v_old from public.platform_secrets where key = p_key;
   v_existing := v_old is not null;
+  -- O cofre exige nome único (vault.secrets_name_idx): o segredo antigo sai ANTES de o novo (mesmo nome) entrar. É uma só
+  -- transação: se algo falhar depois, o apagamento volta junto e a chave antiga continua valendo.
+  if v_old is not null then
+    delete from vault.secrets where id = v_old;
+  end if;
   v_new := vault.create_secret(p_value, 'platform:' || p_key);
 
   insert into public.platform_secrets (key, vault_secret_id, set_by)
@@ -103,10 +108,6 @@ begin
   on conflict (key) do update
     set vault_secret_id = excluded.vault_secret_id, set_at = now(), set_by = excluded.set_by,
         rotated_count = public.platform_secrets.rotated_count + 1;
-
-  if v_old is not null then
-    delete from vault.secrets where id = v_old;
-  end if;
 
   -- Auditoria SEM valor: só qual chave e se foi criada ou trocada.
   perform private.log_audit(null, case when v_existing then 'PLATFORM_SECRET_ROTATED' else 'PLATFORM_SECRET_SET' end,

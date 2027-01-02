@@ -112,6 +112,11 @@ jobs:
       - name: PostgreSQL integration tests
         run: npx vitest run tests/integration
 
+      # Rascunhos de SQL da janela (docs/drafts) aplicados em transação desfeita. O DDL pega lock exclusivo em tabelas
+      # compartilhadas (tenants), então roda DEPOIS e separado da suíte acima, que é paralela (deadlock se junto).
+      - name: PostgreSQL integration tests (drafts)
+        run: npx vitest run tests/sql-drafts
+
       - name: Unit tests
         run: npx vitest run tests/unit
 

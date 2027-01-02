@@ -112,3 +112,42 @@ describe("testes de integração não alteram linhas semeadas e globais de featu
     expect(sharedStateViolations("z.test.ts", ok)).toEqual([]);
   });
 });
+
+/**
+ * Testes que aplicam os rascunhos de `docs/drafts` fazem DDL (lock exclusivo em `tenants` e outras) numa transação que depois é
+ * desfeita. Ao lado dos outros arquivos de `tests/integration`, que rodam em paralelo, isso dá "deadlock detected" em arquivos
+ * que nada têm a ver com ele. Esses testes moram em `tests/sql-drafts/`, que o CI roda depois e separado.
+ */
+export function draftDdlViolations(file: string, source: string): string[] {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  return /docs\/drafts\//.test(code) ? [`${file}: aplica docs/drafts (DDL) ao lado da suíte paralela; mova para tests/sql-drafts/`] : [];
+}
+
+describe("rascunhos de SQL não são aplicados dentro de tests/integration", () => {
+  it("nenhum arquivo de tests/integration lê docs/drafts", () => {
+    const files = e2eFiles(DIR);
+    expect(files.length).toBeGreaterThan(10);
+    expect(files.flatMap((f) => draftDdlViolations(f, readFileSync(f, "utf8")))).toEqual([]);
+  });
+
+  it("a pasta dos rascunhos não começa com `tests/integration`: o filtro do vitest é por substring e a traria de volta para a suíte paralela", () => {
+    const script = readFileSync("package.json", "utf8").match(/"test:integration:drafts":\s*"vitest run ([^"]+)"/)?.[1];
+    expect(script).toBeDefined();
+    expect(script!.startsWith("tests/integration")).toBe(false);
+    expect(script!.startsWith(DIR)).toBe(false);
+  });
+
+  it("a pasta dos rascunhos existe, tem os testes e o CI a roda como passo próprio depois da suíte paralela", () => {
+    expect(e2eFiles("tests/sql-drafts").length).toBeGreaterThanOrEqual(3);
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    const main = ci.indexOf("run: npx vitest run tests/integration\n");
+    const drafts = ci.indexOf("run: npx vitest run tests/sql-drafts");
+    expect(main).toBeGreaterThan(-1);
+    expect(drafts).toBeGreaterThan(main);
+  });
+
+  it("a guarda pega a leitura de um rascunho e não acusa comentário que o cita", () => {
+    expect(draftDdlViolations("a.test.ts", 'const SQL = readFileSync("docs/drafts/x.sql", "utf8");')).not.toEqual([]);
+    expect(draftDdlViolations("b.test.ts", "// ver docs/drafts/x.sql\nconst a = 1;")).toEqual([]);
+  });
+});

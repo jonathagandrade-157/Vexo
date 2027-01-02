@@ -62,3 +62,27 @@ apagado. O MASTER desliga por plano em Master → Planos → Recursos liberados.
 avisa "não incluído no plano" e o link de retomada responde como inválido (fail-closed); nada quebra. GRANT: só o SELECT de
 `authenticated` (filtrado pela policy), o CRUD de `service_role` e o EXECUTE das duas funções. Desenho do e-mail automático
 (desligado, depende do Resend, pendente com o dono) em `abandoned-carts-email.md`. Exige o GO do dono para a janela.
+
+## `storefront-appearance.sql` — modelo `casa` e personalização ampliada da vitrine (parte E)
+
+O CHECK de `tenants.storefront_template` passa a aceitar `casa` e mais 5 ids da C-2 (`infantil`, `pets`, `joias`, `produto_unico`,
+`atacado`), e nasce `tenants.appearance_settings jsonb` (`{}` por padrão) validado no próprio CHECK: par de fontes (4 opções),
+formato do cartão (1:1, 3:4, 4:5), cantos, densidade e estilo do cabeçalho. Leitura pública só dessa coluna (`anon`), escrita pela
+policy `settings.update` que já existe, auditoria em trigger próprio. **Sem ele**: o seletor não mostra `casa` nem as escolhas
+novas e a vitrine usa o padrão de cada modelo; nada quebra. Desenho, ameaças e plano de volta em `storefront-appearance.md`.
+Exercitado em banco descartável por `tests/sql-drafts/storefront-appearance-draft.test.ts`. Exige o GO do dono para a janela.
+
+## `panel-accent.sql` — paleta de destaque por loja (J-2)
+
+Coluna `tenants.panel_accent` (nullable, só formato validado no banco; a lista de paletas é do código), escrita pela policy
+`settings.update` existente, não visível para `anon`, com auditoria própria. Entra na precedência: escolha da pessoa (cookie) >
+paleta da loja > padrão da plataforma (`platform-settings.sql`) > vermelho. **Sem ele**: o botão "Usar como padrão da loja" não
+aparece e o painel segue como hoje. Desenho e plano de volta em `panel-accent.md`. Exercitado, junto com `platform-settings.sql`,
+por `tests/sql-drafts/panel-accent-draft.test.ts` em banco descartável. Exige o GO do dono para a janela.
+
+## `platform-vault.sql` — cofre das chaves da plataforma (I-2)
+
+Exercitado em banco local descartável (`tests/sql-drafts/platform-vault-draft.test.ts`, com a réplica do CI e com o
+`supabase_vault` real): só o MASTER com senha recente grava, o valor nunca volta, só o `service_role` lê, auditoria sem valor.
+O teste achou dois erros do rascunho, já corrigidos (troca de chave que falharia por nome único no cofre; `service_role` com
+escrita no catálogo). Detalhes e o que ainda depende da janela em `platform-vault.md`.
