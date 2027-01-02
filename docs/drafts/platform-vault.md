@@ -44,6 +44,37 @@ Enquanto a variável de ambiente existir, desligar o cofre é só remover a chav
 vez: as linhas `drop`/`delete` no fim de `platform-vault.sql`. Remover as variáveis de ambiente só **depois** de uma semana
 estável no cofre, e guardando o valor antigo no gerenciador de senhas do dono até lá.
 
-## Testes a escrever na janela
-Unitários do cache e da reserva; e2e em banco descartável com o rascunho aplicado (`E2E_APPLY_SQL_DRAFTS=1`): suporte recusado,
-senha velha recusada, valor nunca na página nem na auditoria, troca e remoção, leitura só pelo servidor.
+## Exercitado em banco local (antes da janela)
+`tests/integration/platform-vault-draft.test.ts` (29 casos, cada um numa transação desfeita) aplica o rascunho num banco
+descartável e age como MASTER, suporte da plataforma, dono de loja, quem não é de loja nenhuma, `anon` e `service_role`:
+* **Quem grava:** só o MASTER, com a senha confirmada nos últimos 5 minutos. Suporte, dono de loja, de fora e `anon` são
+  recusados (42501) ao gravar e ao remover, e o valor antigo continua valendo. Senha confirmada há 10 minutos, login só por código
+  e JWT sem `amr` são recusados; o banco não confia só na tela.
+* **Só escrita:** o valor nunca volta para o master nem para o suporte; `vault.decrypted_secrets` e `vault.secrets` dão 42501
+  para eles; os metadados têm exatamente 5 colunas (nenhuma com pedaço, máscara ou hash); só `service_role` chama
+  `private.read_platform_secret`. Nem o MASTER nem o `service_role` escrevem direto nas tabelas.
+* **Lista fechada:** chave fora do catálogo, em minúsculas, valor vazio, de espaços, curto ou acima de 4096 são recusados (22023).
+* **Troca e remoção:** a troca apaga o segredo antigo do cofre, conta a rotação e não deixa duas linhas; remover o que não
+  existe é inofensivo; chaves diferentes não se misturam.
+* **Auditoria sem valor:** `PLATFORM_SECRET_SET/ROTATED/REMOVED` com a chave e o autor, `tenant_id` nulo, e nenhum pedaço do
+  valor em nenhuma coluna; uma tentativa recusada não deixa auditoria de sucesso nem linha.
+* **Cofre de verdade:** com `VAULT_REAL=1` (extensão `supabase_vault` do Supabase local) o mesmo teste troca a réplica do CI
+  pela extensão, e confere que `vault.secrets.secret` não contém o texto (cifrado em repouso). 29/29 passam nos dois modos
+  (a réplica do CI pula só o caso da cifragem). 9 mutantes do SQL foram mortos.
+
+### Dois erros do rascunho que o teste achou (corrigidos no `.sql`)
+1. **Troca de uma chave já gravada falharia em produção.** O `vault.secrets` exige nome único (`secrets_name_idx`) e o rascunho
+   criava o segredo novo (`platform:<chave>`) antes de apagar o antigo. A réplica do CI não tem essa regra, então só o cofre de
+   verdade mostrou. Agora o antigo sai antes, na mesma transação (se algo falhar, o apagamento volta junto).
+2. **O `service_role` podia inserir e apagar chaves do catálogo "fechado".** O `revoke` de `platform_secret_keys` não o citava
+   (o de `platform_secrets` já estava certo). Agora o catálogo só muda por migration.
+Também trocado `public.is_platform_admin()` (não existe) por `private.is_platform_admin()` nas duas policies de leitura: sem isso
+o arquivo nem aplicava.
+
+### Ainda depende da janela
+* `auth.jwt()` e o claim `amr[].timestamp` existem no GoTrue real; o teste usa um `amr` montado por ele. Conferir na janela, com
+  um login de verdade, que o GoTrue em uso emite `amr` com `method: "password"` e `timestamp` (item 2 da lista "Conferir antes").
+* O catálogo cobre 6 segredos. `features/master/integrations.ts` lista outros (`MERCADO_PAGO_*`, `MELHOR_ENVIO_*`, `TIKTOK_SHOP_*`,
+  `OAUTH_STATE_SECRET`, `CRON_SECRET`): **decisão do CEO** se entram no mesmo lote ou ficam como variável de ambiente (acrescentar
+  chave é uma linha no `insert` e no teste de deriva `tests/unit/platform-vault-draft.test.ts`).
+* Unitários do cache e da reserva, e e2e da tela, vêm com o código, depois da janela.
