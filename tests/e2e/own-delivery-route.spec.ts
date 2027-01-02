@@ -176,6 +176,16 @@ test.describe("F-1c: entregas do dia (entrega própria)", () => {
     await expect(cashCard.getByTestId("route-collect")).toContainText("levar R$");
     await expect(cashCard.getByTestId("route-collect")).toContainText("20,10");
 
+    // Alvos de toque de 44 px nas ações do cartão (ligar, marcar, avisar, ver pedido).
+    for (const target of [
+      morningCard.getByTestId("route-phone").getByRole("link"),
+      morningCard.getByRole("button", { name: "Saiu para entrega" }),
+      morningCard.getByRole("link", { name: "Ver pedido" }),
+    ]) {
+      const box = await target.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.5);
+    }
+
     expect((await axeViolations(page)).length).toBe(0);
     await noSideScroll(page);
     await visual(page, info, "entregas-do-dia");
@@ -199,7 +209,9 @@ test.describe("F-1c: entregas do dia (entrega própria)", () => {
       if (request.url().includes("wa.me")) outbound.push(request.url());
     });
 
-    await c.getByRole("button", { name: "Saiu para entrega" }).click();
+    // Só pelo teclado: foco no botão e Enter.
+    await c.getByRole("button", { name: "Saiu para entrega" }).focus();
+    await page.keyboard.press("Enter");
     await expect(c).toHaveAttribute("data-stage", "out");
     await expect(c.getByRole("button", { name: "Saiu para entrega" })).toHaveCount(0);
     await expect.poll(async () => (await orderRow(order.id)).status).toBe("SHIPPED");

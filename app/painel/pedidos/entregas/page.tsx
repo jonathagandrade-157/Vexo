@@ -34,8 +34,7 @@ export default async function DeliveryRoutePage() {
     <div className="flex flex-col gap-2">
       <h1 className="font-headline text-headline-md text-fg">Entrega própria de hoje</h1>
       <p className="max-w-3xl font-body text-body-sm text-fg-muted">
-        A rota do dia: endereço, telefone e o que cobrar na porta. Marque quando o pedido sair e quando for entregue; o aviso ao cliente abre o seu WhatsApp, nada é enviado
-        sozinho.
+        Endereço, telefone e o que cobrar na porta. O aviso abre o seu WhatsApp; nada é enviado sozinho.
       </p>
     </div>
   );
