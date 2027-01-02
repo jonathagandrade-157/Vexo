@@ -194,9 +194,9 @@ export function validateScheduleConfig(config: DeliveryScheduleConfig, limits: S
     if (slot.capacity !== null && (!Number.isInteger(slot.capacity) || slot.capacity < 1 || slot.capacity > limits.maxCapacity)) issues.add("capacity_invalid");
   }
   const valid = config.slots.filter((s) => TIME.test(s.start) && TIME.test(s.end) && minutesOf(s.start) < minutesOf(s.end));
-  for (let i = 0; i < valid.length; i += 1) {
-    for (let j = i + 1; j < valid.length; j += 1) {
-      if (minutesOf(valid[i].start) < minutesOf(valid[j].end) && minutesOf(valid[j].start) < minutesOf(valid[i].end)) issues.add("slot_overlap");
+  for (const [i, a] of valid.entries()) {
+    for (const b of valid.slice(i + 1)) {
+      if (minutesOf(a.start) < minutesOf(b.end) && minutesOf(b.start) < minutesOf(a.end)) issues.add("slot_overlap");
     }
   }
   return [...issues];
