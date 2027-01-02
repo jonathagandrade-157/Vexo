@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { FeatureGate } from "@/components/painel/feature-gate";
 import { OwnDeliverySettingsForm } from "@/components/painel/own-delivery-settings-form";
 import { OwnDeliveryZonesEditor } from "@/components/painel/own-delivery-zones-editor";
-import { saveOwnDeliveryZonesAction } from "@/features/shipping/actions";
+import { OwnDeliveryScheduleEditor } from "@/components/painel/own-delivery-schedule-editor";
+import { saveOwnDeliveryScheduleAction, saveOwnDeliveryZonesAction } from "@/features/shipping/actions";
+import { draftFromConfig, draftFromDefaults } from "@/features/shipping/schedule-draft";
+import { readSchedule } from "@/features/shipping/schedule-save";
 import { draftFromZone } from "@/features/shipping/zones-draft";
 import { readZones } from "@/features/shipping/zones-save";
 import { ZONES_ALERT_TEXT, zonesAlertFor } from "@/features/shipping/zones-alert";
@@ -107,6 +110,7 @@ export default async function EntregaPage({ searchParams }: PageProps) {
 
   // F-1a — zonas de entrega própria. Sem o rascunho SQL aplicado (tabela ausente) o editor não aparece e vale o preço fixo de antes.
   const zonesInfo = await readZones(supabase, tenant.id);
+  const scheduleInfo = await readSchedule(supabase, tenant.id);
 
   const zonesAlert = zonesAlertFor({
     ownDeliveryActive: ownDeliveryRow?.status === "active",
@@ -200,6 +204,18 @@ export default async function EntregaPage({ searchParams }: PageProps) {
               adjustedByPlatformAt={zonesInfo.adjustedByPlatformAt}
               canManage={Boolean(canManage)}
               initial={zonesInfo.zones.map(draftFromZone)}
+            />
+          </div>
+        ) : null}
+
+        {scheduleInfo.available && scheduleInfo.featureEnabled ? (
+          <div className="mt-8 scroll-mt-24" id="agendamento-da-entrega-propria">
+            <OwnDeliveryScheduleEditor
+              action={saveOwnDeliveryScheduleAction}
+              adjustedByPlatformAt={scheduleInfo.adjustedByPlatformAt}
+              canManage={Boolean(canManage)}
+              initial={scheduleInfo.config ? draftFromConfig(scheduleInfo.config) : draftFromDefaults(scheduleInfo.platform)}
+              platform={scheduleInfo.platform}
             />
           </div>
         ) : null}

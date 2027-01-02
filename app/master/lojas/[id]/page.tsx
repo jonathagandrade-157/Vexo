@@ -19,7 +19,10 @@ import { ACTION_LABELS, AUDIT_ACTOR_TYPE_LABELS } from "@/features/master/audit-
 import { subscriptionMrrCents } from "@/features/master/attention";
 import { DomainMasterActions } from "@/components/master/domain-master-actions";
 import { OwnDeliveryZonesEditor } from "@/components/painel/own-delivery-zones-editor";
-import { saveOwnDeliveryZonesAsMasterAction } from "@/features/master/delivery-actions";
+import { OwnDeliveryScheduleEditor } from "@/components/painel/own-delivery-schedule-editor";
+import { saveOwnDeliveryScheduleAsMasterAction, saveOwnDeliveryZonesAsMasterAction } from "@/features/master/delivery-actions";
+import { draftFromConfig, draftFromDefaults } from "@/features/shipping/schedule-draft";
+import { readSchedule } from "@/features/shipping/schedule-save";
 import { draftFromZone } from "@/features/shipping/zones-draft";
 import { readZones } from "@/features/shipping/zones-save";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -101,7 +104,9 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
     abandonedCartCountsForMaster(tenant.id),
   ]);
   // F-1a — zonas de entrega própria da loja (lidas com a sessão de quem está vendo; a RLS deixa plataforma ler).
-  const zonesInfo = await readZones(await createSupabaseServerClient(), tenant.id);
+  const masterSupabase = await createSupabaseServerClient();
+  const zonesInfo = await readZones(masterSupabase, tenant.id);
+  const scheduleInfo = await readSchedule(masterSupabase, tenant.id);
   const ownerLockedUntil = lockedUntilFor(await lockedUntilByEmail([tenant.ownerEmail]), tenant.ownerEmail);
   // Histórico e canais para toda a equipe; cobranças e MRR (valores financeiros) só para MASTER.
   const [history, channels, invoices, healthMap] = await Promise.all([
@@ -360,6 +365,26 @@ export default async function MasterLojaDetalhePage({ params, searchParams }: Pa
               tenantId={tenant.id}
               testId="master-own-delivery-zones"
             />
+            {scheduleInfo.available ? (
+              scheduleInfo.featureEnabled ? (
+                <OwnDeliveryScheduleEditor
+                  action={saveOwnDeliveryScheduleAsMasterAction}
+                  canManage={canManage}
+                  initial={scheduleInfo.config ? draftFromConfig(scheduleInfo.config) : draftFromDefaults(scheduleInfo.platform)}
+                  platform={scheduleInfo.platform}
+                  requireReason
+                  tenantId={tenant.id}
+                  testId="master-own-delivery-schedule"
+                />
+              ) : (
+                <div className="flex flex-col items-start gap-1" data-testid="master-own-delivery-schedule-off">
+                  <StatusBadge badge="off" tone="neutral">Agendamento fora do plano</StatusBadge>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    O agendamento de dia e horário da entrega própria não está no plano desta loja. {canManage ? "Para liberar, use a matriz em Planos." : ""}
+                  </p>
+                </div>
+              )
+            ) : null}
           </div>
         )}
       </section>

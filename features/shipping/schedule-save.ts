@@ -67,12 +67,17 @@ export interface ScheduleInfo {
 
 /** Padrões e tetos da plataforma (legíveis por qualquer pessoa logada). Sem o rascunho aplicado: os mesmos valores de fábrica. */
 export async function readPlatformDefaults(supabase: SupabaseClient): Promise<PlatformScheduleDefaults> {
+  return (await readPlatformLimits(supabase)) ?? FALLBACK_PLATFORM_DEFAULTS;
+}
+
+/** Como `readPlatformDefaults`, mas `null` quando a tabela não existe (rascunho SQL ainda não aplicado) — a tela do master usa para avisar. */
+export async function readPlatformLimits(supabase: SupabaseClient): Promise<PlatformScheduleDefaults | null> {
   const { data, error } = await supabase
     .from("own_delivery_platform_limits")
     .select("max_days_ahead, max_slots, max_capacity, max_lead_hours, default_lead_hours, default_max_days_ahead, default_weekdays, suggested_slots")
     .eq("id", true)
     .maybeSingle();
-  if (error || !data) return FALLBACK_PLATFORM_DEFAULTS;
+  if (error || !data) return null;
   return {
     limits: { maxDaysAhead: data.max_days_ahead, maxSlots: data.max_slots, maxCapacity: data.max_capacity, maxLeadHours: data.max_lead_hours },
     defaultLeadHours: data.default_lead_hours,
