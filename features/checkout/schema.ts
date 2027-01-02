@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { couponSubmitRefusal, friendlyCouponError } from "@/features/coupons/coupon-rules";
+import { SCHEDULE_REFUSAL_TEXT } from "@/features/shipping/delivery-schedule";
 import { BRAZILIAN_STATES } from "@/lib/br/states";
 
 /** Fase D2-B.2 — movido para `lib/br/states.ts` (reaproveitado também pelo endereço da loja). Re-exportado aqui para não quebrar quem já importava daqui (components/storefront/checkout-form.tsx). */
@@ -57,6 +58,10 @@ export const checkoutSchema = z.object({
   shippingMethodId: z.preprocess(emptyToUndefined, z.string().min(1).max(100).optional()),
   shippingPrice: z.preprocess(emptyToUndefined, z.coerce.number().min(0).optional()),
   shippingProvider: z.preprocess(emptyToUndefined, z.enum(["flat_rate", "melhor_envio"]).optional()),
+  // F-1b — dia e faixa da entrega própria com agendamento. Só o que o cliente escolheu: quem decide se vale é o banco
+  // (`apply_shipping_to_order`), com a hora dele.
+  scheduledDate: z.preprocess(emptyToUndefined, z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()),
+  scheduledSlot: z.preprocess(emptyToUndefined, z.string().regex(/^[a-z0-9][a-z0-9-]{0,23}$/).optional()),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
@@ -104,6 +109,21 @@ export function friendlyCheckoutError(message: string): string {
   }
   if (message.includes("cart not found") || message.includes("cart is empty")) {
     return "Seu carrinho está vazio ou não foi encontrado. Volte para a loja e adicione produtos novamente.";
+  }
+  if (message.includes("delivery schedule required")) return SCHEDULE_REFUSAL_TEXT.required ?? "";
+  if (message.includes("delivery schedule")) {
+    const reasons: [string, string][] = [
+      ["not enabled", "not_enabled"],
+      ["bad date", "bad_date"],
+      ["out of window", "out_of_window"],
+      ["day not served", "day_not_served"],
+      ["slot unknown", "unknown_slot"],
+      ["slot past", "past"],
+      ["slot too soon", "too_soon"],
+      ["slot full", "full"],
+    ];
+    const hit = reasons.find(([needle]) => message.includes(needle));
+    return SCHEDULE_REFUSAL_TEXT[hit?.[1] ?? "required"] ?? "Escolha o dia e o horário da entrega.";
   }
   if (message.includes("own delivery out of area")) {
     return "A entrega própria não atende o CEP informado. Escolha outra forma de receber ou confira o CEP.";

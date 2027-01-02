@@ -15,6 +15,7 @@ import { effectivePrice, lineSubtotal } from "@/features/cart/pricing";
 import { resolveCheckoutAvailability } from "@/features/checkout/checkout-availability";
 import { getStorePixSettings } from "@/features/checkout/pix-settings";
 import { getStoreAddress } from "@/features/checkout/store-address";
+import { loadStorefrontSchedule } from "@/features/shipping/delivery-schedule-data";
 import { isPaymentGatewayConnected } from "@/features/payments/checkout";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontCategories, hasStorefrontPromotions } from "@/features/storefront/catalog";
@@ -52,7 +53,7 @@ export default async function CheckoutPage({ params }: PageProps) {
   }
 
   const { tenant } = resolution;
-  const [cart, gatewayConnected, storeAddress, categories, shippingConfigured, abandonedCartRecovery] = await Promise.all([
+  const [cart, gatewayConnected, storeAddress, categories, shippingConfigured, abandonedCartRecovery, deliverySchedule] = await Promise.all([
     getCart(tenant.slug),
     isPaymentGatewayConnected(tenant.id),
     // D3.1: endereço da loja para exibir quando o cliente escolher
@@ -63,6 +64,8 @@ export default async function CheckoutPage({ params }: PageProps) {
     getStorefrontCategories(tenant.id),
     isStorefrontShippingEnabled(tenant.id),
     isAbandonedCartRecoveryEnabled(tenant.id),
+    // F-1b — null quando a loja não agenda (ou o rascunho SQL ainda não foi aplicado): o checkout segue como antes.
+    loadStorefrontSchedule(tenant.id),
   ]);
 
   // D14.1 — única fonte de verdade de "o que esta loja oferece agora"
@@ -146,6 +149,7 @@ export default async function CheckoutPage({ params }: PageProps) {
         <h1 className="font-headline text-headline-md text-on-surface">Finalizar compra</h1>
         <CheckoutForm
           abandonedCartRecovery={abandonedCartRecovery}
+          deliverySchedule={deliverySchedule}
           checkoutMode={tenant.checkout_mode}
           coupon={coupon}
           couponFieldError={couponFieldError}

@@ -19,6 +19,9 @@ import {
   type ShippingSettingsActionState,
   type ShippingSettingsInput,
 } from "./schema";
+import { normalizeScheduleDraft } from "./schedule-draft";
+import { saveScheduleWithSession } from "./schedule-save";
+import type { ScheduleActionState } from "./schedule-state";
 import { normalizeDraft, type DraftZone } from "./zones-draft";
 import { saveZonesWithSession } from "./zones-save";
 import type { ZonesActionState } from "./zones-state";
@@ -408,3 +411,25 @@ export async function saveOwnDeliveryZonesAction(_prev: ZonesActionState, formDa
   if (result.status === "success") revalidatePath(SETTINGS_PATH);
   return result;
 }
+
+/**
+ * F-1b — agendamento da entrega própria (dia e faixa de horário). Tudo em JSON no campo `schedule`; a gravação é o RPC com a
+ * sessão do lojista (o banco confere permissão, tetos da plataforma e grava a auditoria).
+ */
+export async function saveOwnDeliveryScheduleAction(_prev: ScheduleActionState, formData: FormData): Promise<ScheduleActionState> {
+  let draft;
+  try {
+    draft = normalizeScheduleDraft(JSON.parse(String(formData.get("schedule") ?? "{}")));
+  } catch {
+    return { status: "error", message: "Não foi possível ler o agendamento enviado. Recarregue a página e tente de novo." };
+  }
+
+  const resolved = await resolveTenantAndPermission("settings.update");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const result = await saveScheduleWithSession(supabase, resolved.tenantId, draft, null);
+  if (result.status === "success") revalidatePath(SETTINGS_PATH);
+  return result;
+}
+
