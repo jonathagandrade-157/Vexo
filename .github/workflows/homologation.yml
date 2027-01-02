@@ -107,6 +107,19 @@ jobs:
           echo "Migrations kept after restart: $applied of $expected."
           test "$applied" = "$expected"
 
+      # A volta só vale se rodar o código de produção COMO produção (`next build` + `next start`), nunca em `next dev`
+      # (o modo dev serve as páginas em streaming de outro jeito e já mascarou/produziu falhas que a produção não tem).
+      # O runner e o config fixados em 1630a29 já fazem isso; esta trava impede que uma troca do SHA fixado mude o modo
+      # sem ninguém ver: confere os arquivos e, depois, o log da execução.
+      - name: Way-back must run the production build, not next dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'npm run start' production-code/playwright.supabase.config.ts
+          ! grep -q 'npm run dev' production-code/playwright.supabase.config.ts
+          grep -Eq 'next"?, *\["build"\]' production-code/tests/e2e/run-local-supabase-e2e.mjs
+          echo "Way-back runner builds with next build and serves with next start."
+
       - name: Production code on the migrated database (HTTP, then desktop and mobile journeys)
         working-directory: production-code
         run: |
@@ -114,7 +127,8 @@ jobs:
           git rev-parse HEAD
           npm ci
           npm run test:http:supabase
-          npm run test:e2e:supabase
+          npm run test:e2e:supabase 2>&1 | tee "$RUNNER_TEMP/way-back-e2e.log"
+          grep -q "Creating an optimized production build" "$RUNNER_TEMP/way-back-e2e.log"
 
       - name: Save homologation evidence
         if: always()
