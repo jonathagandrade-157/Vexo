@@ -74,7 +74,7 @@ export function RouteOrderCard({ order, canAct, canConfirmPayment }: { order: Ro
         )}
         <p className="font-body text-body-md text-fg" data-testid="route-phone">
           {tel ? (
-            <a className="underline underline-offset-2" href={tel}>
+            <a className="inline-flex min-h-11 items-center underline underline-offset-2" href={tel}>
               {routePhoneLabel(order.customerPhone)}
             </a>
           ) : (
@@ -92,15 +92,15 @@ export function RouteOrderCard({ order, canAct, canConfirmPayment }: { order: Ro
 
       <div className="flex flex-wrap items-center gap-3">
         {canAct && stage === "waiting" ? (
-          <button className={buttonClassName({ variant: "primary" })} disabled={pending} onClick={() => run(() => markOutForDeliveryAction(order.id))} type="button">
-            Saiu para entrega
+          <button className={buttonClassName({ variant: "primary" })} aria-busy={pending} disabled={pending} onClick={() => run(() => markOutForDeliveryAction(order.id))} type="button">
+            {pending ? "Salvando…" : "Saiu para entrega"}
           </button>
         ) : null}
         {canAct && stage === "out" ? (
           collect ? (
             canConfirmPayment ? (
-              <button className={buttonClassName({ variant: "primary" })} disabled={pending} onClick={() => run(() => markDeliveredAction(order.id, { receivedPayment: true }))} type="button">
-                Entregue e recebido {formatPrice(collect.amount)}
+              <button className={buttonClassName({ variant: "primary" })} aria-busy={pending} disabled={pending} onClick={() => run(() => markDeliveredAction(order.id, { receivedPayment: true }))} type="button">
+                {pending ? "Salvando…" : `Entregue e recebido ${formatPrice(collect.amount)}`}
               </button>
             ) : (
               <p className="font-body text-body-sm text-fg-muted" data-testid="route-needs-payments">
@@ -108,8 +108,8 @@ export function RouteOrderCard({ order, canAct, canConfirmPayment }: { order: Ro
               </p>
             )
           ) : (
-            <button className={buttonClassName({ variant: "primary" })} disabled={pending} onClick={() => run(() => markDeliveredAction(order.id))} type="button">
-              Entregue
+            <button className={buttonClassName({ variant: "primary" })} aria-busy={pending} disabled={pending} onClick={() => run(() => markDeliveredAction(order.id))} type="button">
+              {pending ? "Salvando…" : "Entregue"}
             </button>
           )
         ) : null}
@@ -120,7 +120,7 @@ export function RouteOrderCard({ order, canAct, canConfirmPayment }: { order: Ro
         ) : stage !== "waiting" ? (
           <p className="font-body text-body-sm text-fg-muted">Sem WhatsApp válido para avisar o cliente.</p>
         ) : null}
-        <Link className="font-label text-label-md text-accent-fg underline underline-offset-2" href={`/painel/pedidos/${order.id}`}>
+        <Link className="inline-flex min-h-11 items-center font-label text-label-md text-accent-fg underline underline-offset-2" href={`/painel/pedidos/${order.id}`}>
           Ver pedido
         </Link>
       </div>
