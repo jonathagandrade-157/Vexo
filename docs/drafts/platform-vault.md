@@ -45,7 +45,7 @@ vez: as linhas `drop`/`delete` no fim de `platform-vault.sql`. Remover as variá
 estável no cofre, e guardando o valor antigo no gerenciador de senhas do dono até lá.
 
 ## Exercitado em banco local (antes da janela)
-`tests/integration/platform-vault-draft.test.ts` (29 casos, cada um numa transação desfeita) aplica o rascunho num banco
+`tests/sql-drafts/platform-vault-draft.test.ts` (29 casos, cada um numa transação desfeita) aplica o rascunho num banco
 descartável e age como MASTER, suporte da plataforma, dono de loja, quem não é de loja nenhuma, `anon` e `service_role`:
 * **Quem grava:** só o MASTER, com a senha confirmada nos últimos 5 minutos. Suporte, dono de loja, de fora e `anon` são
   recusados (42501) ao gravar e ao remover, e o valor antigo continua valendo. Senha confirmada há 10 minutos, login só por código

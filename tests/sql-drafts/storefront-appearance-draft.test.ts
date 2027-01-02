@@ -10,8 +10,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { expectPgError, pool } from "./helpers/db";
-import { buildFixtures, type Fixtures } from "./helpers/fixtures";
+import { expectPgError, pool, holdDraftDdl } from "../integration/helpers/db";
+import { buildFixtures, type Fixtures } from "../integration/helpers/fixtures";
 
 const DRAFT = readFileSync("docs/drafts/storefront-appearance.sql", "utf8");
 const NEW_TEMPLATES = ["casa", "infantil", "pets", "joias", "produto_unico", "atacado"];
@@ -45,11 +45,14 @@ async function check(promise: Promise<unknown>, constraint: string) {
 
 describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("Parte E: modelo casa e appearance_settings (rascunho)", { timeout: 60_000 }, () => {
   let fx: Fixtures;
+  let releaseDdl: () => Promise<void>;
 
   beforeAll(async () => {
+    releaseDdl = await holdDraftDdl();
     fx = await buildFixtures();
   });
   afterAll(async () => {
+    await releaseDdl();
     await pool.end();
   });
 

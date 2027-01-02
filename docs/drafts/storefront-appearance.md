@@ -1,7 +1,7 @@
 # Parte E — modelo `casa` e personalização ampliada da vitrine (desenho e plano de volta)
 
 Rascunho para a janela de migration. **Nada aqui foi aplicado.** O SQL está em `docs/drafts/storefront-appearance.sql` e foi
-exercitado só em banco local descartável (`tests/integration/storefront-appearance-draft.test.ts`, 28 casos, cada um numa transação
+exercitado só em banco local descartável (`tests/sql-drafts/storefront-appearance-draft.test.ts`, 28 casos, cada um numa transação
 desfeita). Hoje o lojista escolhe só um modelo, a cor primária e a secundária.
 
 ## O que muda para o lojista

@@ -2,7 +2,7 @@
 
 Rascunho para a janela de migration. **Nada aqui foi aplicado.** `docs/drafts/panel-accent.sql` (paleta da loja) e
 `docs/drafts/platform-settings.sql` (padrão da plataforma, que já existia como rascunho) foram exercitados só em banco local
-descartável por `tests/integration/panel-accent-draft.test.ts` (22 casos, cada um numa transação desfeita; 8 mutantes do SQL mortos).
+descartável por `tests/sql-drafts/panel-accent-draft.test.ts` (22 casos, cada um numa transação desfeita; 8 mutantes do SQL mortos).
 
 ## Decisão: por loja, não por pessoa
 O dono da loja pediu "a cara do meu painel". A escolha **pessoal** já existe e é por aparelho (cookie, J-1). O que faltava é

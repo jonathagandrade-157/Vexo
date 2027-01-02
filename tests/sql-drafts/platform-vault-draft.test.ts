@@ -15,8 +15,8 @@ import { readFileSync } from "node:fs";
 import type { PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { expectPgError, pool, withSuperuser } from "./helpers/db";
-import { buildFixtures, type Fixtures } from "./helpers/fixtures";
+import { expectPgError, pool, holdDraftDdl, withSuperuser } from "../integration/helpers/db";
+import { buildFixtures, type Fixtures } from "../integration/helpers/fixtures";
 
 const DRAFT = readFileSync("docs/drafts/platform-vault.sql", "utf8");
 const VAULT_REAL = process.env.VAULT_REAL === "1";
@@ -74,9 +74,11 @@ async function pgError(promise: Promise<unknown>) {
 
 describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("I-2: cofre das chaves da plataforma (rascunho)", { timeout: 60_000 }, () => {
   let fx: Fixtures;
+  let releaseDdl: () => Promise<void>;
   let userSupport: string;
 
   beforeAll(async () => {
+    releaseDdl = await holdDraftDdl();
     fx = await buildFixtures();
     await withSuperuser(async (c) => {
       const { rows } = await c.query<{ id: string }>("insert into auth.users (email) values ($1) returning id", [`i2-support-${randomUUID().slice(0, 8)}@fixtures.test`]);
@@ -85,6 +87,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION_TESTS)("I-2: cofre das chaves da pl
     });
   });
   afterAll(async () => {
+    await releaseDdl();
     await pool.end();
   });
 
