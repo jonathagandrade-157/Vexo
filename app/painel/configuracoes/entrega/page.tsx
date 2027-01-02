@@ -8,6 +8,7 @@ import { OwnDeliveryZonesEditor } from "@/components/painel/own-delivery-zones-e
 import { saveOwnDeliveryZonesAction } from "@/features/shipping/actions";
 import { draftFromZone } from "@/features/shipping/zones-draft";
 import { readZones } from "@/features/shipping/zones-save";
+import { ZONES_ALERT_TEXT, zonesAlertFor } from "@/features/shipping/zones-alert";
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { PickupSettingsForm } from "@/components/painel/pickup-settings-form";
 import { ShippingConnectionCard } from "@/components/painel/shipping-connection-card";
@@ -107,6 +108,13 @@ export default async function EntregaPage({ searchParams }: PageProps) {
   // F-1a — zonas de entrega própria. Sem o rascunho SQL aplicado (tabela ausente) o editor não aparece e vale o preço fixo de antes.
   const zonesInfo = await readZones(supabase, tenant.id);
 
+  const zonesAlert = zonesAlertFor({
+    ownDeliveryActive: ownDeliveryRow?.status === "active",
+    tableAvailable: zonesInfo.available,
+    featureEnabled: zonesInfo.featureEnabled,
+    activeZones: zonesInfo.zones.filter((z) => z.active).length,
+  });
+
   const methods: ShippingMethodRowData[] = (methodsData ?? []) as ShippingMethodRowData[];
 
   return (
@@ -173,8 +181,20 @@ export default async function EntregaPage({ searchParams }: PageProps) {
           />
         </div>
 
+        {zonesAlert !== "none" ? (
+          <div className="mt-8 rounded-lg border border-warning/40 bg-warning-bg px-4 py-3" data-testid="own-delivery-zones-alert" data-kind={zonesAlert} role="status">
+            <p className="font-label text-label-md text-warning">{ZONES_ALERT_TEXT[zonesAlert].title}</p>
+            <p className="mt-1 font-body text-body-sm text-on-surface">{ZONES_ALERT_TEXT[zonesAlert].body}</p>
+            {zonesAlert === "needs_zone" ? (
+              <a className="mt-2 inline-flex min-h-11 items-center font-label text-label-md text-primary underline underline-offset-4" href="#areas-de-entrega-propria">
+                Ir para as áreas de entrega
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+
         {zonesInfo.available && zonesInfo.featureEnabled ? (
-          <div className="mt-8">
+          <div className="mt-8 scroll-mt-24" id="areas-de-entrega-propria">
             <OwnDeliveryZonesEditor
               action={saveOwnDeliveryZonesAction}
               adjustedByPlatformAt={zonesInfo.adjustedByPlatformAt}
