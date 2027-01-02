@@ -47,6 +47,8 @@ export async function createOrderAction(
     state: formData.get("state"),
     shippingMethodId: formData.get("shippingMethodId"),
     shippingPrice: formData.get("shippingPrice"),
+    scheduledDate: formData.get("scheduledDate"),
+    scheduledSlot: formData.get("scheduledSlot"),
   });
   if (!parsed.success) {
     return { status: "error", fieldErrors: fieldErrorsFrom(parsed), message: "Verifique os campos destacados." };

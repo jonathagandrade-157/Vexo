@@ -62,6 +62,8 @@ export async function createOrderForWhatsappAction(
     state: formData.get("state"),
     shippingMethodId: formData.get("shippingMethodId"),
     shippingPrice: formData.get("shippingPrice"),
+    scheduledDate: formData.get("scheduledDate"),
+    scheduledSlot: formData.get("scheduledSlot"),
     paymentPreference: formData.get("paymentPreference"),
     cashChangeFor: formData.get("cashChangeFor"),
   });

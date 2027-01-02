@@ -565,6 +565,10 @@ export function CheckoutForm({
   const [scheduleChoice, setScheduleChoice] = useState<ScheduleChoice | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const requestZipRef = useRef<string | null>(null);
+  // F-1b — recusa do servidor sobre dia/horário (lotou, já passou…): aparece junto do seletor, não duas vezes.
+  const schedulePickerShown = selectedOption?.type === "own_delivery" && deliverySchedule !== null;
+  const serverScheduleMessage =
+    activeState.status === "error" && activeState.message && Object.values(SCHEDULE_REFUSAL_TEXT).includes(activeState.message) ? activeState.message : null;
 
   // D3.2-A — autofill de endereço pelo CEP. Estado controlado só para
   // estes 4 campos (os únicos preenchíveis automaticamente); o resto do
@@ -891,7 +895,7 @@ export function CheckoutForm({
           {selectedOption?.type === "own_delivery" && deliverySchedule ? (
             <DeliverySchedulePicker
               choice={scheduleChoice}
-              error={scheduleError ?? (activeState.status === "error" && activeState.message && /horário|dia|agend/i.test(activeState.message) ? activeState.message : null)}
+              error={scheduleError ?? serverScheduleMessage}
               onChange={(choice) => {
                 setScheduleChoice(choice);
                 setScheduleError(null);
@@ -917,7 +921,7 @@ export function CheckoutForm({
           />
         ) : null}
 
-        {activeState.status === "error" && activeState.message ? (
+        {activeState.status === "error" && activeState.message && !(serverScheduleMessage && schedulePickerShown) ? (
           <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error" role="alert">
             {activeState.message}
           </p>

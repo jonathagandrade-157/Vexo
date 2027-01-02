@@ -58,17 +58,17 @@ export function OwnDeliveryPlatformLimitsForm({ action, initial, canManage }: { 
         <legend className={LABEL}>Padrão loja nova: faixas sugeridas</legend>
         <input name="suggestedSlots" type="hidden" value={JSON.stringify(slots)} />
         {slots.map((s, i) => (
-          <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2" key={i}>
-            <div className="flex flex-col gap-1">
+          <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]" key={i}>
+            <div className="flex min-w-0 flex-col gap-1">
               <label className={LABEL} htmlFor={`${uid}-ss${i}`}>Início</label>
               <input className={FIELD} disabled={!canManage} id={`${uid}-ss${i}`} onChange={(e) => setSlots((l) => l.map((x, k) => (k === i ? { ...x, start: e.target.value } : x)))} type="time" value={s.start} />
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-0 flex-col gap-1">
               <label className={LABEL} htmlFor={`${uid}-se${i}`}>Fim</label>
               <input className={FIELD} disabled={!canManage} id={`${uid}-se${i}`} onChange={(e) => setSlots((l) => l.map((x, k) => (k === i ? { ...x, end: e.target.value } : x)))} type="time" value={s.end} />
             </div>
             {canManage ? (
-              <button aria-label={`Remover faixa sugerida ${i + 1}`} className="min-h-11 rounded-lg px-3 font-label text-label-md text-error" onClick={() => setSlots((l) => l.filter((_, k) => k !== i))} type="button">Remover</button>
+              <button aria-label={`Remover faixa sugerida ${i + 1}`} className="col-span-2 min-h-11 justify-self-start rounded-lg px-3 sm:col-span-1 font-label text-label-md text-error" onClick={() => setSlots((l) => l.filter((_, k) => k !== i))} type="button">Remover</button>
             ) : null}
           </div>
         ))}
