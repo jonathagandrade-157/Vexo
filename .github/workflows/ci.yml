@@ -195,12 +195,9 @@ jobs:
         run: |
           set -euo pipefail
           node tests/e2e/configure-local-auth.mjs
-          if ! supabase start \
-            --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor \
-            >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
-            echo "The isolated Supabase stack failed to start. Output was withheld because the CLI includes local API keys."
-            exit 1
-          fi
+          # Uma nova tentativa + diagnóstico sem credenciais (scripts/operations/supabase-start.mjs); a saída do CLI fica em arquivo.
+          node scripts/operations/supabase-start.mjs --label supabase-http --log "$RUNNER_TEMP/supabase-start.log" -- \
+            --exclude studio,imgproxy,postgres-meta,edge-runtime,logflare,vector,supavisor
           echo "Isolated Supabase Auth and PostgREST started; credential-bearing CLI output was withheld."
 
       - name: Real HTTP Auth, PostgREST and checkout tests
