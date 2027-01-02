@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { SearchSuggestInput } from "@/components/storefront/search-suggest-input";
 import { StorefrontMobileNav } from "@/components/storefront/storefront-mobile-nav";
 import type { StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { getTenantMediaPublicUrl } from "@/features/settings/logo-storage";
@@ -233,7 +234,11 @@ export function StorefrontHeader({
         <form action={homeHref} className={style.searchWrap} method="get">
           <div className="relative">
             <Icon className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${style.icon}`} name="search" size={18} />
-            <input aria-label="Buscar produtos" className={style.searchInput} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+            {variant === "tecnologia" ? (
+              <SearchSuggestInput className={style.searchInput} defaultValue={searchQuery} storeSlug={storeSlug} />
+            ) : (
+              <input aria-label="Buscar produtos" className={style.searchInput} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+            )}
           </div>
         </form>
 
@@ -284,7 +289,7 @@ export function StorefrontHeader({
       </div>
       {style.mobileSearch === "row" ? (
         <div className="sm:hidden" data-testid="header-search-row">
-          <SearchForm action={homeHref} iconClassName={style.icon} inputClassName={style.panelInput} searchQuery={searchQuery} padTop={false} />
+          <SearchForm action={homeHref} iconClassName={style.icon} inputClassName={style.panelInput} padTop={false} searchQuery={searchQuery} suggestStoreSlug={variant === "tecnologia" ? storeSlug : undefined} />
         </div>
       ) : null}
     </header>
@@ -298,12 +303,15 @@ function SearchForm({
   inputClassName,
   iconClassName,
   padTop = true,
+  suggestStoreSlug,
 }: {
   action: string;
   searchQuery?: string;
   inputClassName: string;
   iconClassName: string;
   padTop?: boolean;
+  /** Tecnologia: o campo ganha sugestões de produto (a busca normal continua valendo). */
+  suggestStoreSlug?: string;
 }) {
   return (
     <form
@@ -314,7 +322,11 @@ function SearchForm({
     >
       <div className="relative flex-1">
         <Icon className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${iconClassName}`} name="search" size={20} />
-        <input aria-label="Buscar produtos" className={inputClassName} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+        {suggestStoreSlug ? (
+          <SearchSuggestInput className={inputClassName} defaultValue={searchQuery} storeSlug={suggestStoreSlug} />
+        ) : (
+          <input aria-label="Buscar produtos" className={inputClassName} defaultValue={searchQuery} name="q" placeholder="Buscar produtos…" type="search" />
+        )}
       </div>
       <button
         className="inline-flex min-h-11 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--store-primary)] px-4 font-label text-label-md text-[var(--store-on-primary)]"

@@ -17,6 +17,7 @@ import { LivePreviewFrame } from "./live-preview-frame";
 import { LogoColorSuggestions } from "./logo-color-suggestions";
 import { LogoUploader } from "./logo-uploader";
 import type { LogoColorResult } from "@/lib/color/logo-colors";
+import { SAMPLE_CATEGORIES, SAMPLE_PRODUCTS } from "@/features/storefront/sample-catalog";
 import { TemplateSelector } from "./template-selector";
 
 interface TenantIdentity {
@@ -176,6 +177,8 @@ export function AppearanceEditor({
   );
   const templatePending = template !== savedTemplate && !pendingFormat;
 
+  const usingSamples = products.length === 0;
+
   const previewPayload = useMemo(
     () => ({
       tenant: {
@@ -196,12 +199,13 @@ export function AppearanceEditor({
         // só para satisfazer o shape de PublicTenant, sem significado.
         checkout_mode: "vexo" as const,
       },
-      categories,
-      products,
-      promotions,
+      // Loja sem produto: a prévia usa exemplos (só aqui, nunca na loja publicada) para o lojista ver cada modelo preenchido.
+      categories: usingSamples ? SAMPLE_CATEGORIES : categories,
+      products: usingSamples ? SAMPLE_PRODUCTS : products,
+      promotions: usingSamples ? SAMPLE_PRODUCTS.filter((product) => product.promotional_price !== null) : promotions,
       banners,
     }),
-    [tenant, logoUrl, primaryColor, secondaryColor, template, categories, products, promotions, banners],
+    [tenant, logoUrl, primaryColor, secondaryColor, template, categories, products, promotions, banners, usingSamples],
   );
 
   return (
@@ -246,14 +250,14 @@ export function AppearanceEditor({
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
-          <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Modelos</h2>
+          <h2 className="mb-1 font-headline text-headline-sm text-on-surface">Qual é o estilo da sua loja?</h2>
           <p className="mb-4 border-b border-surface-container-highest pb-4 font-body text-body-sm text-on-surface-variant">
             Escolha o estilo que melhor representa sua marca.
           </p>
           {templatePending ? (
             <div aria-label="Confirmar modelo" className="mb-4 flex scroll-mt-24 flex-col gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4" data-testid="template-confirm" ref={confirmRef} role="region">
               <p className="font-body text-body-sm text-on-surface">
-                Na prévia: <strong>{STOREFRONT_TEMPLATE_LABELS[template]}</strong>, com os produtos da sua loja. A loja publicada continua no{" "}
+                Na prévia: <strong>{STOREFRONT_TEMPLATE_LABELS[template]}</strong>, {usingSamples ? "com produtos de exemplo" : "com os produtos da sua loja"}. A loja publicada continua no{" "}
                 <strong>{STOREFRONT_TEMPLATE_LABELS[savedTemplate]}</strong> até você aplicar. Logo, cores, banners e produtos não mudam.
               </p>
               <div className="flex flex-wrap gap-3">
@@ -264,7 +268,7 @@ export function AppearanceEditor({
               </div>
             </div>
           ) : null}
-          <TemplateSelector disabled={!canEdit} onChange={selectTemplate} primaryColor={primaryColor} secondaryColor={secondaryColor} value={template} />
+          <TemplateSelector disabled={!canEdit} onChange={selectTemplate} primaryColor={primaryColor} secondaryColor={secondaryColor} segment={tenant.segment} usingSamples={usingSamples} value={template} />
         </section>
 
         <section className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6">
