@@ -19,6 +19,9 @@ import {
   type ShippingSettingsActionState,
   type ShippingSettingsInput,
 } from "./schema";
+import { normalizeDistanceDraft } from "./distance-draft";
+import { saveDistanceWithSession } from "./distance-save";
+import type { DistanceActionState } from "./distance-state";
 import { normalizeScheduleDraft } from "./schedule-draft";
 import { saveScheduleWithSession } from "./schedule-save";
 import type { ScheduleActionState } from "./schedule-state";
@@ -433,3 +436,23 @@ export async function saveOwnDeliveryScheduleAction(_prev: ScheduleActionState, 
   return result;
 }
 
+/**
+ * F-1d — preço da entrega própria por distância (só entre cidades). Tudo em JSON no campo `distance`; a gravação é o RPC com a
+ * sessão do lojista (o banco confere permissão, tetos da plataforma e grava a auditoria).
+ */
+export async function saveOwnDeliveryDistanceAction(_prev: DistanceActionState, formData: FormData): Promise<DistanceActionState> {
+  let draft;
+  try {
+    draft = normalizeDistanceDraft(JSON.parse(String(formData.get("distance") ?? "{}")));
+  } catch {
+    return { status: "error", message: "Não foi possível ler o preço por distância enviado. Recarregue a página e tente de novo." };
+  }
+
+  const resolved = await resolveTenantAndPermission("settings.update");
+  if ("error" in resolved) return { status: "error", message: resolved.error };
+
+  const supabase = await createSupabaseServerClient();
+  const result = await saveDistanceWithSession(supabase, resolved.tenantId, draft, null);
+  if (result.status === "success") revalidatePath(SETTINGS_PATH);
+  return result;
+}

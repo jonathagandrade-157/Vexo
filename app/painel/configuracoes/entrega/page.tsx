@@ -6,7 +6,10 @@ import { FeatureGate } from "@/components/painel/feature-gate";
 import { OwnDeliverySettingsForm } from "@/components/painel/own-delivery-settings-form";
 import { OwnDeliveryZonesEditor } from "@/components/painel/own-delivery-zones-editor";
 import { OwnDeliveryScheduleEditor } from "@/components/painel/own-delivery-schedule-editor";
-import { saveOwnDeliveryScheduleAction, saveOwnDeliveryZonesAction } from "@/features/shipping/actions";
+import { OwnDeliveryDistanceEditor } from "@/components/painel/own-delivery-distance-editor";
+import { saveOwnDeliveryDistanceAction, saveOwnDeliveryScheduleAction, saveOwnDeliveryZonesAction } from "@/features/shipping/actions";
+import { draftFromDefaults as distanceDraftFromDefaults, draftFromPayload as distanceDraftFromPayload } from "@/features/shipping/distance-draft";
+import { readDistance } from "@/features/shipping/distance-save";
 import { draftFromConfig, draftFromDefaults } from "@/features/shipping/schedule-draft";
 import { readSchedule } from "@/features/shipping/schedule-save";
 import { draftFromZone } from "@/features/shipping/zones-draft";
@@ -111,6 +114,7 @@ export default async function EntregaPage({ searchParams }: PageProps) {
   // F-1a — zonas de entrega própria. Sem o rascunho SQL aplicado (tabela ausente) o editor não aparece e vale o preço fixo de antes.
   const zonesInfo = await readZones(supabase, tenant.id);
   const scheduleInfo = await readSchedule(supabase, tenant.id);
+  const distanceInfo = await readDistance(supabase, tenant.id);
 
   const zonesAlert = zonesAlertFor({
     ownDeliveryActive: ownDeliveryRow?.status === "active",
@@ -204,6 +208,19 @@ export default async function EntregaPage({ searchParams }: PageProps) {
               adjustedByPlatformAt={zonesInfo.adjustedByPlatformAt}
               canManage={Boolean(canManage)}
               initial={zonesInfo.zones.map(draftFromZone)}
+            />
+          </div>
+        ) : null}
+
+        {distanceInfo.available && distanceInfo.featureEnabled ? (
+          <div className="mt-8 scroll-mt-24" id="preco-por-distancia">
+            <OwnDeliveryDistanceEditor
+              action={saveOwnDeliveryDistanceAction}
+              adjustedByPlatformAt={distanceInfo.adjustedByPlatformAt}
+              canManage={Boolean(canManage)}
+              initial={distanceInfo.config ? distanceDraftFromPayload(distanceInfo.config) : distanceDraftFromDefaults(distanceInfo.limits)}
+              limits={distanceInfo.limits}
+              storeAddressOk={distanceInfo.storeAddressOk}
             />
           </div>
         ) : null}

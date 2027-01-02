@@ -59,5 +59,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ status: "not_found" });
   }
 
-  return NextResponse.json({ status: "ok", ...result });
+  // A coordenada da cidade (F-1d) fica no servidor; o navegador só recebe o endereço.
+  const { street, neighborhood, city, state } = result;
+  return NextResponse.json({ status: "ok", street, neighborhood, city, state });
 }
