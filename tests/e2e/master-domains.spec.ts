@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { hashDomainChallenge } from "../../lib/security/domain-challenge";
-import { login, otherSlug, query, slug, unique, visual, watchErrors } from "./local-commerce";
+import { login, otherSlug, query, settleColorTransitions, slug, unique, visual, watchErrors } from "./local-commerce";
 
 /**
  * Parte H — domínios de todas as lojas no MASTER. Supabase local descartável; DNS e Vercel trocados pelo servidor em loopback
@@ -210,7 +210,7 @@ test.describe("MASTER: domínios de todas as lojas", () => {
       for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme });
         await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
-        await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished.catch(() => undefined))));
+        await settleColorTransitions(page);
         await visual(page, info, `master-dominios-${scheme}`);
         const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         expect(results.violations.map((violation) => `${scheme} ${violation.id}: ${violation.nodes[0]?.target.join(" ")}`)).toEqual([]);

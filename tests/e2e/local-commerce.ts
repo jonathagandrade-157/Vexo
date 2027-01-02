@@ -72,6 +72,15 @@ export function watchErrors(page: Page) {
   return errors;
 }
 /**
+ * O `body` anima a troca de cor (--dur-enter): medir contraste (axe ou cálculo próprio) ou tirar captura no meio dela lê um
+ * cinza intermediário (já deu #656565 sob #a3a3a3 = 2,31:1 num tema que, no fim, é AA). Espera as CSSTransition acabarem, sem
+ * waitForTimeout e sem relaxar nenhuma regra; `getAnimations()` já força o estilo da troca.
+ */
+export async function settleColorTransitions(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished.catch(() => undefined))));
+}
+
+/**
  * Liga ou desliga um recurso de um plano na tela do plano do master (`/master/planos/[id]`), como a pessoa faz: clica na caixa,
  * confirma no diálogo ("Isto afeta N lojas") e só então o valor é gravado. A caixa é controlada pelo servidor, então
  * `check()`/`uncheck()` do Playwright (que exigem a mudança imediata) não servem. Quem chama confere o banco depois.
