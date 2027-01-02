@@ -25,7 +25,10 @@ import { SelectField } from "@/components/ui/select-field";
 import { PhaseLabels } from "@/components/ui/phase-labels";
 import { TextField } from "@/components/ui/text-field";
 import { AbandonedCartConsent } from "@/components/storefront/abandoned-cart-consent";
+import { DeliverySchedulePicker, type ScheduleChoice } from "@/components/storefront/delivery-schedule-picker";
 import { OwnDeliveryNoticeLine } from "@/components/storefront/shipping-option-parts";
+import type { StorefrontSchedule } from "@/features/shipping/delivery-schedule-data";
+import { SCHEDULE_REFUSAL_TEXT } from "@/features/shipping/delivery-schedule";
 import { describeOption } from "@/features/shipping/options-view";
 import type { OwnDeliveryNotice } from "@/lib/shipping/provider";
 import { businessDaysLabel } from "@/lib/br/business-days";
@@ -478,6 +481,7 @@ export function CheckoutForm({
   coupon = null,
   couponFieldError = null,
   abandonedCartRecovery = false,
+  deliverySchedule = null,
 }: {
   storeSlug: string;
   items: OrderSummaryLine[];
@@ -497,6 +501,8 @@ export function CheckoutForm({
   couponFieldError?: CouponFieldError | null;
   /** K5 — o plano da loja inclui o lembrete de carrinho: mostra a caixa de aceite (começa desmarcada). */
   abandonedCartRecovery?: boolean;
+  /** F-1b — a loja agenda a entrega própria: dia e faixa obrigatórios quando esta modalidade é escolhida (`null` = não agenda). */
+  deliverySchedule?: StorefrontSchedule | null;
 }) {
   const couponFormId = useId();
   const [couponState, couponFormAction, couponPending] = useCartCouponAction(storeSlug);
@@ -545,12 +551,24 @@ export function CheckoutForm({
     event.preventDefault();
     if (submitting) return;
     const formData = new FormData(event.currentTarget);
+    // F-1b — entrega própria com agendamento: sem dia e faixa escolhidos não envia (o servidor recusa do mesmo jeito).
+    if (selectedOption?.type === "own_delivery" && deliverySchedule && !formData.get("scheduledSlot")) {
+      setScheduleError(SCHEDULE_REFUSAL_TEXT.required ?? null);
+      document.querySelector<HTMLElement>("[data-testid=delivery-schedule]")?.scrollIntoView({ block: "center" });
+      return;
+    }
     startTransition(() => activeFormAction(formData));
   }
 
   const [quote, setQuote] = useState<ShippingQuoteState>({ kind: "idle" });
   const [selectedOption, setSelectedOption] = useState<ShippingOption | null>(null);
+  const [scheduleChoice, setScheduleChoice] = useState<ScheduleChoice | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const requestZipRef = useRef<string | null>(null);
+  // F-1b — recusa do servidor sobre dia/horário (lotou, já passou…): aparece junto do seletor, não duas vezes.
+  const schedulePickerShown = selectedOption?.type === "own_delivery" && deliverySchedule !== null;
+  const serverScheduleMessage =
+    activeState.status === "error" && activeState.message && Object.values(SCHEDULE_REFUSAL_TEXT).includes(activeState.message) ? activeState.message : null;
 
   // D3.2-A — autofill de endereço pelo CEP. Estado controlado só para
   // estes 4 campos (os únicos preenchíveis automaticamente); o resto do
@@ -874,6 +892,17 @@ export function CheckoutForm({
             Entrega
           </h2>
           <ShippingSection onSelect={setSelectedOption} quote={quote} selectedId={selectedOption?.id ?? null} />
+          {selectedOption?.type === "own_delivery" && deliverySchedule ? (
+            <DeliverySchedulePicker
+              choice={scheduleChoice}
+              error={scheduleError ?? serverScheduleMessage}
+              onChange={(choice) => {
+                setScheduleChoice(choice);
+                setScheduleError(null);
+              }}
+              schedule={deliverySchedule}
+            />
+          ) : null}
         </section>
 
         {selectedOption ? (
@@ -892,7 +921,7 @@ export function CheckoutForm({
           />
         ) : null}
 
-        {activeState.status === "error" && activeState.message ? (
+        {activeState.status === "error" && activeState.message && !(serverScheduleMessage && schedulePickerShown) ? (
           <p className="rounded-lg border border-error/30 bg-error-container/10 px-4 py-3 font-body text-body-sm text-error" role="alert">
             {activeState.message}
           </p>
