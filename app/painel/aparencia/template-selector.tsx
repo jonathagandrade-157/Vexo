@@ -5,6 +5,7 @@ import { useState } from "react";
 import { STOREFRONT_TEMPLATES, STOREFRONT_TEMPLATE_LABELS, type StorefrontTemplate } from "@/features/settings/appearance-schema";
 import { STORE_FORMAT_SEGMENTS, STORE_FORMATS, type StoreFormatSegment } from "@/features/settings/store-formats";
 import { STOREFRONT_THEME_BY_TEMPLATE } from "@/features/storefront/store-identity";
+import { recommendTemplate } from "@/features/storefront/templates/model-style";
 import { Icon } from "@/components/ui/icon";
 
 const TEMPLATE_DESCRIPTIONS: Record<StorefrontTemplate, string> = {
@@ -17,8 +18,6 @@ const TEMPLATE_DESCRIPTIONS: Record<StorefrontTemplate, string> = {
   tecnologia: "Feito para comparar: preço e disponibilidade em destaque, lista densa no computador.",
   beleza: "Descoberta por coleção: cada categoria vira uma seção com foto da loja e produtos para deslizar.",
 };
-
-const RECOMMENDED: StorefrontTemplate = "commerce";
 
 /** Segmentos de cada modelo: os mesmos do catálogo de formatos (uma fonte só). */
 function templatesFor(segment: StoreFormatSegment | null): readonly StorefrontTemplate[] {
@@ -132,27 +131,41 @@ export function TemplateSelector({
   disabled,
   primaryColor,
   secondaryColor,
+  segment,
+  usingSamples = false,
 }: {
+  /** Segmento da loja (Configurações gerais): decide o modelo recomendado. */
+  segment?: string | null;
+  /** A loja ainda não tem produto: a prévia mostra exemplos. */
+  usingSamples?: boolean;
   value: StorefrontTemplate;
   onChange: (template: StorefrontTemplate) => void;
   disabled?: boolean;
   primaryColor: string;
   secondaryColor: string;
 }) {
-  const [segment, setSegment] = useState<StoreFormatSegment | null>(null);
-  const templates = templatesFor(segment);
+  const [formatSegment, setSegment] = useState<StoreFormatSegment | null>(null);
+  const recommendation = recommendTemplate(segment);
+  // O recomendado vem primeiro; o resto segue a ordem de sempre.
+  const templates = [...templatesFor(formatSegment)].sort((a, b) => Number(b === recommendation.template) - Number(a === recommendation.template));
   const chip = (active: boolean) =>
     active
       ? "inline-flex min-h-11 items-center rounded-full border-2 border-primary bg-primary/10 px-4 font-label text-label-sm text-on-surface"
       : "inline-flex min-h-11 items-center rounded-full border border-surface-container-highest px-4 font-label text-label-sm text-on-surface-variant hover:border-primary/40";
   return (
     <div className="flex flex-col gap-3" data-testid="template-selector">
+      <p className="font-body text-body-sm text-on-surface-variant" data-testid="template-selector-note">
+        {usingSamples
+          ? "Sua loja ainda não tem produtos: a prévia usa exemplos, que nunca aparecem na loja publicada. "
+          : "A prévia usa os produtos da sua loja. "}
+        Trocar de modelo não apaga produtos, cores, logo nem banners.
+      </p>
       <div aria-label="Filtrar modelos por segmento" className="flex flex-wrap gap-2" role="group">
-        <button aria-pressed={segment === null} className={chip(segment === null)} onClick={() => setSegment(null)} type="button">
+        <button aria-pressed={formatSegment === null} className={chip(formatSegment === null)} onClick={() => setSegment(null)} type="button">
           Todos
         </button>
         {STORE_FORMAT_SEGMENTS.map((item) => (
-          <button aria-pressed={segment === item} className={chip(segment === item)} key={item} onClick={() => setSegment(item)} type="button">
+          <button aria-pressed={formatSegment === item} className={chip(formatSegment === item)} key={item} onClick={() => setSegment(item)} type="button">
             {item}
           </button>
         ))}
@@ -179,13 +192,13 @@ export function TemplateSelector({
                 <span className="font-label text-label-md text-on-surface">
                   {STOREFRONT_TEMPLATE_LABELS[template]}
                 </span>
-                {template === RECOMMENDED ? (
-                  <span className="rounded-full bg-primary-container px-2 py-0.5 font-label text-label-sm text-on-primary-container">
-                    Recomendado
+                {template === recommendation.template ? (
+                  <span className="rounded-full bg-primary-container px-2 py-0.5 font-label text-label-sm text-on-primary-container" data-testid="template-recommended">
+                    Recomendado para a sua loja
                   </span>
                 ) : null}
               </span>
-              <span className="font-body text-body-sm text-on-surface-variant">{TEMPLATE_DESCRIPTIONS[template]}</span>
+              <span className="font-body text-body-sm text-on-surface-variant">{template === recommendation.template ? recommendation.reason : TEMPLATE_DESCRIPTIONS[template]}</span>
             </span>
             <span
               aria-hidden

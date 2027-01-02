@@ -327,3 +327,40 @@ export async function withSecondImages(tenantId: string, products: PublicProduct
   }
   return products.map((product) => (secondByProduct.has(product.id) ? { ...product, second_image: secondByProduct.get(product.id)! } : product));
 }
+
+export interface SearchSuggestion {
+  name: string;
+  slug: string;
+  price: number;
+  image: string | null;
+  category: string | null;
+}
+
+export const SUGGESTION_MIN_LENGTH = 2;
+export const SUGGESTION_MAX_LENGTH = 60;
+export const SUGGESTION_LIMIT = 6;
+
+/**
+ * JON-266 C (Tecnologia) — sugestões da busca: até 6 produtos ativos cujo nome contém o termo (mesma comparação sem
+ * acento nem caixa da listagem). Só dado que já é público na vitrine; termo curto demais ou longo demais devolve vazio
+ * sem consultar o banco.
+ */
+export async function getStorefrontSearchSuggestions(tenantId: string, rawTerm: string): Promise<SearchSuggestion[]> {
+  const term = rawTerm.trim();
+  if (term.length < SUGGESTION_MIN_LENGTH || term.length > SUGGESTION_MAX_LENGTH) return [];
+  const { data } = await createSupabasePublicClient()
+    .from("products")
+    .select("name, slug, price, promotional_price, main_image, category:categories(id, name, slug)")
+    .eq("tenant_id", tenantId)
+    .eq("status", "active")
+    .ilike("search_name", likePattern(searchNormalize(term)))
+    .order("created_at", { ascending: false })
+    .limit(SUGGESTION_LIMIT);
+  return ((data ?? []) as unknown as (Pick<PublicProductSummary, "name" | "slug" | "price" | "promotional_price" | "main_image"> & CategoryJoinRow)[]).map((row) => ({
+    name: row.name,
+    slug: row.slug,
+    price: Number(row.promotional_price ?? row.price),
+    image: row.main_image,
+    category: firstCategory(row.category)?.name ?? null,
+  }));
+}

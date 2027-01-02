@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { StorefrontHeroCarousel } from "@/components/storefront/storefront-hero-carousel";
@@ -6,6 +7,7 @@ import { StorefrontProductCard } from "@/components/storefront/storefront-produc
 import { storefrontHeroBoxClass } from "@/components/storefront/templates/hero-layout";
 import { segmentLabel } from "@/features/settings/segments";
 import { StorefrontPagination } from "@/components/storefront/storefront-pagination";
+import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { singlePage } from "@/features/storefront/listing-page";
 import type { StorefrontHomeProps } from "@/features/storefront/templates/types";
 import { IconCore as Icon } from "@/components/ui/icon-core";
@@ -67,18 +69,27 @@ export function CommerceHome({ tenant, categories, products, listing, promotions
           <section id="categorias">
             <h2 className="mb-6 text-center font-headline text-headline-sm text-neutral-900">Compre por Categoria</h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {categories.map((category) => (
-                <Link
-                  className="flex flex-col items-center gap-3 rounded-xl border border-neutral-200 p-4 text-center transition-colors hover:border-[var(--store-primary)]/40"
-                  href={`?categoria=${category.slug}#produtos`}
-                  key={category.id}
-                >
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100">
-                    <Icon name="category" size={24} className="text-neutral-500" />
-                  </span>
-                  <span className="font-label text-label-md text-neutral-800">{category.name}</span>
-                </Link>
-              ))}
+              {categories.map((category) => {
+                // JON-266 C — categoria em destaque com a foto de um produto dela (nada novo de cadastro); sem foto, o ícone de sempre.
+                const cover = [...products, ...promotions].find((product) => product.category?.id === category.id && product.main_image)?.main_image ?? null;
+                return (
+                  <Link
+                    className="group flex flex-col gap-3 rounded-xl border border-neutral-200 p-3 text-center transition-colors hover:border-[var(--store-primary)]/40"
+                    data-testid="commerce-category-tile"
+                    href={`?categoria=${category.slug}#produtos`}
+                    key={category.id}
+                  >
+                    <span className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
+                      {cover ? (
+                        <Image alt="" aria-hidden className="object-cover" fill sizes="(min-width: 768px) 22vw, (min-width: 640px) 30vw, 45vw" src={getProductImagePublicUrl(cover)} />
+                      ) : (
+                        <Icon name="category" size={28} className="text-neutral-500" />
+                      )}
+                    </span>
+                    <span className="font-label text-label-md text-neutral-800">{category.name}</span>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         ) : null}
