@@ -32,9 +32,6 @@ export default async function CalculadoraPage({ searchParams }: { searchParams: 
 
   const header = (
     <div className="flex flex-col gap-2">
-      <Link className="w-fit font-label text-label-sm text-fg-muted hover:text-accent-fg" href="/painel/financeiro">
-        ← Financeiro
-      </Link>
       <h1 className="font-headline text-headline-md text-fg">Calculadora de preço</h1>
       <p className="max-w-3xl font-body text-body-sm text-fg-muted">
         Descubra quanto sobra em cada venda, ou qual preço cobrar para chegar à margem que você quer, antes de anunciar. Usa o custo do seu estoque e as taxas que você
