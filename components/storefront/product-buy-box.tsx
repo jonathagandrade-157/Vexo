@@ -6,7 +6,9 @@ import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
 import { effectivePrice } from "@/features/cart/pricing";
 import { formatPrice } from "@/features/products/format-price";
 import { promotionSavings } from "@/features/storefront/product-page";
+import type { ReactNode } from "react";
 import type { PublicProductOption, PublicProductVariant } from "@/features/storefront/product-variants";
+import { isSizeOption, optionUsesSwatches, swatchColorFor, type OptionStyle } from "@/features/storefront/templates/model-style";
 import {
   isSelectionComplete,
   missingOptionNames,
@@ -36,6 +38,8 @@ export function ProductBuyBox({
   options,
   variants,
   centered = false,
+  optionStyle = "default",
+  afterPrice,
 }: {
   productId: string;
   productName: string;
@@ -45,6 +49,10 @@ export function ProductBuyBox({
   variants: PublicProductVariant[];
   /** JON-222 visual 3 (Premium): preço e opções centralizados. */
   centered?: boolean;
+  /** JON-266 C — tamanho em destaque (moda/editorial) ou amostras de cor (commerce/beleza). */
+  optionStyle?: OptionStyle;
+  /** JON-266 C — bloco logo abaixo do preço (tecnologia: pagamento, garantia). Renderizado no servidor e só passado aqui. */
+  afterPrice?: ReactNode;
 }) {
   const [selected, setSelected] = useState<Record<string, string>>({});
   const formId = useId();
@@ -96,29 +104,36 @@ export function ProductBuyBox({
           </span>
         ) : null}
       </div>
+      {afterPrice}
 
-      {sortedOptions.map((option) => (
-        <fieldset className="flex min-w-0 flex-col gap-2" key={option.id}>
-          <legend className={`mb-2 font-label text-label-md  text-on-surface-variant ${centered ? "w-full text-center" : ""}`}>{option.name}</legend>
-          <div className={`flex flex-wrap gap-2 ${centered ? "justify-center" : ""}`}>
+      {sortedOptions.map((option) => {
+        const emphasized = optionStyle === "size-emphasis" && isSizeOption(option.name);
+        const swatches = optionStyle === "swatch" && optionUsesSwatches(option.name, option.values.map((value) => value.value));
+        const base = emphasized ? "min-h-12 min-w-12 justify-center px-5 py-2.5 font-label text-label-md" : "min-h-11 px-4 py-2 font-label text-label-sm";
+        return (
+        <fieldset className="flex min-w-0 flex-col gap-2" data-option-style={emphasized ? "size-emphasis" : swatches ? "swatch" : "default"} key={option.id}>
+          <legend className={`mb-2 font-label ${emphasized ? "text-label-md text-on-surface" : "text-label-md text-on-surface-variant"} ${centered ? "w-full text-center" : ""}`}>{option.name}</legend>
+          <div className={`flex flex-wrap ${emphasized ? "gap-3" : "gap-2"} ${centered ? "justify-center" : ""}`}>
             {option.values.map((value) => {
               const isSelected = selected[option.id] === value.id;
               const isUnavailable = unavailable.has(value.id);
               const isSoldOut = isUnavailable || soldOut.has(value.id);
+              const swatchColor = swatches ? swatchColorFor(value.value) : null;
               return (
                 <button
                   aria-label={isUnavailable ? `${value.value} (esgotado)` : isSoldOut ? `${value.value} (esgotado nesta combinação)` : undefined}
                   aria-pressed={isSelected}
                   className={
-                    isUnavailable
-                      ? "min-h-11 cursor-not-allowed rounded-lg border border-dashed border-outline-variant/60 px-4 py-2 font-label text-label-sm text-on-surface-variant line-through"
+                    `inline-flex items-center gap-2 rounded-lg ${base} ` +
+                    (isUnavailable
+                      ? "cursor-not-allowed border border-dashed border-outline-variant/60 text-on-surface-variant line-through"
                       : isSoldOut && isSelected
-                        ? "min-h-11 rounded-lg border border-dashed border-[var(--store-primary)] px-4 py-2 font-label text-label-sm text-on-surface line-through"
+                        ? "border border-dashed border-[var(--store-primary)] text-on-surface line-through"
                         : isSoldOut
-                          ? "min-h-11 rounded-lg border border-dashed border-outline-variant/60 px-4 py-2 font-label text-label-sm text-on-surface-variant line-through transition-colors hover:border-[var(--store-primary)]/50"
+                          ? "border border-dashed border-outline-variant/60 text-on-surface-variant line-through transition-colors hover:border-[var(--store-primary)]/50"
                           : isSelected
-                        ? "min-h-11 rounded-lg border border-[var(--store-primary)] bg-[var(--store-primary)] px-4 py-2 font-label text-label-sm text-[var(--store-on-primary)]"
-                        : "min-h-11 rounded-lg border border-outline-variant/50 px-4 py-2 font-label text-label-sm text-on-surface transition-colors hover:border-[var(--store-primary)]/50"
+                            ? "border border-[var(--store-primary)] bg-[var(--store-primary)] text-[var(--store-on-primary)]"
+                            : "border border-outline-variant/50 text-on-surface transition-colors hover:border-[var(--store-primary)]/50")
                   }
                   data-sold-out={isUnavailable ? "all" : isSoldOut ? "combination" : undefined}
                   disabled={isUnavailable}
@@ -126,13 +141,18 @@ export function ProductBuyBox({
                   onClick={() => setSelected((prev) => ({ ...prev, [option.id]: value.id }))}
                   type="button"
                 >
+                  {swatchColor ? (
+                    // Amostra decorativa: o nome da cor continua escrito no botão (leitor de tela e contraste).
+                    <span aria-hidden className="h-4 w-4 shrink-0 rounded-full border border-outline-variant" data-testid="option-swatch" style={{ backgroundColor: swatchColor }} />
+                  ) : null}
                   {value.value}
                 </button>
               );
             })}
           </div>
         </fieldset>
-      ))}
+        );
+      })}
 
       {resolvedVariant?.sku ? <p className="font-body text-body-sm text-on-surface-variant">SKU: {resolvedVariant.sku}</p> : null}
 

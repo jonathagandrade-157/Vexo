@@ -23,6 +23,8 @@ export interface PublicProductSummary {
   price: number;
   promotional_price: number | null;
   main_image: string | null;
+  /** JON-266 C — segunda foto do produto, só preenchida (por `withSecondImages`) nos modelos que a mostram ao passar o mouse. */
+  second_image?: string | null;
   category: PublicCategory | null;
   /** JON-222 etapa 7 — o card oferece "Adicionar" só para produto simples disponível. */
   inStock: boolean;
@@ -299,3 +301,29 @@ export const getStorefrontProductImages = cache(
     return ((data ?? []) as { id: string; storage_path: string }[]).map((row) => ({ id: row.id, path: row.storage_path }));
   },
 );
+
+/**
+ * JON-266 parte C — segunda foto dos cartões de Moda e Editorial (ao passar o
+ * mouse). UMA consulta por página de listagem (nunca uma por cartão): a
+ * primeira foto da galeria que não é a capa. Produto sem segunda foto fica sem
+ * `second_image` e o cartão segue como era. A RLS pública de `product_images`
+ * é a mesma da galeria do produto (só produto ativo de loja disponível).
+ */
+export async function withSecondImages(tenantId: string, products: PublicProductSummary[]): Promise<PublicProductSummary[]> {
+  const ids = [...new Set(products.map((product) => product.id))];
+  if (ids.length === 0) return products;
+  const { data } = await createSupabasePublicClient()
+    .from("product_images")
+    .select("product_id, storage_path")
+    .eq("tenant_id", tenantId)
+    .in("product_id", ids)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  const secondByProduct = new Map<string, string>();
+  const cover = new Map(products.map((product) => [product.id, product.main_image]));
+  for (const row of (data ?? []) as { product_id: string; storage_path: string }[]) {
+    if (secondByProduct.has(row.product_id) || row.storage_path === cover.get(row.product_id)) continue;
+    secondByProduct.set(row.product_id, row.storage_path);
+  }
+  return products.map((product) => (secondByProduct.has(product.id) ? { ...product, second_image: secondByProduct.get(product.id)! } : product));
+}

@@ -11,12 +11,13 @@ import { getCart } from "@/features/cart/data";
 import { normalizeListingParams, parsePage, singlePage } from "@/features/storefront/listing-page";
 import { parseSortOrder } from "@/features/storefront/listing-sort";
 import { getStorefrontBanners } from "@/features/storefront/banners";
-import { getStorefrontCategories, getStorefrontCollections, hasStorefrontPromotions, getStorefrontListing, getStorefrontSuggestedProducts } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontCollections, hasStorefrontPromotions, getStorefrontListing, getStorefrontSuggestedProducts, withSecondImages } from "@/features/storefront/catalog";
 import { getStorefrontPromotions } from "@/features/storefront/promotions";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { isFilteredListing } from "@/features/storefront/results-view";
 import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
+import { usesSecondPhoto } from "@/features/storefront/templates/model-style";
 import { getStorefrontHomeComponent, resolveStorefrontTemplate } from "@/features/storefront/templates/registry";
 import { ownDomainRedirectUrl } from "@/features/storefront/own-domain";
 import { getPublicEnv } from "@/lib/env";
@@ -122,7 +123,8 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
     const [categories, cart] = await Promise.all([getStorefrontCategories(tenant.id), getCart(tenant.slug)]);
     // Categoria pelo slug entre as ativas; slug desconhecido = lista vazia (null), sem consultar produtos.
     const categoryId = categoria ? (categories.find((c) => c.slug === categoria)?.id ?? null) : undefined;
-    const { products, ...listing } = await getStorefrontListing(tenant.id, { categoryId, searchQuery: q, sortOrder, page });
+    const { products: listed, ...listing } = await getStorefrontListing(tenant.id, { categoryId, searchQuery: q, sortOrder, page });
+    const products = usesSecondPhoto(tenant.storefront_template) ? await withSecondImages(tenant.id, listed) : listed;
     const suggestions = products.length === 0 ? await getStorefrontSuggestedProducts(tenant.id) : [];
     return (
       <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} searchQuery={q} store={storefrontStoreFromTenant(tenant, categories.length > 0, await hasStorefrontPromotions(tenant.id), { myOrders: isBuyerOrdersEnabled() })}>
@@ -144,13 +146,15 @@ export default async function StorefrontPage({ params, searchParams }: PageProps
 
   // Beleza mostra coleções (até 8 por categoria, contadas no banco) em vez da lista paginada.
   const withCollections = resolveStorefrontTemplate(tenant.storefront_template) === "beleza";
-  const [categories, { products, ...listing }, promotions, banners, cart] = await Promise.all([
+  const [categories, { products: listed, ...listing }, promotions, banners, cart] = await Promise.all([
     getStorefrontCategories(tenant.id),
     withCollections ? { products: [], ...singlePage(0) } : getStorefrontListing(tenant.id, { sortOrder, page }),
     getStorefrontPromotions(tenant.id),
     getStorefrontBanners(tenant.id),
     getCart(tenant.slug),
   ]);
+  // JON-266 C — Moda e Editorial mostram a segunda foto ao passar o mouse: uma consulta só para a página inteira.
+  const products = usesSecondPhoto(tenant.storefront_template) ? await withSecondImages(tenant.id, listed) : listed;
   const collections = withCollections ? await getStorefrontCollections(tenant.id, categories) : undefined;
   const store = storefrontStoreFromTenant(tenant, categories.length > 0, promotions.length > 0, { myOrders: isBuyerOrdersEnabled() });
 

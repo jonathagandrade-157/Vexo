@@ -13,7 +13,7 @@ import { getCart } from "@/features/cart/data";
 import { formatPrice } from "@/features/products/format-price";
 import { getProductImagePublicUrl } from "@/features/products/image-storage";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
-import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts, hasStorefrontPromotions } from "@/features/storefront/catalog";
+import { getStorefrontCategories, getStorefrontProduct, getStorefrontProductImages, getStorefrontRelatedProducts, hasStorefrontPromotions, withSecondImages } from "@/features/storefront/catalog";
 import { productBreadcrumb } from "@/features/storefront/product-page";
 import { productPageLayout } from "@/features/storefront/product-page-layout";
 import { productStructuredData, serializeJsonLd } from "@/features/storefront/product-structured-data";
@@ -22,6 +22,9 @@ import { ownDomainRedirectUrl } from "@/features/storefront/own-domain";
 import { resolveStorefrontTenant } from "@/features/storefront/resolve-tenant";
 import { getStorefrontPurchaseInfo } from "@/features/storefront/purchase-info";
 import { ProductPurchaseInfo } from "@/components/storefront/product-purchase-info";
+import { ProductHighlights } from "@/components/storefront/product-highlights";
+import { ProductTechSheet } from "@/components/storefront/product-tech-sheet";
+import { buildHighlights, buildTechSheet, optionStyleFor, parseProductDetails, showsTechSheet, usesSecondPhoto } from "@/features/storefront/templates/model-style";
 import { isBuyerOrdersEnabled } from "@/features/buyer-orders/availability";
 import { storefrontStoreFromTenant, unconfiguredStorefrontStore } from "@/features/storefront/store-identity";
 import { getPublicEnv } from "@/lib/env";
@@ -131,6 +134,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
     getStorefrontPurchaseInfo(tenant),
     product.category ? getStorefrontRelatedProducts(tenant.id, product.category.id, product.id) : Promise.resolve([]),
   ]);
+  const relatedCards = usesSecondPhoto(store.template) ? await withSecondImages(tenant.id, related) : related;
   const galleryImages =
     galleryRows.length > 0
       ? galleryRows.map((image) => ({ id: image.id, url: getProductImagePublicUrl(image.path) }))
@@ -139,6 +143,12 @@ export default async function StorefrontProductPage({ params }: PageProps) {
         : [];
   const breadcrumb = productBreadcrumb(tenant.slug, product);
   const layout = productPageLayout(store.template);
+  // JON-266 C — destaques e ficha técnica só com o que o lojista já cadastrou (opções, descrição, formas de pagamento).
+  const details = parseProductDetails(product.description);
+  const highlights = buildHighlights(store.template, details, purchaseInfo.payment);
+  const techSheet = showsTechSheet(store.template)
+    ? buildTechSheet(variantsData.options.map((option) => ({ name: option.name, values: option.values.map((value) => value.value) })), details)
+    : [];
   const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
   const structuredData = productStructuredData({
     url: `${NEXT_PUBLIC_SITE_URL}/loja/${slug}/produto/${productSlug}`,
@@ -209,6 +219,8 @@ export default async function StorefrontProductPage({ params }: PageProps) {
               productId={product.id}
               productName={product.name}
               centered={layout.centered}
+              afterPrice={<ProductHighlights lines={highlights} />}
+              optionStyle={optionStyleFor(store.template)}
               storeSlug={tenant.slug}
               variants={variantsData.variants}
             />
@@ -216,6 +228,11 @@ export default async function StorefrontProductPage({ params }: PageProps) {
             <ProductPurchaseInfo info={purchaseInfo} />
           </div>
           {/* Editorial: descrição em destaque, na largura toda, abaixo da foto e da compra. */}
+          {techSheet.length > 0 ? (
+            <div className="min-w-0 md:col-span-2">
+              <ProductTechSheet rows={techSheet} />
+            </div>
+          ) : null}
           {product.description && layout.descriptionCell ? <div className={layout.descriptionCell}>{description}</div> : null}
         </div>
 
@@ -226,7 +243,7 @@ export default async function StorefrontProductPage({ params }: PageProps) {
               Da mesma categoria
             </h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
-              {related.map((item) => (
+              {relatedCards.map((item) => (
                 <StorefrontProductCard key={item.id} product={item} storeSlug={tenant.slug} variant={store.template} />
               ))}
             </div>

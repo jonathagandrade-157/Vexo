@@ -87,9 +87,9 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
     empty: "text-neutral-600",
     aspect: "aspect-[3/4]",
     frame: "bg-neutral-100",
-    imageGap: "mb-4",
+    imageGap: "mb-6",
     category: "text-neutral-600 text-[11px]",
-    name: "text-neutral-900 italic",
+    name: "font-display text-neutral-900 italic",
     price: "text-neutral-800",
     strike: "text-neutral-500",
     badge: null,
@@ -98,9 +98,9 @@ const VARIANT_STYLES: Record<StorefrontTemplate, CardVariantStyle> = {
   },
   fashion: {
     empty: "text-white/70",
-    aspect: "aspect-[4/5]",
+    aspect: "aspect-[3/4]",
     frame: "border border-white/10 bg-neutral-900 group-hover:border-[var(--store-primary)]/50",
-    imageGap: "mb-4",
+    imageGap: "mb-5",
     category: "text-white/50",
     name: "text-white  tracking-tight group-hover:text-[var(--store-primary-text)]",
     price: "text-[var(--store-primary-text)]",
@@ -210,6 +210,18 @@ export function StorefrontProductCard({
               <span className={`font-label text-label-sm ${style.empty}`}>Sem foto</span>
             </div>
           )}
+          {product.second_image && state !== "sold_out" ? (
+            // Só com mouse (hover: hover): no celular a segunda foto nunca aparece nem cobre a capa. Decorativa para leitor de tela.
+            <Image
+              alt=""
+              aria-hidden
+              className="object-cover opacity-0 transition-opacity [@media(hover:hover)]:group-hover:opacity-100"
+              data-testid="storefront-card-second-image"
+              fill
+              sizes="(min-width: 1280px) 22vw, (min-width: 640px) 45vw, 90vw"
+              src={getProductImagePublicUrl(product.second_image)}
+            />
+          ) : null}
           {state === "sold_out" ? (
             <span className="absolute left-2 top-2 rounded-full bg-neutral-900/80 px-2 py-0.5 font-label text-label-sm text-white">
               Esgotado

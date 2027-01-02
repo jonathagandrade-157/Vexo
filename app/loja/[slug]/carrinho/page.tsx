@@ -6,6 +6,7 @@ import { CartSummary } from "@/components/storefront/cart-summary";
 import { StorefrontEmptyState } from "@/components/storefront/storefront-empty-state";
 import { StorefrontNotFound } from "@/components/storefront/storefront-not-found";
 import { PendingCouponBanner } from "@/components/storefront/pending-coupon-banner";
+import { cartStyleFor } from "@/features/storefront/templates/model-style";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { StorefrontUnavailable } from "@/components/storefront/storefront-unavailable";
 import { getCart } from "@/features/cart/data";
@@ -63,10 +64,12 @@ export default async function CartPage({ params }: PageProps) {
   ]);
   const store = storefrontStoreFromTenant(tenant, categories.length > 0, hasPromotions, { myOrders: isBuyerOrdersEnabled() });
 
+  const style = cartStyleFor(store.template);
+
   return (
     <StorefrontShell cartCount={cart.itemCount} notice={<PendingCouponBanner cartCount={cart.itemCount} storeSlug={tenant.slug} />} store={store}>
       <div className="mx-auto flex max-w-container-max flex-col gap-8 px-margin-mobile py-10 md:px-margin-desktop">
-        <h1 className="font-headline text-headline-md text-on-surface">Seu carrinho</h1>
+        <h1 className={style.title}>Seu carrinho</h1>
 
         {cart.items.length === 0 ? (
           <StorefrontEmptyState
@@ -84,9 +87,9 @@ export default async function CartPage({ params }: PageProps) {
           />
         ) : (
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            <div className="rounded-xl border border-outline-variant/20 bg-surface-container-low px-4 md:col-span-2 md:px-6">
+            <div className={style.list} data-cart-template={store.template} data-testid="cart-list">
               {cart.items.map((item) => (
-                <CartItemRow item={item} key={item.id} storeSlug={tenant.slug} />
+                <CartItemRow item={item} key={item.id} storeSlug={tenant.slug} style={style} />
               ))}
             </div>
             <div className="md:col-span-1">
