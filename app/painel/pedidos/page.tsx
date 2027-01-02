@@ -8,6 +8,7 @@ import { UnifiedOrdersView } from "@/components/painel/orders/unified-orders-vie
 import { PanelEmptyState } from "@/components/painel/panel-empty-state";
 import { TabsNav } from "@/components/painel/tabs-nav";
 import { getCurrentMembership } from "@/features/painel/current-tenant";
+import { isDeliveryRouteEnabled } from "@/features/shipping/delivery-route-data";
 import { getScopeCounts, listUnifiedOrders, parseOrderStatus, type UnifiedOrdersAccess } from "@/features/orders/unified-orders";
 import {
   canOpenOrders,
@@ -79,7 +80,7 @@ export default async function PedidosPage({ searchParams }: PageProps) {
   const scopes = visibleScopes(access);
   const scope = scopes.includes(requested) ? requested : firstAvailableScope(access);
 
-  const counts = await getScopeCounts(tenant.id, access);
+  const [counts, routeEnabled] = await Promise.all([getScopeCounts(tenant.id, access), site ? isDeliveryRouteEnabled(tenant.id) : Promise.resolve(false)]);
   const tabs = scopes.map((key) => ({
     key,
     label: ORDER_SCOPE_LABELS[key],
@@ -105,6 +106,11 @@ export default async function PedidosPage({ searchParams }: PageProps) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="font-headline text-headline-md text-on-surface">Pedidos</h1>
         <div className="flex flex-wrap gap-3">
+          {routeEnabled ? (
+            <Link className="rounded-button border border-line px-5 py-2.5 font-label text-label-md text-fg transition-colors hover:border-fg-muted" data-testid="delivery-route-link" href="/painel/pedidos/entregas">
+              Entrega própria de hoje
+            </Link>
+          ) : null}
           {balcao ? (
             <Link className="os-press rounded-button bg-accent px-5 py-2.5 font-label text-label-md text-on-accent transition-colors hover:bg-accent-hover" href="/painel/pdv">
               Nova venda no balcão
