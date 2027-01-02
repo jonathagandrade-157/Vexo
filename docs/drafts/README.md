@@ -62,3 +62,12 @@ apagado. O MASTER desliga por plano em Master → Planos → Recursos liberados.
 avisa "não incluído no plano" e o link de retomada responde como inválido (fail-closed); nada quebra. GRANT: só o SELECT de
 `authenticated` (filtrado pela policy), o CRUD de `service_role` e o EXECUTE das duas funções. Desenho do e-mail automático
 (desligado, depende do Resend, pendente com o dono) em `abandoned-carts-email.md`. Exige o GO do dono para a janela.
+
+## `storefront-appearance.sql` — modelo `casa` e personalização ampliada da vitrine (parte E)
+
+O CHECK de `tenants.storefront_template` passa a aceitar `casa` e mais 5 ids da C-2 (`infantil`, `pets`, `joias`, `produto_unico`,
+`atacado`), e nasce `tenants.appearance_settings jsonb` (`{}` por padrão) validado no próprio CHECK: par de fontes (4 opções),
+formato do cartão (1:1, 3:4, 4:5), cantos, densidade e estilo do cabeçalho. Leitura pública só dessa coluna (`anon`), escrita pela
+policy `settings.update` que já existe, auditoria em trigger próprio. **Sem ele**: o seletor não mostra `casa` nem as escolhas
+novas e a vitrine usa o padrão de cada modelo; nada quebra. Desenho, ameaças e plano de volta em `storefront-appearance.md`.
+Exercitado em banco descartável por `tests/integration/storefront-appearance-draft.test.ts`. Exige o GO do dono para a janela.
