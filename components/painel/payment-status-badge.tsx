@@ -6,7 +6,7 @@ const PAYMENT_STATUS_STYLES: Record<PaymentStatus, string> = {
   REJECTED: "bg-tone-danger-container text-tone-danger",
   CANCELLED: "bg-tone-danger-container text-tone-danger",
   REFUNDED: "bg-tone-warning-container text-tone-warning",
-  EXTERNAL: "bg-tone-violet-container text-tone-violet",
+  EXTERNAL: "bg-tone-info-container text-tone-info",
 };
 
 /** Fase D2-B.3 — mesmo padrão visual de OrderStatusBadge, mas para payment_status (dimensão separada, nunca misturada com orders.status). */

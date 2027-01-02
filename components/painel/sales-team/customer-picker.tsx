@@ -94,7 +94,7 @@ export function CustomerPicker({ value, onChange, testId = "customer-picker" }: 
           <input aria-label="Telefone do novo cliente" className={INPUT} data-testid={`${testId}-new-phone`} inputMode="tel" onChange={(e) => setNewPhone(e.target.value)} placeholder="Telefone com DDD (opcional)" value={newPhone} />
           <div className="flex flex-wrap gap-3">
             <button
-              className="rounded-lg bg-primary px-3 py-2 font-label text-label-md text-on-primary disabled:opacity-50"
+              className="rounded-lg bg-primary-container px-3 py-2 font-label text-label-md text-on-primary-container disabled:opacity-50"
               data-testid={`${testId}-new-save`}
               disabled={pending}
               onClick={() =>

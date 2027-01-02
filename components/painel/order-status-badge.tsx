@@ -2,7 +2,7 @@ import { ORDER_STATUS_LABELS, type OrderStatus } from "@/features/orders/schema"
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
   PENDING: "bg-surface-container-highest text-on-surface-variant",
-  PAID: "bg-tone-brand-container text-tone-brand",
+  PAID: "bg-tone-success-container text-tone-success",
   PREPARING: "bg-tone-warning-container text-tone-warning",
   SHIPPED: "bg-tone-info-container text-tone-info",
   DELIVERED: "bg-tone-success-container text-tone-success",

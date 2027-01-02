@@ -132,7 +132,7 @@ export default async function PdvReceiptPage({ params }: PageProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-headline text-title-lg text-on-surface">Trocas e devoluções desta venda</h2>
             <Link
-              className="rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary"
+              className="rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container"
               data-testid="sale-open-case"
               href={`/painel/pdv/atendimento/novo?venda=${encodeURIComponent(sale.saleNumber)}`}
             >

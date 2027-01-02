@@ -34,7 +34,7 @@ export default async function ComprasPage() {
           <p className="mt-2 font-body text-body-sm text-on-surface-variant">Pedidos aos fornecedores, recebimento parcial e o que ainda falta chegar.</p>
         </div>
         {canManage && suppliers.some((s) => s.isActive) ? (
-          <Link className="w-fit rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary" data-testid="purchase-new" href="/painel/compras/novo">
+          <Link className="w-fit rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container" data-testid="purchase-new" href="/painel/compras/novo">
             Novo pedido de compra
           </Link>
         ) : null}

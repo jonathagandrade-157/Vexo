@@ -44,6 +44,12 @@ const config: Config = {
             [`tone-${tone}-container`, colorVar(`tone-${tone}-container`)],
           ]),
         ),
+        // Papéis da marca (app/globals.css): botão principal em tinta e um único acento.
+        action: colorVar("action"),
+        "on-action": colorVar("on-action"),
+        accent: colorVar("accent"),
+        "accent-soft": colorVar("accent-soft"),
+        "on-accent": colorVar("on-accent"),
         primary: colorVar("primary"),
         "on-primary": colorVar("on-primary"),
         "primary-container": colorVar("primary-container"),

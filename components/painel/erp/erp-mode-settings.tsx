@@ -214,7 +214,7 @@ export function ErpModeForm({ settings }: { settings: ErpSettings }) {
 
       <div className="flex gap-3">
         <button
-          className="rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-60"
+          className="rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container disabled:opacity-60"
           data-testid="erp-submit"
           disabled={pending}
           type="submit"

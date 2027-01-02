@@ -91,24 +91,16 @@ export default async function TrialSucessoPage({
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden p-margin-mobile md:p-margin-desktop">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center"
-      >
-        <div className="h-[600px] w-[600px] rounded-full bg-primary-container opacity-[0.03] blur-[100px]" />
-      </div>
 
       <div className="absolute left-8 top-8 z-10">
         <BrandMark icon="eco" />
       </div>
 
       <main className="relative z-10 w-full max-w-[540px]">
-        <div className="ai-glow relative overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 md:p-10">
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary-container to-transparent opacity-50" />
+        <div className="relative overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-8 md:p-10">
 
           <div className="mb-10 flex flex-col items-center text-center">
             <div className="relative mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-surface-container-highest bg-surface-container-lowest">
-              <div className="absolute inset-0 rounded-full bg-primary-container/10 blur-md" />
               <span className="material-symbols-outlined relative z-10 text-[32px] text-primary">
                 rocket_launch
               </span>
@@ -129,7 +121,7 @@ export default async function TrialSucessoPage({
               </span>
               <div className="flex items-center gap-2">
                 <span className="font-headline text-headline-sm text-on-surface">Teste</span>
-                <span className="rounded border border-primary-container/30 bg-primary-container/20 px-2 py-0.5 font-label text-label-sm text-primary">
+                <span className="rounded border border-primary/30 bg-accent-soft px-2 py-0.5 font-label text-label-sm text-primary">
                   GRÁTIS
                 </span>
               </div>
@@ -174,7 +166,7 @@ export default async function TrialSucessoPage({
           </div>
 
           <Link
-            className="group flex w-full items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-6 py-4 font-label text-label-md text-white shadow-[0_0_20px_rgba(124,58,237,0.2)] transition-all duration-200 hover:bg-[#6D28D9] hover:shadow-[0_0_30px_rgba(124,58,237,0.4)]"
+            className="group flex w-full items-center justify-center gap-2 rounded-lg bg-primary-container px-6 py-4 font-label text-label-md text-on-primary-container transition-all duration-200 hover:brightness-110"
             href="/onboarding"
           >
             <span className="material-symbols-outlined">storefront</span>

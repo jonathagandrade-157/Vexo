@@ -64,7 +64,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
         </div>
         {canCreate ? (
           <Link
-            className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container shadow-[0_0_15px_rgba(124,58,237,0.2)] transition-colors hover:bg-primary-container/90"
+            className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90"
             href="/painel/produtos/novo"
           >
             <span className="material-symbols-outlined text-[20px]">add</span>

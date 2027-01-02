@@ -1,131 +1,151 @@
 @import "tailwindcss";
 @config "../tailwind.config.ts";
 
+/*
+ * Cores do painel, Master, login e e-mails (a loja pública usa a cor que o
+ * lojista escolheu, lib/color/store-theme.ts). Papéis:
+ * - action / on-action: botão principal, em tinta (no máximo um por área);
+ * - accent / accent-soft: link, foco, seleção pequena e destaque de gráfico —
+ *   um único par; trocar a cor da marca é trocar só esses dois valores;
+ * - primary-container = action e primary = accent ficam como nomes antigos;
+ * - tone-*: selos de sentido (sucesso, aviso, erro, informação neutra),
+ *   sempre diferentes do acento. Texto >= 4,5:1 e borda de campo >= 3:1
+ *   (tests/unit/brand-palette.test.ts).
+ */
 :root,
 [data-theme="dark"] {
-  --color-surface: 19 19 22;
-  --color-surface-dim: 19 19 22;
-  --color-surface-bright: 57 57 60;
-  --color-surface-container-lowest: 14 14 17;
-  --color-surface-container-low: 27 27 30;
-  --color-surface-container: 31 31 34;
-  --color-surface-container-high: 42 42 45;
-  --color-surface-container-highest: 53 52 55;
-  --color-on-surface: 228 225 229;
-  --color-on-surface-variant: 204 195 216;
-  --color-inverse-surface: 228 225 229;
-  --color-inverse-on-surface: 48 48 51;
-  --color-outline: 149 141 161;
-  --color-outline-variant: 74 68 85;
-  --color-surface-tint: 210 187 255;
-  --color-primary: 210 187 255;
-  --color-on-primary: 63 0 142;
-  --color-primary-container: 124 58 237;
-  --color-on-primary-container: 237 224 255;
-  --color-inverse-primary: 115 46 228;
-  --color-secondary: 173 198 255;
-  --color-on-secondary: 0 46 106;
-  --color-secondary-container: 5 102 217;
-  --color-on-secondary-container: 230 236 255;
-  --color-tertiary: 255 183 132;
-  --color-on-tertiary: 79 37 0;
-  --color-tertiary-container: 161 81 0;
-  --color-on-tertiary-container: 255 224 205;
-  --color-error: 255 180 171;
-  --color-on-error: 105 0 5;
-  --color-error-container: 147 0 10;
-  --color-on-error-container: 255 218 214;
-  --color-primary-fixed: 234 221 255;
-  --color-primary-fixed-dim: 210 187 255;
-  --color-on-primary-fixed: 37 0 90;
-  --color-on-primary-fixed-variant: 90 0 198;
-  --color-secondary-fixed: 216 226 255;
-  --color-secondary-fixed-dim: 173 198 255;
-  --color-on-secondary-fixed: 0 26 66;
-  --color-on-secondary-fixed-variant: 0 67 149;
-  --color-tertiary-fixed: 255 220 198;
-  --color-tertiary-fixed-dim: 255 183 132;
-  --color-on-tertiary-fixed: 48 20 0;
-  --color-on-tertiary-fixed-variant: 113 55 0;
-  --color-background: 19 19 22;
-  --color-on-background: 228 225 229;
-  --color-surface-variant: 53 52 55;
-  /* Selos de status e origem do painel: texto e fundo sólidos, >= 4,5:1 (tests/e2e/orders-table.spec.ts). */
-  --color-tone-warning: 252 211 77;
-  --color-tone-warning-container: 59 42 10;
-  --color-tone-info: 147 197 253;
-  --color-tone-info-container: 23 37 84;
-  --color-tone-success: 110 231 183;
-  --color-tone-success-container: 2 44 34;
-  --color-tone-violet: 196 181 253;
-  --color-tone-violet-container: 46 16 101;
-  --color-tone-danger: 255 180 171;
-  --color-tone-danger-container: 65 14 14;
-  --color-tone-brand: 210 187 255;
-  --color-tone-brand-container: 40 22 82;
+  --color-action: 244 244 245;
+  --color-on-action: 17 18 20;
+  --color-accent: 127 176 255;
+  --color-accent-soft: 20 33 58;
+  --color-on-accent: 11 11 12;
+  --color-surface: 11 11 12;
+  --color-surface-dim: 11 11 12;
+  --color-surface-bright: 42 42 46;
+  --color-surface-container-lowest: 21 21 23;
+  --color-surface-container-low: 21 21 23;
+  --color-surface-container: 27 27 30;
+  --color-surface-container-high: 35 35 39;
+  --color-surface-container-highest: 42 42 46;
+  --color-on-surface: 244 244 245;
+  --color-on-surface-variant: 163 164 171;
+  --color-inverse-surface: 244 244 245;
+  --color-inverse-on-surface: 17 18 20;
+  --color-outline: 110 112 120;
+  --color-outline-variant: 42 42 46;
+  --color-surface-tint: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-on-primary: var(--color-on-accent);
+  --color-primary-container: var(--color-action);
+  --color-on-primary-container: var(--color-on-action);
+  --color-inverse-primary: 20 87 217;
+  --color-secondary: var(--color-accent);
+  --color-on-secondary: var(--color-on-accent);
+  --color-secondary-container: var(--color-accent-soft);
+  --color-on-secondary-container: var(--color-accent);
+  --color-tertiary: 235 194 122;
+  --color-on-tertiary: 45 35 15;
+  --color-tertiary-container: 45 35 15;
+  --color-on-tertiary-container: 235 194 122;
+  --color-error: 242 163 158;
+  --color-on-error: 46 21 20;
+  --color-error-container: 58 23 21;
+  --color-on-error-container: 249 222 220;
+  --color-primary-fixed: var(--color-accent-soft);
+  --color-primary-fixed-dim: var(--color-accent-soft);
+  --color-on-primary-fixed: var(--color-accent);
+  --color-on-primary-fixed-variant: var(--color-accent);
+  --color-secondary-fixed: var(--color-accent-soft);
+  --color-secondary-fixed-dim: var(--color-accent-soft);
+  --color-on-secondary-fixed: var(--color-accent);
+  --color-on-secondary-fixed-variant: var(--color-accent);
+  --color-tertiary-fixed: 45 35 15;
+  --color-tertiary-fixed-dim: 45 35 15;
+  --color-on-tertiary-fixed: 235 194 122;
+  --color-on-tertiary-fixed-variant: 235 194 122;
+  --color-background: 11 11 12;
+  --color-on-background: 244 244 245;
+  --color-surface-variant: 42 42 46;
+  --color-tone-warning: 235 194 122;
+  --color-tone-warning-container: 45 35 15;
+  --color-tone-info: 201 202 208;
+  --color-tone-info-container: 31 31 34;
+  --color-tone-success: 127 211 165;
+  --color-tone-success-container: 18 40 29;
+  --color-tone-danger: 242 163 158;
+  --color-tone-danger-container: 46 21 20;
+  --color-tone-violet: var(--color-accent);
+  --color-tone-violet-container: var(--color-accent-soft);
+  --color-tone-brand: var(--color-accent);
+  --color-tone-brand-container: var(--color-accent-soft);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --color-surface: 246 247 249;
-  --color-surface-dim: 225 226 230;
+  --color-action: 17 18 20;
+  --color-on-action: 255 255 255;
+  --color-accent: 20 87 217;
+  --color-accent-soft: 232 239 252;
+  --color-on-accent: 255 255 255;
+  --color-surface: 245 245 246;
+  --color-surface-dim: 227 227 230;
   --color-surface-bright: 255 255 255;
   --color-surface-container-lowest: 255 255 255;
-  --color-surface-container-low: 249 249 251;
-  --color-surface-container: 244 244 247;
-  --color-surface-container-high: 235 235 239;
-  --color-surface-container-highest: 226 226 230;
-  --color-on-surface: 24 24 27;
-  --color-on-surface-variant: 82 82 91;
-  --color-inverse-surface: 39 39 42;
+  --color-surface-container-low: 250 250 251;
+  --color-surface-container: 240 240 241;
+  --color-surface-container-high: 233 233 235;
+  --color-surface-container-highest: 227 227 230;
+  --color-on-surface: 17 18 20;
+  --color-on-surface-variant: 95 97 104;
+  --color-inverse-surface: 17 18 20;
   --color-inverse-on-surface: 244 244 245;
-  --color-outline: 113 113 122;
-  --color-outline-variant: 212 212 216;
-  --color-surface-tint: 109 59 232;
-  --color-primary: 109 59 232;
-  --color-on-primary: 255 255 255;
-  --color-primary-container: 109 59 232;
-  --color-on-primary-container: 255 255 255;
-  --color-inverse-primary: 196 181 253;
-  --color-secondary: 37 99 235;
-  --color-on-secondary: 255 255 255;
-  --color-secondary-container: 219 234 254;
-  --color-on-secondary-container: 30 64 175;
-  --color-tertiary: 180 83 9;
-  --color-on-tertiary: 255 255 255;
-  --color-tertiary-container: 255 237 213;
-  --color-on-tertiary-container: 124 45 18;
-  --color-error: 220 38 38;
+  --color-outline: 139 141 148;
+  --color-outline-variant: 227 227 230;
+  --color-surface-tint: var(--color-accent);
+  --color-primary: var(--color-accent);
+  --color-on-primary: var(--color-on-accent);
+  --color-primary-container: var(--color-action);
+  --color-on-primary-container: var(--color-on-action);
+  --color-inverse-primary: 127 176 255;
+  --color-secondary: var(--color-accent);
+  --color-on-secondary: var(--color-on-accent);
+  --color-secondary-container: var(--color-accent-soft);
+  --color-on-secondary-container: var(--color-accent);
+  --color-tertiary: 122 75 0;
+  --color-on-tertiary: 251 240 218;
+  --color-tertiary-container: 251 240 218;
+  --color-on-tertiary-container: 122 75 0;
+  --color-error: 179 38 30;
   --color-on-error: 255 255 255;
-  --color-error-container: 254 226 226;
-  --color-on-error-container: 153 27 27;
-  --color-primary-fixed: 237 233 254;
-  --color-primary-fixed-dim: 221 214 254;
-  --color-on-primary-fixed: 46 16 101;
-  --color-on-primary-fixed-variant: 91 33 182;
-  --color-secondary-fixed: 219 234 254;
-  --color-secondary-fixed-dim: 191 219 254;
-  --color-on-secondary-fixed: 23 37 84;
-  --color-on-secondary-fixed-variant: 30 64 175;
-  --color-tertiary-fixed: 255 237 213;
-  --color-tertiary-fixed-dim: 254 215 170;
-  --color-on-tertiary-fixed: 67 20 7;
-  --color-on-tertiary-fixed-variant: 124 45 18;
-  --color-background: 246 247 249;
-  --color-on-background: 24 24 27;
-  --color-surface-variant: 226 226 230;
-  --color-tone-warning: 146 64 14;
-  --color-tone-warning-container: 254 243 199;
-  --color-tone-info: 30 64 175;
-  --color-tone-info-container: 219 234 254;
-  --color-tone-success: 6 95 70;
-  --color-tone-success-container: 209 250 229;
-  --color-tone-violet: 91 33 182;
-  --color-tone-violet-container: 237 233 254;
-  --color-tone-danger: 153 27 27;
-  --color-tone-danger-container: 254 226 226;
-  --color-tone-brand: 91 33 182;
-  --color-tone-brand-container: 243 238 255;
+  --color-error-container: 251 231 230;
+  --color-on-error-container: 140 29 24;
+  --color-primary-fixed: var(--color-accent-soft);
+  --color-primary-fixed-dim: var(--color-accent-soft);
+  --color-on-primary-fixed: var(--color-accent);
+  --color-on-primary-fixed-variant: var(--color-accent);
+  --color-secondary-fixed: var(--color-accent-soft);
+  --color-secondary-fixed-dim: var(--color-accent-soft);
+  --color-on-secondary-fixed: var(--color-accent);
+  --color-on-secondary-fixed-variant: var(--color-accent);
+  --color-tertiary-fixed: 251 240 218;
+  --color-tertiary-fixed-dim: 251 240 218;
+  --color-on-tertiary-fixed: 122 75 0;
+  --color-on-tertiary-fixed-variant: 122 75 0;
+  --color-background: 245 245 246;
+  --color-on-background: 17 18 20;
+  --color-surface-variant: 227 227 230;
+  --color-tone-warning: 122 75 0;
+  --color-tone-warning-container: 251 240 218;
+  --color-tone-info: 69 71 77;
+  --color-tone-info-container: 238 238 240;
+  --color-tone-success: 23 99 63;
+  --color-tone-success-container: 228 242 234;
+  --color-tone-danger: 163 35 31;
+  --color-tone-danger-container: 251 231 230;
+  --color-tone-violet: var(--color-accent);
+  --color-tone-violet-container: var(--color-accent-soft);
+  --color-tone-brand: var(--color-accent);
+  --color-tone-brand-container: var(--color-accent-soft);
   color-scheme: light;
 }
 
@@ -144,17 +164,12 @@ body {
     "opsz" 24;
 }
 
-/* Also from the Stitch reference's <style> block — the focus glow on
-   form inputs across every (auth) screen. */
+/* Foco dos campos: anel sólido no acento (>= 3:1 nos dois temas), sem brilho. */
 .input-focus-glow:focus {
-  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
-  border-color: #7c3aed;
+  border-color: rgb(var(--color-accent));
+  box-shadow: 0 0 0 1px rgb(var(--color-accent));
+  outline: none;
 }
-
-.ai-glow {
-  box-shadow: 0 0 20px rgba(124, 58, 237, 0.15);
-}
-
 /* JON-197 — movimento do painel MASTER: só opacity/transform, curto e
    sem atrasar a navegação (animação de entrada, nunca de saída). */
 @keyframes master-fade-in {

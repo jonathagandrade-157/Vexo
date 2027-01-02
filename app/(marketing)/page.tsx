@@ -92,11 +92,10 @@ export default async function MarketingHomePage() {
       <main className="pt-24">
         {/* Hero */}
         <section className="relative flex min-h-[720px] items-center justify-center overflow-hidden px-margin-mobile py-20 md:px-margin-desktop">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,theme(colors.primary-container/15),transparent_70%)]" />
           <div className="z-10 mx-auto grid max-w-container-max grid-cols-1 items-center gap-12 lg:grid-cols-2">
             <div className="space-y-8">
               <div className="inline-flex items-center gap-2 rounded-full border border-outline-variant/50 bg-surface-container-low px-4 py-2 font-label text-label-md text-on-surface-variant">
-                <span className="h-2 w-2 rounded-full bg-primary-container" />
+                <span className="h-2 w-2 rounded-full bg-primary" />
                 E-commerce para operar com clareza
               </div>
               <h1 className="font-display text-display-lg-mobile tracking-tight text-on-surface md:text-display-lg">
@@ -110,7 +109,7 @@ export default async function MarketingHomePage() {
               </p>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <Link
-                  className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-8 py-4 font-label text-label-md text-on-primary-container shadow-lg shadow-primary-container/15 transition-[background-color,transform] duration-150 hover:bg-primary-container/90 active:scale-[0.97]"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-8 py-4 font-label text-label-md text-on-primary-container transition-[background-color,transform] duration-150 hover:bg-primary-container/90 active:scale-[0.97]"
                   href="/cadastro"
                 >
                   Começar teste grátis
@@ -149,7 +148,7 @@ export default async function MarketingHomePage() {
                   className="group rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-8 transition-colors duration-200 hover:border-primary/30"
                   key={card.title}
                 >
-                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-primary-container/10 text-primary">
+                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-accent-soft text-primary">
                     <span className="material-symbols-outlined">{card.icon}</span>
                   </div>
                   <h3 className="mb-2 font-display text-lg text-on-surface">{card.title}</h3>
@@ -243,13 +242,12 @@ export default async function MarketingHomePage() {
 
         {/* Final CTA */}
         <section className="relative overflow-hidden bg-surface px-margin-mobile py-32 md:px-margin-desktop">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,theme(colors.primary-container/20),transparent_70%)]" />
           <div className="relative z-10 mx-auto max-w-container-max space-y-8 text-center">
             <h2 className="font-display text-display-lg-mobile text-on-surface md:text-display-lg">
               Pronto para criar sua loja?
             </h2>
             <Link
-              className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-10 py-5 font-label text-label-md text-on-primary-container shadow-lg shadow-primary-container/15 transition-[background-color,transform] duration-150 hover:bg-primary-container/90 active:scale-[0.97]"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary-container px-10 py-5 font-label text-label-md text-on-primary-container transition-[background-color,transform] duration-150 hover:bg-primary-container/90 active:scale-[0.97]"
               href="/cadastro"
             >
               Começar teste grátis

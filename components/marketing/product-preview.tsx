@@ -33,7 +33,7 @@ export function ProductPreview() {
               <span className="material-symbols-outlined text-[18px] text-primary">space_dashboard</span>
               <span className="font-display text-xs font-semibold text-on-surface sm:text-sm">Painel do lojista</span>
             </div>
-            <span className="rounded-full bg-primary-container/10 px-2 py-1 font-label text-[9px] uppercase tracking-wider text-primary">
+            <span className="rounded-full bg-accent-soft px-2 py-1 font-label text-[9px] uppercase tracking-wider text-primary">
               Loja ativa
             </span>
           </div>

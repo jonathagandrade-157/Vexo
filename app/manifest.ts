@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { BRAND_COLORS } from "@/lib/brand/colors";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "VEXO — Loja online",
@@ -7,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Crie e gerencie sua loja online em um único painel.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0d0d14",
-    theme_color: "#7c3aed",
+    background_color: BRAND_COLORS.night,
+    theme_color: BRAND_COLORS.ink,
     lang: "pt-BR",
     icons: [
       {

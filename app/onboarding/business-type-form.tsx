@@ -37,7 +37,7 @@ export function BusinessTypeForm() {
           <label
             className={
               choice.enabled
-                ? "flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-surface-container-highest px-4 py-8 text-center font-label text-label-md text-on-surface-variant transition-colors has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:bg-primary-container/10 has-[:checked]:text-on-surface hover:border-primary/50 hover:text-on-surface"
+                ? "flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-surface-container-highest px-4 py-8 text-center font-label text-label-md text-on-surface-variant transition-colors has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:bg-accent-soft has-[:checked]:text-on-surface hover:border-primary/50 hover:text-on-surface"
                 : "flex cursor-not-allowed flex-col items-center gap-2 rounded-lg border border-surface-container-highest px-4 py-8 text-center font-label text-label-md text-on-surface-variant opacity-50"
             }
             key={choice.value}

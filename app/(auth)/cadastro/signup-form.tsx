@@ -20,7 +20,7 @@ import { initialSignUpState, type SignUpActionState } from "@/features/auth/sche
  */
 
 const FORM_CLASS =
-  "relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 shadow-2xl md:p-8";
+  "relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 md:p-8";
 
 export function SignupSteps({ current }: { current: 1 | 2 }) {
   const steps = ["Conta", "Loja"] as const;
@@ -123,7 +123,6 @@ export function AccountStepForm() {
         }
       }}
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/50 to-transparent" />
       <div className="space-y-4">
         <TextField
           autoComplete="email"
@@ -211,7 +210,6 @@ export function StoreStepForm({ askTerms, pendingConfirmation }: { askTerms: boo
         }
       }}
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/50 to-transparent" />
       <div className="space-y-4" key={JSON.stringify(values)}>
         <TextField
           autoComplete="name"

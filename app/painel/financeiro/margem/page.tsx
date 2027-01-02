@@ -79,7 +79,7 @@ export default async function MargemPage({ searchParams }: { searchParams: Promi
             ))}
           </select>
         </label>
-        <button className="rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary" data-testid="margin-filter" type="submit">
+        <button className="rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container" data-testid="margin-filter" type="submit">
           Filtrar
         </button>
       </form>

@@ -17,7 +17,7 @@ import {
 import type { InventoryItemState, StockLocationView } from "@/features/inventory/inventory-data";
 
 const input = "rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface";
-const primary = "rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-60";
+const primary = "rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container disabled:opacity-60";
 const secondary = "rounded-lg border border-outline-variant/50 px-4 py-2.5 font-label text-label-md text-on-surface hover:border-primary/50 disabled:opacity-60";
 
 type Msg = { kind: "error" | "success"; text: string } | null;

@@ -15,7 +15,7 @@ export function ConfirmationForm({ confirmed, invalidLink }: { confirmed: boolea
     {invalidLink ? <div role="alert" className="space-y-3">
       <p className="font-medium text-error">Não deu para confirmar com este link.</p>
       <p>Ele pode ter expirado ou já ter sido usado. Se você já abriu um link de confirmação antes, tente entrar na sua conta.</p>
-      <Link href="/login" className="flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 py-3 font-body text-body-md font-medium text-on-primary hover:opacity-90" data-testid="confirmation-sign-in">Entrar</Link>
+      <Link href="/login" className="flex min-h-11 w-full items-center justify-center rounded-lg bg-primary-container px-4 py-3 font-body text-body-md font-medium text-on-primary-container hover:opacity-90" data-testid="confirmation-sign-in">Entrar</Link>
     </div> :
       <p>Abra o link enviado ao seu e-mail para confirmar a conta. O link funciona em qualquer navegador. O período de teste começa depois da confirmação.</p>}
     {confirmed ? <form action={finishAction} className="space-y-4">

@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 
+import { BRAND_COLORS } from "@/lib/brand/colors";
+
 export const size = { width: 512, height: 512 };
 export const contentType = "image/png";
 
@@ -9,8 +11,8 @@ export default function Icon() {
       <div
         style={{
           alignItems: "center",
-          background: "#7c3aed",
-          color: "white",
+          background: BRAND_COLORS.ink,
+          color: BRAND_COLORS.onInk,
           display: "flex",
           fontFamily: "sans-serif",
           fontSize: 230,
@@ -23,7 +25,7 @@ export default function Icon() {
       >
         <span
           style={{
-            background: "white",
+            background: BRAND_COLORS.onInk,
             height: 44,
             marginRight: 18,
             marginTop: -196,

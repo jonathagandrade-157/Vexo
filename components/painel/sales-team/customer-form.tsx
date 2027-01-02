@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { saveCustomerAction } from "@/features/sales-team/sales-team-actions";
 
 const input = "w-full min-w-0 rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md text-on-surface";
-const primary = "w-fit rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-60";
+const primary = "w-fit rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container disabled:opacity-60";
 
 type Initial = { name: string; email: string; phone: string; document: string; notes: string };
 

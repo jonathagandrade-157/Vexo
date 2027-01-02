@@ -35,7 +35,7 @@ export function PricingSection({ plans }: { plans: PublicPlan[] }) {
             <div
               className={
                 plan.is_featured
-                  ? "relative z-10 flex flex-col rounded-xl border-2 border-primary-container bg-surface-container-lowest p-8 shadow-xl shadow-primary-container/10"
+                  ? "relative z-10 flex flex-col rounded-xl border-2 border-primary-container bg-surface-container-lowest p-8"
                   : "flex flex-col rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-8"
               }
               key={plan.slug}

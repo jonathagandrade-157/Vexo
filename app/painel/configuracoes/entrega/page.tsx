@@ -171,7 +171,7 @@ export default async function EntregaPage({ searchParams }: PageProps) {
             {canManage ? (
               <ShippingMethodFormDialog
                 trigger={
-                  <span className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container shadow-[0_0_15px_rgba(124,58,237,0.2)] transition-colors hover:bg-primary-container/90">
+                  <span className="flex items-center justify-center gap-2 rounded-lg bg-primary-container px-5 py-2.5 font-label text-label-md text-on-primary-container transition-colors hover:bg-primary-container/90">
                     <span className="material-symbols-outlined text-[20px]">add</span>
                     Nova modalidade
                   </span>

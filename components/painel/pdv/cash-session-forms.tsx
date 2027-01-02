@@ -9,7 +9,7 @@ import { describeCashDifference, formatCents, parseMoneyToCents, type PosSession
 const INPUT_CLASS =
   "w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-3 py-2 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none";
 const PRIMARY_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function OpenCashSessionForm({ registerId = null, registerLabel = null }: { registerId?: string | null; registerLabel?: string | null } = {}) {
   const router = useRouter();

@@ -42,7 +42,7 @@ export function Sidebar({
   return (
     <nav aria-label="Menu do painel" data-testid="panel-sidebar" className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col border-r border-outline-variant bg-surface-container-lowest py-unit md:flex">
       <div className="mb-8 mt-4 flex items-center gap-3 px-gutter">
-        <div className="flex h-8 w-8 items-center justify-center rounded bg-primary-container text-white">
+        <div className="flex h-8 w-8 items-center justify-center rounded bg-primary-container text-on-primary-container">
           <span className="material-symbols-outlined text-[20px]">storefront</span>
         </div>
         <div className="min-w-0">

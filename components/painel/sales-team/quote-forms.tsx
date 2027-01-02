@@ -11,7 +11,7 @@ import { cancelQuoteAction, convertQuoteAction, saveQuoteAction } from "@/featur
 
 const input =
   "w-full min-w-0 rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-3 py-2 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none";
-const primary = "w-fit rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary disabled:opacity-50";
+const primary = "w-fit rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container disabled:opacity-50";
 const secondary = "w-fit rounded-lg border border-outline-variant/50 px-3 py-2 font-label text-label-md text-on-surface hover:border-primary/50 disabled:opacity-50";
 
 type Line = { productId: string; variantId: string | null; label: string; unitPriceCents: number; quantity: number };

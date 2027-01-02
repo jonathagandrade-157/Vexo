@@ -1,5 +1,6 @@
 import type { OrderConfirmation, OrderConfirmationItem } from "@/features/checkout/order-confirmation";
 import { formatPrice } from "@/features/products/format-price";
+import { BRAND_COLORS } from "@/lib/brand/colors";
 import { recordedShippingDisplay } from "@/lib/orders/recorded-shipping";
 
 /**
@@ -126,7 +127,7 @@ export function buildOrderConfirmationEmail(
                 </table>
 
                 <p style="margin:24px 0 0;">
-                  <a href="${escapeHtml(ctx.orderUrl)}" style="color:#6D28D9;">Ver detalhes do pedido</a>
+                  <a href="${escapeHtml(ctx.orderUrl)}" style="color:${BRAND_COLORS.accent};text-decoration:underline;">Ver detalhes do pedido</a>
                 </p>
               </td>
             </tr>

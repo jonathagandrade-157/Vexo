@@ -2,12 +2,12 @@ import { ORDER_SOURCE_LABELS, type OrderSource } from "@/features/orders/schema"
 
 const ORIGIN_STYLES: Record<OrderSource, string> = {
   vexo_checkout: "bg-tone-success-container text-tone-success",
-  whatsapp: "bg-tone-violet-container text-tone-violet",
+  whatsapp: "bg-tone-info-container text-tone-info",
 };
 
 const ORIGIN_DOT: Record<OrderSource, string> = {
   vexo_checkout: "🟢",
-  whatsapp: "🟣",
+  whatsapp: "⚪",
 };
 
 /** Fase D2-B.3 — de onde o pedido veio (auditoria §5): hoje o painel não distinguia checkout VEXO de WhatsApp em lugar nenhum. */

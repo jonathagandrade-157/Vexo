@@ -29,14 +29,9 @@ export function LoginForm() {
   return (
     <form
       action={formAction}
-      className="relative space-y-6 overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/90 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl md:p-10"
+      className="relative space-y-6 overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-6 md:p-10"
       noValidate
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/60 to-transparent" />
-      <div
-        aria-hidden
-        className="ai-glow pointer-events-none absolute -top-16 left-1/2 h-32 w-64 -translate-x-1/2 rounded-full bg-primary-container/20 blur-3xl"
-      />
 
       <div className="relative text-center lg:text-left">
         <h1 className="font-headline text-headline-md text-on-surface">Bem-vindo de volta! 👋</h1>

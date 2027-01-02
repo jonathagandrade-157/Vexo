@@ -44,7 +44,7 @@ export default async function ContadorPage() {
                   <span className="font-label text-label-md text-on-surface">Competência</span>
                   <input className="rounded-lg border border-outline-variant/50 bg-surface px-3 py-2 font-body text-body-md" defaultValue={month} name="competencia" type="month" />
                 </label>
-                <button className="rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary" type="submit">
+                <button className="rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container" type="submit">
                   Exportar CSV
                 </button>
               </form>

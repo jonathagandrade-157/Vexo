@@ -44,7 +44,7 @@ export default async function AtendimentoPage({ searchParams }: { searchParams: 
           name="venda"
           placeholder="Número da venda (ou os últimos dígitos)"
         />
-        <button className="w-fit rounded-lg bg-primary px-4 py-2.5 font-label text-label-md text-on-primary" data-testid="after-sales-sale-find" type="submit">
+        <button className="w-fit rounded-lg bg-primary-container px-4 py-2.5 font-label text-label-md text-on-primary-container" data-testid="after-sales-sale-find" type="submit">
           Localizar venda
         </button>
       </form>

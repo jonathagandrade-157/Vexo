@@ -69,7 +69,7 @@ export function UpdatePasswordForm({ invalidLink = false }: { invalidLink?: bool
 
   if (!invalidLink && sessionCheck === "checking") {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center shadow-2xl md:p-8">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center md:p-8">
         <p className="font-body text-body-md text-on-surface-variant">Verificando seu link…</p>
       </div>
     );
@@ -77,7 +77,7 @@ export function UpdatePasswordForm({ invalidLink = false }: { invalidLink?: bool
 
   if (invalidLink || sessionCheck === "invalid") {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center shadow-2xl md:p-8">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center md:p-8">
         <span className="material-symbols-outlined text-4xl text-error">link_off</span>
         <p className="font-body text-body-md text-on-surface">
           Este link de redefinição é inválido ou já expirou.
@@ -91,7 +91,7 @@ export function UpdatePasswordForm({ invalidLink = false }: { invalidLink?: bool
 
   if (state.status === "success") {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center shadow-2xl md:p-8">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 text-center md:p-8">
         <span className="material-symbols-outlined text-4xl text-primary">check_circle</span>
         <p className="font-body text-body-md text-on-surface">{state.message}</p>
         <Link className="font-label text-label-md text-primary transition-colors hover:text-primary-fixed-dim" href="/login">
@@ -102,8 +102,7 @@ export function UpdatePasswordForm({ invalidLink = false }: { invalidLink?: bool
   }
 
   return (
-    <form action={formAction} className="relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 shadow-2xl md:p-8" noValidate>
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-container/50 to-transparent" />
+    <form action={formAction} className="relative space-y-6 overflow-hidden rounded-xl border border-surface-container-highest bg-surface-container-lowest p-6 md:p-8" noValidate>
 
       <TextField
         autoComplete="new-password"
