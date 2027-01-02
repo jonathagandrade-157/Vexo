@@ -92,23 +92,25 @@ export default async function MasterConfiguracoesPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-label text-label-md text-on-surface">{item.name}</p>
                 <StatusBadge badge={item.state} tone={item.state === "configured" ? "success" : item.state === "missing" ? "warning" : "neutral"}>
-                  {item.state === "configured" ? "Configurada" : item.state === "missing" ? "Falta configurar" : "Ainda não existe"}
+                  {item.state === "configured" ? "Configurada" : item.state === "missing" ? "Falta configurar" : item.state === "no_credential" ? "Sem chave necessária" : "Ainda não existe"}
                 </StatusBadge>
               </div>
               <p className="font-body text-body-sm text-on-surface-variant">
                 <span className="text-on-surface">O que libera: </span>
                 {item.unlocks}
               </p>
-              {item.state !== "not_built" && item.state !== "configured" ? (
+              {item.state === "missing" || item.state === "no_credential" ? (
                 <>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     <span className="text-on-surface">Como configurar: </span>
                     {item.howTo}
                   </p>
-                  <p className="font-body text-body-sm text-on-surface-variant" data-testid="integration-missing">
-                    <span className="text-on-surface">Variáveis que faltam: </span>
-                    {item.missing.join(", ")}
-                  </p>
+                  {item.state === "missing" ? (
+                    <p className="font-body text-body-sm text-on-surface-variant" data-testid="integration-missing">
+                      <span className="text-on-surface">Variáveis que faltam: </span>
+                      {item.missing.join(", ")}
+                    </p>
+                  ) : null}
                 </>
               ) : null}
             </li>

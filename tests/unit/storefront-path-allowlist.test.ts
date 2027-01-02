@@ -40,6 +40,14 @@ describe("isStorefrontPath", () => {
     expect(isStorefrontPath("/cupom/VERAO10/extra")).toBe(false);
   });
 
+  it("aceita só /catalogo.xml (feed para Google e Meta), sem barra final nem variações", () => {
+    expect(isStorefrontPath("/catalogo.xml")).toBe(true);
+    expect(isStorefrontPath("/catalogo.xml/")).toBe(false);
+    expect(isStorefrontPath("/catalogo.xml/outro")).toBe(false);
+    expect(isStorefrontPath("/catalogoxxml")).toBe(false);
+    expect(isStorefrontPath("/outro/catalogo.xml")).toBe(false);
+  });
+
   it("aceita /meus-pedidos (pedidos do comprador no domínio próprio)", () => {
     expect(isStorefrontPath("/meus-pedidos")).toBe(true);
     expect(isStorefrontPath("/meus-pedidos/")).toBe(true);

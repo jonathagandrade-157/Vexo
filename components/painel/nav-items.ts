@@ -100,6 +100,14 @@ export const NAV_GROUPS: NavGroup[] = [
         keywords: ["mercado livre", "shopee", "contas"],
       },
       { href: "/painel/canais/anuncios", label: "Anúncios", icon: "tag", implemented: true, requiresPermission: "sales_channels.view" },
+      {
+        href: "/painel/canais/google-instagram",
+        label: "Google e Instagram",
+        icon: "campaign",
+        implemented: true,
+        requiresPermission: "sales_channels.view",
+        keywords: ["google", "merchant", "instagram", "facebook", "meta", "catálogo", "feed", "shopping"],
+      },
     ],
   },
   {
@@ -170,6 +178,7 @@ export const MODULE_TABS = {
   marketplaces: [
     { key: "contas", label: "Contas", href: "/painel/canais" },
     { key: "anuncios", label: "Anúncios", href: "/painel/canais/anuncios" },
+    { key: "google", label: "Google e Instagram", href: "/painel/canais/google-instagram" },
   ],
   lojaVirtual: [
     { key: "aparencia", label: "Aparência", href: "/painel/aparencia" },
